@@ -15,6 +15,10 @@ export const supabaseAnonKey =
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
   'sb_publishable_Qgnp9koeCwOp7uiOqP5HTA_TEwI-fg5';
 
+// Set VITE_APP_URL to the deployed HTTPS origin in production. The browser
+// origin remains a safe fallback for local development and preview builds.
+export const appUrl = (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, '');
+
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
   supabaseAnonKey && 

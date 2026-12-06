@@ -25,7 +25,7 @@ import {
   type SocialProvider,
 } from '../components/auth/AuthShell';
 import { StorageService } from '../lib/storage';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { appUrl, supabase, isSupabaseConfigured } from '../lib/supabase';
 import { verifyAdmin } from '../lib/adminAuth';
 
 const FEATURES = [
@@ -136,7 +136,7 @@ export const LoginPage: React.FC = () => {
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/login`,
+          redirectTo: `${appUrl}/reset-password`,
         });
       } catch {
         // Supabase hides whether the email exists — same message either way.
@@ -153,7 +153,7 @@ export const LoginPage: React.FC = () => {
         const { error: oauthErr } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
-            redirectTo: `${window.location.origin}/dashboard`,
+            redirectTo: `${appUrl}/dashboard`,
           },
         });
         if (!oauthErr) return;
