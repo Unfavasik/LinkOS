@@ -102,6 +102,7 @@ export const SignupPage: React.FC = () => {
   const [interests, setInterests] = useState<string[]>([]);
   const [heardAbout, setHeardAbout] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const pwChecks = [
@@ -117,6 +118,7 @@ export const SignupPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfo(null);
 
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
@@ -127,42 +129,11 @@ export const SignupPage: React.FC = () => {
 
     try {
       if (isSupabaseConfigured && supabase) {
-        // One credential set per user: try signing in first. Only create a new
-        // account when the email has never been registered.
-        const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (signIn?.user) {
-          StorageService.setActiveUser({
-            id: signIn.user.id,
-            email: signIn.user.email || email,
-            business_name: fullName || 'My Business',
-          });
-          void StorageService.syncSignupDetails({
-            userId: signIn.user.id,
-            email: signIn.user.email || email,
-            displayName: fullName || undefined,
-          });
-          // Admins never land on the user dashboard.
-          navigate(await resolvePostAuthRoute(signIn.user.email || email, signIn.user.id));
-          return;
-        }
-
-        // Wrong password for an existing account — do not create a duplicate.
-        if (signInError && /email not confirmed/i.test(signInError.message)) {
-          throw new Error('This email is registered but not confirmed yet. Please check your inbox for the confirmation link.');
-        }
-        if (
-          signInError &&
-          !/invalid login credentials/i.test(signInError.message)
-        ) {
-          throw signInError;
-        }
-
+        // Signup must call Auth directly. Trying to sign in first makes a new
+        // signup look like a failed login and can produce a false "account"
+        // error, especially when email confirmation is enabled.
         const { data, error: authError } = await supabase.auth.signUp({
-          email,
+          email: email.toLowerCase().trim(),
           password,
           options: {
             data: {
@@ -175,7 +146,7 @@ export const SignupPage: React.FC = () => {
         if (authError) {
           if (/already registered|already exists|already been/i.test(authError.message)) {
             throw new Error(
-              'This email is already registered. The password you entered does not match — please log in instead.'
+              'This email is already registered. Please log in instead or use "Forgot password?".'
             );
           }
           throw authError;
@@ -183,47 +154,26 @@ export const SignupPage: React.FC = () => {
         if (!data.user) throw new Error('Account creation failed. Please try again.');
 
         if (!data.session) {
-          // No session: either the email already exists (Supabase returns an
-          // obfuscated success) or the new account awaits email confirmation.
-          const { data: retry, error: retryError } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
-          if (retry?.user) {
-            StorageService.setActiveUser({
-              id: retry.user.id,
-              email: retry.user.email || email,
-              business_name: fullName || 'My Business',
-            });
-            void StorageService.syncSignupDetails({
-              userId: retry.user.id,
-              email: retry.user.email || email,
-              displayName: fullName || undefined,
-            });
-            navigate(await resolvePostAuthRoute(retry.user.email || email, retry.user.id));
-            return;
-          }
-          if (retryError && !/email not confirmed/i.test(retryError.message)) {
-            throw new Error(
-              'This email is already registered with a different password. Please log in instead.'
-            );
-          }
-          // New account awaiting confirmation — continue locally for now.
+          // Email confirmation is required: do not mark the browser as logged
+          // in until Supabase has issued a real session.
+          setInfo(`Account created. Check ${email.toLowerCase().trim()} for the confirmation link, then log in.`);
+          return;
         }
 
+        const cleanEmail = data.user.email || email.toLowerCase().trim();
         StorageService.setActiveUser({
           id: data.user.id,
-          email: data.user.email || email,
+          email: cleanEmail,
           business_name: fullName || 'My Business',
         });
         void StorageService.syncSignupDetails({
           userId: data.user.id,
-          email: data.user.email || email,
+          email: cleanEmail,
           displayName: fullName || undefined,
         });
         // An invited admin signing up for the first time goes straight to the
         // admin panel; everyone else continues onboarding.
-        const adminRoute = await verifyAdmin(data.user.email || email, data.user.id);
+        const adminRoute = await verifyAdmin(cleanEmail, data.user.id);
         if (adminRoute) {
           navigate('/admin');
           return;
@@ -555,6 +505,7 @@ export const SignupPage: React.FC = () => {
             )}
           </AuthAlert>
         )}
+        {info && <AuthAlert tone="info">{info}</AuthAlert>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <TextField

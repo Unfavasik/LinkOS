@@ -35,28 +35,14 @@ const FEATURES = [
   { Icon: TrendingUp, tile: 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30', title: 'Grow Your Business', sub: 'Everything you need in one place' },
 ];
 
-/**
- * Maps raw Supabase auth errors to clear, friendly messages. For "invalid
- * credentials" it checks whether the email has a profile, so users see
- * "wrong password" vs "no account" instead of a cryptic error.
- */
+/** Maps raw Supabase auth errors to clear, non-enumerating messages. */
 async function friendlyLoginError(err: any, email: string): Promise<string> {
   const msg = String(err?.message || '');
   if (/invalid login credentials/i.test(msg)) {
-    try {
-      // An account can live in profiles, user_profiles, or admins — check all.
-      const checks = await Promise.all(
-        ['profiles', 'user_profiles', 'admins'].map((table) =>
-          supabase!.from(table).select('id').eq('email', email).maybeSingle()
-        )
-      );
-      if (checks.some(({ data }) => data)) {
-        return 'The password you entered is incorrect. Please try again, or tap "Forgot Password?" to reset it.';
-      }
-      return 'No account found with this email. Please create an account first.';
-    } catch {
-      return 'Wrong email or password. Please try again.';
-    }
+    // Do not query public tables before authentication: RLS correctly hides
+    // those rows from anonymous users, and an Auth user may not have a profile
+    // row yet. Supabase intentionally does not reveal whether an email exists.
+    return 'Email or password is incorrect. Please try again, or use "Forgot password?" to reset it.';
   }
   if (/email not confirmed/i.test(msg)) {
     return 'Your email is not confirmed yet. Please check your inbox for the confirmation link.';
@@ -290,7 +276,7 @@ export const LoginPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <TextField
             id="login-email"
-            label="Email or Username"
+            label="Email Address"
             type="text"
             required
             value={email}
