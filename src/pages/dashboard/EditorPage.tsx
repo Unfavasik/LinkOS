@@ -1707,7 +1707,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               rows={2}
               value={formData.whatsapp_message || ''}
               onChange={(e) => set('whatsapp_message', e.target.value)}
-              placeholder="Hi! I saw your LinkOS page and would like to inquire."
+              placeholder="Hi! I saw your Linkos page and would like to inquire."
               className={`${inputCls} resize-none`}
             />
           </SectionCard>

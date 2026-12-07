@@ -128,11 +128,11 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     readTime: '5 min read',
     title: 'How to Create Your First Business Page',
     intro:
-      'Follow this simple step-by-step guide to create a beautiful business page on LinkOS in just a few minutes. No coding. No hassle.',
+      'Follow this simple step-by-step guide to create a beautiful business page on Linkos in just a few minutes. No coding. No hassle.',
     hero: '/images/resources/guide-hero.png',
-    heroAlt: 'Laptop showing a LinkOS business page for a cafe',
+    heroAlt: 'Laptop showing a Linkos business page for a cafe',
     learn: [
-      'How to create a LinkOS account',
+      'How to create a Linkos account',
       'Choose the right template',
       'Add your business details (name, photos, contact, etc.)',
       'Customize your page',
@@ -142,7 +142,7 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     steps: [
       {
         title: 'Step 1: Create an Account',
-        body: 'Go to LinkOS and click on "Create Your Page". Sign up using your email or continue with Google.',
+        body: 'Go to Linkos and click on "Create Your Page". Sign up using your email or continue with Google.',
         visual: 'signup',
       },
       {
@@ -169,7 +169,7 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     readTime: '12 templates',
     title: 'Best Templates for Restaurants & Cafés',
     intro:
-      'A curated collection of the best LinkOS templates for restaurants, cafés and food businesses — with menus, galleries, reviews and online ordering built in.',
+      'A curated collection of the best Linkos templates for restaurants, cafés and food businesses — with menus, galleries, reviews and online ordering built in.',
     hero: '/images/cafe/interior.webp',
     heroAlt: 'Cozy cafe interior',
     learn: [
@@ -214,7 +214,7 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     steps: [
       {
         title: '1. Share Your Link Everywhere',
-        body: 'Add your LinkOS page link to your WhatsApp status, Facebook page, Instagram bio and Google Business profile.',
+        body: 'Add your Linkos page link to your WhatsApp status, Facebook page, Instagram bio and Google Business profile.',
       },
       {
         title: '2. Ask for Reviews',

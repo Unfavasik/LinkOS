@@ -322,7 +322,7 @@ export const AdminDashboardPage: React.FC = () => {
           <p className="text-[14px] text-[#6B7280] mt-1">
             {role === 'support'
               ? 'Here are the tickets and accounts you can help with today.'
-              : "Here's what's happening on LinkOS today."}
+              : "Here's what's happening on Linkos today."}
           </p>
         </div>
         <div className="flex items-center gap-4">

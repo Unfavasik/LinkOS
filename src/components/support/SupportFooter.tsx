@@ -81,7 +81,9 @@ export const SupportFooter: React.FC = () => {
 
       <div className="border-t border-[#E5E5EA]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#6B7280]">
-          <p>© 2026 LinkOS. All rights reserved.</p>
+          <p>
+            © 2026 Linkos. All rights reserved.
+          </p>
           <p className="flex items-center gap-1">
             Made with <Heart className="w-3.5 h-3.5 text-[#FF3B30] fill-[#FF3B30]" aria-hidden="true" /> in India
           </p>

@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 
 const FAQS = [
   {
-    q: 'How do I create a website using LinkOS?',
+    q: 'How do I create a website using Linkos?',
     a: 'Pick a template from our gallery, customize it with the drag-and-drop editor, connect your domain and hit publish — no coding needed.',
   },
   {
@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'Is coding required?',
-    a: 'Not at all. LinkOS is built for non-developers — everything from content to colors can be changed visually.',
+    a: 'Not at all. Linkos is built for non-developers — everything from content to colors can be changed visually.',
   },
   {
     q: 'Can I upgrade my plan later?',

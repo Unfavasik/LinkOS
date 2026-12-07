@@ -1,14 +1,20 @@
 import React from 'react';
 
+export type LinkOsLogoSize = 'inline' | 'sm' | 'md' | 'lg' | 'xl';
+export type LinkOsLogoTone = 'dark' | 'light' | 'current';
+
 interface LinkOsLogoProps {
   className?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: LinkOsLogoSize;
   showTagline?: boolean;
-  /** 'dark' renders #050505 lettering for light backgrounds; 'light' renders #FFFFFF lettering for dark backgrounds. */
-  tone?: 'dark' | 'light';
+  /** 'dark' renders #050505 lettering; 'light' renders #FFFFFF lettering; 'current' inherits surrounding text color. */
+  tone?: LinkOsLogoTone;
+  /** Override the signature blue dot color (e.g. '#FFFFFF' on solid blue buttons for crisp contrast). */
+  dotColor?: string;
 }
 
-const SVG_SIZES: Record<NonNullable<LinkOsLogoProps['size']>, string> = {
+const SVG_SIZES: Record<LinkOsLogoSize, string> = {
+  inline: 'h-[0.98em] w-auto align-[-0.07em]',
   sm: 'h-[20px] w-auto',
   md: 'h-[28px] sm:h-[30px] w-auto',
   lg: 'h-[38px] w-auto',
@@ -39,8 +45,32 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
   size = 'md',
   showTagline = false,
   tone = 'dark',
+  dotColor,
 }) => {
-  const wordmarkFill = tone === 'light' ? '#FFFFFF' : '#050505';
+  const wordmarkFill =
+    tone === 'current' ? 'currentColor' : tone === 'light' ? '#FFFFFF' : '#050505';
+  const resolvedDotFill = dotColor ?? LINKOS_LOGO_DOT.fill;
+
+  if (size === 'inline') {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 1033 320"
+        role="img"
+        aria-label="Linkos"
+        className={`linkos-logo-svg inline-block shrink-0 select-none mx-[0.06em] ${SVG_SIZES.inline} ${className}`}
+      >
+        <circle
+          cx={LINKOS_LOGO_DOT.cx}
+          cy={LINKOS_LOGO_DOT.cy}
+          r={LINKOS_LOGO_DOT.r}
+          fill={resolvedDotFill}
+          className="linkos-logo-dot"
+        />
+        <path fill={wordmarkFill} fillRule="evenodd" d={LINKOS_WORDMARK_PATH} />
+      </svg>
+    );
+  }
 
   return (
     <span className={`inline-flex items-center select-none shrink-0 ${className}`}>
@@ -56,7 +86,7 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
           cx={LINKOS_LOGO_DOT.cx}
           cy={LINKOS_LOGO_DOT.cy}
           r={LINKOS_LOGO_DOT.r}
-          fill={LINKOS_LOGO_DOT.fill}
+          fill={resolvedDotFill}
           className="linkos-logo-dot"
         />
 
@@ -75,3 +105,34 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
     </span>
   );
 };
+
+/** Inline Linkos brand mark matching the top bar logo, sized cleanly to surrounding text. */
+export const LinkosBrand: React.FC<{
+  className?: string;
+  tone?: LinkOsLogoTone;
+  dotColor?: string;
+}> = ({ className = '', tone = 'current', dotColor }) => (
+  <LinkOsLogo size="inline" tone={tone} dotColor={dotColor} className={className} />
+);
+
+/** Replaces every visible "LinkOS" / "Linkos" brand mention in a text string with the top-bar Linkos logo mark. */
+export function renderBrandText(
+  text: string,
+  options?: { tone?: LinkOsLogoTone; dotColor?: string; className?: string },
+): React.ReactNode {
+  const parts = text.split(/\b(LinkOS|Linkos)\b/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) =>
+    part === 'LinkOS' || part === 'Linkos' ? (
+      <LinkOsLogo
+        key={idx}
+        size="inline"
+        tone={options?.tone ?? 'current'}
+        dotColor={options?.dotColor}
+        className={options?.className}
+      />
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    ),
+  );
+}

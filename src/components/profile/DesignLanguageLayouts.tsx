@@ -6,6 +6,7 @@ import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { ActionRow, QueueSection, ShareCard, SiteFooter, OwnerBadge } from './TemplateSite';
 import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
+import { LinkosBrand } from '../common/LinkOsLogo';
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -1130,7 +1131,9 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
         <footer className="mt-6 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-[11px] text-zinc-500">
           <OwnerBadge profile={profile} />
           <div className="flex items-center justify-between w-full">
-            <span>Powered by <span className="font-bold text-zinc-300">LinkOS</span></span>
+            <span className="inline-flex items-center gap-1">
+              Powered by <LinkosBrand tone="light" />
+            </span>
             <a href="/templates" className="font-semibold text-sky-400 hover:text-sky-300">Create your own page →</a>
           </div>
         </footer>
@@ -1561,7 +1564,9 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
         <footer className="mt-2 pb-6 pt-4 border-t border-slate-200 dark:border-white/10 flex flex-col items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <OwnerBadge profile={profile} />
           <div className="flex items-center justify-between w-full">
-            <span>Powered by <span className="font-bold text-slate-700 dark:text-slate-200">LinkOS</span></span>
+            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+              <span className="text-slate-500 dark:text-slate-400">Powered by</span> <LinkosBrand />
+            </span>
             <a href="/templates" className="font-semibold text-blue-600 hover:text-blue-500">Create your own page →</a>
           </div>
         </footer>
@@ -1966,8 +1971,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
           <OwnerBadge profile={profile} />
           <a href="/" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/70 transition-colors group">
             <span>Powered by</span>
-            <Link2 className="w-3.5 h-3.5 -rotate-45 text-white/70" aria-hidden="true" />
-            <span className="font-bold text-white group-hover:underline">LinkOS</span>
+            <LinkosBrand tone="light" className="h-[1.15em]" />
           </a>
           <p className="text-[10px] text-white/40">Create your free mobile business page in 3 minutes</p>
           <a href="/templates" className="text-[11px] font-semibold text-[#E8C87A] hover:underline">Create your own page →</a>

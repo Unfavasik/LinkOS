@@ -61,11 +61,11 @@ const BUSINESS_ITEMS: MenuItem[] = [
   { label: 'Create Your Page', icon: PlusCircle, color: 'blue', to: '/signup' },
   { label: 'Explore Businesses', icon: Search, color: 'teal', to: '/templates' },
   { label: 'Business Dashboard', icon: BarChart3, color: 'orange', to: '/dashboard' },
-  { label: 'My LinkOS Page', icon: Link2, color: 'blue', to: '/dashboard' },
+  { label: 'My Linkos Page', icon: Link2, color: 'blue', to: '/dashboard' },
 ];
 
 const COMPANY_ITEMS: MenuItem[] = [
-  { label: 'About LinkOS', icon: Info, color: 'gray', to: '/about' },
+  { label: 'About Linkos', icon: Info, color: 'gray', to: '/about' },
   { label: 'Help Center', icon: HelpCircle, color: 'teal', to: '/help' },
   { label: 'Contact Support', icon: Headset, color: 'green', to: '/help/contact' },
   { label: 'My Support Tickets', icon: LifeBuoy, color: 'indigo', to: '/help/tickets' },
@@ -164,7 +164,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
         <div className="flex flex-col min-h-full px-4 pt-5 pb-6">
           {/* Header */}
           <div className="flex items-center justify-between px-1 mb-5">
-            <Link to="/" onClick={onClose} aria-label="LinkOS home">
+            <Link to="/" onClick={onClose} aria-label="Linkos home">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
             <button

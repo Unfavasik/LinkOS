@@ -14,6 +14,7 @@ import { StorageService } from '../../lib/storage';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { Profile } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
+import { LinkosBrand } from '../../components/common/LinkOsLogo';
 
 export const SettingsPage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
@@ -164,7 +165,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
           <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#FF9500] shrink-0">
-            LinkOS Pro
+            <LinkosBrand /> Pro
           </span>
         </div>
 
@@ -201,7 +202,7 @@ export const SettingsPage: React.FC = () => {
 
           {domainNotice && (
             <p className="text-[13px] font-medium text-[#007AFF]">
-              Custom domains are available on the LinkOS Pro plan.
+              Custom domains are available on the Linkos Pro plan.
             </p>
           )}
         </div>
@@ -236,7 +237,7 @@ export const SettingsPage: React.FC = () => {
           <p className="text-[13px] text-[#6B7280] leading-[1.45]">
             {isSupabaseConfigured
               ? 'Your workspace is actively synced with your remote Supabase PostgreSQL database.'
-              : 'LinkOS is running with its LocalStorage fallback engine. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to connect a cloud database.'}
+              : 'Linkos is running with its LocalStorage fallback engine. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to connect a cloud database.'}
           </p>
         </div>
       </div>

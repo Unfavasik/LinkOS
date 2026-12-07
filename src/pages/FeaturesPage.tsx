@@ -175,7 +175,7 @@ export default function FeaturesPage() {
               All the Tools You Need<br />in <span className="text-[#007AFF]">One Platform</span>
             </h2>
             <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.45] max-w-xl mx-auto">
-              From managing your business to reaching more customers — LinkOS gives you everything to build, launch, and grow online.
+              From managing your business to reaching more customers — Linkos gives you everything to build, launch, and grow online.
             </p>
           </div>
 
@@ -246,7 +246,7 @@ export default function FeaturesPage() {
                 Start Building Your Website Today
               </h2>
               <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.45]">
-                Join thousands of businesses already growing with LinkOS.
+                Join thousands of businesses already growing with Linkos.
               </p>
               <div className="mt-5 flex flex-col sm:flex-row justify-center md:justify-start gap-3">
                 <Link
@@ -273,7 +273,7 @@ export default function FeaturesPage() {
             </div>
           </div>
           <p className="mt-6 md:hidden flex items-center justify-center gap-1.5 text-[13px] text-[#6B7280]">
-            <Check className="w-4 h-4 text-[#34C759]" /> Join 10,000+ businesses already using LinkOS.
+            <Check className="w-4 h-4 text-[#34C759]" /> Join 10,000+ businesses already using Linkos.
           </p>
         </div>
       </section>
@@ -302,7 +302,9 @@ export default function FeaturesPage() {
           </div>
         </div>
         <div className="border-t border-[#E5E5EA]">
-          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">© 2026 LinkOS. All rights reserved.</p>
+          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">
+            © 2026 Linkos. All rights reserved.
+          </p>
         </div>
       </footer>
 

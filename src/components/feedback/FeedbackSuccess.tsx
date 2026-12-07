@@ -23,7 +23,7 @@ const NEXT_STEPS = [
 ];
 
 const EXPLORE: Array<{ icon: React.ElementType; color: IosIconColor; title: string; desc: string; to: string }> = [
-  { icon: Lightbulb, color: 'orange', title: 'Request a Feature', desc: 'Share an idea for LinkOS', to: '/help/feedback' },
+  { icon: Lightbulb, color: 'orange', title: 'Request a Feature', desc: 'Share an idea for Linkos', to: '/help/feedback' },
   { icon: Bug, color: 'red', title: 'Report a Bug', desc: 'Flag something not working', to: '/help/feedback' },
   { icon: BookOpen, color: 'green', title: "Read What's New", desc: 'See recent platform updates', to: '/announcements' },
   { icon: Users, color: 'purple', title: 'Browse Guides', desc: 'Step-by-step setup guides', to: '/resources' },
@@ -61,7 +61,7 @@ export const FeedbackSuccess: React.FC<{ ticketId: string; onReset: () => void }
           Thank you for your feedback
         </h1>
         <p className="mt-2 text-[14px] leading-[1.45] text-[#6B7280] max-w-md mx-auto">
-          Your submission has been recorded. Every suggestion helps us refine LinkOS for businesses and creators.
+          Your submission has been recorded. Every suggestion helps us refine Linkos for businesses and creators.
         </p>
 
         {/* Ticket ID */}

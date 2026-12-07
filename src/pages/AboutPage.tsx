@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom';
 import {
   ChevronRight, ArrowRight, Play, Users, Eye, Star, Globe,
   Rocket, Zap, UsersRound, User, TrendingUp, Heart, Coffee, Scissors, Car,
-  Quote, BadgeCheck, MapPin, MessageCircle, Phone, Navigation, Link2,
+  Quote, BadgeCheck, MapPin, MessageCircle, Phone, Navigation,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { LinkOsLogo } from '../components/common/LinkOsLogo';
 
 const SectionEyebrow = ({ children }: { children: ReactNode }) => (
   <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
@@ -17,9 +18,7 @@ const SectionEyebrow = ({ children }: { children: ReactNode }) => (
 export const PhoneMockup = () => (
   <div className="w-[172px] shrink-0 rotate-[6deg] rounded-[22px] border-[5px] border-[#1C1C1E] bg-[#0B0B0D] overflow-hidden text-white">
     <div className="flex items-center justify-between px-2.5 py-1.5">
-      <span className="flex items-center gap-1 text-[9px] font-bold">
-        <Link2 className="w-2.5 h-2.5 -rotate-45 text-[#007AFF]" /> Link<span className="text-zinc-400 font-medium">OS</span>
-      </span>
+      <LinkOsLogo size="inline" tone="light" className="h-[11px] mx-0" />
       <span className="text-[7px] text-zinc-500">9:41</span>
     </div>
     <div className="relative h-20">
@@ -97,7 +96,7 @@ const missionItems: { icon: React.ElementType; color: IosIconColor; title: strin
 ];
 
 const journey = [
-  { year: '2024', title: 'The Beginning', text: 'LinkOS was founded with a vision to simplify online presence for local businesses.', active: true },
+  { year: '2024', title: 'The Beginning', text: 'Linkos was founded with a vision to simplify online presence for local businesses.', active: true },
   { year: '2025', title: 'Growing Together', text: '10K+ businesses joined. New templates and features launched.', active: false },
   { year: '2026', title: 'Bigger Impact Ahead', text: 'Expanding to more businesses, more tools, and a global community.', active: false },
 ];
@@ -139,7 +138,7 @@ export default function AboutPage() {
                 <span className="text-[#007AFF]">Real Businesses</span>
               </h1>
               <p className="mt-3 text-[15px] leading-[1.45] text-[#3C3C43]">
-                LinkOS helps local businesses create a beautiful online presence with a single link. Simple, powerful, and made for everyone.
+                Linkos helps local businesses create a beautiful online presence with a single link. Simple, powerful, and made for everyone.
               </p>
               <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
                 <Link
@@ -181,12 +180,12 @@ export default function AboutPage() {
       <main className="max-w-lg md:max-w-4xl mx-auto px-4">
         {/* About section */}
         <section className="pt-10">
-          <SectionEyebrow>About LinkOS</SectionEyebrow>
+          <SectionEyebrow>About Linkos</SectionEyebrow>
           <h2 className="mt-2 text-[26px] md:text-[30px] leading-[1.18] font-bold tracking-[-0.02em] text-[#111827]">
             A simple idea for<br />a bigger impact
           </h2>
           <p className="mt-3 text-[15px] leading-[1.45] text-[#3C3C43]">
-            We started <strong className="text-[#111827]">LinkOS</strong> with a simple belief — every business, no matter how small, deserves a beautiful online presence. From local cafés to salons, from workshops to retail shops, LinkOS makes it effortless to share your business through a single link.
+            We started Linkos with a simple belief — every business, no matter how small, deserves a beautiful online presence. From local cafés to salons, from workshops to retail shops, Linkos makes it effortless to share your business through a single link.
           </p>
 
           <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
@@ -204,7 +203,9 @@ export default function AboutPage() {
             <IosIcon icon={Rocket} color="blue" size="feature" />
             <div className="min-w-0 flex-1">
               <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-tight">Let&apos;s grow together</h3>
-              <p className="mt-1 text-[14px] text-[#6B7280]">Join thousands of businesses already using LinkOS.</p>
+              <p className="mt-1 text-[14px] text-[#6B7280]">
+                Join thousands of businesses already using Linkos.
+              </p>
             </div>
             <Link
               to="/signup"
@@ -219,7 +220,9 @@ export default function AboutPage() {
         {/* Trusted by */}
         <section className="pt-10">
           <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">Trusted by businesses like yours</h2>
-          <p className="mt-1 text-[14px] text-[#6B7280]">From local shops to growing brands — LinkOS is making a difference.</p>
+          <p className="mt-1 text-[14px] text-[#6B7280]">
+            From local shops to growing brands — Linkos is making a difference.
+          </p>
           <div className="mt-4 grid grid-cols-3 gap-3 md:gap-4">
             {trustedBusinesses.map((b) => (
               <div key={b.name} className="rounded-2xl border border-[#E5E5EA] bg-white p-4 md:p-5 flex flex-col items-center text-center gap-2.5">
@@ -283,7 +286,9 @@ export default function AboutPage() {
             <IosIcon icon={UsersRound} color="blue" size="row" />
             <div>
               <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Meet the team</p>
-              <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">The people behind LinkOS</h2>
+              <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
+                The people behind Linkos
+              </h2>
             </div>
           </div>
           <p className="mt-2.5 text-[14px] text-[#6B7280]">A small team with a big vision — making the internet more open for local businesses.</p>
@@ -305,7 +310,7 @@ export default function AboutPage() {
             <IosIcon icon={Quote} color="blue" size="row" />
             <div>
               <p className="text-[15px] font-medium leading-[1.45] text-[#1C1C1E]">
-                &ldquo;LinkOS is not just a tool, it&apos;s a movement to empower local businesses.&rdquo;
+                &ldquo;Linkos is not just a tool, it&apos;s a movement to empower local businesses.&rdquo;
               </p>
               <p className="mt-2 text-[13px] text-[#6B7280]">— Asik Iqbal, Founder &amp; CEO</p>
             </div>
@@ -317,7 +322,9 @@ export default function AboutPage() {
           <div className="rounded-2xl border border-[#E5E5EA] bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">Ready to create your page?</h2>
-              <p className="mt-1 text-[14px] text-[#3C3C43]">Join thousands of businesses already growing with LinkOS.</p>
+              <p className="mt-1 text-[14px] text-[#3C3C43]">
+                Join thousands of businesses already growing with Linkos.
+              </p>
             </div>
             <Link
               to="/signup"

@@ -41,7 +41,7 @@ export const GuideArticlePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-24">
-      <SeoHead title={`${guide.title} | LinkOS Guides`} description={guide.intro} />
+      <SeoHead title={`${guide.title} | Linkos Guides`} description={guide.intro} />
 
       <PublicNavbar />
 

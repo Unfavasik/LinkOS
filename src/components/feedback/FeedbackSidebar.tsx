@@ -67,7 +67,9 @@ export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' }> = ({ var
       {variant === 'form' ? (
         <div className="mt-5 rounded-2xl bg-[#007AFF] p-5 text-white">
           <IosIcon icon={Star} color="orange" size="feature" />
-          <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em] leading-snug">Help us improve LinkOS</p>
+          <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em] leading-snug">
+            Help us improve Linkos
+          </p>
           <p className="mt-1.5 text-[14px] leading-[1.45] text-white/85">
             Even a small suggestion can make a big difference.
           </p>

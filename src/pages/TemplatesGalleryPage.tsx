@@ -122,7 +122,7 @@ export const TemplatesGalleryPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] selection:bg-[#007AFF] selection:text-white">
       <SeoHead
-        title="50+ Free Business Page Templates — LinkOS"
+        title="50+ Free Business Page Templates — Linkos"
         description="Browse 50+ full-stack business page templates. Pick a design, modify it with your content and publish your live page in minutes."
       />
 
@@ -250,7 +250,7 @@ export const TemplatesGalleryPage: React.FC = () => {
               <IosIcon icon={Flame} color="orange" size="row" />
               <div>
                 <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Popular Templates</h2>
-                <p className="text-[13px] text-[#6B7280]">Most used templates across LinkOS</p>
+                <p className="text-[13px] text-[#6B7280]">Most used templates across Linkos</p>
               </div>
             </div>
             <button

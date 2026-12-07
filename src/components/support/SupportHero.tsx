@@ -56,7 +56,7 @@ export const SupportHero: React.FC = () => {
               <span className="text-[13px] font-semibold text-[#1C1C1E]">Real people, real support</span>
             </div>
             <p className="mt-2.5 text-[13px] leading-[1.45] text-[#6B7280]">
-              Submit a ticket below and track every reply right from your LinkOS account.
+              Submit a ticket below and track every reply right from your Linkos account.
             </p>
           </div>
         </div>

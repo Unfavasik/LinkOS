@@ -59,7 +59,7 @@ export const SuspendedAccountPage: React.FC<{ profile?: Profile | null }> = ({ p
           Your Account is <span className="text-[#FF3B30]">Suspended</span>
         </h1>
         <p className="mt-2.5 text-center text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-          Your LinkOS account has been suspended by the admin for a violation of our terms or community guidelines.
+          Your Linkos account has been suspended by the admin for a violation of our terms or community guidelines.
         </p>
 
         {/* Status card */}

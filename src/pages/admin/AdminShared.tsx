@@ -29,7 +29,7 @@ export const Badge: React.FC<{ tone?: keyof typeof BADGE_TONES; children: React.
 
 export const PageHeader: React.FC<{
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }> = ({ title, subtitle, actions }) => (
   <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
@@ -37,7 +37,11 @@ export const PageHeader: React.FC<{
       <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
         {title}
       </h1>
-      {subtitle && <p className="mt-1 text-[14px] text-[#6B7280] leading-[1.45]">{subtitle}</p>}
+      {subtitle && (
+        <p className="mt-1 text-[14px] text-[#6B7280] leading-[1.45]">
+          {subtitle}
+        </p>
+      )}
     </div>
     {actions && <div className="flex items-center gap-2">{actions}</div>}
   </div>

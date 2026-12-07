@@ -40,7 +40,7 @@ export const AnnouncementsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans pb-24">
-      <SeoHead title="Announcements | LinkOS" description="Product updates and announcements from the LinkOS team." />
+      <SeoHead title="Announcements | Linkos" description="Product updates and announcements from the Linkos team." />
       <PublicNavbar />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-8">
@@ -57,7 +57,7 @@ export const AnnouncementsPage: React.FC = () => {
                 Announcements
               </h1>
               <p className="text-[14px] text-[#6B7280]">
-                Product updates, new features and news from the LinkOS team.
+                Product updates, new features and news from the Linkos team.
               </p>
             </div>
           </div>
@@ -69,7 +69,7 @@ export const AnnouncementsPage: React.FC = () => {
               <IosIcon icon={Megaphone} color="blue" size="feature" />
             </div>
             <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">No announcements yet</h2>
-            <p className="mt-1 text-[14px] text-[#6B7280]">Updates from the LinkOS team will appear here.</p>
+            <p className="mt-1 text-[14px] text-[#6B7280]">Updates from the Linkos team will appear here.</p>
           </div>
         ) : (
           <div className="space-y-3.5">

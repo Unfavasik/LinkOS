@@ -2,11 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bug, Check, FileText, Lightbulb, ThumbsUp } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
-
 const WHY_POINTS = [
   'Helps us improve faster',
   "Brings new features you'll love",
-  'Makes LinkOS better for everyone',
+  'Makes Linkos better for everyone',
   "You're shaping the future!",
 ];
 
@@ -36,7 +35,7 @@ export const FeedbackRightRail: React.FC = () => {
               <span className="flex w-5 h-5 rounded-full bg-[#34C759] items-center justify-center shrink-0">
                 <Check className="w-3 h-3 text-white" strokeWidth={3} aria-hidden="true" />
               </span>
-              {point}
+              <span>{point}</span>
             </li>
           ))}
         </ul>

@@ -206,7 +206,7 @@ export const AdminPlansPage: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title="Plans & Payments" subtitle="Plan distribution and recent payments across LinkOS." />
+      <PageHeader title="Plans & Payments" subtitle="Plan distribution and recent payments across Linkos." />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
         {Object.entries(PLAN_PRICES).map(([key, p]) => {

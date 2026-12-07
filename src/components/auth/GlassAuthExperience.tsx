@@ -33,7 +33,7 @@ import {
   Users,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
-import { LinkOsLogo } from '../common/LinkOsLogo';
+import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import type { SocialProvider } from './AuthShell';
 import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -498,9 +498,9 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             </Link>
           </div>
 
-          {/* Center: Bold LinkOS Wordmark */}
+          {/* Center: Bold Linkos Wordmark */}
           <div className="flex items-center justify-center">
-            <Link to="/" aria-label="LinkOS home" className="inline-flex items-center shrink-0">
+            <Link to="/" aria-label="Linkos home" className="inline-flex items-center shrink-0">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
           </div>
@@ -537,7 +537,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               You&apos;re all set
             </h1>
             <p className="mt-2 text-[15px] leading-[1.45] text-[#6E6E73]">
-              Your LinkOS account is ready. Pick a template or jump straight into your workspace.
+              Your Linkos account is ready. Pick a template or jump straight into your workspace.
             </p>
 
             <div className="mt-6 overflow-hidden rounded-[18px] border border-white/80 bg-white/55 text-left divide-y divide-black/[0.06]">
@@ -692,7 +692,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
           </motion.section>
         ) : (
           /* ---------------- Primary Login / Sign Up Glass Sheet ---------------- */
-          <section className="w-full" aria-label={mode === 'login' ? 'Sign in to LinkOS' : 'Create your LinkOS account'}>
+          <section className="w-full" aria-label={mode === 'login' ? 'Sign in to Linkos' : 'Create your Linkos account'}>
             {/* Hero iOS Squircle App Icon & Typography */}
             <div className="text-center">
               <div className="ios-glass-squircle mx-auto flex items-center justify-center">
@@ -700,11 +700,19 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               </div>
 
               <h1 className="ios-glass-hero-text mt-5 text-[28px] font-bold leading-[1.16] tracking-[-0.025em] text-white text-balance">
-                {mode === 'login' ? 'Sign in to LinkOS' : 'Create your LinkOS account'}
+                {mode === 'login' ? (
+                  <>
+                    Sign in to <LinkosBrand tone="light" />
+                  </>
+                ) : (
+                  <>
+                    Create your <LinkosBrand tone="light" /> account
+                  </>
+                )}
               </h1>
               <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/95">
                 {mode === 'login'
-                  ? 'Sign in to your LinkOS account to continue building.'
+                  ? 'Sign in to your Linkos account to continue building.'
                   : 'Create your account and launch your business page in minutes.'}
               </p>
             </div>
@@ -879,7 +887,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                         </>
                       ) : (
                         <>
-                          <span>Sign In to LinkOS</span>
+                          <span>Sign In to Linkos</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </>
                       )}
@@ -1168,7 +1176,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                         </>
                       ) : (
                         <>
-                          <span>Create LinkOS Account</span>
+                          <span>Create Linkos Account</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </>
                       )}

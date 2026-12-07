@@ -71,7 +71,7 @@ const STEPS: { n: string; icon: React.ElementType; color: IosIconColor; title: s
     icon: Share2,
     color: 'green',
     title: 'Share Your Link',
-    description: 'Go live and share your LinkOS page with customers.',
+    description: 'Go live and share your Linkos page with customers.',
   },
 ];
 
@@ -158,7 +158,7 @@ export const LandingPage: React.FC = () => {
               <span className="text-[#007AFF]">Online Page</span>
             </h1>
             <p className="mt-4 text-[15px] text-[#3C3C43] max-w-md leading-[1.45] text-pretty">
-              LinkOS helps local businesses create a powerful online presence with a single link. No coding. No hassle. Just results.
+              Linkos helps local businesses create a powerful online presence with a single link. No coding. No hassle. Just results.
             </p>
             <div className="mt-7 flex flex-col sm:flex-row gap-3 max-w-md">
               <Link
@@ -193,7 +193,7 @@ export const LandingPage: React.FC = () => {
               <p className="text-[13px] text-[#6B7280] leading-[1.45]">
                 <span className="font-semibold text-[#111827] tabular-nums">10K+ businesses</span>
                 <br />
-                already online with LinkOS
+                already online with Linkos
               </p>
             </div>
           </div>

@@ -186,7 +186,7 @@ export const AdminSettingsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
         {([
-          { label: 'Version', value: 'LinkOS Admin v1.0.0', icon: SettingsIcon, color: 'gray' as IosIconColor },
+          { label: 'Version', value: 'Linkos Admin v1.0.0', icon: SettingsIcon, color: 'gray' as IosIconColor },
           { label: 'Support', value: 'support@linkos.app', icon: ShieldCheck, color: 'green' as IosIconColor },
           { label: 'Admin Accounts', value: String(accounts?.length ?? 0), icon: UserPlus, color: 'purple' as IosIconColor },
         ] as const).map(({ label, value, icon, color }) => (

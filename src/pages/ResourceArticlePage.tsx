@@ -38,15 +38,15 @@ export const ScreenshotFrame: React.FC<{ src: string; alt: string; caption?: str
 const SignupVisual: React.FC = () => (
   <ScreenshotFrame
     src="/images/resources/guide/step1-signup.png"
-    alt="LinkOS Create Your Account screen with name, email and password fields"
-    caption="The real LinkOS sign-up screen — fill in your details and tap Create Account"
+    alt="Linkos Create Your Account screen with name, email and password fields"
+    caption="The real Linkos sign-up screen — fill in your details and tap Create Account"
   />
 );
 
 const TemplatesVisual: React.FC = () => (
   <ScreenshotFrame
     src="/images/resources/guide/step2-templates.png"
-    alt="LinkOS templates gallery showing popular templates like Urban Brew Café and AutoCare Service Centre"
+    alt="Linkos templates gallery showing popular templates like Urban Brew Café and AutoCare Service Centre"
     caption="Browse 50+ ready-made templates — tap Use Template on the one you like"
   />
 );
@@ -54,7 +54,7 @@ const TemplatesVisual: React.FC = () => (
 const CustomizeVisual: React.FC = () => (
   <ScreenshotFrame
     src="/images/resources/guide/step3-onboarding.png"
-    alt="LinkOS onboarding step asking for your business name and tagline"
+    alt="Linkos onboarding step asking for your business name and tagline"
     caption="Answer a few simple questions — your page builds itself as you go"
   />
 );
@@ -67,7 +67,7 @@ const PublishVisual: React.FC = () => (
     />
     <ScreenshotFrame
       src="/images/resources/guide/step4-dashboard.png"
-      alt="LinkOS dashboard showing page views, clicks and the live page link"
+      alt="Linkos dashboard showing page views, clicks and the live page link"
     />
     <p className="col-span-2 text-center text-[12px] font-medium text-[#6B7280]">
       Your live page (left) and your dashboard with views &amp; clicks (right)
@@ -90,7 +90,7 @@ export const ResourceArticlePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-24">
-      <SeoHead title={`${article.title} | LinkOS Resources`} description={article.intro} />
+      <SeoHead title={`${article.title} | Linkos Resources`} description={article.intro} />
 
       <PublicNavbar />
 

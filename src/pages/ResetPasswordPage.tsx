@@ -60,7 +60,7 @@ export const ResetPasswordPage: React.FC = () => {
             <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
             Login
           </Link>
-          <Link to="/" aria-label="LinkOS home" className="shrink-0">
+          <Link to="/" aria-label="Linkos home" className="shrink-0">
             <LinkOsLogo size="md" tone="dark" />
           </Link>
           <span className="w-14" aria-hidden="true" />
@@ -76,7 +76,7 @@ export const ResetPasswordPage: React.FC = () => {
             Reset password
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
-            Choose a new password for your LinkOS account.
+            Choose a new password for your Linkos account.
           </p>
         </div>
 

@@ -112,7 +112,7 @@ export const OverviewPage: React.FC = () => {
           )}
         </div>
         <p className="mt-3.5 text-[14px] text-[#3C3C43] leading-[1.45]">
-          Manage your business pages, track performance and grow faster with LinkOS.
+          Manage your business pages, track performance and grow faster with Linkos.
         </p>
       </section>
 

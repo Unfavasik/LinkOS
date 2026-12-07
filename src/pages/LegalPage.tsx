@@ -37,13 +37,13 @@ const POLICIES: Policy[] = [
     label: 'Terms of Service',
     icon: FileText,
     color: 'blue',
-    intro: 'These Terms of Service ("Terms") govern your access to and use of LinkOS, including our website, tools, templates and related services. By creating an account or using our services, you agree to these terms.',
+    intro: 'These Terms of Service ("Terms") govern your access to and use of Linkos, including our website, tools, templates and related services. By creating an account or using our services, you agree to these terms.',
     sections: [
-      { title: '1. Using LinkOS', body: 'You must be at least 13 years old to use LinkOS. You agree to provide accurate information and keep your account secure.' },
-      { title: '2. Your Content', body: 'You own the content you create using LinkOS. You are responsible for ensuring that your content does not violate any laws or third-party rights.' },
-      { title: '3. Acceptable Use', body: 'You agree not to use LinkOS for any illegal, harmful or abusive activities, including but not limited to spam, malware, hate speech or infringement of intellectual property.' },
+      { title: '1. Using Linkos', body: 'You must be at least 13 years old to use Linkos. You agree to provide accurate information and keep your account secure.' },
+      { title: '2. Your Content', body: 'You own the content you create using Linkos. You are responsible for ensuring that your content does not violate any laws or third-party rights.' },
+      { title: '3. Acceptable Use', body: 'You agree not to use Linkos for any illegal, harmful or abusive activities, including but not limited to spam, malware, hate speech or infringement of intellectual property.' },
       { title: '4. Account Suspension', body: 'We may suspend or terminate accounts that violate these Terms or our community guidelines. Suspended users may appeal the decision by contacting our support team.' },
-      { title: '5. Changes to These Terms', body: 'We may update these Terms from time to time. Continued use of LinkOS after an update means you accept the revised Terms.' },
+      { title: '5. Changes to These Terms', body: 'We may update these Terms from time to time. Continued use of Linkos after an update means you accept the revised Terms.' },
     ],
   },
   {
@@ -51,11 +51,11 @@ const POLICIES: Policy[] = [
     label: 'Privacy Policy',
     icon: ShieldCheck,
     color: 'green',
-    intro: 'This Privacy Policy explains what information LinkOS collects, how we use it, and the choices you have over your data.',
+    intro: 'This Privacy Policy explains what information Linkos collects, how we use it, and the choices you have over your data.',
     sections: [
       { title: '1. Information We Collect', body: 'We collect the information you provide when creating an account (name, email, business details) and basic usage data such as page views and link clicks.' },
       { title: '2. How We Use Information', body: 'We use your information to provide and improve the service, show analytics inside your dashboard, and communicate important updates.' },
-      { title: '3. Data Sharing', body: 'We do not sell your personal information. Data is only shared with service providers that help us operate LinkOS, such as hosting and storage providers.' },
+      { title: '3. Data Sharing', body: 'We do not sell your personal information. Data is only shared with service providers that help us operate Linkos, such as hosting and storage providers.' },
       { title: '4. Your Rights', body: 'You may request a copy of your data or ask us to delete your account and associated data at any time by contacting support.' },
     ],
   },
@@ -64,7 +64,7 @@ const POLICIES: Policy[] = [
     label: 'Community Guidelines',
     icon: Users,
     color: 'teal',
-    intro: 'Our community guidelines keep LinkOS safe and useful for everyone. These rules apply to all pages, content and interactions on the platform.',
+    intro: 'Our community guidelines keep Linkos safe and useful for everyone. These rules apply to all pages, content and interactions on the platform.',
     sections: [
       { title: '1. Be Honest', body: 'Represent your business accurately. Do not impersonate other people, businesses or brands.' },
       { title: '2. Be Respectful', body: 'Harassment, hate speech and abusive content directed at other users or visitors are not tolerated.' },
@@ -76,9 +76,9 @@ const POLICIES: Policy[] = [
     label: 'Acceptable Use Policy',
     icon: Ban,
     color: 'red',
-    intro: 'This policy describes activities that are prohibited when using LinkOS.',
+    intro: 'This policy describes activities that are prohibited when using Linkos.',
     sections: [
-      { title: '1. Prohibited Activities', body: 'Do not use LinkOS to distribute malware, run phishing schemes, send spam, or attempt to gain unauthorized access to other accounts or systems.' },
+      { title: '1. Prohibited Activities', body: 'Do not use Linkos to distribute malware, run phishing schemes, send spam, or attempt to gain unauthorized access to other accounts or systems.' },
       { title: '2. Fair Resource Use', body: 'Do not place unreasonable load on our infrastructure, including automated scraping or abuse of the API.' },
       { title: '3. Enforcement', body: 'Violations may result in content removal, account suspension, or reporting to relevant authorities.' },
     ],
@@ -88,7 +88,7 @@ const POLICIES: Policy[] = [
     label: 'Content Policy',
     icon: Image,
     color: 'purple',
-    intro: 'Rules for the content you publish on your LinkOS pages.',
+    intro: 'Rules for the content you publish on your Linkos pages.',
     sections: [
       { title: '1. Ownership', body: 'You must own or have the rights to use any images, text or media you publish on your pages.' },
       { title: '2. Restricted Content', body: 'Adult content, graphic violence, and content that exploits or endangers minors are strictly prohibited.' },
@@ -100,7 +100,7 @@ const POLICIES: Policy[] = [
     label: 'Payments & Refunds',
     icon: CreditCard,
     color: 'green',
-    intro: 'How payments, subscriptions and refunds work on LinkOS.',
+    intro: 'How payments, subscriptions and refunds work on Linkos.',
     sections: [
       { title: '1. Billing', body: 'Paid plans renew automatically at the end of each billing cycle until cancelled. You can cancel at any time from your account settings.' },
       { title: '2. Refunds', body: 'If you are not satisfied, contact us within 14 days of a charge and we will review your refund request.' },
@@ -112,9 +112,9 @@ const POLICIES: Policy[] = [
     label: 'DMCA Policy',
     icon: Copyright,
     color: 'indigo',
-    intro: 'How to report copyright infringement on LinkOS.',
+    intro: 'How to report copyright infringement on Linkos.',
     sections: [
-      { title: '1. Filing a Report', body: 'If you believe content on LinkOS infringes your copyright, send a notice to our support team with the page URL, a description of the work, and your contact information.' },
+      { title: '1. Filing a Report', body: 'If you believe content on Linkos infringes your copyright, send a notice to our support team with the page URL, a description of the work, and your contact information.' },
       { title: '2. Our Response', body: 'We review valid notices promptly and may remove the reported content and notify the page owner.' },
       { title: '3. Counter-Notice', body: 'Page owners may submit a counter-notice if they believe the content was removed in error.' },
     ],
@@ -124,7 +124,7 @@ const POLICIES: Policy[] = [
     label: 'Cookies Policy',
     icon: Cookie,
     color: 'orange',
-    intro: 'How LinkOS uses cookies and similar technologies.',
+    intro: 'How Linkos uses cookies and similar technologies.',
     sections: [
       { title: '1. Essential Cookies', body: 'We use essential cookies to keep you signed in and to remember your preferences.' },
       { title: '2. Analytics', body: 'We use privacy-friendly analytics to understand how pages are used. No advertising trackers are used.' },
@@ -170,7 +170,7 @@ export const LegalPage: React.FC = () => {
             <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Legal &amp; Trust</p>
             <h1 className="mt-1.5 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">Terms &amp; Policies</h1>
             <p className="mt-2 max-w-md text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-              Clear guidelines for using LinkOS. Please read our policies carefully before creating an account or using our services.
+              Clear guidelines for using Linkos. Please read our policies carefully before creating an account or using our services.
             </p>
           </div>
           <img
@@ -186,7 +186,7 @@ export const LegalPage: React.FC = () => {
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Our Commitment</h2>
             <p className="mt-1 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-              We believe in transparency, fairness, and a safe platform for everyone. These policies explain your rights, responsibilities, and how we keep LinkOS safe and reliable.
+              We believe in transparency, fairness, and a safe platform for everyone. These policies explain your rights, responsibilities, and how we keep Linkos safe and reliable.
             </p>
           </div>
         </div>

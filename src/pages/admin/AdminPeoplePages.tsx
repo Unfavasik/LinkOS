@@ -96,7 +96,7 @@ export const AdminUsersPage: React.FC = () => {
     <div>
       <PageHeader
         title="Users"
-        subtitle="Everyone with a LinkOS account, including business owners."
+        subtitle="Everyone with a Linkos account, including business owners."
         actions={<SearchInput value={q} onChange={setQ} label="Search users" placeholder="Search name, email..." />}
       />
 
@@ -211,7 +211,7 @@ export const AdminBusinessesPage: React.FC = () => {
     <div>
       <PageHeader
         title="Businesses"
-        subtitle="All business pages registered on LinkOS."
+        subtitle="All business pages registered on Linkos."
         actions={<SearchInput value={q} onChange={setQ} label="Search businesses" placeholder="Search business, category..." />}
       />
 

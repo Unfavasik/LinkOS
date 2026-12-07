@@ -1,4 +1,5 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
+import { LinkosBrand } from '../components/common/LinkOsLogo';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -76,8 +77,8 @@ export const ResourcesPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20">
       <SeoHead
-        title="Resources — Guides, Templates & Tools | LinkOS"
-        description="Guides, tutorials, templates and tools to get the most out of LinkOS. Everything you need in one place."
+        title="Resources — Guides, Templates & Tools | Linkos"
+        description="Guides, tutorials, templates and tools to get the most out of Linkos. Everything you need in one place."
       />
 
       <PublicNavbar />
@@ -100,7 +101,7 @@ export const ResourcesPage: React.FC = () => {
                 Resources to Help <span className="text-[#007AFF]">You Grow</span>
               </h1>
               <p className="mt-2 text-[15px] leading-[1.45] text-[#3C3C43]">
-                Guides, tutorials, templates and tools to get the most out of LinkOS. Everything you need in one place.
+                Guides, tutorials, templates and tools to get the most out of Linkos. Everything you need in one place.
               </p>
             </div>
             <img
@@ -230,7 +231,7 @@ export const ResourcesPage: React.FC = () => {
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-[#6B7280]">
           <HomeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          LinkOS — Smart Business Pages
+          <LinkosBrand tone="dark" /> — Smart Business Pages
         </p>
       </main>
 

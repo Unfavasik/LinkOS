@@ -104,7 +104,7 @@ export const TemplateDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E]">
-      <SeoHead title={`${template.name} Template — LinkOS`} description={template.description} />
+      <SeoHead title={`${template.name} Template — Linkos`} description={template.description} />
 
       <PublicNavbar />
 

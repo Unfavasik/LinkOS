@@ -63,7 +63,7 @@ export const NotificationsPage: React.FC = () => {
               Notifications
             </h1>
             <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Updates from the LinkOS team — announcements, tips, and account alerts.
+              Updates from the Linkos team — announcements, tips, and account alerts.
             </p>
           </div>
         </div>

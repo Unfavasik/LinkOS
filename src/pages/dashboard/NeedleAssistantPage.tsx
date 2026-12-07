@@ -16,6 +16,7 @@ import { runNeedle, runNeedleWithImage, NeedleRunResult } from '../../lib/needle
 import { fetchNeedleHistory, saveNeedleTurn, type NeedleChatTurn } from '../../lib/needleChat';
 import { StorageService } from '../../lib/storage';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { LinkosBrand } from '../../components/common/LinkOsLogo';
 
 const QUICK_ACTIONS: { label: string; prompt: string; icon: React.ElementType; color: IosIconColor }[] = [
   { label: 'Change my template', prompt: 'Show me the best available cafe template and apply it to my page.', icon: Palette, color: 'purple' },
@@ -128,10 +129,10 @@ export const NeedleAssistantPage: React.FC = () => {
           </span>
         </div>
         <h1 className="mt-3 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-          Tell LinkOS what to do
+          Tell <LinkosBrand /> what to do
         </h1>
         <p className="mt-2 max-w-2xl text-[15px] leading-[1.45] text-[#3C3C43]">
-          Change your template, update profile details, attach an image, add products or manage links with one simple request. Needle only changes your own LinkOS page.
+          Change your template, update profile details, attach an image, add products or manage links with one simple request. Needle only changes your own Linkos page.
         </p>
         <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
           <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -288,7 +289,7 @@ export const NeedleAssistantPage: React.FC = () => {
       )}
 
       <p className="text-center text-[12px] leading-[1.45] text-[#6B7280]">
-        Needle only modifies data belonging to your signed-in LinkOS account. Attached images are converted to WebP and saved to your profile storage.
+        Needle only modifies data belonging to your signed-in Linkos account. Attached images are converted to WebP and saved to your profile storage.
       </p>
     </main>
   );

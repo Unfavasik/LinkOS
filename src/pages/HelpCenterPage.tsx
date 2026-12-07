@@ -103,7 +103,7 @@ export const HelpCenterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20">
-      <SeoHead title="Help Center | LinkOS" description="Find answers, learn with guides, or get in touch with the LinkOS support team." />
+      <SeoHead title="Help Center | Linkos" description="Find answers, learn with guides, or get in touch with the Linkos support team." />
 
       <PublicNavbar />
 

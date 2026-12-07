@@ -34,7 +34,7 @@ import {
   Home,
   Smartphone,
 } from 'lucide-react';
-import { LinkOsLogo } from '../../components/common/LinkOsLogo';
+import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
 import { useAdminNotifications, markAllRead, getLastReadAt, type AdminNotification } from '../../lib/adminNotifications';
 import { getCachedAdmin, verifyAdmin, type AdminRecord } from '../../lib/adminAuth';
@@ -226,7 +226,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               <IosIcon icon={Crown} color="orange" size="feature" />
               <div>
                 <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-tight">
-                  LinkOS Pro
+                  <LinkosBrand /> Pro
                 </p>
                 <p className="text-[12px] text-[#6B7280]">Manage, Grow, Scale</p>
               </div>
@@ -242,7 +242,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
         </div>
 
         <div className="px-5 pb-4 pt-1 border-t border-[#E5E5EA]">
-          <p className="text-[12px] text-[#6B7280] mt-3">LinkOS Admin · v1.0.0</p>
+          <p className="text-[12px] text-[#6B7280] mt-3">Linkos Admin · v1.0.0</p>
           <p className="text-[12px] text-[#8E8E93] mt-0.5">Built for local businesses</p>
         </div>
       </aside>

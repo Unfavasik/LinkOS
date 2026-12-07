@@ -30,7 +30,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import useSWR from 'swr';
-import { LinkOsLogo } from '../common/LinkOsLogo';
+import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { StorageService } from '../../lib/storage';
 import { Profile } from '../../types';
@@ -318,7 +318,9 @@ export const DashboardLayout: React.FC = () => {
           <div className="p-4 rounded-2xl bg-white border border-[#E5E5EA] text-left">
             <div className="flex items-center gap-2.5 mb-2">
               <IosIcon icon={Sparkles} color="orange" size="row" />
-              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">LinkOS Pro</span>
+              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                <LinkosBrand tone="dark" /> Pro
+              </span>
             </div>
             <p className="text-[13px] text-[#6B7280] mb-3 leading-[1.45]">
               Remove branding, connect custom domain &amp; get unlimited products.
@@ -481,7 +483,9 @@ export const DashboardLayout: React.FC = () => {
             <div className="mb-3">
               <IosIcon icon={LogOut} color="red" size="feature" />
             </div>
-            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Sign out of LinkOS?</h3>
+            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              Sign out of Linkos?
+            </h3>
             <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
               You will need to sign in again to manage your pages and websites.
             </p>

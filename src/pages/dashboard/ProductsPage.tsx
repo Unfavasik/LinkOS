@@ -167,7 +167,7 @@ export const ProductsPage: React.FC = () => {
               Product &amp; Service Catalog
             </h1>
             <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Showcase items on your public LinkOS page with 1-click WhatsApp inquiry buttons.
+              Showcase items on your public Linkos page with 1-click WhatsApp inquiry buttons.
             </p>
           </div>
         </div>

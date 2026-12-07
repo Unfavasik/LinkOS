@@ -66,7 +66,7 @@ export const AnalyticsPage: React.FC = () => {
               Traffic &amp; Lead Analytics
             </h1>
             <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Conversion tracking across your LinkOS page, QR scans, and WhatsApp inquiries.
+              Conversion tracking across your Linkos page, QR scans, and WhatsApp inquiries.
             </p>
           </div>
         </div>

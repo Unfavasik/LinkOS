@@ -39,7 +39,7 @@ export const SupportSuccess: React.FC<{
           Request submitted
         </h1>
         <p className="mx-auto mt-2.5 max-w-lg text-center text-[14px] leading-[1.5] text-[#6B7280]">
-          Thank you for contacting LinkOS Support. We received your message and will reply as soon as possible.
+          Thank you for contacting Linkos Support. We received your message and will reply as soon as possible.
         </p>
 
         {/* Ticket ID card */}
@@ -108,7 +108,7 @@ export const SupportSuccess: React.FC<{
           <div className="flex flex-col sm:flex-row items-center gap-5 p-5 sm:p-6">
             <img
               src="/images/support-helper.png"
-              alt="LinkOS support specialist"
+              alt="Linkos support specialist"
               className="w-24 h-24 rounded-2xl object-cover object-top shrink-0"
               draggable={false}
             />

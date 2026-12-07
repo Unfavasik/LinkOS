@@ -19,7 +19,7 @@ const RESOURCE_LINKS: { label: string; to: string; icon: React.ElementType; colo
   { label: 'Contact Support', to: '/help/contact', icon: Headset, color: 'green' },
   { label: 'My Support Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
   { label: 'Feedback', to: '/help/feedback', icon: MessageSquareHeart, color: 'orange' },
-  { label: 'About LinkOS', to: '/about', icon: Info, color: 'gray' },
+  { label: 'About Linkos', to: '/about', icon: Info, color: 'gray' },
 ];
 
 /**
@@ -45,7 +45,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
       <header className="sticky top-0 z-50 bg-white/88 backdrop-blur-xl border-b border-[#E5E5EA]">
         {mobileCentered && (
           <div className="md:hidden relative flex items-center justify-between h-16 px-4">
-            <Link to="/" onClick={() => setMenuOpen(false)} aria-label="LinkOS home">
+            <Link to="/" onClick={() => setMenuOpen(false)} aria-label="Linkos home">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
 
@@ -62,7 +62,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
           </div>
         )}
         <div className={`${mobileCentered ? 'hidden md:flex' : 'flex'} max-w-6xl mx-auto px-4 sm:px-6 h-16 items-center justify-between`}>
-          <Link to="/" aria-label="LinkOS home">
+          <Link to="/" aria-label="Linkos home">
             <LinkOsLogo size="md" tone="dark" />
           </Link>
 

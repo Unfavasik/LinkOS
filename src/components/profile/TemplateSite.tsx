@@ -21,6 +21,7 @@ import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { QueueWidget } from './QueueWidget';
+import { LinkosBrand } from '../common/LinkOsLogo';
 import {
   TerminalLayout, EditorialLayout, StorybookLayout, AuroraLayout, SwissLayout,
   VelvetLayout, BonfireLayout, DarkroomLayout, GraphiteLayout, BentoLayout,
@@ -174,11 +175,10 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
       )}
       <Link
         to="/"
-        className="inline-flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-900 transition-colors group"
+        className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 transition-colors group"
       >
-  <span>Powered by</span>
-  <Link2 className="w-3.5 h-3.5 -rotate-45 text-zinc-400 group-hover:text-zinc-600 transition-colors" aria-hidden="true" />
-  <span className="font-semibold text-zinc-900 group-hover:underline">LinkOS</span>
+        <span>Powered by</span>
+        <LinkosBrand tone="dark" className="h-[1.15em]" />
       </Link>
       <p className="text-[10px] text-zinc-400 mt-1">Create your free mobile business page in 3 minutes</p>
     </footer>

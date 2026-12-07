@@ -153,7 +153,7 @@ export const MyWebsitesPage: React.FC = () => {
           <IosIcon icon={Globe} color="teal" size="feature" />
           <div>
             <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">My Websites</h1>
-            <p className="mt-0.5 text-[14px] text-[#6B7280]">All websites you have created from LinkOS templates.</p>
+            <p className="mt-0.5 text-[14px] text-[#6B7280]">All websites you have created from Linkos templates.</p>
           </div>
         </div>
         <button

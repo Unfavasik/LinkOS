@@ -1,6 +1,7 @@
 import React from 'react';
 import { Heart, Lightbulb, MessageSquareHeart, Users } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
+import { LinkosBrand } from '../common/LinkOsLogo';
 
 const STATS: Array<{ icon: React.ElementType; color: IosIconColor; label: string; value: string }> = [
   { icon: Lightbulb, color: 'orange', label: 'Ideas Implemented', value: '120+' },
@@ -16,7 +17,7 @@ export const FeedbackHero: React.FC = () => {
           <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Product Feedback</p>
 
           <h1 className="mt-2 text-[28px] sm:text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-[#111827] text-balance">
-            Your Feedback Makes LinkOS Better
+            Your Feedback Makes <LinkosBrand tone="dark" /> Better
           </h1>
 
           <p className="mt-2.5 max-w-lg text-[15px] leading-[1.45] text-[#3C3C43]">
@@ -46,7 +47,7 @@ export const FeedbackHero: React.FC = () => {
           <div>
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Direct to product team</p>
             <p className="mt-1 text-[13px] leading-[1.45] text-[#6B7280]">
-              Every feature idea and bug report is read directly by the LinkOS builders.
+              Every feature idea and bug report is read directly by the Linkos builders.
             </p>
           </div>
         </div>

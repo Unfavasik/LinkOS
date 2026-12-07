@@ -25,7 +25,7 @@ export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant 
       <ArrowLeft className="h-4 w-4" />
     </Link>
 
-    <Link to="/" aria-label="LinkOS home">
+    <Link to="/" aria-label="Linkos home">
       {/* The logo artwork has white "Link" text — dark pill on the white bar,
           bare on the dark mobile header. */}
       <span className="md:hidden"><LinkOsLogo size="md" tone="light" /></span>

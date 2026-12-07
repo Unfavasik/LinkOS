@@ -68,7 +68,7 @@ export const SupportSidebar: React.FC<{ variant: 'form' | 'track' }> = ({ varian
         <div className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-4">
           <img
             src="/images/support-helper.png"
-            alt="LinkOS support agent giving a thumbs up"
+            alt="Linkos support agent giving a thumbs up"
             className="w-full h-36 object-cover object-top rounded-xl"
             draggable={false}
           />

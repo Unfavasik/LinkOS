@@ -38,8 +38,8 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20">
       <SeoHead
-        title="Guides & Tutorials | LinkOS Resources"
-        description="Step-by-step guides and tutorials to create, customize and grow your LinkOS business page."
+        title="Guides & Tutorials | Linkos Resources"
+        description="Step-by-step guides and tutorials to create, customize and grow your Linkos business page."
       />
 
       <PublicNavbar />

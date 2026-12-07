@@ -30,13 +30,13 @@ const PLANS: Plan[] = [
     id: 'free', name: 'Free', tagline: 'Get started with the basics',
     monthly: 0, yearly: 0, forever: true, icon: Leaf, iconColor: 'green',
     cta: 'Get Started',
-    features: ['1 business page', 'LinkOS branding', 'Basic templates', 'Up to 5 products/services', 'Standard support'],
+    features: ['1 business page', 'Linkos branding', 'Basic templates', 'Up to 5 products/services', 'Standard support'],
   },
   {
     id: 'starter', name: 'Starter', tagline: 'For small businesses',
     monthly: 299, yearly: 239, icon: Rocket, iconColor: 'blue',
     cta: 'Start Starter',
-    features: ['Custom domain (linkos.app/yourname)', 'Remove LinkOS branding', 'Unlimited products & services', 'Contact & location', 'Gallery & reviews', 'Basic analytics'],
+    features: ['Custom domain (linkos.app/yourname)', 'Remove Linkos branding', 'Unlimited products & services', 'Contact & location', 'Gallery & reviews', 'Basic analytics'],
   },
   {
     id: 'pro', name: 'Pro', tagline: 'For growing businesses',
@@ -56,7 +56,7 @@ type Cell = boolean | string;
 
 const COMPARISON: { label: string; values: [Cell, Cell, Cell, Cell] }[] = [
   { label: 'Business page', values: ['1', '1', '1', 'Multiple'] },
-  { label: 'LinkOS branding', values: [true, false, false, false] },
+  { label: 'Linkos branding', values: [true, false, false, false] },
   { label: 'Custom domain', values: [false, true, true, true] },
   { label: 'Products & Services', values: ['Up to 5', 'Unlimited', 'Unlimited', 'Unlimited'] },
   { label: 'Gallery & media', values: [true, true, true, true] },
@@ -71,12 +71,12 @@ const COMPARISON: { label: string; values: [Cell, Cell, Cell, Cell] }[] = [
 const ADD_ONS: { icon: React.ElementType; color: IosIconColor; name: string; price: number; text: string }[] = [
   { icon: Globe, color: 'teal', name: 'Custom Domain', price: 199, text: 'Use your own domain (e.g. yourbusiness.in)' },
   { icon: CalendarClock, color: 'purple', name: 'Online Booking', price: 149, text: 'Let customers book appointments directly' },
-  { icon: Ban, color: 'red', name: 'Remove LinkOS Branding', price: 99, text: 'A fully white-label customer experience' },
+  { icon: Ban, color: 'red', name: 'Remove Linkos Branding', price: 99, text: 'A fully white-label customer experience' },
 ];
 
 const TESTIMONIALS = [
   { photo: '/images/about/team-asik.webp', name: 'Arif Khan', business: 'Brew & Bites Café', text: 'Super easy to use. Got my café page live in 10 minutes.' },
-  { photo: '/images/about/team-nadia.webp', name: 'Priya Das', business: 'Glow Beauty Salon', text: 'LinkOS helped us get more customers from Google.' },
+  { photo: '/images/about/team-nadia.webp', name: 'Priya Das', business: 'Glow Beauty Salon', text: 'Linkos helped us get more customers from Google.' },
   { photo: '/images/about/team-rafid.webp', name: 'Rohit Saha', business: 'Drive Auto Services', text: 'Best platform for small businesses. Worth every rupee.' },
 ];
 
@@ -216,7 +216,7 @@ export default function PricingPage() {
               <ul className="mt-4 space-y-2 flex-1">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
-                    <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> {f}
+                    <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{f}</span>
                   </li>
                 ))}
               </ul>
@@ -325,7 +325,9 @@ export default function PricingPage() {
         <section className="mt-12" aria-label="Testimonials">
           <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Stories</p>
           <h2 className="mt-1 text-[26px] font-bold tracking-[-0.02em] text-[#111827]">What business owners say</h2>
-          <p className="mt-1 text-[15px] text-[#6B7280]">Real stories from real businesses using LinkOS.</p>
+          <p className="mt-1 text-[15px] text-[#6B7280]">
+            Real stories from real businesses using Linkos.
+          </p>
           <div className="mt-4 grid sm:grid-cols-3 gap-4">
             {TESTIMONIALS.map((t) => (
               <figure key={t.name} className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
@@ -352,7 +354,9 @@ export default function PricingPage() {
           <div className="flex flex-col sm:flex-row items-center gap-6">
             <div className="flex-1 text-center sm:text-left">
               <h2 className="text-[26px] font-bold tracking-[-0.02em] text-[#111827]">Ready to create your page?</h2>
-              <p className="mt-1.5 text-[15px] text-[#3C3C43]">Join thousands of businesses already growing with LinkOS.</p>
+              <p className="mt-1.5 text-[15px] text-[#3C3C43]">
+                Join thousands of businesses already growing with Linkos.
+              </p>
               <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-[#D97706] font-medium">
                 <Zap className="w-3.5 h-3.5" /> No credit card required
               </p>
@@ -391,7 +395,9 @@ export default function PricingPage() {
           </div>
         </div>
         <div className="border-t border-[#E5E5EA]">
-          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">© 2026 LinkOS. All rights reserved.</p>
+          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">
+            © 2026 Linkos. All rights reserved.
+          </p>
         </div>
       </footer>
     </div>
