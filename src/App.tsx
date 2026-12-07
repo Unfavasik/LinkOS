@@ -133,9 +133,10 @@ function HelpSlugRedirect() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <AuthSynchronizer />
-      <Routes>
+      <div className="ios-app">
+        <ScrollToTop />
+        <AuthSynchronizer />
+        <Routes>
         {/* Public Landing & Marketing */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -214,7 +215,8 @@ export default function App() {
 
         {/* Catch all fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        </Routes>
+      </div>
     </BrowserRouter>
   );
 }
