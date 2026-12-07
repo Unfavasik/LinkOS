@@ -157,7 +157,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   };
 
   return (
-    <div className="min-h-screen bg-[#04070F] text-slate-200 font-sans" style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}>
+    <div className="ios-admin min-h-screen bg-[#04070F] text-slate-200 font-sans" style={{ fontFamily: "var(--ios-font)" }}>
       {/* Mobile scrim */}
       {drawerOpen && (
         <button
@@ -188,7 +188,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               end={to === '/admin'}
               onClick={to ? () => setDrawerOpen(false) : (e) => e.preventDefault()}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
+                `ios-nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
                   isActive && to
                     ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
                     : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'

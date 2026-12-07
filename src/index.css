@@ -1,6 +1,92 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap');
 @import "tailwindcss";
 
+/* LinkOS iOS design system: native typography, quiet surfaces, hairline
+   dividers, and semantic system colors shared by every app surface. */
+:root {
+  --ios-blue: #007AFF;
+  --ios-green: #34C759;
+  --ios-purple: #AF52DE;
+  --ios-indigo: #5856D6;
+  --ios-orange: #FF9500;
+  --ios-teal: #30B0C7;
+  --ios-red: #FF3B30;
+  --ios-gray: #8E8E93;
+  --ios-ink: #1C1C1E;
+  --ios-muted: #6B7280;
+  --ios-background: #F2F2F7;
+  --ios-card: #FFFFFF;
+  --ios-divider: #E5E5EA;
+  --ios-radius-card: 16px;
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+}
+
+html, body, #root { min-height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--ios-font);
+  color: var(--ios-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, textarea, select { font: inherit; }
+
+.ios-dashboard, .ios-admin {
+  font-family: var(--ios-font) !important;
+  letter-spacing: -0.01em;
+}
+
+.ios-dashboard h1, .ios-admin h1 { letter-spacing: -0.02em; }
+
+.ios-dashboard input, .ios-dashboard textarea, .ios-dashboard select,
+.ios-admin input, .ios-admin textarea, .ios-admin select { border-radius: 10px; }
+
+.ios-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+}
+.ios-icon-tile--feature { width: 38px; height: 38px; border-radius: 10px; }
+.ios-icon-tile--compact { width: 26px; height: 26px; border-radius: 6px; }
+.ios-icon-tile svg { width: 18px; height: 18px; stroke-width: 2; }
+.ios-icon-tile--blue { background: var(--ios-blue); }
+.ios-icon-tile--green { background: var(--ios-green); }
+.ios-icon-tile--purple { background: var(--ios-purple); }
+.ios-icon-tile--orange { background: var(--ios-orange); }
+.ios-icon-tile--teal { background: var(--ios-teal); }
+.ios-icon-tile--red { background: var(--ios-red); }
+.ios-icon-tile--gray { background: var(--ios-gray); }
+
+.ios-nav-item { min-height: 40px; border-radius: 10px; letter-spacing: 0; }
+.ios-nav-item > svg:first-child { width: 18px; height: 18px; flex-shrink: 0; }
+
+.ios-card {
+  background: var(--ios-card);
+  border: 1px solid var(--ios-divider);
+  border-radius: var(--ios-radius-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.ios-section-label {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ios-muted);
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .ios-dashboard, .ios-admin { letter-spacing: 0; }
+}
+
 /* Class-based dark mode for template pages — toggled via the .lk-dark wrapper */
 @custom-variant dark (&:where(.lk-dark, .lk-dark *));
 

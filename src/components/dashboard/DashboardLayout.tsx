@@ -178,7 +178,7 @@ export const DashboardLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#060D1A] text-white flex flex-col selection:bg-blue-600 selection:text-white">
+    <div className="ios-dashboard min-h-screen bg-[#060D1A] text-white flex flex-col selection:bg-blue-600 selection:text-white">
       {/* 1. TOP HEADER */}
       <header hidden={isEditorRoute} className="sticky top-0 z-40 bg-[#060D1A]/95 backdrop-blur-md border-b border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -317,7 +317,7 @@ export const DashboardLayout: React.FC = () => {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`ios-nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                     active
                       ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
                       : 'text-slate-400 hover:text-white hover:bg-white/5'

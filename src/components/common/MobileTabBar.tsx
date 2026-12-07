@@ -25,7 +25,7 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
   return (
     <nav
       aria-label="Primary"
-      className="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 md:hidden"
+      className="fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E5E5EA] md:hidden"
     >
       <div className="max-w-2xl mx-auto grid grid-cols-5">
         {tabs.map(({ label, icon: Icon, to }) => {
@@ -35,7 +35,7 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
               key={label}
               to={to}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
                 isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
