@@ -339,9 +339,39 @@ export const StorageService = {
     }
   },
 
+  async checkAccountUsernameAvailability(username: string): Promise<boolean> {
+    const clean = username.toLowerCase().trim();
+    if (!clean || clean.length < 4) return false;
+    const reserved = ['dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings'];
+    if (reserved.includes(clean)) return false;
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.rpc('is_linkos_account_username_available', {
+          p_username: clean,
+        });
+        if (!error && typeof data === 'boolean') return data;
+        return false;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  },
+
+  async suggestAvailableAccountUsernames(base: string): Promise<string[]> {
+    const clean = base.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 26);
+    const candidates = [`${clean}-2`, `${clean}-3`, `${clean}-official`, `${clean}-bd`, `${clean}-online`];
+    const available: string[] = [];
+    for (const candidate of candidates) {
+      if (await this.checkAccountUsernameAvailability(candidate)) available.push(candidate);
+      if (available.length >= 3) break;
+    }
+    return available;
+  },
+
   async checkUsernameAvailability(username: string, currentProfileId?: string): Promise<boolean> {
     const clean = username.toLowerCase().trim();
-    if (!clean || clean.length < 2) return false;
+    if (!clean || clean.length < 4) return false;
 
     // Reserved system routes
     const reserved = ['dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings'];
@@ -454,12 +484,13 @@ export const StorageService = {
     userId: string;
     email: string;
     displayName?: string;
+    username?: string;
   }): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
     try {
       const existing = await supabase
         .from('user_profiles')
-        .select('user_id, display_name')
+        .select('user_id, display_name, username')
         .eq('user_id', details.userId)
         .maybeSingle();
       if (existing.error) {
@@ -467,10 +498,13 @@ export const StorageService = {
         return;
       }
       if (existing.data) {
-        if (!existing.data.display_name && details.displayName) {
+        if ((!existing.data.display_name && details.displayName) || (!existing.data.username && details.username)) {
           const { error } = await supabase
             .from('user_profiles')
-            .update({ display_name: details.displayName })
+            .update({
+              ...(details.displayName ? { display_name: details.displayName } : {}),
+              ...(details.username ? { username: details.username } : {}),
+            })
             .eq('user_id', details.userId);
           if (error) console.warn('[v0] user_profiles display_name update failed:', error.message);
         }
@@ -480,6 +514,7 @@ export const StorageService = {
         user_id: details.userId,
         email: details.email,
         display_name: details.displayName || null,
+        username: details.username || null,
         role: 'user',
       });
       if (error) console.warn('[v0] user_profiles signup insert failed:', error.message);

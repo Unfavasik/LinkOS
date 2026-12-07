@@ -4,7 +4,7 @@ import type { Profile } from '../types';
  * Mapping between the app's Profile shape and the public.user_profiles table.
  *
  * user_profiles columns:
- *   user_id, email, display_name, avatar_url, role, location, phone, bio,
+ *   user_id, username, email, display_name, avatar_url, role, location, phone, bio,
  *   github_url, instagram_url, youtube_url, social_links (jsonb),
  *   created_at, updated_at
  *
@@ -32,6 +32,7 @@ export interface SocialLinksJson {
 
 export interface UserProfileRow {
   user_id: string;
+  username?: string | null;
   email?: string | null;
   display_name?: string | null;
   avatar_url?: string | null;

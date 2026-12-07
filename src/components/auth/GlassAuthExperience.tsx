@@ -222,7 +222,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   useEffect(() => {
     if (mode !== 'signup') return;
     const clean = username.trim().replace(/^-+|-+$/g, '');
-    if (!clean || clean.length < 2) {
+    if (!clean || clean.length < 4) {
       setUsernameStatus('idle');
       setUsernameSuggestions([]);
       return;
@@ -233,14 +233,14 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setUsernameSuggestions([]);
 
     const timer = window.setTimeout(async () => {
-      const free = await StorageService.checkUsernameAvailability(clean);
+      const free = await StorageService.checkAccountUsernameAvailability(clean);
       if (cancelled) return;
       if (free) {
         setUsernameStatus('free');
         setUsernameSuggestions([]);
       } else {
         setUsernameStatus('taken');
-        const nextSuggestions = await StorageService.suggestAvailableUsernames(clean);
+        const nextSuggestions = await StorageService.suggestAvailableAccountUsernames(clean);
         if (!cancelled) {
           setUsernameSuggestions(nextSuggestions);
         }
@@ -263,6 +263,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     e.preventDefault();
     setError(null);
     setInfo(null);
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not connected. Login is unavailable until the server is configured.');
+      return;
+    }
     setLoading(true);
     setStage('signing');
 
@@ -281,12 +285,14 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
           StorageService.setActiveUser({
             id: data.user.id,
             email: data.user.email || cleanEmail,
+            username: (data.user.user_metadata as { username?: string } | null)?.username || undefined,
           });
           void StorageService.syncSignupDetails({
             userId: data.user.id,
             email: data.user.email || cleanEmail,
             displayName:
               (data.user.user_metadata as { full_name?: string } | null)?.full_name || undefined,
+            username: (data.user.user_metadata as { username?: string } | null)?.username || undefined,
           });
 
           setStage('verifying');
@@ -298,9 +304,6 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         throw new Error('Sign-in did not return a user. Please try again.');
       }
 
-      StorageService.loginUser(email, password);
-      const admin = await verifyAdmin(cleanEmail);
-      navigate(admin ? '/admin' : '/dashboard');
     } catch (err: unknown) {
       setError(friendlyLoginError(err));
     } finally {
@@ -313,6 +316,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setError(null);
     setInfo(null);
 
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not connected. Signup is unavailable until the server is configured.');
+      return;
+    }
+
     const cleanedInputUsername = username
       .toLowerCase()
       .trim()
@@ -320,8 +328,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       .replace(/^-+|-+$/g, '')
       .slice(0, 30);
 
-    if (cleanedInputUsername.length < 2) {
-      setError('Username must be at least 2 characters (letters, numbers, or hyphens).');
+    if (cleanedInputUsername.length < 4) {
+      setError('Username must be at least 4 characters (letters, numbers, or hyphens).');
       return;
     }
 
@@ -349,10 +357,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
     try {
       const cleanEmail = email.toLowerCase().trim();
-      const stillAvailable = await StorageService.checkUsernameAvailability(cleanedInputUsername);
+      const stillAvailable = await StorageService.checkAccountUsernameAvailability(cleanedInputUsername);
       if (!stillAvailable) {
         setUsernameStatus('taken');
-        const nextSuggestions = await StorageService.suggestAvailableUsernames(cleanedInputUsername);
+        const nextSuggestions = await StorageService.suggestAvailableAccountUsernames(cleanedInputUsername);
         setUsernameSuggestions(nextSuggestions);
         setError('This username is already taken. Please choose an available username.');
         return;
@@ -392,11 +400,13 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
           id: data.user.id,
           email: resolvedEmail,
           business_name: fullName.trim() || 'My Business',
+          username: derivedUsername,
         });
         void StorageService.syncSignupDetails({
           userId: data.user.id,
           email: resolvedEmail,
           displayName: fullName.trim() || undefined,
+          username: derivedUsername,
         });
         const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
         if (adminRoute) {
@@ -407,20 +417,6 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         return;
       }
 
-      const { user } = StorageService.loginUser(cleanEmail, password);
-      if (fullName.trim() || derivedUsername) {
-        if (fullName.trim()) {
-          user.business_name = fullName.trim();
-          StorageService.setActiveUser(user);
-        }
-        const p = await StorageService.getCurrentUserProfile();
-        if (p) {
-          if (fullName.trim()) p.business_name = fullName.trim();
-          if (derivedUsername) p.username = derivedUsername;
-          await StorageService.saveProfile(p);
-        }
-      }
-      setSignupStep(2);
     } catch (err: unknown) {
       setError((err as { message?: string } | null)?.message || 'Failed to create account.');
     } finally {
@@ -452,6 +448,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
   const handleSocial = async (provider: SocialProvider) => {
     setError(null);
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not connected. Social login is unavailable until the server is configured.');
+      return;
+    }
     if (isSupabaseConfigured && supabase) {
       try {
         const { error: oauthErr } = await supabase.auth.signInWithOAuth({
@@ -465,14 +465,6 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         console.warn('OAuth error:', err);
       }
     }
-    const mockEmail = `${provider}.user@linkos.dev`;
-    StorageService.loginUser(mockEmail);
-    const admin = await verifyAdmin(mockEmail);
-    if (mode === 'signup' && !admin) {
-      setSignupStep(2);
-      return;
-    }
-    navigate(admin ? '/admin' : '/dashboard');
   };
 
   return (
@@ -997,8 +989,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                           {usernameStatus === 'checking' && (
                             <p className="text-[11px] text-[#6E6E73]">Checking availability...</p>
                           )}
-                          {usernameStatus === 'idle' && username.length > 0 && username.length < 2 && (
-                            <p className="text-[11px] text-[#6E6E73]">Enter at least 2 characters</p>
+                          {usernameStatus === 'idle' && username.length > 0 && username.length < 4 && (
+                            <p className="text-[11px] text-[#6E6E73]">Enter at least 4 characters</p>
                           )}
                         </div>
                         <span className="text-[11px] text-[#6E6E73]">Only letters, numbers and hyphens</span>

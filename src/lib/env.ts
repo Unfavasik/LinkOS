@@ -57,7 +57,7 @@ export function loadClientEnv(): ClientEnvConfig {
     const modeLabel = import.meta.env.PROD ? 'production' : 'development';
     console.warn(
       `[LinkOS] Missing browser configuration (${modeLabel}): ${missingPublicVars.join(', ')}. ` +
-        'Running in local demo fallback mode until configured.'
+        'Authentication and server-backed features remain unavailable until configured.'
     );
   }
 

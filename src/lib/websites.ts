@@ -103,8 +103,10 @@ export function slugify(base: string): string {
 
 /** Is this slug free on the /site/ namespace? Requires a signed-in builder. */
 export async function isSlugAvailable(slug: string): Promise<boolean> {
-  if (!isSupabaseConfigured || !supabase) return true;
-  const { data } = await supabase.rpc('is_linkos_slug_available', { p_slug: slug });
+  const clean = slugify(slug);
+  if (clean.length < 4) return false;
+  if (!isSupabaseConfigured || !supabase) return false;
+  const { data } = await supabase.rpc('is_linkos_slug_available', { p_slug: clean });
   return data === true;
 }
 
@@ -112,6 +114,7 @@ export async function isSlugAvailable(slug: string): Promise<boolean> {
  *  e.g. "devasik" -> ["devasik-2", "devasik-cafe", "devasik-official"]. */
 export async function suggestSlugs(base: string): Promise<string[]> {
   const clean = slugify(base);
+  if (clean.length < 4) return [];
   const suffixes = ['-2', '-3', '-official', '-bd', '-online'];
   const candidates = [`${clean}-2`, `${clean}-3`, `${clean}-official`, `${clean}-bd`, `${clean}-online`];
   const available: string[] = [];
@@ -125,6 +128,7 @@ export async function suggestSlugs(base: string): Promise<string[]> {
 
 async function uniqueSlug(base: string): Promise<string> {
   const clean = slugify(base);
+  if (clean.length < 4) return `${clean}-${Date.now().toString(36)}`;
   if (!isSupabaseConfigured || !supabase) return `${clean}-${Date.now().toString(36)}`;
   let candidate = clean;
   for (let i = 0; i < 20; i++) {

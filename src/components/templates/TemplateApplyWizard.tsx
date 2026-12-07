@@ -278,7 +278,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   // Debounced username availability check
   useEffect(() => {
-    if (!username || username.length < 2) {
+    if (!username || username.length < 4) {
       setUsernameStatus('idle');
       return;
     }
@@ -314,7 +314,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const canProceed = () => {
     switch (step) {
       case 0:
-        return businessName.trim().length >= 2 && username.length >= 2 && usernameStatus === 'free';
+        return businessName.trim().length >= 2 && username.length >= 4 && usernameStatus === 'free';
       case 2:
         return phone.trim().length >= 6;
       case 3:

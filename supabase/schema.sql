@@ -71,7 +71,8 @@ create table if not exists public.profiles (
 );
 create index if not exists profiles_username_idx on public.profiles (username);
 create index if not exists profiles_user_id_idx on public.profiles (user_id);
-
+create unique index if not exists profiles_username_lower_uidx
+  on public.profiles (lower(username)) where username is not null;
 -- ============================================================
 -- 2. public_profiles — public view of profiles (anon-readable)
 -- ============================================================
@@ -94,6 +95,7 @@ from public.profiles;
 -- ============================================================
 create table if not exists public.user_profiles (
   user_id text primary key,
+  username text,
   email text,
   display_name text,
   avatar_url text,
@@ -108,6 +110,9 @@ create table if not exists public.user_profiles (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+create unique index if not exists user_profiles_username_lower_uidx
+  on public.user_profiles (lower(username)) where username is not null;
+
 
 -- ============================================================
 -- 4. products
