@@ -355,6 +355,22 @@ export const StorageService = {
         });
         if (!error && typeof data === 'boolean') return data;
       } catch {
+        // Try secondary public_profiles lookup below
+      }
+
+      try {
+        const { data: pubRows, error: pubErr } = await supabase
+          .from('public_profiles')
+          .select('id')
+          .ilike('username', clean)
+          .limit(5);
+        if (!pubErr && Array.isArray(pubRows)) {
+          if (currentProfileId) {
+            return !pubRows.some((row) => row.id !== currentProfileId);
+          }
+          return pubRows.length === 0;
+        }
+      } catch {
         // Fallback to local
       }
     }
@@ -365,6 +381,24 @@ export const StorageService = {
       (p) => p.username.toLowerCase() === clean && p.id !== currentProfileId
     );
     return !existing;
+  },
+
+  async suggestAvailableUsernames(base: string): Promise<string[]> {
+    const clean = base
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 20);
+    if (!clean) return [];
+    const candidates = [`${clean}-2`, `${clean}-3`, `${clean}-official`, `${clean}-hq`, `${clean}-app`];
+    const available: string[] = [];
+    for (const candidate of candidates) {
+      if (await this.checkUsernameAvailability(candidate)) {
+        available.push(candidate);
+      }
+      if (available.length >= 3) break;
+    }
+    return available;
   },
 
   async saveProfile(profile: Profile): Promise<Profile> {

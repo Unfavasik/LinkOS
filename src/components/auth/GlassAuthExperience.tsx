@@ -176,6 +176,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   // Shared & mode-specific form state
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -215,6 +217,41 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       window.history.replaceState(null, '', targetPath);
     }
   };
+
+  // Live debounced Supabase username availability check (matches Page Create flow)
+  useEffect(() => {
+    if (mode !== 'signup') return;
+    const clean = username.trim().replace(/^-+|-+$/g, '');
+    if (!clean || clean.length < 2) {
+      setUsernameStatus('idle');
+      setUsernameSuggestions([]);
+      return;
+    }
+
+    let cancelled = false;
+    setUsernameStatus('checking');
+    setUsernameSuggestions([]);
+
+    const timer = window.setTimeout(async () => {
+      const free = await StorageService.checkUsernameAvailability(clean);
+      if (cancelled) return;
+      if (free) {
+        setUsernameStatus('free');
+        setUsernameSuggestions([]);
+      } else {
+        setUsernameStatus('taken');
+        const nextSuggestions = await StorageService.suggestAvailableUsernames(clean);
+        if (!cancelled) {
+          setUsernameSuggestions(nextSuggestions);
+        }
+      }
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [username, mode]);
 
   const pwChecks = [
     { ok: password.length >= 8, label: '8+ chars' },
@@ -276,6 +313,23 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setError(null);
     setInfo(null);
 
+    const cleanedInputUsername = username
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30);
+
+    if (cleanedInputUsername.length < 2) {
+      setError('Username must be at least 2 characters (letters, numbers, or hyphens).');
+      return;
+    }
+
+    if (usernameStatus === 'taken') {
+      setError('This username is already taken. Please pick another one.');
+      return;
+    }
+
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
@@ -295,17 +349,16 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
     try {
       const cleanEmail = email.toLowerCase().trim();
-      const cleanedInputUsername = username
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9._-]/g, '')
-        .slice(0, 30);
-      const derivedUsername =
-        cleanedInputUsername ||
-        fullName
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '')
-          .slice(0, 24);
+      const stillAvailable = await StorageService.checkUsernameAvailability(cleanedInputUsername);
+      if (!stillAvailable) {
+        setUsernameStatus('taken');
+        const nextSuggestions = await StorageService.suggestAvailableUsernames(cleanedInputUsername);
+        setUsernameSuggestions(nextSuggestions);
+        setError('This username is already taken. Please choose an available username.');
+        return;
+      }
+
+      const derivedUsername = cleanedInputUsername;
 
       if (isSupabaseConfigured && supabase) {
         const { data, error: authError } = await supabase.auth.signUp({
@@ -874,11 +927,12 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                       </div>
                     </div>
 
-                    {/* Username */}
+                    {/* Username (live Supabase availability check) */}
                     <div>
                       <label htmlFor="auth-signup-username" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
                         Username
                       </label>
+
                       <div className="relative">
                         <AtSign
                           className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
@@ -890,15 +944,86 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                           type="text"
                           required
                           value={username}
-                          onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '').toLowerCase())}
+                          onChange={(e) => {
+                            const sanitized = e.target.value
+                              .toLowerCase()
+                              .replace(/[^a-z0-9-]+/g, '-')
+                              .replace(/^-+/, '')
+                              .slice(0, 30);
+                            setUsername(sanitized);
+                          }}
                           placeholder="Choose a username"
                           autoComplete="username"
-                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                          className={`ios-glass-input w-full pl-11 pr-10 text-[15px] ${
+                            usernameStatus === 'free'
+                              ? '!border-[#34C759]/60'
+                              : usernameStatus === 'taken'
+                                ? '!border-[#FF3B30]/60'
+                                : ''
+                          }`}
                         />
+                        {usernameStatus === 'checking' && (
+                          <Loader2
+                            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#8E8E93]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {usernameStatus === 'free' && (
+                          <Check
+                            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#34C759]"
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {usernameStatus === 'taken' && (
+                          <AlertCircle
+                            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF3B30]"
+                            aria-hidden="true"
+                          />
+                        )}
                       </div>
-                      <p className="mt-1.5 text-[12px] text-[#6E6E73]">
-                        This will be your public LinkOS profile handle.
-                      </p>
+
+                      <div className="mt-1.5 flex items-center justify-between gap-2 min-h-[18px]">
+                        <div>
+                          {usernameStatus === 'free' && (
+                            <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              Available
+                            </p>
+                          )}
+                          {usernameStatus === 'taken' && (
+                            <p className="text-[11px] font-bold text-red-600">This username is taken</p>
+                          )}
+                          {usernameStatus === 'checking' && (
+                            <p className="text-[11px] text-[#6E6E73]">Checking availability...</p>
+                          )}
+                          {usernameStatus === 'idle' && username.length > 0 && username.length < 2 && (
+                            <p className="text-[11px] text-[#6E6E73]">Enter at least 2 characters</p>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-[#6E6E73]">Only letters, numbers and hyphens</span>
+                      </div>
+
+                      {usernameStatus === 'taken' && usernameSuggestions.length > 0 && (
+                        <div className="mt-2.5 rounded-[14px] border border-[#FF9500]/30 bg-[#FF9500]/10 p-3">
+                          <p className="text-[12px] font-semibold text-[#1C1C1E]">
+                            @{username.replace(/^-+|-+$/g, '')} is already taken
+                          </p>
+                          <p className="mt-0.5 text-[12px] text-[#3C3C43]">Tap a suggestion to use it:</p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {usernameSuggestions.map((suggestion) => (
+                              <button
+                                key={suggestion}
+                                type="button"
+                                onClick={() => setUsername(suggestion)}
+                                className="rounded-lg border border-white/80 bg-white/85 px-2.5 py-1 font-mono text-[12px] font-medium text-[#1C1C1E] transition-colors hover:bg-white"
+                              >
+                                {suggestion}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Email Address */}
@@ -1041,7 +1166,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     {/* Primary Vibrant iOS Blue CTA */}
                     <button
                       type="submit"
-                      disabled={loading || !agreed}
+                      disabled={loading || !agreed || usernameStatus === 'taken' || usernameStatus === 'checking'}
                       className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
                     >
                       {loading ? (

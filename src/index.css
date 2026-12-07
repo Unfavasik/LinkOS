@@ -389,12 +389,13 @@ button, input, textarea, select {
   color: #8E8E93;
 }
 
-.ios-glass-input:hover:not(:focus) {
+.ios-glass-input:hover:not(:focus):not(:focus-within) {
   background: rgba(242, 242, 247, 0.92);
   border-color: rgba(60, 60, 67, 0.16);
 }
 
-.ios-glass-input:focus {
+.ios-glass-input:focus,
+.ios-glass-input:focus-within {
   outline: none;
   background: rgba(255, 255, 255, 0.94);
   border-color: #007AFF;
