@@ -14,7 +14,8 @@ import {
   Trash2,
   ChevronDown,
 } from 'lucide-react';
-import { LinkOsLogo } from '../components/common/LinkOsLogo';
+import { PublicNavbar } from '../components/common/PublicNavbar';
+import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 
 interface PolicySection {
   title: string;
@@ -25,6 +26,7 @@ interface Policy {
   id: string;
   label: string;
   icon: React.ElementType;
+  color: IosIconColor;
   intro: string;
   sections: PolicySection[];
 }
@@ -34,6 +36,7 @@ const POLICIES: Policy[] = [
     id: 'terms',
     label: 'Terms of Service',
     icon: FileText,
+    color: 'blue',
     intro: 'These Terms of Service ("Terms") govern your access to and use of LinkOS, including our website, tools, templates and related services. By creating an account or using our services, you agree to these terms.',
     sections: [
       { title: '1. Using LinkOS', body: 'You must be at least 13 years old to use LinkOS. You agree to provide accurate information and keep your account secure.' },
@@ -47,6 +50,7 @@ const POLICIES: Policy[] = [
     id: 'privacy',
     label: 'Privacy Policy',
     icon: ShieldCheck,
+    color: 'green',
     intro: 'This Privacy Policy explains what information LinkOS collects, how we use it, and the choices you have over your data.',
     sections: [
       { title: '1. Information We Collect', body: 'We collect the information you provide when creating an account (name, email, business details) and basic usage data such as page views and link clicks.' },
@@ -59,6 +63,7 @@ const POLICIES: Policy[] = [
     id: 'community',
     label: 'Community Guidelines',
     icon: Users,
+    color: 'teal',
     intro: 'Our community guidelines keep LinkOS safe and useful for everyone. These rules apply to all pages, content and interactions on the platform.',
     sections: [
       { title: '1. Be Honest', body: 'Represent your business accurately. Do not impersonate other people, businesses or brands.' },
@@ -70,6 +75,7 @@ const POLICIES: Policy[] = [
     id: 'acceptable-use',
     label: 'Acceptable Use Policy',
     icon: Ban,
+    color: 'red',
     intro: 'This policy describes activities that are prohibited when using LinkOS.',
     sections: [
       { title: '1. Prohibited Activities', body: 'Do not use LinkOS to distribute malware, run phishing schemes, send spam, or attempt to gain unauthorized access to other accounts or systems.' },
@@ -81,6 +87,7 @@ const POLICIES: Policy[] = [
     id: 'content',
     label: 'Content Policy',
     icon: Image,
+    color: 'purple',
     intro: 'Rules for the content you publish on your LinkOS pages.',
     sections: [
       { title: '1. Ownership', body: 'You must own or have the rights to use any images, text or media you publish on your pages.' },
@@ -92,6 +99,7 @@ const POLICIES: Policy[] = [
     id: 'payments',
     label: 'Payments & Refunds',
     icon: CreditCard,
+    color: 'green',
     intro: 'How payments, subscriptions and refunds work on LinkOS.',
     sections: [
       { title: '1. Billing', body: 'Paid plans renew automatically at the end of each billing cycle until cancelled. You can cancel at any time from your account settings.' },
@@ -103,6 +111,7 @@ const POLICIES: Policy[] = [
     id: 'dmca',
     label: 'DMCA Policy',
     icon: Copyright,
+    color: 'indigo',
     intro: 'How to report copyright infringement on LinkOS.',
     sections: [
       { title: '1. Filing a Report', body: 'If you believe content on LinkOS infringes your copyright, send a notice to our support team with the page URL, a description of the work, and your contact information.' },
@@ -114,6 +123,7 @@ const POLICIES: Policy[] = [
     id: 'cookies',
     label: 'Cookies Policy',
     icon: Cookie,
+    color: 'orange',
     intro: 'How LinkOS uses cookies and similar technologies.',
     sections: [
       { title: '1. Essential Cookies', body: 'We use essential cookies to keep you signed in and to remember your preferences.' },
@@ -125,6 +135,7 @@ const POLICIES: Policy[] = [
     id: 'data-deletion',
     label: 'Data Deletion',
     icon: Trash2,
+    color: 'gray',
     intro: 'What happens when you delete your account or data.',
     sections: [
       { title: '1. Deleting Your Account', body: 'You can request account deletion from settings or by contacting support. Your profile, pages and website content will be permanently removed.' },
@@ -140,48 +151,42 @@ export const LegalPage: React.FC = () => {
   const active = POLICIES.find((p) => p.id === activeId) ?? POLICIES[0];
 
   return (
-    <div className="min-h-screen bg-[#050B18] text-white">
-      <div className="mx-auto w-full max-w-5xl px-5 pb-16">
-        {/* Top bar */}
-        <header className="flex items-center justify-between py-5">
-          <Link to="/" aria-label="LinkOS home">
-            <LinkOsLogo className="h-9 w-auto" />
-          </Link>
-        </header>
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E]">
+      <PublicNavbar />
 
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 pt-5 pb-16">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-          <Link to="/" className="hover:text-white">Home</Link>
-          <ChevronRight className="h-3 w-3" />
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#6B7280]">
+          <Link to="/" className="text-[#007AFF] hover:underline font-medium">Home</Link>
+          <ChevronRight className="h-3.5 w-3.5 text-[#C7C7CC]" />
           <span>Legal</span>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-white">Terms &amp; Policies</span>
+          <ChevronRight className="h-3.5 w-3.5 text-[#C7C7CC]" />
+          <span className="text-[#1C1C1E] font-medium">Terms &amp; Policies</span>
         </nav>
 
         {/* Hero */}
-        <div className="mt-3 flex items-start justify-between gap-4">
+        <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
           <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Terms &amp; Policies</h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-400 text-pretty">
+            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Legal &amp; Trust</p>
+            <h1 className="mt-1.5 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">Terms &amp; Policies</h1>
+            <p className="mt-2 max-w-md text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
               Clear guidelines for using LinkOS. Please read our policies carefully before creating an account or using our services.
             </p>
           </div>
           <img
             src="/images/terms-hero.png"
             alt="Illustration of a policy document with a protection shield"
-            className="hidden w-44 shrink-0 rounded-2xl sm:block"
+            className="hidden w-36 shrink-0 rounded-2xl border border-[#E5E5EA] sm:block"
           />
         </div>
 
         {/* Commitment card */}
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-blue-500/25 bg-blue-600/10 p-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600">
-            <Info className="h-5 w-5 text-white" />
-          </span>
+        <div className="mt-4 flex items-start gap-3.5 rounded-2xl border border-[#E5E5EA] bg-white p-4">
+          <IosIcon icon={Info} color="blue" size="feature" />
           <div>
-            <h2 className="text-sm font-bold">Our Commitment</h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-slate-300 text-pretty">
-              We believe in transparency, fairness and a safe platform for everyone. These policies explain your rights, responsibilities and how we keep LinkOS service and reliable.
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Our Commitment</h2>
+            <p className="mt-1 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
+              We believe in transparency, fairness, and a safe platform for everyone. These policies explain your rights, responsibilities, and how we keep LinkOS safe and reliable.
             </p>
           </div>
         </div>
@@ -198,8 +203,8 @@ export const LegalPage: React.FC = () => {
                   role="tab"
                   aria-selected={p.id === activeId}
                   onClick={() => { setActiveId(p.id); setMobileOpen(true); }}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors ${
-                    p.id === activeId ? 'bg-blue-600 text-white' : 'border border-white/15 bg-white/5 text-slate-300'
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[14px] font-medium transition-colors ${
+                    p.id === activeId ? 'bg-[#007AFF] text-white font-semibold' : 'border border-[#E5E5EA] bg-white text-[#1C1C1E]'
                   }`}
                 >
                   <p.icon className="h-4 w-4" />
@@ -207,8 +212,8 @@ export const LegalPage: React.FC = () => {
                 </button>
               ))}
             </div>
-            {/* Desktop: vertical list */}
-            <div className="hidden space-y-2 lg:block" role="tablist" aria-label="Policies">
+            {/* Desktop: grouped iOS list */}
+            <div className="hidden lg:block rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]" role="tablist" aria-label="Policies">
               {POLICIES.map((p) => (
                 <button
                   key={p.id}
@@ -216,38 +221,38 @@ export const LegalPage: React.FC = () => {
                   role="tab"
                   aria-selected={p.id === activeId}
                   onClick={() => setActiveId(p.id)}
-                  className={`flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-sm font-bold transition-colors ${
-                    p.id === activeId ? 'bg-blue-600 text-white' : 'border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  className={`flex w-full items-center justify-between px-3.5 py-3 text-[14px] transition-colors ${
+                    p.id === activeId ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold' : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]/70'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-3">
-                    <p.icon className="h-4.5 w-4.5" />
-                    {p.label}
+                  <span className="inline-flex items-center gap-3 min-w-0">
+                    <IosIcon icon={p.icon} color={p.color} size="compact" />
+                    <span className="truncate">{p.label}</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 opacity-70" />
+                  <ChevronRight className={`h-4 w-4 shrink-0 ${p.id === activeId ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
                 </button>
               ))}
             </div>
           </aside>
 
           {/* Content panel */}
-          <section className="rounded-2xl border border-white/10 bg-[#0B1424] p-5 sm:p-6">
-            <h2 className="text-xl font-extrabold sm:text-2xl">{active.label}</h2>
-            <p className="mt-1 text-xs text-slate-500">Last updated: Sep 24, 2026</p>
+          <section className="rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
+            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">{active.label}</h2>
+            <p className="mt-1 text-[12px] text-[#6B7280]">Last updated: Sep 24, 2026</p>
 
-            <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="mt-4 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] p-4">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-blue-400" />
-                <h3 className="text-sm font-bold">Overview</h3>
+                <FileText className="h-4 w-4 text-[#007AFF]" />
+                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Overview</h3>
               </div>
-              <p className="mt-2 text-[13px] leading-relaxed text-slate-300">{active.intro}</p>
+              <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">{active.intro}</p>
             </div>
 
             <div className="mt-5 space-y-5">
               {active.sections.map((s) => (
                 <div key={s.title}>
-                  <h3 className="text-sm font-extrabold">{s.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400 text-pretty">{s.body}</p>
+                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{s.title}</h3>
+                  <p className="mt-1.5 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">{s.body}</p>
                 </div>
               ))}
             </div>
@@ -255,13 +260,13 @@ export const LegalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="mt-6 flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3.5 text-sm font-bold text-white hover:bg-white/10 transition-colors"
+              className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-3.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
             >
               <span className="inline-flex items-center gap-2.5">
-                <FileText className="h-4 w-4" />
+                <FileText className="h-4 w-4 text-[#007AFF]" />
                 Read Full {active.label}
               </span>
-              <ChevronDown className={`h-4 w-4 transition-transform ${mobileOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${mobileOpen ? 'rotate-180' : ''}`} />
             </button>
           </section>
         </div>

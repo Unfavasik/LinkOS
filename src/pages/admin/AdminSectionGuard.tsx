@@ -3,6 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { canAccessSection, type AdminSection } from '../../lib/adminPermissions';
 import { getEffectiveRole } from '../../lib/supportMode';
+import { IosIcon } from '../../components/common/IosIcon';
 
 /**
  * Wraps an admin route and only renders it when the signed-in admin's role
@@ -21,14 +22,14 @@ export const AdminSectionGuard: React.FC<{
       <div className="max-w-lg mx-auto mt-10">
         <div
           role="alert"
-          className="rounded-2xl bg-[#0A1220] border border-amber-400/25 p-8 text-center"
+          className="rounded-2xl bg-white border border-[#E5E5EA] p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
         >
-          <span className="mx-auto w-12 h-12 rounded-2xl bg-amber-400/10 flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6 text-amber-400" aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 text-[17px] font-bold text-white">Access restricted</h2>
-          <p className="mt-1.5 text-[13px] text-slate-400 leading-relaxed">
-            Your role (<span className="font-semibold text-slate-200 capitalize">{role || 'unknown'}</span>) does
+          <div className="flex justify-center">
+            <IosIcon icon={ShieldAlert} color="orange" size="feature" />
+          </div>
+          <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Access restricted</h2>
+          <p className="mt-1.5 text-[14px] text-[#6B7280] leading-[1.45]">
+            Your role (<span className="font-semibold text-[#1C1C1E] capitalize">{role || 'unknown'}</span>) does
             not have permission to open this section. Contact the owner if you
             believe this is a mistake.
           </p>

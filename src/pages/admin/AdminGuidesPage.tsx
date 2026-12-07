@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   Upload,
-  Link2,
   X,
   ArrowUp,
   ArrowDown,
@@ -27,6 +26,7 @@ import {
 } from '../../lib/guides';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
 
 async function fetchGuides(): Promise<Guide[]> {
@@ -49,6 +49,9 @@ const emptyGuide = (): Guide => ({
   show_step_numbers: true,
   is_published: true,
 });
+
+const INPUT_CLS =
+  'w-full h-10 px-3.5 rounded-[10px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors';
 
 /* One editable step row: title, body, image (upload → WebP) or URL */
 const StepEditor: React.FC<{
@@ -78,13 +81,10 @@ const StepEditor: React.FC<{
     }
   };
 
-  const inputCls =
-    'w-full h-10 px-3 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500/50 transition-all';
-
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 space-y-2.5">
+    <div className="rounded-[12px] border border-[#E5E5EA] bg-[#F9F9FB] p-4 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">
+        <span className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
           {showNumbers ? `Step ${index + 1}` : 'Step'}
         </span>
         <span className="flex items-center gap-1">
@@ -93,7 +93,7 @@ const StepEditor: React.FC<{
             onClick={() => onMove(-1)}
             disabled={index === 0}
             aria-label={`Move step ${index + 1} up`}
-            className="p-1.5 rounded-md hover:bg-white/[0.06] text-slate-400 disabled:opacity-30"
+            className="p-1.5 rounded-lg hover:bg-black/[0.05] text-[#6B7280] hover:text-[#1C1C1E] disabled:opacity-30 transition-colors"
           >
             <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -102,7 +102,7 @@ const StepEditor: React.FC<{
             onClick={() => onMove(1)}
             disabled={index === total - 1}
             aria-label={`Move step ${index + 1} down`}
-            className="p-1.5 rounded-md hover:bg-white/[0.06] text-slate-400 disabled:opacity-30"
+            className="p-1.5 rounded-lg hover:bg-black/[0.05] text-[#6B7280] hover:text-[#1C1C1E] disabled:opacity-30 transition-colors"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ const StepEditor: React.FC<{
             type="button"
             onClick={onRemove}
             aria-label={`Remove step ${index + 1}`}
-            className="p-1.5 rounded-md hover:bg-red-500/10 text-red-400"
+            className="p-1.5 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-colors"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -122,7 +122,7 @@ const StepEditor: React.FC<{
         onChange={(e) => onChange({ ...step, title: e.target.value })}
         placeholder="Step title (e.g. Step 1: Create an Account)"
         aria-label={`Step ${index + 1} title`}
-        className={inputCls}
+        className={INPUT_CLS}
       />
       <textarea
         value={step.body}
@@ -130,16 +130,21 @@ const StepEditor: React.FC<{
         placeholder="What should the reader do in this step?"
         aria-label={`Step ${index + 1} body`}
         rows={3}
-        className={`${inputCls} h-auto py-2.5 leading-relaxed`}
+        className={`${INPUT_CLS} h-auto py-2.5 leading-[1.45]`}
       />
 
       {/* Step image: upload (auto WebP) or paste a URL */}
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-3">
         {step.image_url ? (
-          <img src={step.image_url} alt="" aria-hidden="true" className="w-16 h-16 rounded-lg object-cover border border-white/10 shrink-0" />
+          <img
+            src={step.image_url}
+            alt=""
+            aria-hidden="true"
+            className="w-16 h-16 rounded-[10px] object-cover border border-[#E5E5EA] shrink-0"
+          />
         ) : (
-          <span className="w-16 h-16 rounded-lg bg-white/[0.04] border border-dashed border-white/15 flex items-center justify-center shrink-0">
-            <ImagePlus className="w-5 h-5 text-slate-500" aria-hidden="true" />
+          <span className="w-16 h-16 rounded-[10px] bg-white border border-dashed border-[#D1D1D6] flex items-center justify-center shrink-0">
+            <ImagePlus className="w-5 h-5 text-[#8E8E93]" aria-hidden="true" />
           </span>
         )}
         <div className="flex-1 min-w-0 space-y-1.5">
@@ -148,7 +153,7 @@ const StepEditor: React.FC<{
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={up.active}
-              className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 text-[12px] font-semibold text-blue-300 hover:bg-blue-600/30 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-[#007AFF]/10 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/15 disabled:opacity-50 transition-colors"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               {up.active ? 'Processing…' : 'Upload image'}
@@ -158,7 +163,7 @@ const StepEditor: React.FC<{
               <button
                 type="button"
                 onClick={() => onChange({ ...step, image_url: '', image_alt: '' })}
-                className="text-[11px] text-red-400 hover:text-red-300 font-semibold"
+                className="text-[12px] text-[#FF3B30] hover:underline font-medium"
               >
                 Remove
               </button>
@@ -177,16 +182,16 @@ const StepEditor: React.FC<{
             onChange={(e) => onChange({ ...step, image_url: e.target.value })}
             placeholder="…or paste an image URL"
             aria-label={`Image URL for step ${index + 1}`}
-            className={`${inputCls} h-8 text-[12px]`}
+            className={`${INPUT_CLS} h-9 text-[13px]`}
           />
           <input
             value={step.image_alt || ''}
             onChange={(e) => onChange({ ...step, image_alt: e.target.value })}
             placeholder="Image description (alt text)"
             aria-label={`Image description for step ${index + 1}`}
-            className={`${inputCls} h-8 text-[12px]`}
+            className={`${INPUT_CLS} h-9 text-[13px]`}
           />
-          {uploadError && <p className="text-[11px] text-red-400">{uploadError}</p>}
+          {uploadError && <p className="text-[12px] text-[#FF3B30]">{uploadError}</p>}
         </div>
       </div>
     </div>
@@ -288,9 +293,6 @@ export const AdminGuidesPage: React.FC = () => {
     mutate();
   };
 
-  const inputCls =
-    'w-full h-10 px-3 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500/50 transition-all';
-
   /* ---------- Editor view ---------- */
   if (editing) {
     return (
@@ -299,11 +301,11 @@ export const AdminGuidesPage: React.FC = () => {
           title={editing.id ? 'Edit Guide' : 'New Guide'}
           subtitle="Steps render in order. Images become WebP, videos become WebM — automatically."
           actions={
-            <span>
+            <span className="inline-flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="h-10 px-4 rounded-xl border border-white/[0.08] text-[13px] font-semibold text-slate-300 hover:bg-white/[0.04]"
+                className="h-10 px-4 rounded-xl bg-white border border-[#E5E5EA] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
               >
                 Cancel
               </button>
@@ -311,7 +313,7 @@ export const AdminGuidesPage: React.FC = () => {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="ml-2 inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 text-[13px] font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] disabled:opacity-50 transition-colors"
               >
                 <Save className="w-4 h-4" aria-hidden="true" />
                 {saving ? 'Saving…' : 'Save Guide'}
@@ -321,51 +323,97 @@ export const AdminGuidesPage: React.FC = () => {
         />
 
         {formError && (
-          <p role="alert" className="mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[13px] text-red-300">
+          <p role="alert" className="mb-4 px-4 py-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[14px] text-[#D70015]">
             {formError}
           </p>
         )}
 
         <div className="space-y-5">
           {/* Basics */}
-          <div className={`${PANEL} p-4 space-y-3`}>
-            <h2 className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">Basics</h2>
-            <input value={editing.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Guide title" aria-label="Guide title" className={`${inputCls} h-11 font-semibold`} />
+          <div className={`${PANEL} p-5 space-y-3`}>
+            <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Basics</h2>
+            <input
+              value={editing.title}
+              onChange={(e) => patch({ title: e.target.value })}
+              placeholder="Guide title"
+              aria-label="Guide title"
+              className={`${INPUT_CLS} h-11 font-semibold`}
+            />
             <div className="grid sm:grid-cols-2 gap-3">
-              <input value={editing.slug} onChange={(e) => patch({ slug: slugifyGuide(e.target.value) })} placeholder="url-slug" aria-label="URL slug" className={inputCls} />
-              <select value={editing.tag} onChange={(e) => patch({ tag: e.target.value })} aria-label="Article tag" className={inputCls}>
+              <input
+                value={editing.slug}
+                onChange={(e) => patch({ slug: slugifyGuide(e.target.value) })}
+                placeholder="url-slug"
+                aria-label="URL slug"
+                className={INPUT_CLS}
+              />
+              <select
+                value={editing.tag}
+                onChange={(e) => patch({ tag: e.target.value })}
+                aria-label="Article tag"
+                className={INPUT_CLS}
+              >
                 {GUIDE_TAG_OPTIONS.map((t) => (
-                  <option key={t} value={t} className="bg-slate-900">{t}</option>
+                  <option key={t} value={t}>{t}</option>
                 ))}
               </select>
             </div>
-            <textarea value={editing.intro} onChange={(e) => patch({ intro: e.target.value })} placeholder="Short intro shown under the title" aria-label="Guide intro" rows={2} className={`${inputCls} h-auto py-2.5 leading-relaxed`} />
+            <textarea
+              value={editing.intro}
+              onChange={(e) => patch({ intro: e.target.value })}
+              placeholder="Short intro shown under the title"
+              aria-label="Guide intro"
+              rows={2}
+              className={`${INPUT_CLS} h-auto py-2.5 leading-[1.45]`}
+            />
             <div className="grid sm:grid-cols-2 gap-3">
-              <input value={editing.read_time} onChange={(e) => patch({ read_time: e.target.value })} placeholder="Read time (e.g. 5 min read)" aria-label="Read time" className={inputCls} />
-              <input value={editing.video} onChange={(e) => patch({ video: e.target.value })} placeholder="Video button label (optional)" aria-label="Video button label" className={inputCls} />
+              <input
+                value={editing.read_time}
+                onChange={(e) => patch({ read_time: e.target.value })}
+                placeholder="Read time (e.g. 5 min read)"
+                aria-label="Read time"
+                className={INPUT_CLS}
+              />
+              <input
+                value={editing.video}
+                onChange={(e) => patch({ video: e.target.value })}
+                placeholder="Video button label (optional)"
+                aria-label="Video button label"
+                className={INPUT_CLS}
+              />
             </div>
             <input
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="Topic tags, comma separated (e.g. Getting Started, Templates)"
               aria-label="Topic tags"
-              className={inputCls}
+              className={INPUT_CLS}
             />
-            <label className="flex items-center gap-2.5 cursor-pointer select-none w-fit">
-              <input type="checkbox" checked={editing.is_published} onChange={(e) => patch({ is_published: e.target.checked })} className="w-4 h-4 accent-blue-500" />
-              <span className="text-[13px] text-slate-300 font-medium">Published (visible to everyone)</span>
+            <label className="flex items-center gap-2.5 cursor-pointer select-none w-fit pt-1">
+              <input
+                type="checkbox"
+                checked={editing.is_published}
+                onChange={(e) => patch({ is_published: e.target.checked })}
+                className="w-4 h-4 accent-[#007AFF]"
+              />
+              <span className="text-[14px] text-[#1C1C1E] font-medium">Published (visible to everyone)</span>
             </label>
           </div>
 
           {/* Hero image */}
-          <div className={`${PANEL} p-4 space-y-3`}>
-            <h2 className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">Hero image</h2>
-            <div className="flex items-start gap-3">
+          <div className={`${PANEL} p-5 space-y-3`}>
+            <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Hero image</h2>
+            <div className="flex items-start gap-3.5">
               {editing.hero_url ? (
-                <img src={editing.hero_url} alt="" aria-hidden="true" className="w-28 h-20 rounded-lg object-cover border border-white/10 shrink-0" />
+                <img
+                  src={editing.hero_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-28 h-20 rounded-[10px] object-cover border border-[#E5E5EA] shrink-0"
+                />
               ) : (
-                <span className="w-28 h-20 rounded-lg bg-white/[0.04] border border-dashed border-white/15 flex items-center justify-center shrink-0">
-                  <ImagePlus className="w-6 h-6 text-slate-500" aria-hidden="true" />
+                <span className="w-28 h-20 rounded-[10px] bg-[#F2F2F7] border border-dashed border-[#D1D1D6] flex items-center justify-center shrink-0">
+                  <ImagePlus className="w-6 h-6 text-[#8E8E93]" aria-hidden="true" />
                 </span>
               )}
               <div className="flex-1 min-w-0 space-y-2">
@@ -373,42 +421,61 @@ export const AdminGuidesPage: React.FC = () => {
                   type="button"
                   onClick={() => heroFileRef.current?.click()}
                   disabled={heroUp.active}
-                  className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-blue-600/20 border border-blue-500/30 text-[12px] font-semibold text-blue-300 hover:bg-blue-600/30 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#007AFF]/10 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/15 disabled:opacity-50 transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   {heroUp.active ? 'Processing…' : 'Upload image'}
                 </button>
                 <UploadProgressBar {...heroUp} />
-                <input ref={heroFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" onChange={(e) => handleHeroFile(e.target.files?.[0])} className="sr-only" aria-label="Upload hero image" />
-                <input value={editing.hero_url} onChange={(e) => patch({ hero_url: e.target.value })} placeholder="…or paste an image URL" aria-label="Hero image URL" className={`${inputCls} h-9 text-[12px]`} />
-                <input value={editing.hero_alt} onChange={(e) => patch({ hero_alt: e.target.value })} placeholder="Hero image description (alt text)" aria-label="Hero image description" className={`${inputCls} h-9 text-[12px]`} />
+                <input
+                  ref={heroFileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  onChange={(e) => handleHeroFile(e.target.files?.[0])}
+                  className="sr-only"
+                  aria-label="Upload hero image"
+                />
+                <input
+                  value={editing.hero_url}
+                  onChange={(e) => patch({ hero_url: e.target.value })}
+                  placeholder="…or paste an image URL"
+                  aria-label="Hero image URL"
+                  className={`${INPUT_CLS} h-9 text-[13px]`}
+                />
+                <input
+                  value={editing.hero_alt}
+                  onChange={(e) => patch({ hero_alt: e.target.value })}
+                  placeholder="Hero image description (alt text)"
+                  aria-label="Hero image description"
+                  className={`${INPUT_CLS} h-9 text-[13px]`}
+                />
               </div>
             </div>
           </div>
 
           {/* Video: upload (auto WebM) or paste a URL */}
-          <div className={`${PANEL} p-4 space-y-3`}>
-            <h2 className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">Video tutorial</h2>
-            <div className="space-y-2">
+          <div className={`${PANEL} p-5 space-y-3`}>
+            <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Video tutorial</h2>
+            <div className="space-y-2.5">
               {editing.video_url ? (
                 <video
                   controls
                   playsInline
                   preload="metadata"
                   src={editing.video_url}
-                  className="w-full max-w-sm aspect-video rounded-xl border border-white/10 bg-black"
+                  className="w-full max-w-sm aspect-video rounded-xl border border-[#E5E5EA] bg-black"
                 />
               ) : (
-                <span className="flex w-full max-w-sm aspect-video rounded-xl bg-white/[0.04] border border-dashed border-white/15 items-center justify-center">
-                  <PlayCircle className="w-8 h-8 text-slate-500" aria-hidden="true" />
+                <span className="flex w-full max-w-sm aspect-video rounded-xl bg-[#F2F2F7] border border-dashed border-[#D1D1D6] items-center justify-center">
+                  <PlayCircle className="w-8 h-8 text-[#8E8E93]" aria-hidden="true" />
                 </span>
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => videoFileRef.current?.click()}
                   disabled={videoUp.active}
-                  className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-blue-600/20 border border-blue-500/30 text-[12px] font-semibold text-blue-300 hover:bg-blue-600/30 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#007AFF]/10 text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/15 disabled:opacity-50 transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   {videoUp.active ? 'Processing…' : 'Upload video'}
@@ -418,7 +485,7 @@ export const AdminGuidesPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => patch({ video_url: '' })}
-                    className="text-[11px] text-red-400 hover:text-red-300 font-semibold"
+                    className="text-[12px] text-[#FF3B30] hover:underline font-medium"
                   >
                     Remove
                   </button>
@@ -437,17 +504,17 @@ export const AdminGuidesPage: React.FC = () => {
                 onChange={(e) => patch({ video_url: e.target.value })}
                 placeholder="…or paste a video URL"
                 aria-label="Video URL"
-                className={`${inputCls} h-9 text-[12px]`}
+                className={`${INPUT_CLS} h-9 text-[13px]`}
               />
-              <p className="text-[11px] text-slate-500">
-                Uploaded videos are converted to WebM and stored on Supabase. The label below becomes the player heading.
+              <p className="text-[12px] text-[#6B7280]">
+                Uploaded videos are converted to WebM and stored on Supabase. The label above becomes the player heading.
               </p>
             </div>
           </div>
 
           {/* What you'll learn */}
-          <div className={`${PANEL} p-4 space-y-3`}>
-            <h2 className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">What you&apos;ll learn</h2>
+          <div className={`${PANEL} p-5 space-y-3`}>
+            <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">What you&apos;ll learn</h2>
             {editing.learn.map((item, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input
@@ -459,37 +526,48 @@ export const AdminGuidesPage: React.FC = () => {
                   }}
                   placeholder={`Point ${i + 1}`}
                   aria-label={`Learning point ${i + 1}`}
-                  className={inputCls}
+                  className={INPUT_CLS}
                 />
-                <button type="button" onClick={() => patch({ learn: editing.learn.filter((_, j) => j !== i) })} aria-label={`Remove learning point ${i + 1}`} className="p-2 rounded-md hover:bg-red-500/10 text-red-400 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => patch({ learn: editing.learn.filter((_, j) => j !== i) })}
+                  aria-label={`Remove learning point ${i + 1}`}
+                  className="p-2 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30] shrink-0 transition-colors"
+                >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             ))}
-            <button type="button" onClick={() => patch({ learn: [...editing.learn, ''] })} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-blue-400 hover:text-blue-300">
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => patch({ learn: [...editing.learn, ''] })}
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:underline"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Add point
             </button>
           </div>
 
           {/* Steps */}
-          <div className={`${PANEL} p-4 space-y-3`}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-[13px] font-bold text-slate-400 uppercase tracking-wider">Steps ({editing.steps.length})</h2>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-400 cursor-pointer select-none">
+          <div className={`${PANEL} p-5 space-y-3`}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
+                Steps ({editing.steps.length})
+              </h2>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#3C3C43] cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={editing.show_step_numbers}
                     onChange={(e) => patch({ show_step_numbers: e.target.checked })}
-                    className="w-3.5 h-3.5 accent-blue-500"
+                    className="w-4 h-4 accent-[#007AFF]"
                   />
                   Step numbers
                 </label>
                 <button
                   type="button"
                   onClick={() => patch({ steps: [...editing.steps, { title: '', body: '' }] })}
-                  className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-blue-600 text-[12px] font-semibold text-white hover:bg-blue-500"
+                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   Add step
@@ -497,7 +575,7 @@ export const AdminGuidesPage: React.FC = () => {
               </div>
             </div>
             {editing.steps.length === 0 && (
-              <p className="text-[12px] text-slate-500 py-2">No steps yet — add the first one.</p>
+              <p className="text-[14px] text-[#6B7280] py-2">No steps yet — add the first one.</p>
             )}
             <div className="space-y-3">
               {editing.steps.map((step, i) => (
@@ -538,7 +616,7 @@ export const AdminGuidesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditor(emptyGuide())}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 text-[13px] font-semibold text-white hover:bg-blue-500"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             New Guide
@@ -547,7 +625,7 @@ export const AdminGuidesPage: React.FC = () => {
       />
 
       {notice && (
-        <p className="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[13px] text-emerald-300">
+        <p className="mb-4 px-4 py-3 rounded-xl bg-[#34C759]/12 border border-[#34C759]/25 text-[14px] text-[#1D7F38] font-medium">
           {notice}
         </p>
       )}
@@ -562,7 +640,7 @@ export const AdminGuidesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F9F9FB] border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Guide</th>
                   <th className={TH}>Tag</th>
@@ -572,30 +650,44 @@ export const AdminGuidesPage: React.FC = () => {
                   <th className={TH}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {guides.map((g) => (
-                  <tr key={g.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={g.id} className="hover:bg-[#F9F9FB] transition-colors">
                     <td className={TD}>
                       <div className="flex items-center gap-3">
                         {g.hero_url ? (
-                          <img src={g.hero_url} alt="" aria-hidden="true" className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                          <img
+                            src={g.hero_url}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-10 h-10 rounded-[10px] object-cover border border-[#E5E5EA] shrink-0"
+                          />
                         ) : (
-                          <span className="w-10 h-10 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0">
-                            <BookOpen className="w-4.5 h-4.5 text-blue-400" aria-hidden="true" />
-                          </span>
+                          <IosIcon icon={BookOpen} color="blue" size="row" />
                         )}
                         <span className="min-w-0">
-                          <span className="block font-medium text-white truncate max-w-[260px]">{g.title}</span>
-                          <span className="block text-[11px] text-slate-500">/resources/guides/{g.slug}</span>
+                          <span className="block text-[15px] font-semibold text-[#1C1C1E] tracking-[-0.01em] truncate max-w-[260px]">
+                            {g.title}
+                          </span>
+                          <span className="block text-[12px] text-[#6B7280]">/resources/guides/{g.slug}</span>
                         </span>
                       </div>
                     </td>
                     <td className={TD}><Badge tone="blue">{g.tag}</Badge></td>
                     <td className={TD}>
                       <span className="flex flex-wrap gap-1 max-w-[200px]">
-                        {g.tags.length === 0 ? <span className="text-slate-500">—</span> : g.tags.map((t) => (
-                          <span key={t} className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-semibold text-slate-300">#{t}</span>
-                        ))}
+                        {g.tags.length === 0 ? (
+                          <span className="text-[#8E8E93]">—</span>
+                        ) : (
+                          g.tags.map((t) => (
+                            <span
+                              key={t}
+                              className="px-2 py-0.5 rounded-full bg-[#F2F2F7] text-[12px] font-medium text-[#3C3C43]"
+                            >
+                              #{t}
+                            </span>
+                          ))
+                        )}
                       </span>
                     </td>
                     <td className={TD}>{g.steps.length}</td>
@@ -609,17 +701,32 @@ export const AdminGuidesPage: React.FC = () => {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`Preview ${g.title}`}
-                          className="p-2 rounded-md hover:bg-white/[0.06] text-slate-400"
+                          className="p-2 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] hover:text-[#1C1C1E] transition-colors"
                         >
                           <Eye className="w-4 h-4" aria-hidden="true" />
                         </a>
-                        <button type="button" onClick={() => togglePublish(g)} aria-label={g.is_published ? `Unpublish ${g.title}` : `Publish ${g.title}`} className="p-2 rounded-md hover:bg-white/[0.06] text-slate-400">
+                        <button
+                          type="button"
+                          onClick={() => togglePublish(g)}
+                          aria-label={g.is_published ? `Unpublish ${g.title}` : `Publish ${g.title}`}
+                          className="p-2 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] hover:text-[#1C1C1E] transition-colors"
+                        >
                           {g.is_published ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                         </button>
-                        <button type="button" onClick={() => openEditor(g)} aria-label={`Edit ${g.title}`} className="p-2 rounded-md hover:bg-white/[0.06] text-slate-400">
+                        <button
+                          type="button"
+                          onClick={() => openEditor(g)}
+                          aria-label={`Edit ${g.title}`}
+                          className="p-2 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] hover:text-[#007AFF] transition-colors"
+                        >
                           <Pencil className="w-4 h-4" aria-hidden="true" />
                         </button>
-                        <button type="button" onClick={() => handleDelete(g)} aria-label={`Delete ${g.title}`} className="p-2 rounded-md hover:bg-red-500/10 text-red-400">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(g)}
+                          aria-label={`Delete ${g.title}`}
+                          className="p-2 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-colors"
+                        >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </span>

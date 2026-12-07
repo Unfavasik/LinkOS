@@ -1,19 +1,19 @@
 import React from 'react';
 
-/* Shared dark-theme building blocks for all admin sub-pages */
+/* Shared Apple iOS light-theme building blocks for all admin sub-pages */
 
-export const PANEL = 'bg-[#060B16] border border-white/[0.06] rounded-2xl';
+export const PANEL = 'bg-white border border-[#E5E5EA] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)]';
 export const TH =
-  'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap';
-export const TD = 'px-4 py-3 text-[13px] text-slate-300 align-middle';
+  'px-4 py-3 text-left text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] whitespace-nowrap';
+export const TD = 'px-4 py-3 text-[14px] text-[#1C1C1E] align-middle';
 
 const BADGE_TONES: Record<string, string> = {
-  green: 'bg-emerald-500/15 text-emerald-400',
-  red: 'bg-red-500/15 text-red-400',
-  blue: 'bg-blue-500/15 text-blue-400',
-  purple: 'bg-purple-500/15 text-purple-400',
-  amber: 'bg-amber-500/15 text-amber-400',
-  slate: 'bg-white/[0.07] text-slate-400',
+  green: 'bg-[#34C759]/12 text-[#15803D]',
+  red: 'bg-[#FF3B30]/12 text-[#FF3B30]',
+  blue: 'bg-[#007AFF]/12 text-[#007AFF]',
+  purple: 'bg-[#AF52DE]/12 text-[#AF52DE]',
+  amber: 'bg-[#FF9500]/12 text-[#C27000]',
+  slate: 'bg-[#F2F2F7] text-[#3C3C43]',
 };
 
 export const Badge: React.FC<{ tone?: keyof typeof BADGE_TONES; children: React.ReactNode }> = ({
@@ -21,7 +21,7 @@ export const Badge: React.FC<{ tone?: keyof typeof BADGE_TONES; children: React.
   children,
 }) => (
   <span
-    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${BADGE_TONES[tone]}`}
+    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[12px] font-semibold whitespace-nowrap ${BADGE_TONES[tone]}`}
   >
     {children}
   </span>
@@ -34,8 +34,10 @@ export const PageHeader: React.FC<{
 }> = ({ title, subtitle, actions }) => (
   <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
     <div>
-      <h1 className="text-xl sm:text-2xl font-bold text-white">{title}</h1>
-      {subtitle && <p className="mt-1 text-[13px] text-slate-500">{subtitle}</p>}
+      <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+        {title}
+      </h1>
+      {subtitle && <p className="mt-1 text-[14px] text-[#6B7280] leading-[1.45]">{subtitle}</p>}
     </div>
     {actions && <div className="flex items-center gap-2">{actions}</div>}
   </div>
@@ -54,30 +56,30 @@ export const SearchInput: React.FC<{
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full h-10 px-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 transition-all"
+      className="w-full h-10 px-4 rounded-xl bg-white border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
     />
   </div>
 );
 
 export const EmptyState: React.FC<{ title: string; sub?: string }> = ({ title, sub }) => (
   <div className="py-14 text-center">
-    <p className="text-[14px] font-semibold text-slate-300">{title}</p>
-    {sub && <p className="mt-1 text-[12px] text-slate-500">{sub}</p>}
+    <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{title}</p>
+    {sub && <p className="mt-1 text-[14px] text-[#6B7280]">{sub}</p>}
   </div>
 );
 
 export const LoadingRows: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
   <div className="p-4 space-y-2.5" aria-label="Loading" role="status">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-9 rounded-lg bg-white/[0.04] animate-pulse" />
+      <div key={i} className="h-9 rounded-xl bg-[#F2F2F7] animate-pulse" />
     ))}
   </div>
 );
 
 export const ErrorState: React.FC<{ message?: string }> = ({ message }) => (
   <div className="py-12 text-center">
-    <p className="text-[14px] font-semibold text-red-400">Could not load data</p>
-    <p className="mt-1 text-[12px] text-slate-500">{message || 'Please try again in a moment.'}</p>
+    <p className="text-[15px] font-semibold text-[#FF3B30]">Could not load data</p>
+    <p className="mt-1 text-[14px] text-[#6B7280]">{message || 'Please try again in a moment.'}</p>
   </div>
 );
 

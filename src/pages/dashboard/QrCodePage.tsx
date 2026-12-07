@@ -1,25 +1,24 @@
 import React, { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
-  Download,
   Printer,
   Copy,
   Check,
-  ExternalLink,
   Sparkles,
-  Share2,
+  QrCode,
+  Link2,
 } from 'lucide-react';
 import { Profile } from '../../types';
 import { QrCodeCard } from '../../components/common/QrCodeCard';
+import { IosIcon } from '../../components/common/IosIcon';
 
 export const QrCodePage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const [copied, setCopied] = useState(false);
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   if (!profile) {
     return (
-      <div className="p-8 text-center text-xs text-zinc-500">
+      <div className="p-8 text-center text-[14px] text-[#6B7280]">
         Loading QR Code generator...
       </div>
     );
@@ -38,98 +37,95 @@ export const QrCodePage: React.FC = () => {
     window.print();
   };
 
-  const handleDownload = () => {
-    const canvas = document.getElementById('qr-code-svg-canvas') as HTMLCanvasElement;
-    if (!canvas) {
-      alert('QR canvas ready. Right-click or long-press on mobile to save.');
-      return;
-    }
-    const a = document.createElement('a');
-    a.download = `linkos-${username}-qr.png`;
-    a.href = canvas.toDataURL('image/png');
-    a.click();
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 2000);
-  };
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-zinc-900">QR Code & Counter Standee</h1>
-          <p className="text-xs text-zinc-500">
-            Generate high-resolution printable QR codes for shop counters, vehicle stickers, and packaging.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={QrCode} color="teal" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              QR Code &amp; Counter Standee
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Generate printable QR codes for shop counters, vehicle stickers, and packaging.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 shadow-2xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-zinc-500" />}
+            {copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4 text-[#007AFF]" />}
             <span>{copied ? 'Copied' : 'Copy URL'}</span>
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
           >
-            <Printer className="w-4 h-4" />
-            <span>Print Standee Card</span>
+            <Printer className="w-4 h-4 text-white" />
+            <span>Print Standee</span>
           </button>
         </div>
       </div>
 
-      {/* Main Grid: Card Standee Preview & Print Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Standee Card Preview (Printable Area) */}
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Standee Card Preview */}
         <div className="lg:col-span-7 flex justify-center">
           <div className="w-full max-w-sm">
-            {/* The printable standee card component */}
             <div id="printable-standee-section">
               <QrCodeCard profile={profile} />
             </div>
           </div>
         </div>
 
-        {/* Right: How to use & Placement Guide */}
+        {/* Placement Guide & Direct Link */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-            <h3 className="text-sm font-bold text-zinc-900 mb-2 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              Counter Standee Best Practices
-            </h3>
-            <ul className="space-y-2.5 text-xs text-zinc-600">
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 mt-1.5 shrink-0" />
+          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center gap-3 mb-3.5">
+              <IosIcon icon={Sparkles} color="orange" size="row" />
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                Counter Standee Best Practices
+              </h2>
+            </div>
+            <ul className="space-y-3 text-[14px] text-[#3C3C43] leading-[1.45]">
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0" />
                 <span>
-                  <strong>Billing Counter:</strong> Place an acrylic standee next to your UPI payment code so customers scan while waiting.
+                  <strong className="font-semibold text-[#1C1C1E]">Billing Counter:</strong> Place an acrylic standee next to your payment code so customers scan while waiting.
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 mt-1.5 shrink-0" />
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0" />
                 <span>
-                  <strong>Packaging & Carry Bags:</strong> Print stickers on cardboard boxes or bags for repeated customer re-orders.
+                  <strong className="font-semibold text-[#1C1C1E]">Packaging &amp; Bags:</strong> Print stickers on boxes or carry bags for repeated customer re-orders.
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 mt-1.5 shrink-0" />
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#007AFF] mt-2 shrink-0" />
                 <span>
-                  <strong>Vehicle Decals:</strong> Workshop owners can print QR stickers on rear windscreens for drive-by discovery.
+                  <strong className="font-semibold text-[#1C1C1E]">Vehicle Decals:</strong> Place QR stickers on rear windows for drive-by discovery.
                 </span>
               </li>
             </ul>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-            <h3 className="text-sm font-bold text-zinc-900 mb-2">Direct Link</h3>
-            <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200 font-mono text-xs text-zinc-800 break-all select-all">
+          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center gap-3 mb-3">
+              <IosIcon icon={Link2} color="blue" size="row" />
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                Direct Link
+              </h2>
+            </div>
+            <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] font-mono text-[13px] text-[#1C1C1E] break-all select-all">
               {fullUrl}
             </div>
-            <p className="text-[11px] text-zinc-400 mt-2">
+            <p className="text-[13px] text-[#6B7280] mt-2 leading-[1.45]">
               Encodes automatic UTM tags for tracking physical QR scans in your Analytics tab.
             </p>
           </div>

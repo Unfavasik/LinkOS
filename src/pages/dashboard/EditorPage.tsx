@@ -38,6 +38,7 @@ import {
   PlusCircle,
   GripVertical,
   Package,
+  Coffee,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
@@ -48,6 +49,7 @@ import { fetchWebsite, updateWebsite } from '../../lib/websites';
 import { Profile, Product } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 const CATEGORY_OPTIONS = [
   'Café & Restaurant',
@@ -66,11 +68,11 @@ const Toggle: React.FC<{ on: boolean; onChange: () => void; label: string }> = (
     aria-checked={on}
     aria-label={label}
     onClick={onChange}
-    className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${on ? 'bg-blue-600' : 'bg-slate-700'}`}
+    className={`relative w-10 rounded-full transition-colors shrink-0 ${on ? 'bg-[#34C759]' : 'bg-[#E5E5EA]'}`}
     style={{ height: 22 }}
   >
     <span
-      className={`absolute top-0.5 w-4.5 h-4.5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`}
+      className={`absolute top-0.5 rounded-full bg-white shadow transition-[left] ${on ? 'left-[20px]' : 'left-0.5'}`}
       style={{ width: 18, height: 18 }}
     />
   </button>
@@ -81,16 +83,16 @@ const SectionCard: React.FC<{ title: string; children: React.ReactNode; onEdit?:
   children,
   onEdit,
 }) => (
-  <section className="rounded-2xl bg-[#0B1626] border border-white/5 p-4">
+  <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
     <div className="flex items-center justify-between mb-3">
-      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{title}</h3>
       {onEdit && (
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/10 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-2.5 py-1 text-[13px] font-medium text-[#1C1C1E] hover:bg-[#E5E5EA] transition-colors"
         >
-          <Pencil className="w-3 h-3" /> Edit
+          <Pencil className="w-3.5 h-3.5 text-[#007AFF]" /> Edit
         </button>
       )}
     </div>
@@ -99,7 +101,7 @@ const SectionCard: React.FC<{ title: string; children: React.ReactNode; onEdit?:
 );
 
 const inputCls =
-  'w-full rounded-xl bg-[#060D1A] border border-white/10 px-3 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-colors';
+  'w-full rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] px-3.5 py-2.5 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors';
 
 export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolean }> = ({
   templateMode = false,
@@ -273,8 +275,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   if (tplMissing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <p className="text-sm font-bold text-white">Template not found</p>
-        <button type="button" onClick={() => navigate('/admin/templates')} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 transition-colors">
+        <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Template not found</p>
+        <button type="button" onClick={() => navigate('/admin/templates')} className="mt-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white transition-colors">
           Back to Templates
         </button>
       </div>
@@ -282,7 +284,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   }
 
   if (!formData) {
-    return <div className="text-center py-12 text-slate-400 text-xs">Loading editor…</div>;
+    return <div className="text-center py-12 text-[#6B7280] text-[14px]">Loading editor…</div>;
   }
 
   const set = (field: keyof Profile, value: any) =>
@@ -573,7 +575,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     <div className="mx-auto max-w-lg pb-10">
       <UploadProgressBar
         {...up}
-        className="fixed bottom-4 left-1/2 z-50 w-64 -translate-x-1/2 rounded-xl border border-white/10 bg-slate-900/95 p-3 shadow-xl"
+        className="fixed bottom-4 left-1/2 z-50 w-64 -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl text-[#1C1C1E]"
       />
       {/* ── Header ── */}
       <div className="flex items-center justify-between gap-2">
@@ -582,40 +584,41 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             type="button"
             onClick={() => navigate(templateMode ? '/admin/templates' : '/dashboard')}
             aria-label={templateMode ? 'Back to templates' : 'Back to dashboard'}
-            className="p-2 rounded-full text-slate-200 hover:bg-white/10 transition-colors"
+            className="p-2 rounded-full text-[#1C1C1E] hover:bg-black/5 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           {templateMode ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 border border-violet-500/30 px-3 py-1.5 text-[11px] font-bold text-violet-300">
-              <LayoutGrid className="w-3.5 h-3.5" /> Template Editor
+            <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              <IosIcon icon={LayoutGrid} color="purple" size="compact" />
+              Template Editor
             </span>
           ) : (
-            <LinkOsLogo size="sm" tone="light" />
+            <LinkOsLogo size="sm" tone="dark" />
           )}
         </div>
         <div className="flex items-center gap-2">
           <a
             href={templateMode ? `/templates/preview/${templateId}` : `/${formData.username}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-100 hover:bg-white/10 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
           >
-            <Eye className="w-3.5 h-3.5" /> Preview
+            <IosIcon icon={Eye} color="blue" size="compact" /> Preview
           </a>
-          <button type="button" aria-label="More options" className="p-2 rounded-full text-slate-200 hover:bg-white/10 transition-colors">
+          <button type="button" aria-label="More options" className="p-2 rounded-full text-[#6B7280] hover:bg-black/5 hover:text-[#1C1C1E] transition-colors">
             <MoreVertical className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
           </button>
         </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div className={`mt-3 grid gap-1 rounded-2xl bg-[#0B1626] border border-white/5 p-1.5 ${templateMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
+      {/* ── Segmented Tabs ── */}
+      <div className={`mt-3 grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {((templateMode ? ['content', 'design'] : ['content', 'design', 'settings']) as ('content' | 'design' | 'settings')[]).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setActiveTab(t)}
-            className={`py-2 rounded-xl text-xs font-bold capitalize transition-colors ${
-              activeTab === t ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-400 hover:text-slate-200'
+            className={`py-2 rounded-xl text-[14px] font-semibold capitalize transition-all ${
+              activeTab === t ? 'bg-white text-[#1C1C1E] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
             }`}
           >
             {t}
@@ -624,8 +627,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       </div>
 
       {savedToast && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400">
-          <Check className="w-4 h-4" /> {templateMode ? 'Template saved to library' : 'Changes saved & live'}
+        <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 px-3.5 py-2.5 text-[14px] font-semibold text-[#15803D]">
+          <IosIcon icon={Check} color="green" size="compact" /> {templateMode ? 'Template saved to library' : 'Changes saved & live'}
         </div>
       )}
 
@@ -634,13 +637,13 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         <div className="mt-4 space-y-4">
           {/* Template Library info (admin template mode) */}
           {templateMode && (
-            <section className="rounded-2xl bg-violet-500/[0.07] border border-violet-500/25 p-4">
-              <div className="flex items-center gap-2">
-                <LayoutGrid className="w-4 h-4 text-violet-300" />
-                <h3 className="text-sm font-bold text-white">Editing Template Library</h3>
+            <section className="rounded-2xl bg-[#AF52DE]/10 border border-[#AF52DE]/25 p-4">
+              <div className="flex items-center gap-2.5">
+                <IosIcon icon={LayoutGrid} color="purple" size="row" />
+                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Editing Template Library</h3>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
-                Changes are saved to the <strong className="text-violet-300">{templateId}</strong> template —
+              <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">
+                Changes are saved to the <strong className="text-[#1C1C1E]">{templateId}</strong> template —
                 they apply to every new page built from it. Businesses that already published keep their own copied design.
               </p>
             </section>
@@ -648,24 +651,27 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
           {/* Page Status */}
           {!templateMode && (
-          <section className="rounded-2xl bg-[#0B1626] border border-white/5 p-4">
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Page Status</h3>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Published
+              <div className="flex items-center gap-2.5">
+                <IosIcon icon={Globe} color="green" size="row" />
+                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Page Status</h3>
+              </div>
+              <span className="text-[13px] font-semibold text-[#34C759]">
+                Published
               </span>
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">Your page is live at</p>
+            <p className="mt-2 text-[13px] text-[#6B7280]">Your page is live at</p>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <button type="button" onClick={copyUrl} className="flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300 transition-colors">
+              <button type="button" onClick={copyUrl} className="flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
                 {liveUrl}
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5 text-[#8E8E93]" />}
               </button>
               <a
                 href={`/${formData.username}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-bold text-white transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 h-9 text-[14px] font-semibold text-white transition-colors shrink-0"
               >
-                Visit Page <ExternalLink className="w-3.5 h-3.5" />
+                Visit Page <ExternalLink className="w-3.5 h-3.5 text-white" />
               </a>
             </div>
           </section>
@@ -676,7 +682,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <SectionCard title="Template Settings">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="tpl-category" className="block text-[11px] font-semibold text-slate-300 mb-1">Category</label>
+                  <label htmlFor="tpl-category" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Category</label>
                   <select
                     id="tpl-category"
                     value={tplMeta.category}
@@ -684,12 +690,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     className={inputCls}
                   >
                     {['Business', 'Food & Cafe', 'Retail', 'Services', 'Beauty & Spa', 'Fitness', 'Creative', 'Real Estate', 'Education', 'Events', 'Health', 'Tech'].map((c) => (
-                      <option key={c} value={c} className="bg-[#0B1626]">{c}</option>
+                      <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="tpl-popularity" className="block text-[11px] font-semibold text-slate-300 mb-1">Popularity</label>
+                  <label htmlFor="tpl-popularity" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Popularity</label>
                   <input
                     id="tpl-popularity"
                     type="number"
@@ -701,15 +707,15 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   />
                 </div>
               </div>
-              <div className="mt-3 space-y-2.5">
+              <div className="mt-3 space-y-2.5 pt-2 border-t border-[#E5E5EA]">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-slate-300">Pro template</p>
+                  <p className="text-[14px] font-medium text-[#1C1C1E]">Pro template</p>
                   <Toggle on={tplMeta.is_pro} label="Pro template" onChange={() => setTplMeta((m) => ({ ...m, is_pro: !m.is_pro }))} />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-semibold text-slate-300">Active in gallery</p>
-                    <p className="text-[10px] text-slate-500">Inactive templates are hidden from users</p>
+                    <p className="text-[14px] font-medium text-[#1C1C1E]">Active in gallery</p>
+                    <p className="text-[12px] text-[#6B7280]">Inactive templates are hidden from users</p>
                   </div>
                   <Toggle on={tplMeta.is_active} label="Template active" onChange={() => setTplMeta((m) => ({ ...m, is_active: !m.is_active }))} />
                 </div>
@@ -720,20 +726,20 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           {/* Cover Image */}
           <SectionCard title="Cover Image">
             {formData.cover_url?.trim() ? (
-              <div className="relative rounded-xl overflow-hidden">
+              <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA]">
                 <img src={formData.cover_url.trim()} alt="Cover preview" className="h-36 w-full object-cover" />
                 <button
                   type="button"
                   onClick={() => set('cover_url', '')}
                   aria-label="Remove cover image"
-                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-slate-900/80 border border-white/20 text-white flex items-center justify-center hover:bg-slate-900"
+                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 backdrop-blur text-white flex items-center justify-center hover:bg-black/80"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => coverInputRef.current?.click()}
-                  className="absolute inset-0 m-auto w-fit h-fit inline-flex items-center gap-2 rounded-xl bg-slate-900/80 backdrop-blur border border-white/15 px-4 py-2 text-xs font-bold text-white hover:bg-slate-900 transition-colors"
+                  className="absolute inset-0 m-auto w-fit h-fit inline-flex items-center gap-2 rounded-xl bg-black/65 backdrop-blur border border-white/20 px-4 py-2 text-[14px] font-semibold text-white hover:bg-black/80 transition-colors"
                 >
                   <Camera className="w-4 h-4" /> Upload Cover Image
                 </button>
@@ -742,13 +748,13 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => coverInputRef.current?.click()}
-                className="w-full rounded-xl border border-dashed border-white/15 bg-[#060D1A] py-8 flex flex-col items-center gap-1.5 text-slate-400 hover:text-slate-200 hover:border-white/25 transition-colors"
+                className="w-full rounded-xl border border-dashed border-[#C7C7CC] bg-[#F2F2F7] py-8 flex flex-col items-center gap-1.5 text-[#6B7280] hover:text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
               >
-                <Camera className="w-5 h-5" />
-                <span className="text-xs font-semibold">Upload Cover Image</span>
+                <Camera className="w-5 h-5 text-[#007AFF]" />
+                <span className="text-[14px] font-medium">Upload Cover Image</span>
               </button>
             )}
-            <p className="mt-2 text-center text-[10px] text-slate-500">Recommended size: 1200 x 630 (JPG, PNG, WebP)</p>
+            <p className="mt-2 text-center text-[12px] text-[#6B7280]">Recommended size: 1200 x 630 (JPG, PNG, WebP)</p>
             <input
               ref={coverInputRef}
               type="file"
@@ -763,21 +769,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <div className="flex gap-3">
               <div className="flex-1 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Business Name</label>
+                  <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Business Name</label>
                   <div className="relative">
-                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
                     <input
                       type="text"
                       maxLength={60}
                       value={formData.business_name}
                       onChange={(e) => set('business_name', e.target.value)}
-                      className={`${inputCls} pl-9`}
+                      className={`${inputCls} pl-9 pr-12`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-500">{formData.business_name.length}/60</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#8E8E93]">{formData.business_name.length}/60</span>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Short Description</label>
+                  <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Short Description</label>
                   <div className="relative">
                     <textarea
                       rows={2}
@@ -786,12 +792,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                       onChange={(e) => set('description', e.target.value)}
                       className={`${inputCls} resize-none pb-5`}
                     />
-                    <span className="absolute right-3 bottom-2 text-[9px] text-slate-500">{formData.description.length}/120</span>
+                    <span className="absolute right-3 bottom-2 text-[11px] text-[#8E8E93]">{formData.description.length}/120</span>
                   </div>
                 </div>
               </div>
               <div className="relative w-24 shrink-0 self-start">
-                <div className="h-28 w-full rounded-xl overflow-hidden border border-white/10 bg-[#060D1A]">
+                <div className="h-28 w-full rounded-xl overflow-hidden border border-[#E5E5EA] bg-[#F2F2F7]">
                   {(formData.avatar_url?.trim() || formData.logo_url?.trim()) ? (
                     <img src={(formData.avatar_url?.trim() || formData.logo_url?.trim())} alt="Logo preview" className="w-full h-full object-cover" />
                   ) : null}
@@ -799,7 +805,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="absolute bottom-1.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-lg bg-slate-900/85 backdrop-blur border border-white/15 px-2 py-1 text-[9px] font-bold text-white hover:bg-slate-900 transition-colors whitespace-nowrap"
+                  className="absolute bottom-1.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-lg bg-black/75 backdrop-blur px-2 py-1 text-[11px] font-semibold text-white hover:bg-black/90 transition-colors whitespace-nowrap"
                 >
                   <Camera className="w-3 h-3" /> Change
                 </button>
@@ -813,42 +819,43 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], (url) => set('avatar_url', url))}
             />
             <div className="mt-3">
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">Category</label>
+              <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Category</label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm">☕</span>
+                <Coffee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#FF9500] pointer-events-none" aria-hidden="true" />
                 <select
                   value={formData.category}
                   onChange={(e) => set('category', e.target.value)}
                   className={`${inputCls} appearance-none pl-9 pr-9`}
                 >
                   {[...new Set([formData.category, ...CATEGORY_OPTIONS])].filter(Boolean).map((c) => (
-                    <option key={c} value={c} className="bg-[#0B1626]">{c}</option>
+                    <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none" />
               </div>
             </div>
           </SectionCard>
 
           {/* Contact Information */}
           <SectionCard title="Contact Information">
-            <div className="space-y-1">
+            <div className="divide-y divide-[#E5E5EA]">
               {([
-                { key: 'whatsapp', icon: <MessageCircle className="w-4 h-4 text-emerald-400" />, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v) },
-                { key: 'call', icon: <Phone className="w-4 h-4 text-slate-300" />, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v) },
-                { key: 'email', icon: <Mail className="w-4 h-4 text-slate-300" />, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v) },
-                { key: 'website', icon: <Link2 className="w-4 h-4 text-slate-300" />, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v) },
-                { key: 'location', icon: <MapPin className="w-4 h-4 text-slate-300" />, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v) },
+                { key: 'whatsapp', icon: MessageCircle, color: 'green' as IosIconColor, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v) },
+                { key: 'call', icon: Phone, color: 'blue' as IosIconColor, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v) },
+                { key: 'email', icon: Mail, color: 'teal' as IosIconColor, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v) },
+                { key: 'website', icon: Link2, color: 'blue' as IosIconColor, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v) },
+                { key: 'location', icon: MapPin, color: 'orange' as IosIconColor, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v) },
               ] as const).map((row) => (
-                <div key={row.key} className="flex items-center gap-3 rounded-xl px-1 py-2">
-                  <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0">{row.icon}</span>
+                <div key={row.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <IosIcon icon={row.icon} color={row.color} size="row" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-slate-200">{row.label}</p>
+                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{row.label}</p>
                     <input
                       type="text"
                       value={row.value || ''}
                       onChange={(e) => row.setVal(e.target.value)}
-                      className="w-full bg-transparent text-[11px] text-slate-400 outline-none border-b border-transparent focus:border-blue-500/50 transition-colors"
+                      placeholder={`Enter ${row.label.toLowerCase()}`}
+                      className="w-full bg-transparent text-[14px] text-[#3C3C43] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF] transition-colors"
                     />
                   </div>
                   <Toggle
@@ -865,14 +872,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <SectionCard title="Social Media">
             <div className="grid grid-cols-3 gap-2">
               {([
-                { key: 'instagram', icon: <Instagram className="w-5 h-5 text-pink-500" />, label: '@urbanbrew', value: formData.instagram, setVal: (v: string) => set('instagram', v) },
-                { key: 'facebook', icon: <Facebook className="w-5 h-5 text-blue-500" />, label: 'Facebook', value: formData.facebook, setVal: (v: string) => set('facebook', v) },
-                { key: 'youtube', icon: <Youtube className="w-5 h-5 text-red-500" />, label: 'YouTube', value: formData.youtube, setVal: (v: string) => set('youtube', v) },
+                { key: 'instagram', icon: Instagram, color: 'purple' as IosIconColor, label: '@urbanbrew', value: formData.instagram, setVal: (v: string) => set('instagram', v) },
+                { key: 'facebook', icon: Facebook, color: 'blue' as IosIconColor, label: 'Facebook', value: formData.facebook, setVal: (v: string) => set('facebook', v) },
+                { key: 'youtube', icon: Youtube, color: 'red' as IosIconColor, label: 'YouTube', value: formData.youtube, setVal: (v: string) => set('youtube', v) },
               ] as const).map((s) => (
-                <div key={s.key} className="rounded-xl bg-[#060D1A] border border-white/10 p-2.5 flex flex-col items-center gap-1.5">
+                <div key={s.key} className="rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] p-2.5 flex flex-col items-center gap-2">
                   <div className="flex w-full items-start justify-between">
-                    <span className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">{s.icon}</span>
-                    <button type="button" aria-label={`${s.label} options`} className="text-slate-500 hover:text-slate-300">
+                    <IosIcon icon={s.icon} color={s.color} size="row" />
+                    <button type="button" aria-label={`${s.label} options`} className="text-[#8E8E93] hover:text-[#1C1C1E]">
                       <MoreVertical className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -881,7 +888,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     value={s.value || ''}
                     onChange={(e) => s.setVal(e.target.value)}
                     placeholder="username"
-                    className="w-full bg-transparent text-center text-[9px] text-slate-300 outline-none border-b border-transparent focus:border-blue-500/50"
+                    className="w-full bg-transparent text-center text-[13px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF]"
                   />
                   <Toggle on={socialVis[s.key]} label={`${s.label} visible`} onChange={() => setSocialVis((v) => ({ ...v, [s.key]: !v[s.key] }))} />
                 </div>
@@ -918,7 +925,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     type="button"
                     aria-label="Remove hours row"
                     onClick={() => set('business_hours', (formData.business_hours || []).filter((_, j) => j !== i))}
-                    className="p-1.5 text-slate-500 hover:text-red-400 transition-colors"
+                    className="p-1.5 text-[#8E8E93] hover:text-[#FF3B30] transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -950,7 +957,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     setNewBtnUrl('');
                     setAddHoursIdx(false);
                   }}
-                  className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-500 transition-colors"
+                  className="rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 py-2.5 text-[14px] font-semibold text-white transition-colors"
                 >
                   Add
                 </button>
@@ -959,7 +966,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => setAddHoursIdx(true)}
-                className="mt-2 w-full rounded-xl border border-dashed border-white/15 py-2 text-[11px] font-semibold text-slate-400 hover:text-slate-200 hover:border-white/25 transition-colors"
+                className="mt-2 w-full rounded-xl border border-dashed border-[#C7C7CC] bg-[#F2F2F7]/60 py-2.5 text-[13px] font-medium text-[#6B7280] hover:text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
               >
                 + Add Hours Row
               </button>
@@ -971,13 +978,13 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <div className="grid grid-cols-4 gap-2">
               {(formData.gallery || []).map((src, i) => (
                 src?.trim() ? (
-                  <div key={i} className="relative rounded-lg overflow-hidden border border-white/10">
+                  <div key={i} className="relative rounded-lg overflow-hidden border border-[#E5E5EA]">
                     <img src={src.trim()} alt={`Gallery photo ${i + 1}`} className="h-16 w-full object-cover" />
                     <button
                       type="button"
                       aria-label={`Remove gallery photo ${i + 1}`}
                       onClick={() => set('gallery', (formData.gallery || []).filter((_, j) => j !== i))}
-                      className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full bg-slate-900/85 border border-white/20 text-white flex items-center justify-center hover:bg-slate-900"
+                      className="absolute top-1 right-1 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black/90"
                       style={{ width: 18, height: 18 }}
                     >
                       <X className="w-2.5 h-2.5" />
@@ -988,10 +995,10 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
-                className="h-16 rounded-lg border border-dashed border-white/15 bg-[#060D1A] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 hover:border-white/25 transition-colors"
+                className="h-16 rounded-lg border border-dashed border-[#C7C7CC] bg-[#F2F2F7] flex flex-col items-center justify-center gap-0.5 text-[#6B7280] hover:text-[#007AFF] hover:border-[#007AFF] transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-[9px] font-semibold">Add Photos</span>
+                <span className="text-[11px] font-medium">Add Photos</span>
               </button>
             </div>
             <input
@@ -1006,18 +1013,18 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           {/* Our Services — feeds the live page's "Our Services" card & carousel */}
           <SectionCard title="Our Services">
             {/* Service tags — checklist on the live page */}
-            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Service Tags</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Service Tags</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {serviceTags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-blue-600/15 border border-blue-500/30 px-2.5 py-1 text-[11px] font-semibold text-blue-300">
+                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[#007AFF]/10 border border-[#007AFF]/20 px-2.5 py-1 text-[13px] font-medium text-[#007AFF]">
                   {t}
-                  <button type="button" aria-label={`Remove ${t}`} onClick={() => removeTag(t)} className="text-blue-400/70 hover:text-red-400 transition-colors">
+                  <button type="button" aria-label={`Remove ${t}`} onClick={() => removeTag(t)} className="text-[#007AFF]/70 hover:text-[#FF3B30] transition-colors">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               ))}
               {serviceTags.length === 0 && (
-                <p className="text-[11px] text-slate-500">No tags yet — pick from the suggestions below or add your own.</p>
+                <p className="text-[13px] text-[#6B7280]">No tags yet — pick from the suggestions below or add your own.</p>
               )}
             </div>
             <div className="mt-2 flex items-center gap-2">
@@ -1038,21 +1045,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => { addTag(newTag); setNewTag(''); }}
-                className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-500 transition-colors"
+                className="rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 py-2.5 text-[14px] font-semibold text-white transition-colors"
               >
                 Add
               </button>
             </div>
             {tagSuggestions.length > 0 && (
-              <div className="mt-2">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Suggestions</p>
+              <div className="mt-3">
+                <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Suggestions</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {tagSuggestions.slice(0, 8).map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => addTag(s)}
-                      className="rounded-full border border-dashed border-white/20 bg-[#060D1A] px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-blue-500/50 hover:text-blue-300 transition-colors"
+                      className="rounded-full border border-dashed border-[#C7C7CC] bg-[#F2F2F7] px-2.5 py-1 text-[13px] font-medium text-[#3C3C43] hover:border-[#007AFF] hover:text-[#007AFF] transition-colors"
                     >
                       + {s}
                     </button>
@@ -1062,34 +1069,34 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             )}
 
             {/* Priced services — carousel on garage/service layouts */}
-            <p className="mt-4 text-[10px] font-bold uppercase tracking-wide text-slate-500">Priced Services</p>
+            <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Priced Services</p>
             <div className="mt-1.5 space-y-2">
               {services.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 rounded-xl bg-[#060D1A] border border-white/10 p-2">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-white/5 shrink-0">
+                <div key={p.id} className="flex items-center gap-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] p-2">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-white border border-[#E5E5EA] shrink-0">
                     {p.image_url?.trim() ? (
                       <img src={p.image_url.trim()} alt={p.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-600"><Wrench className="w-4 h-4" /></div>
+                      <div className="w-full h-full flex items-center justify-center text-[#8E8E93]"><Wrench className="w-4 h-4" /></div>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-white truncate">{p.name}</p>
-                    {p.description && <p className="text-[10px] text-slate-500 truncate">{p.description}</p>}
-                    <p className="text-[11px] text-blue-400 font-bold">{p.currency === '₹' ? '₹' : ''}{p.price}</p>
+                    <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{p.name}</p>
+                    {p.description && <p className="text-[12px] text-[#6B7280] truncate">{p.description}</p>}
+                    <p className="text-[13px] text-[#007AFF] font-semibold">{p.currency === '₹' ? '₹' : ''}{p.price}</p>
                   </div>
                   <button
                     type="button"
                     aria-label={`Delete ${p.name}`}
                     onClick={() => removeProduct(p.id)}
-                    className="p-1.5 text-slate-500 hover:text-red-400 transition-colors"
+                    className="p-1.5 text-[#8E8E93] hover:text-[#FF3B30] transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}
               {services.length === 0 && (
-                <p className="text-[11px] text-slate-500 py-1">No services yet — add the services your business offers (shown on your live page).</p>
+                <p className="text-[13px] text-[#6B7280] py-1">No services yet — add the services your business offers (shown on your live page).</p>
               )}
             </div>
             {showAddService ? (
@@ -1107,7 +1114,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     placeholder="₹ Price"
                     value={newSvcPrice}
                     onChange={(e) => setNewSvcPrice(e.target.value)}
-                    className={`${inputCls} w-20`}
+                    className={`${inputCls} w-24`}
                   />
                 </div>
                 <input
@@ -1118,14 +1125,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   className={`${inputCls} w-full`}
                 />
                 <div className="flex items-center gap-2">
-                  <label className="flex-1 rounded-xl border border-dashed border-white/15 bg-[#060D1A] px-3 py-2.5 text-[11px] text-slate-400 cursor-pointer hover:border-white/30 transition-colors truncate">
+                  <label className="flex-1 rounded-xl border border-dashed border-[#C7C7CC] bg-[#F2F2F7] px-3 py-2.5 text-[13px] text-[#6B7280] cursor-pointer hover:border-[#007AFF] transition-colors truncate">
                     {newSvcImage?.trim() ? 'Image added — tap to change' : 'Upload service photo (optional)'}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadServiceImage(f); }} />
                   </label>
                   {newSvcImage?.trim() ? (
-                    <img src={newSvcImage.trim()} alt="Service preview" className="w-10 h-10 rounded-lg object-cover border border-white/10" />
+                    <img src={newSvcImage.trim()} alt="Service preview" className="w-10 h-10 rounded-lg object-cover border border-[#E5E5EA]" />
                   ) : null}
-                  <button type="button" onClick={addService} className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-500 transition-colors">
+                  <button type="button" onClick={addService} className="rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 py-2.5 text-[14px] font-semibold text-white transition-colors">
                     Add
                   </button>
                 </div>
@@ -1134,7 +1141,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => setShowAddService(true)}
-                className="mt-2 w-full rounded-xl border border-dashed border-blue-500/40 bg-blue-600/10 py-2.5 text-xs font-bold text-blue-400 hover:bg-blue-600/20 transition-colors"
+                className="mt-2 w-full rounded-xl border border-dashed border-[#007AFF]/40 bg-[#007AFF]/5 py-2.5 text-[14px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10 transition-colors"
               >
                 + Add Service
               </button>
@@ -1172,20 +1179,20 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 return (
                   <div
                     key={p.id}
-                    className="rounded-2xl border border-white/10 bg-[#060D1A] p-4 sm:p-5 shadow-xs text-white space-y-3.5 transition-all"
+                    className="rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/70 p-4 sm:p-5 text-[#1C1C1E] space-y-3.5 transition-colors"
                   >
                     {/* Row 1: Drag handle + Photo upload + Name + Price */}
                     <div className="flex items-start gap-2.5 sm:gap-3">
                       {/* Drag handle */}
                       <div
-                        className="pt-2 text-slate-500 hover:text-slate-300 cursor-grab active:cursor-grabbing shrink-0"
+                        className="pt-2 text-[#8E8E93] hover:text-[#1C1C1E] cursor-grab active:cursor-grabbing shrink-0"
                         title="Drag to reorder"
                       >
                         <GripVertical className="w-4 h-4" />
                       </div>
 
                       {/* Photo Box */}
-                      <label className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl border-2 border-dashed border-white/15 hover:border-blue-500/50 bg-[#0B1626]/80 flex items-center justify-center shrink-0 cursor-pointer overflow-hidden group transition-colors">
+                      <label className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl border-2 border-dashed border-[#C7C7CC] hover:border-[#007AFF] bg-white flex items-center justify-center shrink-0 cursor-pointer overflow-hidden group transition-colors">
                         {p.image_url?.trim() ? (
                           <>
                             <img
@@ -1193,12 +1200,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                               alt={p.name || 'Product'}
                               className="w-full h-full object-cover"
                             />
-                            <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-[10px] font-semibold">
+                            <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-[11px] font-semibold">
                               <Camera className="w-5 h-5" />
                             </span>
                           </>
                         ) : (
-                          <Camera className="w-6 h-6 text-slate-400 group-hover:text-blue-400 transition-colors" />
+                          <Camera className="w-6 h-6 text-[#8E8E93] group-hover:text-[#007AFF] transition-colors" />
                         )}
                         <input
                           type="file"
@@ -1220,12 +1227,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                             placeholder="Product name"
                             value={p.name}
                             onChange={(e) => handleProductChange(p.id, { name: e.target.value })}
-                            className="w-full h-11 sm:h-12 rounded-xl border border-white/10 bg-[#0B1626] px-3.5 text-xs sm:text-sm font-medium text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-all"
+                            className="w-full h-11 sm:h-12 rounded-xl border border-[#E5E5EA] bg-white px-3.5 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                           />
                         </div>
 
                         <div className="w-24 sm:w-28 shrink-0">
-                          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                          <label className="block text-[12px] font-medium text-[#6B7280] mb-1">
                             Price (₹)
                           </label>
                           <input
@@ -1236,7 +1243,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                               const val = e.target.value.replace(/[^0-9.]/g, '');
                               handleProductChange(p.id, { price: val ? Number(val) : 0 });
                             }}
-                            className="w-full h-9 rounded-xl border border-white/10 bg-[#0B1626] px-3 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-all"
+                            className="w-full h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-semibold text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                           />
                         </div>
                       </div>
@@ -1245,7 +1252,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     {/* Row 2: Offer Price + Toggle + Delete */}
                     <div className="flex items-center justify-between gap-3 pl-6 sm:pl-7">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                        <label className="block text-[12px] font-medium text-[#6B7280] mb-1">
                           Offer Price (₹)
                         </label>
                         <div className="flex items-center gap-2.5">
@@ -1259,7 +1266,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                                 offer_price: val ? Number(val) : undefined,
                               });
                             }}
-                            className="w-28 h-9 rounded-xl border border-white/10 bg-[#0B1626] px-3 text-xs sm:text-sm font-medium text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-all"
+                            className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                           />
 
                           {/* Offer Price Toggle */}
@@ -1277,13 +1284,13 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                                 });
                               }
                             }}
-                            className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${
-                              hasOffer ? 'bg-blue-600' : 'bg-slate-700'
+                            className={`relative w-10 rounded-full transition-colors shrink-0 ${
+                              hasOffer ? 'bg-[#007AFF]' : 'bg-[#D1D1D6]'
                             }`}
                             style={{ height: 22 }}
                           >
                             <span
-                              className={`absolute top-0.5 w-4.5 h-4.5 rounded-full bg-white shadow transition-all ${
+                              className={`absolute top-0.5 rounded-full bg-white shadow transition-[left] ${
                                 hasOffer ? 'left-[20px]' : 'left-0.5'
                               }`}
                               style={{ width: 18, height: 18 }}
@@ -1300,7 +1307,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                             removeProduct(p.id);
                           }
                         }}
-                        className="p-2 text-slate-400 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors"
+                        className="p-2 text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 rounded-lg transition-colors"
                         title="Delete product"
                         aria-label={`Delete ${p.name || 'product'}`}
                       >
@@ -1315,7 +1322,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                         placeholder="Category (e.g. Starters, Desserts)"
                         value={p.category || ''}
                         onChange={(e) => handleProductChange(p.id, { category: e.target.value })}
-                        className="w-48 sm:w-56 h-9 rounded-xl border border-white/10 bg-[#0B1626] px-3 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-all"
+                        className="w-48 sm:w-56 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                       />
                     </div>
 
@@ -1326,11 +1333,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                         placeholder="Short description"
                         value={p.description || ''}
                         onChange={(e) => handleProductChange(p.id, { description: e.target.value })}
-                        className="flex-1 h-9 rounded-xl border border-white/10 bg-[#0B1626] px-3 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-600/20 transition-all"
+                        className="flex-1 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
                       />
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-semibold text-slate-300">Available</span>
+                        <span className="text-[13px] font-medium text-[#3C3C43]">Available</span>
                         <button
                           type="button"
                           role="switch"
@@ -1338,11 +1345,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                           aria-label="Toggle availability"
                           onClick={() => handleProductChange(p.id, { available: !isAvailable })}
                           className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
-                            isAvailable ? 'bg-emerald-500' : 'bg-slate-700'
+                            isAvailable ? 'bg-[#34C759]' : 'bg-[#D1D1D6]'
                           }`}
                         >
                           <span
-                            className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${
+                            className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-[left] ${
                               isAvailable ? 'left-[22px]' : 'left-0.5'
                             }`}
                           />
@@ -1358,54 +1365,48 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <button
               type="button"
               onClick={handleAddNewProduct}
-              className="mt-4 w-full rounded-2xl border-2 border-dashed border-blue-500/35 bg-blue-600/[0.08] hover:bg-blue-600/[0.16] py-5 px-4 flex flex-col items-center justify-center text-center transition-colors group cursor-pointer"
+              className="mt-4 w-full rounded-2xl border-2 border-dashed border-[#007AFF]/35 bg-[#007AFF]/5 hover:bg-[#007AFF]/10 py-5 px-4 flex flex-col items-center justify-center text-center transition-colors group cursor-pointer"
             >
-              <div className="flex items-center justify-center gap-2 text-blue-400 font-bold text-sm sm:text-base group-hover:text-blue-300">
-                <PlusCircle className="w-5 h-5 text-blue-400 group-hover:text-blue-300" />
+              <div className="flex items-center justify-center gap-2 text-[#007AFF] font-semibold text-[15px]">
+                <PlusCircle className="w-5 h-5 text-[#007AFF]" />
                 <span>Add New Product</span>
               </div>
-              <p className="mt-1 text-xs text-slate-400 group-hover:text-slate-300">
+              <p className="mt-1 text-[13px] text-[#6B7280]">
                 Upload image, add details and make your menu look amazing.
               </p>
             </button>
 
             {/* 3 Tip cards below */}
-            <div className="mt-4 space-y-3">
-              <div className="rounded-2xl border border-white/10 bg-[#060D1A] p-3.5 flex items-center gap-3.5 shadow-2xs">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                  <Camera className="w-5 h-5" />
-                </div>
+            <div className="mt-4 space-y-2.5">
+              <div className="rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/70 p-3.5 flex items-center gap-3.5">
+                <IosIcon icon={Camera} color="blue" size="feature" />
                 <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-bold text-white">
+                  <h4 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                     High quality photos
                   </h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+                  <p className="text-[13px] text-[#6B7280] mt-0.5">
                     Use clear, attractive images
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#060D1A] p-3.5 flex items-center gap-3.5 shadow-2xs">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                  <Star className="w-5 h-5" />
-                </div>
+              <div className="rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/70 p-3.5 flex items-center gap-3.5">
+                <IosIcon icon={Star} color="orange" size="feature" />
                 <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-bold text-white">
+                  <h4 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                     Highlight best items
                   </h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+                  <p className="text-[13px] text-[#6B7280] mt-0.5">
                     Mark popular items
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#060D1A] p-3.5 flex items-center gap-3.5 shadow-2xs">
-                <div className="w-11 h-11 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                  <Package className="w-5 h-5" />
-                </div>
+              <div className="rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/70 p-3.5 flex items-center gap-3.5">
+                <IosIcon icon={Package} color="purple" size="feature" />
                 <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-bold text-white">Offer discounts</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+                  <h4 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Offer discounts</h4>
+                  <p className="text-[13px] text-[#6B7280] mt-0.5">
                     Show special prices
                   </p>
                 </div>
@@ -1415,13 +1416,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
           {/* Custom Buttons */}
           <SectionCard title="Custom Buttons">
-            <div className="space-y-1">
+            <div className="divide-y divide-[#E5E5EA]">
               {(formData.custom_links || []).map((l) => (
-                <div key={l.id} className="flex items-center gap-3 rounded-xl px-1 py-2">
-                  <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                    <Globe className="w-4 h-4 text-slate-300" />
-                  </span>
-                  <p className="flex-1 text-xs font-semibold text-slate-200 truncate">{l.title}</p>
+                <div key={l.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <IosIcon icon={Globe} color="teal" size="row" />
+                  <p className="flex-1 text-[14px] font-medium text-[#1C1C1E] truncate">{l.title}</p>
                   <Toggle
                     on={l.enabled !== false}
                     label={`${l.title} visible`}
@@ -1436,7 +1435,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     type="button"
                     aria-label={`Remove ${l.title}`}
                     onClick={() => set('custom_links', (formData.custom_links || []).filter((x) => x.id !== l.id))}
-                    className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                    className="p-1 text-[#8E8E93] hover:text-[#FF3B30] transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1448,7 +1447,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <input type="text" placeholder="Button title (e.g. Book a Table)" value={newBtnTitle} onChange={(e) => setNewBtnTitle(e.target.value)} className={inputCls} />
                 <div className="flex items-center gap-2">
                   <input type="text" placeholder="https://…" value={newBtnUrl} onChange={(e) => setNewBtnUrl(e.target.value)} className={`${inputCls} flex-1`} />
-                  <button type="button" onClick={addCustomButton} className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-blue-500 transition-colors">
+                  <button type="button" onClick={addCustomButton} className="rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 py-2.5 text-[14px] font-semibold text-white transition-colors">
                     Add
                   </button>
                 </div>
@@ -1457,7 +1456,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <button
                 type="button"
                 onClick={() => setShowAddButton(true)}
-                className="mt-2 w-full rounded-xl border border-dashed border-blue-500/40 bg-blue-600/10 py-2.5 text-xs font-bold text-blue-400 hover:bg-blue-600/20 transition-colors"
+                className="mt-2 w-full rounded-xl border border-dashed border-[#007AFF]/40 bg-[#007AFF]/5 py-2.5 text-[14px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10 transition-colors"
               >
                 + Add Button
               </button>
@@ -1466,29 +1465,29 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
           {/* Reviews */}
           <SectionCard title="Reviews">
-            <div className="relative rounded-xl bg-[#060D1A] border border-white/10 p-4">
+            <div className="relative rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] p-4">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-xs font-extrabold text-blue-300 shrink-0">
+                <span className="w-10 h-10 rounded-full bg-[#007AFF]/12 border border-[#007AFF]/20 flex items-center justify-center text-[13px] font-semibold text-[#007AFF] shrink-0">
                   {review.author_name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-white truncate">{review.author_name}</p>
-                    <span className="text-[9px] text-slate-500 shrink-0">{review.date}</span>
+                    <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{review.author_name}</p>
+                    <span className="text-[12px] text-[#6B7280] shrink-0">{review.date}</span>
                   </div>
-                  <div className="flex">
+                  <div className="flex mt-0.5">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className={`w-3 h-3 ${i < review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-700 fill-slate-700'}`} />
+                      <Star key={i} className={`w-3.5 h-3.5 ${i < review.rating ? 'text-[#FF9500] fill-[#FF9500]' : 'text-[#D1D1D6] fill-[#D1D1D6]'}`} />
                     ))}
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-[11px] leading-relaxed text-slate-300 text-pretty">“{review.text}”</p>
+              <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">“{review.text}”</p>
               <button
                 type="button"
                 aria-label="Previous review"
                 onClick={() => setReviewIdx((i) => (i - 1 + reviews.length) % reviews.length)}
-                className="absolute left-1 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#0B1626] border border-white/10 text-slate-300 flex items-center justify-center hover:bg-white/10"
+                className="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border border-[#E5E5EA] text-[#3C3C43] flex items-center justify-center hover:bg-[#F2F2F7] shadow-xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -1496,13 +1495,13 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 type="button"
                 aria-label="Next review"
                 onClick={() => setReviewIdx((i) => (i + 1) % reviews.length)}
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#0B1626] border border-white/10 text-slate-300 flex items-center justify-center hover:bg-white/10"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border border-[#E5E5EA] text-[#3C3C43] flex items-center justify-center hover:bg-[#F2F2F7] shadow-xs"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
               <div className="mt-3 flex justify-center gap-1.5">
                 {reviews.map((_, i) => (
-                  <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === reviewIdx % reviews.length ? 'bg-blue-500' : 'bg-slate-700'}`} />
+                  <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === reviewIdx % reviews.length ? 'bg-[#007AFF]' : 'bg-[#C7C7CC]'}`} />
                 ))}
               </div>
             </div>
@@ -1512,16 +1511,16 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           {!templateMode && (
           <SectionCard title="SEO &amp; Settings">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] font-semibold text-slate-300 shrink-0">Custom URL</p>
-              <button type="button" onClick={copyUrl} className="flex flex-1 items-center justify-end gap-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors min-w-0">
+              <p className="text-[14px] font-medium text-[#1C1C1E] shrink-0">Custom URL</p>
+              <button type="button" onClick={copyUrl} className="flex flex-1 items-center justify-end gap-1.5 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors min-w-0">
                 <span className="truncate">{liveUrl}</span>
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#34C759] shrink-0" /> : <Copy className="w-3.5 h-3.5 text-[#8E8E93] shrink-0" />}
               </button>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-300">Search Engine Visibility</p>
-                <p className="text-[10px] text-slate-500">{seoVisible ? 'Visible to search engines' : 'Hidden from search engines'}</p>
+                <p className="text-[14px] font-medium text-[#1C1C1E]">Search Engine Visibility</p>
+                <p className="text-[12px] text-[#6B7280]">{seoVisible ? 'Visible to search engines' : 'Hidden from search engines'}</p>
               </div>
               <Toggle on={seoVisible} label="Search engine visibility" onChange={() => setSeoVisible((v) => !v)} />
             </div>
@@ -1539,7 +1538,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 placeholder="Tell customers about your business…"
                 className={`${inputCls} resize-none pb-5`}
               />
-              <span className="absolute right-3 bottom-2 text-[9px] text-slate-500">{(formData.bio || '').length}/300</span>
+              <span className="absolute right-3 bottom-2 text-[11px] text-[#8E8E93]">{(formData.bio || '').length}/300</span>
             </div>
           </SectionCard>
 
@@ -1549,27 +1548,27 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-colors disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50"
             >
-              <Save className="w-4 h-4" /> {saving ? 'Saving…' : templateMode ? 'Save to Template Library' : 'Save Changes'}
+              <Save className="w-4 h-4 text-white" /> {saving ? 'Saving…' : templateMode ? 'Save to Template Library' : 'Save Changes'}
             </button>
             {websiteMode && (
               <button
                 type="button"
                 onClick={handlePublish}
                 disabled={publishing}
-                className={`w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white transition-colors disabled:opacity-50 ${
-                  websiteStatus === 'live' ? 'bg-zinc-700 hover:bg-zinc-600' : 'bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/25'
+                className={`w-full inline-flex items-center justify-center gap-2 rounded-xl h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50 ${
+                  websiteStatus === 'live' ? 'bg-[#8E8E93] hover:bg-[#7A7A80]' : 'bg-[#34C759] hover:bg-[#2DB24D]'
                 }`}
               >
-                <Globe className="w-4 h-4" /> {publishing ? 'Publishing…' : websiteStatus === 'live' ? 'Unpublish Website' : 'Publish Changes'}
+                <Globe className="w-4 h-4 text-white" /> {publishing ? 'Publishing…' : websiteStatus === 'live' ? 'Unpublish Website' : 'Publish Changes'}
               </button>
             )}
             <a
               href={templateMode ? `/templates/preview/${templateId}` : websiteMode ? `/site/${websiteSlug}` : `/${formData.username}`}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 py-3 text-sm font-bold text-white transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] h-11 text-[15px] font-semibold text-[#1C1C1E] transition-colors"
             >
-              {templateMode ? 'Preview Template' : 'View Live Page'} <ExternalLink className="w-4 h-4" />
+              {templateMode ? 'Preview Template' : 'View Live Page'} <ExternalLink className="w-4 h-4 text-[#007AFF]" />
             </a>
           </div>
         </div>
@@ -1579,26 +1578,26 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {activeTab === 'design' && (
         <div className="mt-4 space-y-4">
           <SectionCard title="Appearance Mode">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {([
-                { id: 'light', name: 'Light', icon: Sun },
-                { id: 'dark', name: 'Dark', icon: Moon },
+                { id: 'light', name: 'Light', icon: Sun, color: 'orange' as IosIconColor },
+                { id: 'dark', name: 'Dark', icon: Moon, color: 'indigo' as IosIconColor },
               ] as const).map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => set('theme_mode', m.id)}
                   className={`rounded-xl border p-3 flex items-center gap-2.5 transition-colors ${
-                    (formData.theme_mode || 'light') === m.id ? 'border-blue-500 bg-blue-600/10' : 'border-white/10 bg-[#060D1A] hover:border-white/25'
+                    (formData.theme_mode || 'light') === m.id ? 'border-[#007AFF] bg-[#007AFF]/8' : 'border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/60'
                   }`}
                 >
-                  <m.icon className="w-4 h-4 text-slate-300" />
-                  <span className="text-xs font-semibold text-slate-200">{m.name}</span>
-                  {(formData.theme_mode || 'light') === m.id && <Check className="w-4 h-4 text-blue-400 ml-auto" />}
+                  <IosIcon icon={m.icon} color={m.color} size="row" />
+                  <span className="text-[14px] font-semibold text-[#1C1C1E]">{m.name}</span>
+                  {(formData.theme_mode || 'light') === m.id && <Check className="w-4 h-4 text-[#007AFF] ml-auto" />}
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-slate-500 mt-2.5">Visitors also get a sun/moon toggle on your live page.</p>
+            <p className="text-[13px] text-[#6B7280] mt-2.5">Visitors also get a light/dark toggle on your live page.</p>
           </SectionCard>
 
           <SectionCard title="Theme">
@@ -1614,12 +1613,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   type="button"
                   onClick={() => set('theme', t.id)}
                   className={`rounded-xl border p-3 flex items-center gap-2.5 transition-colors ${
-                    formData.theme === t.id ? 'border-blue-500 bg-blue-600/10' : 'border-white/10 bg-[#060D1A] hover:border-white/25'
+                    formData.theme === t.id ? 'border-[#007AFF] bg-[#007AFF]/8' : 'border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/60'
                   }`}
                 >
-                  <span className="w-8 h-8 rounded-lg border border-white/20" style={{ background: t.bg }} />
-                  <span className="text-xs font-semibold text-slate-200">{t.name}</span>
-                  {formData.theme === t.id && <Check className="w-4 h-4 text-blue-400 ml-auto" />}
+                  <span className="w-8 h-8 rounded-lg border border-black/15 shrink-0" style={{ background: t.bg }} />
+                  <span className="text-[14px] font-semibold text-[#1C1C1E]">{t.name}</span>
+                  {formData.theme === t.id && <Check className="w-4 h-4 text-[#007AFF] ml-auto" />}
                 </button>
               ))}
             </div>
@@ -1633,7 +1632,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   type="button"
                   aria-label={`Accent ${c}`}
                   onClick={() => set('accent_color', c)}
-                  className={`w-9 h-9 rounded-full border-2 transition-transform ${formData.accent_color === c ? 'border-white scale-110' : 'border-white/20'}`}
+                  className={`w-9 h-9 rounded-full border-2 transition-transform ${formData.accent_color === c ? 'border-[#1C1C1E] ring-2 ring-[#007AFF]/40 scale-110' : 'border-black/10'}`}
                   style={{ background: c }}
                 />
               ))}
@@ -1647,8 +1646,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   key={s}
                   type="button"
                   onClick={() => set('button_style', s)}
-                  className={`py-2.5 text-xs font-bold capitalize transition-colors ${
-                    formData.button_style === s ? 'bg-blue-600 text-white' : 'bg-[#060D1A] border border-white/10 text-slate-300 hover:border-white/25'
+                  className={`py-2.5 text-[14px] font-semibold capitalize transition-colors ${
+                    formData.button_style === s ? 'bg-[#007AFF] text-white' : 'bg-[#F2F2F7] border border-[#E5E5EA] text-[#3C3C43] hover:text-[#1C1C1E]'
                   } ${s === 'pill' ? 'rounded-full' : s === 'sharp' ? 'rounded-sm' : 'rounded-xl'}`}
                 >
                   {s}
@@ -1664,8 +1663,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   key={f}
                   type="button"
                   onClick={() => set('font_family', f)}
-                  className={`py-2.5 text-xs font-bold capitalize transition-colors ${
-                    formData.font_family === f ? 'bg-blue-600 text-white' : 'bg-[#060D1A] border border-white/10 text-slate-300 hover:border-white/25'
+                  className={`py-2.5 rounded-xl text-[14px] font-semibold capitalize transition-colors ${
+                    formData.font_family === f ? 'bg-[#007AFF] text-white' : 'bg-[#F2F2F7] border border-[#E5E5EA] text-[#3C3C43] hover:text-[#1C1C1E]'
                   }`}
                 >
                   {f}
@@ -1678,32 +1677,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-colors disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50"
           >
-            <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save Changes'}
+            <Save className="w-4 h-4 text-white" /> {saving ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
       )}
 
-      {/* ══════════ SETTINGS TAB ═��════════ */}
+      {/* ══════════ SETTINGS TAB ══════════ */}
       {activeTab === 'settings' && (
         <div className="mt-4 space-y-4">
           <SectionCard title="Page Address">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Username (your page URL)</label>
+            <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Username (your page URL)</label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
               <input
                 type="text"
                 value={formData.username}
                 onChange={(e) => set('username', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                className={`${inputCls} pl-9`}
+                className={`${inputCls} pl-10`}
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-slate-500">Your page: linkos.in/{formData.username || '…'}</p>
+            <p className="mt-1.5 text-[13px] text-[#6B7280]">Your page: linkos.in/{formData.username || '…'}</p>
           </SectionCard>
 
           <SectionCard title="WhatsApp Booking Message">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Pre-filled message</label>
+            <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Pre-filled message</label>
             <textarea
               rows={2}
               value={formData.whatsapp_message || ''}
@@ -1716,8 +1715,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <SectionCard title="Queue / Booking">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold text-slate-300">Customer Queue</p>
-                <p className="text-[10px] text-slate-500">Let customers join a live queue from your page</p>
+                <p className="text-[14px] font-semibold text-[#1C1C1E]">Customer Queue</p>
+                <p className="text-[13px] text-[#6B7280]">Let customers join a live queue from your page</p>
               </div>
               <Toggle on={formData.queue_enabled !== false} label="Queue enabled" onChange={() => set('queue_enabled', formData.queue_enabled === false)} />
             </div>
@@ -1727,9 +1726,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-colors disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50"
           >
-            <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save Changes'}
+            <Save className="w-4 h-4 text-white" /> {saving ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
       )}
@@ -1744,31 +1743,19 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3.5 px-4.5 py-3.5 rounded-2xl backdrop-blur-xl border shadow-2xl min-w-[300px] max-w-[92vw] sm:max-w-md ${
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white/95 backdrop-blur-xl border shadow-xl min-w-[300px] max-w-[92vw] sm:max-w-md ${
               toast.type === 'error'
-                ? 'bg-[#180A0E]/95 border-red-500/40 text-white shadow-red-950/40'
-                : 'bg-[#071322]/95 border-emerald-500/40 text-white shadow-black/80'
+                ? 'border-[#FF3B30]/35 text-[#1C1C1E]'
+                : 'border-[#E5E5EA] text-[#1C1C1E]'
             }`}
           >
-            <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                toast.type === 'error'
-                  ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-              }`}
-            >
-              {toast.type === 'error' ? (
-                <X className="w-4 h-4 stroke-[2.5]" />
-              ) : (
-                <Check className="w-4 h-4 stroke-[2.5]" />
-              )}
-            </div>
+            <IosIcon icon={toast.type === 'error' ? X : Check} color={toast.type === 'error' ? 'red' : 'green'} size="row" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs sm:text-sm font-bold text-white tracking-tight">
+              <p className="text-[14px] font-semibold text-[#1C1C1E] tracking-[-0.01em]">
                 {toast.title}
               </p>
               {toast.description && (
-                <p className="text-[11px] text-slate-300 mt-0.5 truncate">
+                <p className="text-[13px] text-[#6B7280] mt-0.5 truncate">
                   {toast.description}
                 </p>
               )}
@@ -1776,7 +1763,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors shrink-0 cursor-pointer"
+              className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg transition-colors shrink-0 cursor-pointer"
               aria-label="Close notification"
             >
               <X className="w-4 h-4" />

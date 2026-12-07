@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Ticket, Play, CheckCircle2, Users, Clock, Timer, RefreshCw, ListOrdered } from 'lucide-react';
 import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 const statusStyles: Record<QueueEntry['status'], string> = {
-  waiting: 'bg-amber-50 text-amber-700 border-amber-200',
-  serving: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  done: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+  waiting: 'text-[#FF9500]',
+  serving: 'text-[#34C759]',
+  done: 'text-[#8E8E93]',
 };
 
 export const QueuePage: React.FC = () => {
@@ -38,12 +39,12 @@ export const QueuePage: React.FC = () => {
   const done = entries.filter((e) => e.status === 'done');
   const totalWait = waiting.reduce((s, e) => s + e.service_minutes, 0);
 
-  const stats = useMemo(
+  const stats: { label: string; value: string | number; icon: React.ElementType; color: IosIconColor }[] = useMemo(
     () => [
-      { label: 'Waiting', value: waiting.length, icon: Users },
-      { label: 'Now Serving', value: serving ? `#${serving.token}` : '—', icon: Play },
-      { label: 'Completed', value: done.length, icon: CheckCircle2 },
-      { label: 'Est. Total Wait', value: `${totalWait}m`, icon: Timer },
+      { label: 'Waiting', value: waiting.length, icon: Users, color: 'blue' },
+      { label: 'Now Serving', value: serving ? `#${serving.token}` : '—', icon: Play, color: 'green' },
+      { label: 'Completed', value: done.length, icon: CheckCircle2, color: 'teal' },
+      { label: 'Est. Wait', value: `${totalWait}m`, icon: Timer, color: 'orange' },
     ],
     [waiting.length, serving, done.length, totalWait]
   );
@@ -65,91 +66,101 @@ export const QueuePage: React.FC = () => {
   const queueOn = profile.queue_enabled && (profile.services?.length || 0) > 0;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto w-full rounded-2xl bg-[#F2F2F7] space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
-            <Ticket className="w-5 h-5" />
-            Live Queue
-          </h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            {queueOn
-              ? 'Customers join from your public page — serve them in order.'
-              : 'Live queue is off. Apply an industry template to enable it.'}
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={Ticket} color="green" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Live Queue
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              {queueOn
+                ? 'Customers join from your public page — serve them in order.'
+                : 'Live queue is off. Apply an industry template to enable it.'}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setEntries(StorageService.getQueueEntries(profile.id))}
-            className="p-2 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-900 transition-colors"
+            className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             aria-label="Refresh queue"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-4 h-4 text-[#007AFF]" />
           </button>
           <button
             type="button"
             onClick={handleServeNext}
             disabled={!waiting.length}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-40 text-white text-[14px] font-semibold transition-colors"
           >
-            <Play className="w-4 h-4" />
+            <Play className="w-4 h-4 text-white" />
             Serve Next
           </button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="p-4 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
-              <Icon className="w-3.5 h-3.5" />
-              {label}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {stats.map(({ label, value, icon, color }) => (
+          <div key={label} className="p-4 rounded-2xl bg-white border border-[#E5E5EA]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                {label}
+              </span>
+              <IosIcon icon={icon} color={color} size="compact" />
             </div>
-            <div className="mt-1.5 text-2xl font-black tracking-tight">{value}</div>
+            <div className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
+              {value}
+            </div>
           </div>
         ))}
       </div>
 
       {/* Queue list */}
       {entries.length === 0 ? (
-        <div className="p-10 rounded-2xl border border-dashed border-zinc-300 text-center">
-          <ListOrdered className="w-8 h-8 mx-auto text-zinc-300" />
-          <p className="mt-3 text-sm font-semibold text-zinc-700">No one in the queue yet</p>
-          <p className="text-xs text-zinc-500 mt-1">
+        <div className="p-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
+          <div className="flex justify-center mb-3">
+            <IosIcon icon={ListOrdered} color="blue" size="feature" />
+          </div>
+          <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            No one in the queue yet
+          </p>
+          <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
             When customers tap “Join Queue” on your page, their tokens appear here live.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-white border border-zinc-200/90 shadow-2xs overflow-hidden">
-          <div className="divide-y divide-zinc-100">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+          <div className="divide-y divide-[#E5E5EA]">
             {entries.map((e) => (
-              <div key={e.id} className="p-3.5 flex items-center gap-3">
+              <div key={e.id} className="p-4 flex items-center gap-3.5">
                 <div
-                  className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-xl text-sm font-black ${
+                  className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-xl text-[14px] font-bold tabular-nums ${
                     e.status === 'serving'
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[#34C759] text-white'
                       : e.status === 'done'
-                      ? 'bg-zinc-100 text-zinc-400'
-                      : 'bg-zinc-900 text-white'
+                      ? 'bg-[#F2F2F7] text-[#8E8E93]'
+                      : 'bg-[#007AFF] text-white'
                   }`}
                 >
-                  <span className="text-[8px] uppercase tracking-widest opacity-70">Tok</span>
+                  <span className="text-[9px] uppercase tracking-wider opacity-80">Tok</span>
                   #{e.token}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-bold truncate ${e.status === 'done' ? 'text-zinc-400 line-through' : 'text-zinc-900'}`}>
+                  <p className={`text-[15px] font-semibold tracking-[-0.01em] truncate ${e.status === 'done' ? 'text-[#8E8E93] line-through' : 'text-[#1C1C1E]'}`}>
                     {e.customer_name}
                   </p>
-                  <p className="text-[11px] text-zinc-500 truncate">
+                  <p className="text-[13px] text-[#6B7280] truncate">
                     {e.service_name}
                     {e.customer_phone ? ` · ${e.customer_phone}` : ''}
                   </p>
                 </div>
-                <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wide ${statusStyles[e.status]}`}>
-                  <Clock className="w-3 h-3" />
+                <span className={`hidden sm:inline-flex items-center gap-1 text-[13px] font-semibold capitalize ${statusStyles[e.status]}`}>
+                  <Clock className="w-3.5 h-3.5" />
                   {e.status}
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -157,7 +168,7 @@ export const QueuePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleStatus(e.id, 'serving')}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors"
+                      className="px-3.5 h-8 rounded-lg bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
                     >
                       Serve
                     </button>
@@ -166,7 +177,7 @@ export const QueuePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleStatus(e.id, 'done')}
-                      className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-bold transition-colors"
+                      className="px-3.5 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
                     >
                       Done
                     </button>
@@ -175,7 +186,7 @@ export const QueuePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleStatus(e.id, 'done')}
-                      className="px-2.5 py-1.5 rounded-lg border border-zinc-200 text-zinc-500 hover:text-zinc-900 text-[11px] font-semibold transition-colors"
+                      className="px-3 h-8 rounded-lg border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7] text-[13px] font-medium transition-colors"
                     >
                       Skip
                     </button>

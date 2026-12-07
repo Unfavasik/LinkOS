@@ -12,9 +12,6 @@ import {
   LayoutTemplate,
   Bookmark,
   Settings,
-  ExternalLink,
-  Share2,
-  Edit3,
   Copy,
   Check,
   LogOut,
@@ -30,9 +27,11 @@ import {
   Home,
   ShieldCheck,
   Megaphone,
+  ChevronRight,
 } from 'lucide-react';
 import useSWR from 'swr';
 import { LinkOsLogo } from '../common/LinkOsLogo';
+import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { StorageService } from '../../lib/storage';
 import { Profile } from '../../types';
 import { ShareModal } from '../profile/ShareModal';
@@ -44,7 +43,6 @@ import { useUserNotifications } from '../../lib/userNotifications';
 
 export const DashboardLayout: React.FC = () => {
   const location = useLocation();
-  // The page editor is a focused full-screen experience with its own header — hide global chrome there
   const isEditorRoute = location.pathname.startsWith('/dashboard/editor');
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -55,7 +53,6 @@ export const DashboardLayout: React.FC = () => {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const isVerifiedAdmin = useIsAdmin();
 
-  // Latest published announcement, shown inside the menu.
   const { data: announcements } = useSWR('dashboard-announcements', loadPublishedAnnouncements, {
     revalidateOnFocus: false,
   });
@@ -84,14 +81,10 @@ export const DashboardLayout: React.FC = () => {
     };
   }, [location.pathname, navigate]);
 
-  // Admins never use the user dashboard: send them straight to the admin
-  // panel, even if they navigate to /dashboard manually.
   useEffect(() => {
     if (isVerifiedAdmin) navigate('/admin', { replace: true });
   }, [isVerifiedAdmin, navigate]);
 
-  // Suspended accounts are locked out of the whole dashboard until an admin
-  // unsuspends them — show the suspension notice instead of any dashboard UI.
   if (profile?.is_suspended) {
     return <SuspendedAccountPage profile={profile} />;
   }
@@ -110,21 +103,21 @@ export const DashboardLayout: React.FC = () => {
     navigate('/');
   };
 
-  const navItems = [
-    { label: 'Overview', path: '/dashboard', icon: LayoutDashboard, exact: true },
-    { label: 'My Websites', path: '/dashboard/websites', icon: Globe },
-    { label: 'Templates', path: '/dashboard/templates', icon: LayoutTemplate },
-    { label: 'Saved Templates', path: '/dashboard/templates?view=saved', query: 'view=saved', icon: Bookmark },
-    { label: 'Products', path: '/dashboard/products', icon: Package },
-    { label: 'Orders', path: '/dashboard/orders', icon: ShoppingBag },
-    { label: 'Live Queue', path: '/dashboard/queue', icon: Ticket },
-    { label: 'Customers', path: '/dashboard/customers', icon: Users },
-    { label: 'Analytics', path: '/dashboard/analytics', icon: BarChart3 },
-    { label: 'QR Code', path: '/dashboard/qr', icon: QrIcon },
-    { label: 'Edit Profile', path: '/dashboard/profile', icon: UserCog },
-    { label: 'Needle Assistant', path: '/dashboard/assistant', icon: Sparkles },
-    { label: 'Announcements', path: '/announcements', icon: Megaphone },
-    { label: 'Settings', path: '/dashboard/settings', icon: Settings },
+  const navItems: { label: string; path: string; icon: React.ElementType; color: IosIconColor; exact?: boolean; query?: string }[] = [
+    { label: 'Overview', path: '/dashboard', icon: LayoutDashboard, color: 'blue', exact: true },
+    { label: 'My Websites', path: '/dashboard/websites', icon: Globe, color: 'teal' },
+    { label: 'Templates', path: '/dashboard/templates', icon: LayoutTemplate, color: 'purple' },
+    { label: 'Saved Templates', path: '/dashboard/templates?view=saved', query: 'view=saved', icon: Bookmark, color: 'indigo' },
+    { label: 'Products', path: '/dashboard/products', icon: Package, color: 'blue' },
+    { label: 'Orders', path: '/dashboard/orders', icon: ShoppingBag, color: 'green' },
+    { label: 'Live Queue', path: '/dashboard/queue', icon: Ticket, color: 'green' },
+    { label: 'Customers', path: '/dashboard/customers', icon: Users, color: 'teal' },
+    { label: 'Analytics', path: '/dashboard/analytics', icon: BarChart3, color: 'orange' },
+    { label: 'QR Code', path: '/dashboard/qr', icon: QrIcon, color: 'teal' },
+    { label: 'Edit Profile', path: '/dashboard/profile', icon: UserCog, color: 'gray' },
+    { label: 'Needle Assistant', path: '/dashboard/assistant', icon: Sparkles, color: 'purple' },
+    { label: 'Announcements', path: '/announcements', icon: Megaphone, color: 'orange' },
+    { label: 'Settings', path: '/dashboard/settings', icon: Settings, color: 'gray' },
   ];
 
   const isActive = (item: { path: string; exact?: boolean; query?: string }) => {
@@ -133,97 +126,83 @@ export const DashboardLayout: React.FC = () => {
       return location.pathname === itemPath;
     }
     const base = location.pathname.startsWith(itemPath);
-    // Items like "Saved Templates" share a route with a sibling tab — only
-    // highlight when the matching query param is present.
     if (item.query) {
       return base && location.search.includes(item.query);
+    }
+    if (itemPath === '/dashboard/templates' && location.search.includes('view=saved')) {
+      return false;
     }
     return base;
   };
 
-  const ownerInitials = (profile?.business_name || 'L')
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
-  // Latest announcement card, rendered inside both the desktop sidebar and
-  // the mobile drawer menu.
   const announcementCard = latestAnnouncement ? (
     <Link
       to="/announcements"
-      className="block p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/25 hover:bg-blue-500/15 transition-colors"
+      className="block p-3.5 rounded-2xl bg-white border border-[#E5E5EA] hover:border-[#C7C7CC] transition-colors"
     >
-      <div className="flex items-center gap-1.5 text-xs font-bold text-blue-300 mb-1">
-        <Megaphone className="w-3.5 h-3.5" />
-        <span>Announcement</span>
+      <div className="flex items-center gap-2 mb-1.5">
+        <IosIcon icon={Megaphone} color="orange" size="compact" />
+        <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Announcement</span>
       </div>
-      <p className="text-[11px] font-semibold text-white leading-snug line-clamp-2">
+      <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug line-clamp-2">
         {latestAnnouncement.title}
       </p>
-      <p className="text-[10px] text-slate-400 mt-1 line-clamp-2">{latestAnnouncement.body}</p>
-      <span className="inline-block mt-1.5 text-[10px] font-bold text-blue-400">View all →</span>
+      <p className="text-[12px] text-[#6B7280] mt-1 line-clamp-2">{latestAnnouncement.body}</p>
+      <span className="inline-block mt-1.5 text-[12px] font-semibold text-[#007AFF]">View all →</span>
     </Link>
   ) : null;
 
-  // Don't render the dashboard with default/placeholder data while the
-  // profile is still loading — it flashes the wrong name and no avatar.
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#060D1A] flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-500" aria-label="Loading dashboard" />
+      <div className="min-h-screen bg-[#F2F2F7] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[#007AFF]" aria-label="Loading dashboard" />
       </div>
     );
   }
 
   return (
-    <div className="ios-dashboard min-h-screen bg-[#060D1A] text-white flex flex-col selection:bg-blue-600 selection:text-white">
-      {/* 1. TOP HEADER */}
-      <header hidden={isEditorRoute} className="sticky top-0 z-40 bg-[#060D1A]/95 backdrop-blur-md border-b border-white/5">
+    <div className="ios-dashboard min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col selection:bg-[#007AFF] selection:text-white">
+      {/* 1. TOP HEADER — frosted Apple iOS white */}
+      <header hidden={isEditorRoute} className="sticky top-0 z-40 bg-white/88 backdrop-blur-xl border-b border-[#E5E5EA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Left: Mobile hamburger & Logo */}
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-white/10"
+              className="lg:hidden p-2 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA]/70"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             <Link to="/dashboard">
-              <LinkOsLogo size="md" tone="light" />
+              <LinkOsLogo size="md" tone="dark" />
             </Link>
           </div>
 
-          {/* Center: Live page URL pill (desktop) */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300 max-w-sm truncate">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="text-slate-400 font-medium">Your Page:</span>
-            <span className="font-mono font-semibold text-white truncate">
+          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[13px] text-[#6B7280] max-w-sm truncate">
+            <span className="font-medium">Your Page:</span>
+            <span className="font-mono font-semibold text-[#1C1C1E] truncate">
               linkos.in/{username}
             </span>
           </div>
 
-          {/* Right: Home, Admin Panel, search, notifications, avatar */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-300 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] transition-colors"
               title="Return to Home Page"
             >
-              <Home className="w-3.5 h-3.5 text-blue-400" />
+              <Home className="w-4 h-4 text-[#007AFF]" />
               <span className="hidden sm:inline">Home</span>
             </Link>
 
             {isAdmin && (
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-amber-300 transition-colors shadow-sm animate-pulse hover:animate-none"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-[13px] font-semibold text-white transition-colors"
                 title="Open Admin Control Center"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <ShieldCheck className="w-4 h-4 text-white" />
                 <span>Admin Panel</span>
               </Link>
             )}
@@ -232,16 +211,16 @@ export const DashboardLayout: React.FC = () => {
               type="button"
               onClick={handleCopyLink}
               title="Copy Page Link"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-300 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] transition-colors"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+              {copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4 text-[#6B7280]" />}
               <span>{copied ? 'Copied' : 'Copy Link'}</span>
             </button>
 
             <Link
               to="/dashboard/templates"
               aria-label="Search templates"
-              className="p-2.5 rounded-full hover:bg-white/10 text-slate-300 transition-colors"
+              className="p-2.5 rounded-full hover:bg-[#F2F2F7] text-[#3C3C43] transition-colors"
             >
               <Search className="w-5 h-5" />
             </Link>
@@ -250,11 +229,11 @@ export const DashboardLayout: React.FC = () => {
               type="button"
               aria-label="Notifications"
               onClick={() => navigate('/dashboard/notifications')}
-              className="relative p-2.5 rounded-full hover:bg-white/10 text-slate-300 transition-colors"
+              className="relative p-2.5 rounded-full hover:bg-[#F2F2F7] text-[#3C3C43] transition-colors"
             >
               <Bell className="w-5 h-5" />
               {notifUnread > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[9px] font-bold text-white flex items-center justify-center">
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums">
                   {notifUnread > 9 ? '9+' : notifUnread}
                 </span>
               )}
@@ -264,7 +243,7 @@ export const DashboardLayout: React.FC = () => {
               type="button"
               onClick={() => setIsShareOpen(true)}
               aria-label="Share page"
-              className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white/20 flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 hover:border-white/40 transition-colors overflow-hidden"
+              className="w-9 h-9 rounded-full bg-[#007AFF] border-2 border-[#E5E5EA] flex items-center justify-center text-[12px] font-semibold text-white shrink-0 hover:border-[#007AFF] transition-colors overflow-hidden"
             >
               {profile?.avatar_url?.trim() ? (
                 <img
@@ -285,90 +264,93 @@ export const DashboardLayout: React.FC = () => {
       </header>
 
       {/* 2. BODY LAYOUT (Sidebar + Main Area) */}
-      <div className={`flex-1 w-full mx-auto py-6 flex gap-8 ${isEditorRoute ? 'px-4 sm:px-6' : 'max-w-7xl px-4 sm:px-6 lg:px-8'}`}>
-        {/* Desktop Sidebar */}
-        <aside hidden={isEditorRoute} className="hidden lg:flex flex-col w-56 shrink-0 space-y-6">
-          <nav className="space-y-1">
-            {/* Quick Home button */}
+      <div className={`flex-1 w-full mx-auto py-6 flex gap-6 ${isEditorRoute ? 'px-4 sm:px-6' : 'max-w-7xl px-4 sm:px-6 lg:px-8'}`}>
+        {/* Desktop Sidebar — Apple iOS grouped white surface */}
+        <aside hidden={isEditorRoute} className="hidden lg:flex flex-col w-64 shrink-0 space-y-4">
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-2 space-y-0.5">
             <Link
               to="/"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition-colors group mb-2 border border-white/5"
+              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors mb-1"
             >
-              <Home className="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
-              <span>Home Page</span>
+              <IosIcon icon={Home} color="blue" size="row" />
+              <span className="flex-1 truncate">Home Page</span>
+              <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
             </Link>
 
-            {/* Special Admin Control Room link if user is admin */}
             {isAdmin && (
               <Link
                 to="/admin"
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition-all shadow-md mb-2"
+                className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-semibold text-[#C96900] bg-[#FF9500]/10 hover:bg-[#FF9500]/15 transition-colors mb-1"
               >
-                <ShieldCheck className="w-4 h-4 text-amber-400" />
-                <span className="flex-1">Admin Panel</span>
-                <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-400 text-black font-black">ADMIN</span>
+                <IosIcon icon={ShieldCheck} color="orange" size="row" />
+                <span className="flex-1 truncate">Admin Panel</span>
+                <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
               </Link>
             )}
 
-            {navItems.map((item) => {
-              const active = isActive(item);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`ios-nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
-                      : 'text-slate-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+            <div className="my-1.5 border-t border-[#E5E5EA]" />
 
-          {/* Latest Announcement */}
-          {announcementCard && <div className="mb-3">{announcementCard}</div>}
+            <nav className="space-y-0.5" aria-label="Dashboard navigation">
+              {navItems.map((item) => {
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] transition-colors ${
+                      active
+                        ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold'
+                        : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]'
+                    }`}
+                  >
+                    <IosIcon icon={item.icon} color={item.color} size="row" />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} aria-hidden="true" />
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {announcementCard && <div>{announcementCard}</div>}
 
           {/* Pro Upgrade Teaser Card */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/20 text-left">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>LinkOS Pro</span>
+          <div className="p-4 rounded-2xl bg-white border border-[#E5E5EA] text-left">
+            <div className="flex items-center gap-2.5 mb-2">
+              <IosIcon icon={Sparkles} color="orange" size="row" />
+              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">LinkOS Pro</span>
             </div>
-            <p className="text-[11px] text-slate-400 mb-3 leading-relaxed">
+            <p className="text-[13px] text-[#6B7280] mb-3 leading-[1.45]">
               Remove branding, connect custom domain &amp; get unlimited products.
             </p>
             <Link
               to="/dashboard/settings"
-              className="w-full inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1A1300] text-[11px] font-bold transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
             >
-              <CreditCard className="w-3 h-3" />
+              <CreditCard className="w-4 h-4 text-white" />
               <span>Upgrade ₹199/mo</span>
             </Link>
           </div>
 
           {/* Bottom links: Help & Logout */}
-          <div className="mt-auto pt-4 border-t border-white/10 space-y-1">
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-2 space-y-0.5">
             <a
               href="https://wa.me/?text=Need%20help%20with%20LinkOS"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
-              <HelpCircle className="w-4 h-4" />
-              <span>Help &amp; Support</span>
+              <IosIcon icon={HelpCircle} color="teal" size="row" />
+              <span className="flex-1">Help &amp; Support</span>
+              <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
             </a>
             <button
               type="button"
               onClick={() => setConfirmLogout(true)}
-              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-red-400 hover:bg-red-500/10 transition-colors text-left"
+              className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/8 transition-colors text-left"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
+              <IosIcon icon={LogOut} color="red" size="row" />
+              <span className="flex-1">Sign Out</span>
             </button>
           </div>
         </aside>
@@ -376,81 +358,80 @@ export const DashboardLayout: React.FC = () => {
         {/* Mobile Slide-out Drawer */}
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-xs flex"
+            className="fixed inset-0 z-50 lg:hidden bg-black/35 backdrop-blur-xs flex"
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="w-64 bg-[#0B1424] h-full p-5 shadow-2xl flex flex-col justify-between border-r border-white/10"
+              className="w-72 bg-[#F2F2F7] h-full p-4 flex flex-col justify-between border-r border-[#E5E5EA] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
-                  <LinkOsLogo size="sm" tone="light" />
+                <div className="flex items-center justify-between pb-4 mb-3">
+                  <LinkOsLogo size="sm" tone="dark" />
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-1 rounded-md text-slate-400 hover:text-white"
+                    className="w-8 h-8 rounded-full bg-white border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E]"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <nav className="space-y-1">
-                  {/* Home Link */}
+                <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
                   <Link
                     to="/"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition-colors mb-2 border border-white/5"
+                    className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
                   >
-                    <Home className="w-4 h-4 text-blue-400" />
-                    <span>Home Page</span>
+                    <IosIcon icon={Home} color="blue" size="row" />
+                    <span className="flex-1">Home Page</span>
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" />
                   </Link>
 
-                  {/* Admin Panel Link */}
                   {isAdmin && (
                     <Link
                       to="/admin"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition-all mb-2"
+                      className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-semibold text-[#C96900] bg-[#FF9500]/10 transition-colors"
                     >
-                      <ShieldCheck className="w-4 h-4 text-amber-400" />
+                      <IosIcon icon={ShieldCheck} color="orange" size="row" />
                       <span className="flex-1">Admin Panel</span>
-                      <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-400 text-black font-black">ADMIN</span>
                     </Link>
                   )}
 
+                  <div className="my-1 border-t border-[#E5E5EA]" />
+
                   {navItems.map((item) => {
                     const active = isActive(item);
-                    const Icon = item.icon;
                     return (
                       <Link
                         key={item.path}
                         to={item.path}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                        className={`ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] transition-colors ${
                           active
-                            ? 'bg-blue-600 text-white'
-                            : 'text-slate-400 hover:text-white hover:bg-white/5'
+                            ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold'
+                            : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]'
                         }`}
                       >
-                        <Icon className="w-4 h-4" />
-                        <span>{item.label}</span>
+                        <IosIcon icon={item.icon} color={item.color} size="row" />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
                       </Link>
                     );
                   })}
-                </nav>
+                </div>
 
-                {/* Latest Announcement */}
                 {announcementCard && <div className="mt-4">{announcementCard}</div>}
               </div>
 
-              <div className="pt-4 border-t border-white/10">
+              <div className="pt-4 mt-4">
                 <button
                   type="button"
                   onClick={() => setConfirmLogout(true)}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-red-400 hover:bg-red-500/10"
+                  className="ios-nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-white border border-[#E5E5EA] text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/5"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <IosIcon icon={LogOut} color="red" size="row" />
                   <span>Sign Out</span>
                 </button>
               </div>
@@ -464,8 +445,8 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav hidden={isEditorRoute} className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1424]/95 backdrop-blur-md border-t border-white/10 px-2 py-1.5 flex items-center justify-around">
+      {/* Mobile Bottom Navigation Bar — clean frosted iOS monochrome (#007AFF active, #8E8E93 inactive) */}
+      <nav hidden={isEditorRoute} className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5E5EA] px-2 py-1.5 flex items-center justify-around">
         {navItems.slice(0, 5).map((item) => {
           const active = isActive(item);
           const Icon = item.icon;
@@ -473,49 +454,49 @@ export const DashboardLayout: React.FC = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center py-1 px-2.5 rounded-lg text-[10px] font-medium transition-colors ${
-                active ? 'text-blue-400 font-bold' : 'text-slate-500 hover:text-slate-300'
+              className={`flex flex-col items-center py-1 px-2.5 rounded-lg text-[11px] font-medium transition-colors ${
+                active ? 'text-[#007AFF] font-semibold' : 'text-[#8E8E93] hover:text-[#1C1C1E]'
               }`}
             >
-              <Icon className="w-5 h-5 mb-0.5" />
+              <Icon className="w-5 h-5 mb-0.5" strokeWidth={active ? 2.2 : 1.8} />
               <span>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Logout Confirmation */}
+      {/* Logout Confirmation — Apple iOS alert sheet */}
       {confirmLogout && (
         <div
-          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setConfirmLogout(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Confirm sign out"
         >
           <div
-            className="w-full max-w-xs bg-[#0B1424] border border-white/10 rounded-2xl p-5 shadow-2xl"
+            className="w-full max-w-xs bg-white border border-[#E5E5EA] rounded-2xl p-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-10 rounded-full bg-red-500/15 flex items-center justify-center mb-3">
-              <LogOut className="w-5 h-5 text-red-400" />
+            <div className="mb-3">
+              <IosIcon icon={LogOut} color="red" size="feature" />
             </div>
-            <h3 className="text-sm font-bold text-white">Sign out of LinkOS?</h3>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Sign out of LinkOS?</h3>
+            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
               You will need to sign in again to manage your pages and websites.
             </p>
             <div className="flex gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => setConfirmLogout(false)}
-                className="flex-1 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[14px] font-medium text-[#1C1C1E] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-xs font-bold text-white transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[14px] font-semibold text-white transition-colors"
               >
                 Sign Out
               </button>

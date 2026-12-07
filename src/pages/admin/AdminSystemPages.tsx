@@ -12,6 +12,7 @@ import {
 import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, ShieldCheck } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD, fmtDate } from './AdminShared';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 /* ---------- Analytics ---------- */
 
@@ -67,48 +68,46 @@ export const AdminAnalyticsPage: React.FC = () => {
       <PageHeader title="Analytics" subtitle="Platform-wide visitor events from the last 14 days." />
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
-        {[
-          { label: 'Total Events', value: events?.length ?? 0, icon: BarChart3, cls: 'bg-blue-500/15 text-blue-400' },
-          { label: 'Page Views', value: views, icon: Eye, cls: 'bg-emerald-500/15 text-emerald-400' },
-          { label: 'Link Clicks', value: clicks, icon: MousePointerClick, cls: 'bg-purple-500/15 text-purple-400' },
-        ].map(({ label, value, icon: Icon, cls }) => (
+        {([
+          { label: 'Total Events', value: events?.length ?? 0, icon: BarChart3, color: 'orange' as IosIconColor },
+          { label: 'Page Views', value: views, icon: Eye, color: 'blue' as IosIconColor },
+          { label: 'Link Clicks', value: clicks, icon: MousePointerClick, color: 'purple' as IosIconColor },
+        ] as const).map(({ label, value, icon, color }) => (
           <div key={label} className={`${PANEL} p-4`}>
-            <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${cls}`}>
-              <Icon className="w-4.5 h-4.5" aria-hidden="true" />
-            </span>
-            <p className="mt-2.5 text-xl font-bold text-white">{value.toLocaleString('en-IN')}</p>
-            <p className="text-[11px] text-slate-500">{label}</p>
+            <IosIcon icon={icon} color={color} size="feature" />
+            <p className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{value.toLocaleString('en-IN')}</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
           </div>
         ))}
       </div>
 
       <div className={`${PANEL} p-4 mb-5`}>
-        <p className="text-[14px] font-semibold text-white mb-3">Events per day</p>
+        <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Events per day</p>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={byDay} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
               <defs>
                 <linearGradient id="evtGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.45} />
-                  <stop offset="100%" stopColor="#3B82F6" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#007AFF" stopOpacity={0.3} />
+                  <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis tick={{ fill: '#64748B', fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} />
+              <CartesianGrid stroke="rgba(0,0,0,0.06)" vertical={false} />
+              <XAxis dataKey="date" tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip
-                contentStyle={{ background: '#0B1626', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                labelStyle={{ color: '#94A3B8' }}
+                contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
+                labelStyle={{ color: '#6B7280' }}
               />
-              <Area type="monotone" dataKey="events" stroke="#3B82F6" strokeWidth={2} fill="url(#evtGrad)" />
+              <Area type="monotone" dataKey="events" stroke="#007AFF" strokeWidth={2.5} fill="url(#evtGrad)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06]">
-          <p className="text-[14px] font-semibold text-white">Recent Events</p>
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Events</p>
         </div>
         {error ? (
           <ErrorState />
@@ -119,17 +118,17 @@ export const AdminAnalyticsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Event</th>
                   <th className={TH}>Time</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {events.slice(0, 15).map((e) => (
-                  <tr key={e.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={`${TD} font-medium text-white capitalize`}>{(e.event_type || 'event').replace(/_/g, ' ')}</td>
-                    <td className={TD}>{new Date(e.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                  <tr key={e.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} font-semibold text-[#1C1C1E] capitalize`}>{(e.event_type || 'event').replace(/_/g, ' ')}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{new Date(e.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                   </tr>
                 ))}
               </tbody>
@@ -186,26 +185,24 @@ export const AdminSettingsPage: React.FC = () => {
       <PageHeader title="Settings" subtitle="Admin accounts, invites and site configuration." />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-        {[
-          { label: 'Version', value: 'LinkOS Admin v1.0.0', icon: SettingsIcon, cls: 'bg-blue-500/15 text-blue-400' },
-          { label: 'Support', value: 'support@linkos.app', icon: ShieldCheck, cls: 'bg-emerald-500/15 text-emerald-400' },
-          { label: 'Admin Accounts', value: String(accounts?.length ?? 0), icon: UserPlus, cls: 'bg-purple-500/15 text-purple-400' },
-        ].map(({ label, value, icon: Icon, cls }) => (
+        {([
+          { label: 'Version', value: 'LinkOS Admin v1.0.0', icon: SettingsIcon, color: 'gray' as IosIconColor },
+          { label: 'Support', value: 'support@linkos.app', icon: ShieldCheck, color: 'green' as IosIconColor },
+          { label: 'Admin Accounts', value: String(accounts?.length ?? 0), icon: UserPlus, color: 'purple' as IosIconColor },
+        ] as const).map(({ label, value, icon, color }) => (
           <div key={label} className={`${PANEL} p-4 flex items-center gap-3`}>
-            <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cls}`}>
-              <Icon className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <IosIcon icon={icon} color={color} size="feature" />
             <div className="min-w-0">
-              <p className="text-[11px] text-slate-500">{label}</p>
-              <p className="text-[14px] font-semibold text-white truncate">{value}</p>
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{value}</p>
             </div>
           </div>
         ))}
       </div>
 
       <div className={`${PANEL} overflow-hidden mb-5`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06]">
-          <p className="text-[14px] font-semibold text-white">Admin Accounts</p>
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Accounts</p>
         </div>
         {error ? (
           <ErrorState />
@@ -216,7 +213,7 @@ export const AdminSettingsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Email</th>
                   <th className={TH}>Role</th>
@@ -224,17 +221,17 @@ export const AdminSettingsPage: React.FC = () => {
                   <th className={TH}>Since</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {accounts.map((a) => (
-                  <tr key={a.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={`${TD} font-medium text-white`}>{a.email || '—'}</td>
+                  <tr key={a.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{a.email || '—'}</td>
                     <td className={TD}>
                       <Badge tone={(a.role || '').toLowerCase() === 'owner' ? 'amber' : 'blue'}>{a.role || 'admin'}</Badge>
                     </td>
                     <td className={TD}>
                       <Badge tone={a.is_active ? 'green' : 'red'}>{a.is_active ? 'Active' : 'Disabled'}</Badge>
                     </td>
-                    <td className={TD}>{fmtDate(a.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(a.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -244,8 +241,8 @@ export const AdminSettingsPage: React.FC = () => {
       </div>
 
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06]">
-          <p className="text-[14px] font-semibold text-white">Admin Invites</p>
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Invites</p>
         </div>
         {!invites ? (
           <LoadingRows rows={2} />
@@ -254,7 +251,7 @@ export const AdminSettingsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Email</th>
                   <th className={TH}>Role</th>
@@ -262,15 +259,15 @@ export const AdminSettingsPage: React.FC = () => {
                   <th className={TH}>Invited</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {invites.map((v) => (
-                  <tr key={v.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={`${TD} font-medium text-white`}>{v.email || '—'}</td>
-                    <td className={TD}>{v.role || 'admin'}</td>
+                  <tr key={v.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{v.email || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>{v.role || 'admin'}</td>
                     <td className={TD}>
                       <Badge tone={v.status === 'accepted' ? 'green' : 'amber'}>{v.status || 'pending'}</Badge>
                     </td>
-                    <td className={TD}>{fmtDate(v.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(v.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -4,6 +4,7 @@ import { StorageService } from '../../lib/storage';
 import { verifyAdmin } from '../../lib/adminAuth';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { AdminLayout } from './AdminLayout';
+import { LinkosAnimatedLogo, SPLASH_BG_POSTER, SPLASH_BG_VIDEO } from '../../components/common/SplashScreen';
 
 /** Guards the admin panel using a fresh active-admin lookup for the Supabase session. */
 export const AdminRoute: React.FC = () => {
@@ -70,10 +71,25 @@ export const AdminRoute: React.FC = () => {
 
   if (status === 'checking') {
     return (
-      <div className="min-h-screen bg-[#04070F] flex items-center justify-center" role="status" aria-live="polite">
-        <div className="flex flex-col items-center gap-3">
-          <span className="w-9 h-9 rounded-full border-2 border-blue-500/30 border-t-blue-500 animate-spin" aria-hidden="true" />
-          <p className="text-[13px] text-slate-400 font-medium">Opening Admin Panel...</p>
+      <div className="relative min-h-screen overflow-hidden bg-[#0B1220] flex items-center justify-center" role="status" aria-live="polite">
+        <video
+          src={SPLASH_BG_VIDEO}
+          poster={SPLASH_BG_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+        />
+        <div className="absolute inset-0 bg-black/28 pointer-events-none" aria-hidden="true" />
+        <div className="relative z-10 flex flex-col items-center gap-3">
+          <LinkosAnimatedLogo
+            tone="light"
+            className="w-[220px] h-auto"
+          />
+          <p className="text-[14px] text-white/90 font-medium">Opening Admin Panel...</p>
         </div>
       </div>
     );

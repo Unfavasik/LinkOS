@@ -1,15 +1,12 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import React from 'react';
-import { Megaphone } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Megaphone } from 'lucide-react';
 import useSWR from 'swr';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
+import { IosIcon } from '../components/common/IosIcon';
 import { loadPublishedAnnouncements, type Announcement } from '../lib/announcements';
-
-/**
- * Announcements — public feed of platform-wide announcements published from
- * the admin panel, in the same light design language as the Support Center.
- */
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -17,22 +14,20 @@ const fmtDate = (iso: string) =>
 const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 7 * 24 * 60 * 60 * 1000;
 
 const AnnouncementCard: React.FC<{ a: Announcement }> = ({ a }) => (
-  <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+  <article className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
     <div className="flex items-start gap-3.5">
-      <span className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-        <Megaphone className="w-5 h-5 text-blue-600" aria-hidden="true" />
-      </span>
+      <IosIcon icon={Megaphone} color="blue" size="feature" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="text-[15px] font-bold text-slate-900">{a.title}</h2>
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{a.title}</h2>
           {isNew(a.created_at) && (
-            <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-600 uppercase tracking-wide">
+            <span className="px-2 py-0.5 rounded-md bg-[#007AFF]/10 text-[11px] font-semibold text-[#007AFF] uppercase tracking-[0.04em]">
               New
             </span>
           )}
         </div>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 whitespace-pre-wrap">{a.body}</p>
-        <p className="mt-2.5 text-[11.5px] text-slate-400">{fmtDate(a.created_at)}</p>
+        <p className="mt-1.5 text-[14px] leading-[1.45] text-[#3C3C43] whitespace-pre-wrap">{a.body}</p>
+        <p className="mt-2.5 text-[12px] text-[#8E8E93]">{fmtDate(a.created_at)}</p>
       </div>
     </div>
   </article>
@@ -44,31 +39,37 @@ export const AnnouncementsPage: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#050D1F] font-sans">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans pb-24">
       <SeoHead title="Announcements | LinkOS" description="Product updates and announcements from the LinkOS team." />
       <PublicNavbar />
 
-      <main className="max-w-6xl mx-auto rounded-3xl bg-[#EEF2F7] px-4 sm:px-6 py-6 sm:py-8">
-        <header className="mb-5">
-          <p className="text-[12px] font-semibold text-slate-500">
-            <span className="text-blue-600">Support</span> <span aria-hidden="true">›</span> Announcements
-          </p>
-          <h1 className="mt-1 text-[26px] sm:text-[30px] font-bold text-slate-900 flex items-center gap-2.5">
-            <Megaphone className="w-6 h-6 text-blue-600" aria-hidden="true" />
-            Announcements
-          </h1>
-          <p className="mt-1 text-[13.5px] text-slate-500">
-            Product updates, new features and news from the LinkOS team.
-          </p>
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+        <header className="mb-6">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[13px] text-[#6B7280]">
+            <Link to="/help" className="text-[#007AFF] hover:underline font-medium">Support</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
+            <span className="text-[#1C1C1E] font-medium">Announcements</span>
+          </nav>
+          <div className="mt-2 flex items-center gap-3">
+            <IosIcon icon={Megaphone} color="blue" size="feature" />
+            <div>
+              <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827]">
+                Announcements
+              </h1>
+              <p className="text-[14px] text-[#6B7280]">
+                Product updates, new features and news from the LinkOS team.
+              </p>
+            </div>
+          </div>
         </header>
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm">
-            <span className="mx-auto w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center">
-              <Megaphone className="w-6 h-6 text-blue-500" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 text-[17px] font-bold text-slate-900">No announcements yet</h2>
-            <p className="mt-1 text-[13px] text-slate-500">Updates from the LinkOS team will appear here.</p>
+          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-10 text-center">
+            <div className="flex justify-center">
+              <IosIcon icon={Megaphone} color="blue" size="feature" />
+            </div>
+            <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">No announcements yet</h2>
+            <p className="mt-1 text-[14px] text-[#6B7280]">Updates from the LinkOS team will appear here.</p>
           </div>
         ) : (
           <div className="space-y-3.5">

@@ -32,10 +32,10 @@ import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { StorageService } from '../lib/storage';
 import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
 import { SeoHead } from '../components/common/SeoHead';
+import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { coverFor } from '../data/templateCovers';
 import type { Profile } from '../types';
 
-/* Filter pills — mirrors the design's category row */
 const CATEGORY_PILLS: { label: string; icon: React.ElementType; match: TemplateCategory | 'All' }[] = [
   { label: 'All', icon: LayoutGrid, match: 'All' },
   { label: 'Business', icon: Briefcase, match: 'Business' },
@@ -59,11 +59,11 @@ const CATEGORY_ICONS: Partial<Record<TemplateCategory, React.ElementType>> = {
   Events: PartyPopper,
 };
 
-const FEATURE_CHIPS = [
-  { icon: Wand2, title: 'Fully Customizable', sub: 'Make it truly yours', cls: 'text-violet-300 bg-violet-500/10 border-violet-500/20' },
-  { icon: Smartphone, title: 'Mobile Responsive', sub: 'Looks great everywhere', cls: 'text-blue-300 bg-blue-500/10 border-blue-500/20' },
-  { icon: Globe, title: 'SEO Ready', sub: 'Get found on Google', cls: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20' },
-  { icon: Rocket, title: 'One Click Launch', sub: 'Go live in minutes', cls: 'text-amber-300 bg-amber-500/10 border-amber-500/20' },
+const FEATURE_CHIPS: Array<{ icon: React.ElementType; color: IosIconColor; title: string; sub: string }> = [
+  { icon: Wand2, color: 'purple', title: 'Customizable', sub: 'Edit sections visually' },
+  { icon: Smartphone, color: 'blue', title: 'Mobile Ready', sub: 'Built for phone screens' },
+  { icon: Globe, color: 'green', title: 'SEO Ready', sub: 'Structured for search' },
+  { icon: Rocket, color: 'orange', title: 'Fast Launch', sub: 'Publish in minutes' },
 ];
 
 export const TemplatesGalleryPage: React.FC = () => {
@@ -72,10 +72,6 @@ export const TemplatesGalleryPage: React.FC = () => {
   const [showAllCategories, setShowAllCategories] = useState(false);
   const navigate = useNavigate();
   const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
-  // Prefill the apply wizard with the signed-in user's My Page data so
-  // creating a website starts from everything they already filled in.
-  // The wizard reads the profile once on mount, so we wait for the load
-  // to finish before opening it.
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   React.useEffect(() => {
@@ -100,7 +96,6 @@ export const TemplatesGalleryPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    // Admin overrides from Supabase win; templates the admin disabled are hidden
     const list = TEMPLATES
       .filter((t) => overrides?.[t.id]?.is_active !== false)
       .map((t) => mergeTemplate(t, overrides?.[t.id]));
@@ -125,7 +120,7 @@ export const TemplatesGalleryPage: React.FC = () => {
   const collage = ['/images/cafe/cover.webp', '/images/cards/office.png', '/images/cards/portfolio.png'];
 
   return (
-    <div className="min-h-screen bg-[#050D1F] text-white selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] selection:bg-[#007AFF] selection:text-white">
       <SeoHead
         title="50+ Free Business Page Templates — LinkOS"
         description="Browse 50+ full-stack business page templates. Pick a design, modify it with your content and publish your live page in minutes."
@@ -134,93 +129,82 @@ export const TemplatesGalleryPage: React.FC = () => {
       <PublicNavbar />
 
       <main className="pb-28 md:pb-16">
-        {/* ── Hero ── */}
-        <section className="relative overflow-hidden bg-[#04070F]">
-          <div className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full bg-violet-600/15 blur-[120px]" aria-hidden="true" />
-          <div className="absolute top-20 right-0 w-96 h-96 rounded-full bg-blue-500/10 blur-[110px]" aria-hidden="true" />
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-16 md:flex md:items-center md:gap-12">
+        {/* Hero */}
+        <section className="border-b border-[#E5E5EA] bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-14 md:flex md:items-center md:gap-12">
             <div className="md:max-w-xl">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] md:text-xs font-semibold text-blue-300">
-                <LayoutGrid className="w-3.5 h-3.5" />
-                50+ Professional Templates
-              </span>
-              <h1 className="mt-4 text-[32px] md:text-[52px] font-extrabold tracking-tight leading-[1.08] text-balance">
-                Beautiful Templates for{' '}
-                <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 bg-clip-text text-transparent">
-                  Every Business
-                </span>
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">50+ Business Templates</p>
+              <h1 className="mt-2.5 text-[28px] md:text-[38px] font-bold tracking-[-0.02em] leading-[1.12] text-[#111827] text-balance">
+                Ready-to-Launch Websites for Every Business
               </h1>
-              <p className="mt-3 text-sm md:text-base text-slate-400 leading-relaxed max-w-md text-pretty">
-                Choose a template, customize it your way, and launch in minutes. No coding needed.
+              <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.45] max-w-md text-pretty">
+                Pick a template tailored to your industry, swap in your details, and publish directly from your phone or desktop.
               </p>
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
                 <a
                   href="#popular"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-6 py-3 text-sm font-bold text-white transition-colors"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-6 text-[15px] font-semibold text-white transition-colors"
                 >
-                  Browse Templates <ArrowRight className="w-4 h-4" />
+                  Browse Templates <ArrowRight className="w-4 h-4 text-white" />
                 </a>
                 <Link
                   to="/features"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-6 py-3 text-sm font-bold text-white transition-colors"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-6 text-[15px] font-medium text-[#1C1C1E] transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
-                    <Play className="w-3 h-3 fill-[#04070F] text-[#04070F]" />
-                  </span>
+                  <Play className="w-3.5 h-3.5 fill-current" />
                   How It Works
                 </Link>
               </div>
 
-              {/* Feature chips */}
-              <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                {FEATURE_CHIPS.map(({ icon: Icon, title, sub, cls }) => (
-                  <div key={title} className={`rounded-xl border p-3 ${cls}`}>
-                    <Icon className="w-4.5 h-4.5" />
-                    <p className="mt-1.5 text-[12px] font-bold leading-tight">{title}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{sub}</p>
+              {/* Feature rows */}
+              <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
+                {FEATURE_CHIPS.map(({ icon, color, title, sub }) => (
+                  <div key={title} className="rounded-2xl border border-[#E5E5EA] bg-[#F9F9FB] p-3">
+                    <IosIcon icon={icon} color={color} size="compact" />
+                    <p className="mt-2.5 text-[13px] font-semibold leading-tight text-[#1C1C1E]">{title}</p>
+                    <p className="text-[12px] text-[#6B7280] mt-0.5 leading-snug">{sub}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Template collage — desktop only */}
-            <div className="hidden md:block relative flex-1 h-[380px]" aria-hidden="true">
-              <div className="absolute top-6 right-40 w-64 rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50 -rotate-6">
+            <div className="hidden md:block relative flex-1 h-[360px]" aria-hidden="true">
+              <div className="absolute top-6 right-40 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white -rotate-6">
                 <img src={collage[1]} alt="" className="w-full h-40 object-cover" loading="lazy" />
               </div>
-              <div className="absolute top-0 right-4 w-80 rounded-2xl overflow-hidden border border-white/15 shadow-2xl shadow-black/60 rotate-2 z-10">
+              <div className="absolute top-0 right-4 w-80 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-2 z-10">
                 <img src={collage[0]} alt="" className="w-full h-52 object-cover" loading="lazy" />
-                <div className="bg-[#0B1424] px-4 py-3">
-                  <p className="text-sm font-bold">Modern Café</p>
-                  <p className="text-[11px] text-slate-400">Great Coffee, Better Days</p>
+                <div className="bg-white px-4 py-3 border-t border-[#E5E5EA]">
+                  <p className="text-[15px] font-semibold text-[#1C1C1E]">Modern Café</p>
+                  <p className="text-[12px] text-[#6B7280]">Menu, hours, and WhatsApp ordering</p>
                 </div>
               </div>
-              <div className="absolute bottom-0 right-24 w-64 rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50 rotate-6">
+              <div className="absolute bottom-0 right-24 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-6">
                 <img src={collage[2]} alt="" className="w-full h-36 object-cover" loading="lazy" />
               </div>
             </div>
           </div>
         </section>
 
-        {/* ── Search + category pills ── */}
+        {/* Search + category filters */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
           <div className="relative max-w-xl">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
             <input
               id="tpl-search"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search templates..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-full border border-white/10 bg-[#0B1424] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/40 focus:border-blue-600/50 transition-colors"
+              placeholder="Search templates"
+              className="w-full h-11 pl-10 pr-9 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1C1C1E]"
               >
                 ×
               </button>
@@ -236,10 +220,10 @@ export const TemplatesGalleryPage: React.FC = () => {
                   type="button"
                   onClick={() => setCategory(match)}
                   aria-pressed={active}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold border transition-colors ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[14px] font-medium border transition-colors ${
                     active
-                      ? 'bg-blue-600 border-blue-600 text-white'
-                      : 'bg-[#0B1424] border-white/10 text-slate-300 hover:border-white/25'
+                      ? 'bg-[#007AFF] border-[#007AFF] text-white'
+                      : 'bg-white border-[#E5E5EA] text-[#1C1C1E] hover:border-[#C7C7CC]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -251,7 +235,7 @@ export const TemplatesGalleryPage: React.FC = () => {
               type="button"
               onClick={() => setShowAllCategories((v) => !v)}
               aria-expanded={showAllCategories}
-              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-[12px] font-semibold border border-white/10 bg-[#0B1424] text-slate-300 hover:border-white/25 transition-colors"
+              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[14px] font-medium border border-[#E5E5EA] bg-white text-[#3C3C43] hover:border-[#C7C7CC] transition-colors"
             >
               {showAllCategories ? 'Less' : 'More'}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAllCategories ? 'rotate-180' : ''}`} />
@@ -259,28 +243,28 @@ export const TemplatesGalleryPage: React.FC = () => {
           </div>
         </section>
 
-        {/* ── Popular Templates ── */}
+        {/* Popular Templates */}
         <section id="popular" className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 scroll-mt-20">
           <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-lg md:text-xl font-extrabold flex items-center gap-2">
-                <Flame className="w-5 h-5 text-orange-500" />
-                Popular Templates
-              </h2>
-              <p className="text-[12px] text-slate-500 mt-0.5">Most used templates by our community</p>
+            <div className="flex items-center gap-3">
+              <IosIcon icon={Flame} color="orange" size="row" />
+              <div>
+                <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Popular Templates</h2>
+                <p className="text-[13px] text-[#6B7280]">Most used templates across LinkOS</p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => { setSearch(''); setCategory('All'); }}
-              className="shrink-0 inline-flex items-center gap-1 text-[12px] font-bold text-blue-400 hover:text-blue-300 transition-colors"
+              className="shrink-0 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {filtered.length === 0 ? (
-            <div className="py-16 text-center">
-              <p className="text-sm text-slate-500">No templates match &quot;{search}&quot;. Try another keyword.</p>
+            <div className="py-16 text-center rounded-2xl border border-[#E5E5EA] bg-white mt-4">
+              <p className="text-[14px] text-[#6B7280]">No templates match &quot;{search}&quot;. Try another keyword.</p>
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
@@ -299,8 +283,8 @@ export const TemplatesGalleryPage: React.FC = () => {
         {/* All templates when searching / filtering */}
         {(search || category !== 'All') && filtered.length > 0 && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-10">
-            <h2 className="text-lg font-extrabold">
-              All Results <span className="text-slate-500 font-medium text-sm">({filtered.length})</span>
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
+              All Results <span className="text-[#6B7280] font-medium text-[15px] tabular-nums">({filtered.length})</span>
             </h2>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               {filtered.map((template) => (
@@ -312,19 +296,19 @@ export const TemplatesGalleryPage: React.FC = () => {
 
         {/* Go Pro banner */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-10">
-          <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-900/60 via-purple-800/40 to-indigo-900/60 p-4 md:p-5 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center shrink-0">
-              <Crown className="w-5 h-5 text-amber-300" />
-            </div>
+          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <IosIcon icon={Crown} color="orange" size="feature" />
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-bold">Get Unlimited Access</h3>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">Unlock all premium templates, new updates and advanced features.</p>
+              <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Access All Pro Templates</h3>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Upgrade for full access to every industry layout, custom domain support, and future releases.
+              </p>
             </div>
             <Link
-              to="/signup"
-              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold transition-colors"
+              to="/pricing"
+              className="shrink-0 inline-flex h-10 items-center justify-center gap-1.5 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
             >
-              Go Pro <ArrowRight className="w-3 h-3" />
+              View Plans <ArrowRight className="w-3.5 h-3.5 text-white" />
             </Link>
           </div>
         </section>
@@ -362,32 +346,32 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
   const CategoryIcon = CATEGORY_ICONS[template.category] || LayoutGrid;
 
   return (
-    <div className="group rounded-2xl border border-white/10 bg-[#0B1424] overflow-hidden transition-colors hover:border-white/25">
+    <div className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden transition-colors hover:border-[#C7C7CC]">
       <div className="relative">
-        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] bg-[#101B30]">
+        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] bg-[#F2F2F7]">
           {cover ? (
             <img src={cover} alt={`${template.name} template`} className="w-full h-full object-cover" loading="lazy" />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-blue-900 via-[#101B30] to-[#050D1F] flex items-center justify-center">
-              <span className="text-2xl font-bold text-white/15">{template.name.charAt(0)}</span>
+            <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
+              <span className="text-2xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
             </div>
           )}
           {badge && (
-            <span className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${
+            <span className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
               badge === 'Bestseller' || badge === 'Popular'
-                ? 'bg-amber-400 text-amber-950'
+                ? 'bg-[#FF9500] text-white'
                 : badge === 'New'
-                ? 'bg-blue-500 text-white'
+                ? 'bg-[#007AFF] text-white'
                 : badge === 'Hot'
-                ? 'bg-red-500 text-white'
-                : 'bg-purple-500 text-white'
+                ? 'bg-[#FF3B30] text-white'
+                : 'bg-[#AF52DE] text-white'
             }`}>
-              {(badge === 'Bestseller' || badge === 'Popular') && <Star className="w-2.5 h-2.5 fill-amber-950" />}
+              {(badge === 'Bestseller' || badge === 'Popular') && <Star className="w-2.5 h-2.5 fill-white" />}
               {badge}
             </span>
           )}
           {template.is_pro && !badge && (
-            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[9px] font-bold">
+            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500] text-white text-[11px] font-semibold">
               <Crown className="w-2.5 h-2.5" /> Pro
             </span>
           )}
@@ -397,22 +381,22 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
           onClick={() => setLiked((v) => !v)}
           aria-label={liked ? 'Remove from favorites' : 'Save to favorites'}
           aria-pressed={liked}
-          className={`absolute top-2.5 right-2.5 p-1.5 rounded-full backdrop-blur-sm transition-colors ${liked ? 'bg-red-500/20 text-red-400' : 'bg-black/30 text-white/80 hover:text-white'}`}
+          className={`absolute top-2.5 right-2.5 p-1.5 rounded-full backdrop-blur-sm transition-colors ${liked ? 'bg-white text-[#FF3B30]' : 'bg-black/40 text-white/90 hover:text-white'}`}
         >
-          <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-red-400' : ''}`} />
+          <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-[#FF3B30]' : ''}`} />
         </button>
       </div>
-      <div className="p-3.5">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+      <div className="p-4">
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280]">
           <CategoryIcon className="w-3.5 h-3.5" />
           {template.category}
         </p>
-        <h3 className="mt-1 text-sm font-extrabold truncate">{template.name}</h3>
-        <p className="mt-0.5 text-[11px] text-slate-500 leading-snug line-clamp-2 min-h-[2.1em]">{template.description}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <h3 className="mt-1 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{template.name}</h3>
+        <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45] line-clamp-2 min-h-[2.4em]">{template.description}</p>
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
           <Link
             to={`/templates/detail/${template.id}`}
-            className="inline-flex items-center justify-center gap-1 py-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 text-[11px] font-bold transition-colors"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[13px] font-medium transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             Preview
@@ -420,7 +404,7 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
           <button
             type="button"
             onClick={onUse}
-            className="inline-flex items-center justify-center py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition-colors"
+            className="inline-flex h-9 items-center justify-center rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
           >
             Use Template
           </button>

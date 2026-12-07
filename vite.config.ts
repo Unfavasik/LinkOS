@@ -48,16 +48,40 @@ function needleDevApi(apiKey: string | undefined): Plugin {
   };
 }
 
+const FORBIDDEN_CLIENT_SECRET_VARS = [
+  'VITE_SUPABASE_SERVICE_ROLE_KEY',
+  'VITE_SUPABASE_SECRET_KEY',
+  'VITE_SUPABASE_DB_PASSWORD',
+  'VITE_DATABASE_URL',
+  'VITE_DATABASE_PASSWORD',
+  'VITE_AI_GATEWAY_API_KEY',
+  'VITE_GEMINI_API_KEY',
+  'VITE_OPENAI_API_KEY',
+  'VITE_PAYMENT_SECRET_KEY',
+  'VITE_STRIPE_SECRET_KEY',
+  'VITE_WEBHOOK_SECRET',
+  'VITE_JWT_SECRET',
+];
+
+function assertNoClientLeakedSecrets(env: Record<string, string>): void {
+  const leaked = FORBIDDEN_CLIENT_SECRET_VARS.filter((name) => Boolean(env[name]?.trim()));
+  if (leaked.length > 0) {
+    throw new Error(
+      `[LinkOS Security] Server-only secrets must never use a VITE_ prefix: ${leaked.join(', ')}. ` +
+        'Remove the VITE_ prefix and keep them server-side only.'
+    );
+  }
+}
+
 export default defineConfig(({mode}) => {
-  // Load the full env (including non-VITE_ server vars) for the dev middleware.
+  // Load the full env (including non-VITE_ server vars) for the dev middleware only.
   const env = loadEnv(mode, __dirname, '');
+  assertNoClientLeakedSecrets(env);
   return {
     plugins: [react(), tailwindcss(), needleDevApi(env.AI_GATEWAY_API_KEY)],
-    // Only VITE_-prefixed values may be exposed to browser code. Backend-only
-    // SUPABASE_SERVICE_ROLE_KEY values must never enter the client bundle.
-    // The v0 Supabase integration injects non-prefixed vars; expose only the
-    // public ones (URL + publishable key).
-    // SUPABASE_SECRET_KEY stays server-side.
+    // Only browser-safe public variables may enter the client bundle.
+    // Server-only secrets (SUPABASE_SERVICE_ROLE_KEY, SUPABASE_SECRET_KEY,
+    // SUPABASE_DB_PASSWORD, AI_GATEWAY_API_KEY) remain strictly server-side.
     envPrefix: [
       'VITE_',
       'SUPABASE_URL',

@@ -22,6 +22,7 @@ import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
 import { THEME_PALETTES, FONT_STACKS } from '../../lib/theme';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
+import { IosIcon } from '../../components/common/IosIcon';
 
 export const TemplatesPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -55,11 +56,8 @@ export const TemplatesPage: React.FC = () => {
     const user = StorageService.getActiveUser();
     if (!user) return;
     const userName = profile?.business_name || user.email || 'LinkOS User';
-    const nowSaved = await toggleSavedTemplate(user.id, userName, template.id, template.name);
+    await toggleSavedTemplate(user.id, userName, template.id, template.name);
     setSavedRows(await fetchSavedTemplates(user.id));
-    if (nowSaved && view === 'all') {
-      // Keep the user on the grid; the heart fill is the confirmation.
-    }
   };
 
   const filtered = useMemo(() => {
@@ -84,66 +82,71 @@ export const TemplatesPage: React.FC = () => {
   const pageCategory = profile?.category || 'Business';
 
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-5xl rounded-2xl bg-[#F2F2F7] p-4 sm:p-6">
       {/* Page heading */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-        <div>
-          <h1 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
-            <LayoutTemplate className="w-5 h-5 text-zinc-700" />
-            Templates
-          </h1>
-          <p className="text-xs text-zinc-500 mt-1">
-            {TEMPLATES.length} ready-made designs. Pick one, fill in your details and launch a new website in one click.
-          </p>
-        </div>
-        <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 self-start">
-          <button
-            type="button"
-            onClick={() => setSearchParams({})}
-            className={`px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
-              view === 'all' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            All Templates
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchParams({ view: 'saved' })}
-            className={`px-3 py-1.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              view === 'saved' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            Saved{savedRows.length > 0 ? ` (${savedRows.length})` : ''}
-          </button>
-        </div>
-        {currentTemplate && (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700 self-start">
-            <Check className="w-3.5 h-3.5" />
-            Current: {currentTemplate.name}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={LayoutTemplate} color="purple" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Templates
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              {TEMPLATES.length} ready-made designs. Pick one, add your details, and launch in one click.
+            </p>
           </div>
-        )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+          <div className="inline-flex rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] p-1">
+            <button
+              type="button"
+              onClick={() => setSearchParams({})}
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
+                view === 'all' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+              }`}
+            >
+              All Templates
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchParams({ view: 'saved' })}
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                view === 'saved' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              Saved{savedRows.length > 0 ? ` (${savedRows.length})` : ''}
+            </button>
+          </div>
+          {currentTemplate && (
+            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#34C759]">
+              <Check className="w-4 h-4" />
+              Current: {currentTemplate.name}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Search + category filter */}
       <div className="mb-5 space-y-3">
         <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search templates, styles, industries..."
-            className="w-full pl-9 pr-8 py-2 rounded-lg border border-zinc-200 bg-white text-xs text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-colors"
+            className="w-full pl-10 pr-8 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-400 hover:text-zinc-700"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#8E8E93] hover:text-[#1C1C1E]"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -154,10 +157,10 @@ export const TemplatesPage: React.FC = () => {
               key={cat}
               type="button"
               onClick={() => setCategory(cat as 'All' | TemplateCategory)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+              className={`shrink-0 px-3.5 h-8 rounded-xl text-[13px] font-medium border transition-colors ${
                 category === cat
-                  ? 'bg-zinc-900 text-white border-zinc-900'
-                  : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
+                  ? 'bg-[#007AFF] text-white border-[#007AFF]'
+                  : 'bg-white text-[#3C3C43] border-[#E5E5EA] hover:bg-[#F2F2F7]'
               }`}
             >
               {cat}
@@ -168,18 +171,17 @@ export const TemplatesPage: React.FC = () => {
 
       {/* Template grid */}
       {filtered.length === 0 ? (
-        <div className="py-16 text-center">
+        <div className="py-16 text-center bg-white rounded-2xl border border-[#E5E5EA]">
+          <div className="flex justify-center mb-3">
+            <IosIcon icon={view === 'saved' ? Bookmark : LayoutTemplate} color="purple" size="feature" />
+          </div>
           {view === 'saved' ? (
             <>
-              <Bookmark className="w-8 h-8 text-zinc-300 mx-auto mb-3" />
-              <p className="text-xs text-zinc-500">No saved templates yet.</p>
-              <p className="text-[11px] text-zinc-400 mt-1">Tap the heart on any template to save it here.</p>
+              <p className="text-[15px] font-semibold text-[#1C1C1E]">No saved templates yet</p>
+              <p className="text-[13px] text-[#6B7280] mt-1">Tap the heart on any template to save it here.</p>
             </>
           ) : (
-            <>
-              <LayoutTemplate className="w-8 h-8 text-zinc-300 mx-auto mb-3" />
-              <p className="text-xs text-zinc-500">No templates match "{search}". Try a different keyword.</p>
-            </>
+            <p className="text-[14px] text-[#6B7280]">No templates match "{search}". Try a different keyword.</p>
           )}
         </div>
       ) : (
@@ -189,18 +191,18 @@ export const TemplatesPage: React.FC = () => {
             return (
               <div
                 key={template.id}
-                className={`group relative rounded-2xl border bg-white p-2.5 transition-all hover:shadow-md ${
-                  isCurrent ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-zinc-200 hover:border-zinc-300'
+                className={`group relative rounded-2xl border bg-white p-2.5 transition-colors hover:border-[#C7C7CC] ${
+                  isCurrent ? 'border-[#34C759] ring-1 ring-[#34C759]/40' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                 }`}
               >
                 {isCurrent && (
-                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs">
+                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
                     <Check className="w-3 h-3" />
                     Live
                   </span>
                 )}
                 {template.is_pro && !isCurrent && (
-                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
                     <Crown className="w-3 h-3" />
                     Pro
                   </span>
@@ -212,48 +214,50 @@ export const TemplatesPage: React.FC = () => {
                   title={savedIds.has(template.id) ? 'Saved — tap to remove' : 'Save template'}
                   className={`absolute top-4 right-4 z-10 p-1.5 rounded-full backdrop-blur-sm border transition-colors ${
                     savedIds.has(template.id)
-                      ? 'bg-rose-50 border-rose-200 text-rose-500'
-                      : 'bg-white/80 border-zinc-200 text-zinc-400 hover:text-rose-500 hover:border-rose-200'
+                      ? 'bg-[#FF3B30]/10 border-[#FF3B30]/30 text-[#FF3B30]'
+                      : 'bg-white/90 border-[#E5E5EA] text-[#8E8E93] hover:text-[#FF3B30]'
                   }`}
                 >
-                  <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-rose-500' : ''}`} />
+                  <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-[#FF3B30]' : ''}`} />
                 </button>
 
                 <TemplatePreview
                   template={template}
                   businessName={businessName}
                   category={pageCategory}
-                  className="rounded-xl border border-zinc-100"
+                  className="rounded-xl border border-[#E5E5EA]"
                 />
 
                 <div className="pt-2.5 px-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold text-zinc-900 truncate">{template.name}</h3>
-                    <span className="text-[10px] text-zinc-400 shrink-0">{template.category}</span>
+                    <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                      {template.name}
+                    </h3>
+                    <span className="text-[12px] text-[#6B7280] shrink-0">{template.category}</span>
                   </div>
                   {view === 'saved' &&
                     (() => {
                       const row = savedRows.find((r) => r.template_id === template.id);
                       return row ? (
-                        <p className="text-[10px] text-rose-500 font-medium mt-0.5 truncate">
+                        <p className="text-[12px] text-[#FF3B30] font-medium mt-0.5 truncate">
                           Saved by {row.user_name}
                         </p>
                       ) : null;
                     })()}
-                  <div className="mt-2 grid grid-cols-[1fr_1.5fr] gap-2">
+                  <div className="mt-2.5 grid grid-cols-[1fr_1.4fr] gap-2">
                     <Link
                       to={`/templates/preview/${template.id}`}
-                      className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-[11px] font-semibold transition-colors"
+                      className="inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] text-[12px] font-semibold transition-colors"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
                       Preview
                     </Link>
                     <button
                       type="button"
                       onClick={() => setSelected(template)}
-                      className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-semibold transition-colors"
+                      className="inline-flex items-center justify-center gap-1 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors"
                     >
-                      Create Website
+                      Use Design
                     </button>
                   </div>
                 </div>
@@ -263,8 +267,7 @@ export const TemplatesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Apply wizard — always creates a NEW user-owned website; the user's
-          My Page profile is never overwritten from the templates library. */}
+      {/* Apply wizard */}
       {wizardTemplate && (
         <TemplateApplyWizard
           template={wizardTemplate}
@@ -286,13 +289,13 @@ export const TemplatesPage: React.FC = () => {
           onClick={() => setSelected(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl shadow-2xl border border-[#E5E5EA] w-full max-w-2xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="grid sm:grid-cols-[220px_1fr] gap-0">
               {/* Phone preview */}
-              <div className="p-5 bg-zinc-50 sm:bg-zinc-100/60 flex justify-center border-b sm:border-b-0 sm:border-r border-zinc-200">
-                <div className="w-40 rounded-[1.4rem] border-[6px] border-zinc-900 overflow-hidden shadow-xl bg-zinc-900">
+              <div className="p-5 bg-[#F2F2F7] flex justify-center border-b sm:border-b-0 sm:border-r border-[#E5E5EA]">
+                <div className="w-40 rounded-[1.4rem] border-[6px] border-[#1C1C1E] overflow-hidden shadow-xl bg-[#1C1C1E]">
                   <TemplatePreview
                     template={selected}
                     businessName={businessName}
@@ -306,15 +309,17 @@ export const TemplatesPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-bold text-zinc-900">{selected.name}</h2>
+                      <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                        {selected.name}
+                      </h2>
                       {selected.is_pro && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
                           <Crown className="w-3 h-3" />
                           Pro
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                    <p className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
                       {selected.category} template · {selected.popularity}% popularity
                     </p>
                   </div>
@@ -322,79 +327,79 @@ export const TemplatesPage: React.FC = () => {
                     type="button"
                     onClick={() => setSelected(null)}
                     aria-label="Close preview"
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100"
+                    className="p-1.5 rounded-lg text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <p className="text-xs text-zinc-600 leading-relaxed mt-3">{selected.description}</p>
+                <p className="text-[14px] text-[#3C3C43] leading-[1.45] mt-3">{selected.description}</p>
 
                 {/* Style specs */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-100">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
-                      <Palette className="w-3 h-3" />
+                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
+                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                      <IosIcon icon={Palette} color="purple" size="compact" />
                       Colors
                     </div>
-                    <div className="flex items-center gap-1.5 mt-2">
+                    <div className="flex items-center gap-1.5 mt-2.5">
                       <span
-                        className="w-5 h-5 rounded-md border border-zinc-200"
+                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
                         style={{ background: THEME_PALETTES[selected.theme].bg }}
                         title="Page background"
                       />
                       <span
-                        className="w-5 h-5 rounded-md border border-zinc-200"
+                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
                         style={{ background: THEME_PALETTES[selected.theme].surface }}
                         title="Card surface"
                       />
                       <span
-                        className="w-5 h-5 rounded-md border border-zinc-200"
+                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
                         style={{ background: selected.accent_color }}
                         title="Accent color"
                       />
-                      <span className="text-[10px] text-zinc-500 font-medium capitalize ml-1">
-                        {selected.theme} theme
+                      <span className="text-[12px] text-[#6B7280] font-medium capitalize ml-1">
+                        {selected.theme}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-100">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
-                      <Type className="w-3 h-3" />
+                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
+                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                      <IosIcon icon={Type} color="indigo" size="compact" />
                       Typography
                     </div>
                     <p
-                      className="text-sm font-semibold text-zinc-900 mt-1.5 truncate"
+                      className="text-[14px] font-semibold text-[#1C1C1E] mt-2 truncate"
                       style={{ fontFamily: FONT_STACKS[selected.font_family] }}
                     >
                       {businessName}
                     </p>
-                    <p className="text-[10px] text-zinc-500 capitalize">{selected.font_family} typeface</p>
+                    <p className="text-[12px] text-[#6B7280] capitalize">{selected.font_family}</p>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-100">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
-                      <Shapes className="w-3 h-3" />
+                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
+                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                      <IosIcon icon={Shapes} color="blue" size="compact" />
                       Buttons
                     </div>
                     <div
-                      className="mt-2 inline-block px-3 py-1 bg-zinc-900 text-white text-[10px] font-semibold"
+                      className="mt-2 inline-block px-3 py-1 bg-[#1C1C1E] text-white text-[12px] font-medium capitalize"
                       style={{
-                        borderRadius: selected.button_style === 'pill' ? '9999px' : selected.button_style === 'sharp' ? '4px' : '12px',
+                        borderRadius: selected.button_style === 'pill' ? '9999px' : selected.button_style === 'sharp' ? '4px' : '10px',
                       }}
                     >
                       {selected.button_style}
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-100">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
-                      <Sparkles className="w-3 h-3" />
+                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
+                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                      <IosIcon icon={Sparkles} color="purple" size="compact" />
                       Layout
                     </div>
-                    <p className="text-xs font-semibold text-zinc-900 mt-2 capitalize">{selected.layout}</p>
-                    <p className="text-[10px] text-zinc-500 capitalize">
+                    <p className="text-[14px] font-semibold text-[#1C1C1E] mt-2 capitalize">{selected.layout}</p>
+                    <p className="text-[12px] text-[#6B7280]">
                       {selected.layout === 'banner' || selected.layout === 'bold' ? 'Accent header band' : 'Clean header'}
                     </p>
                   </div>
@@ -408,15 +413,15 @@ export const TemplatesPage: React.FC = () => {
                       setWizardTemplate(selected);
                       setSelected(null);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
                   >
-                    <Rocket className="w-4 h-4" />
+                    <Rocket className="w-4 h-4 text-white" />
                     Create Website with This Template
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelected(null)}
-                    className="px-4 py-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 transition-colors"
+                    className="px-4 h-10 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#3C3C43] transition-colors"
                   >
                     Cancel
                   </button>

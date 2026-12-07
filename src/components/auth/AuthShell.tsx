@@ -16,7 +16,7 @@ const NAV_LINKS = [
 ];
 
 export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant }) => (
-  <header className="relative z-10 flex items-center justify-center px-4 py-3 md:justify-between md:border-b md:border-zinc-100 md:bg-white md:px-8">
+  <header className="relative z-10 flex items-center justify-center px-4 py-3 md:justify-between md:border-b md:border-[#E5E5EA] md:bg-white md:px-8">
     <Link
       to="/"
       aria-label="Go back"
@@ -32,9 +32,9 @@ export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant 
       <span className="hidden md:inline-flex"><LinkOsLogo size="md" tone="dark" /></span>
     </Link>
 
-    <nav className="hidden items-center gap-7 text-[13px] font-medium text-zinc-600 lg:flex" aria-label="Site">
+    <nav className="hidden items-center gap-7 text-[14px] font-medium text-[#3C3C43] lg:flex" aria-label="Site">
       {NAV_LINKS.map((item) => (
-        <Link key={item.label} to={item.to} className="transition-colors hover:text-zinc-900">
+        <Link key={item.label} to={item.to} className="transition-colors hover:text-[#111827]">
           {item.label}
           {item.label === 'Resources' && <ChevronDown className="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />}
         </Link>
@@ -45,23 +45,23 @@ export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant 
       {variant === 'login' ? (
         <Link
           to="/"
-          className="flex items-center gap-2 rounded-full bg-zinc-100 px-4 py-2 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-200"
+          className="flex items-center gap-2 rounded-full bg-[#F2F2F7] px-4 py-2 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Home
         </Link>
       ) : (
         <>
-          <span className="text-[13px] text-zinc-500">Already have an account?</span>
+          <span className="text-[13px] text-[#6B7280]">Already have an account?</span>
           <Link
             to="/login"
-            className="rounded-full bg-zinc-100 px-4 py-2 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-200"
+            className="rounded-full bg-[#F2F2F7] px-4 py-2 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA]"
           >
             Login
           </Link>
           <Link
             to="/signup"
-            className="flex items-center gap-1.5 rounded-full bg-[#1D7AFC] px-4 py-2 text-[13px] font-semibold text-white shadow-sm shadow-blue-600/30 transition-colors hover:bg-blue-600"
+            className="flex items-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#0066D6]"
           >
             Get Started
             <span aria-hidden="true">→</span>
@@ -81,19 +81,11 @@ export const AuthShell: React.FC<{
   left: React.ReactNode;
   children: React.ReactNode;
 }> = ({ variant, left, children }) => (
-  <div className="relative min-h-screen bg-[#060D1A] font-sans text-white md:bg-[#F8FAFC] md:text-zinc-900">
-    {/* Mobile ambient glow */}
-    <div
-      className="pointer-events-none absolute -top-32 left-1/2 h-[360px] w-[560px] -translate-x-1/2 rounded-full bg-blue-600/20 blur-[110px] md:hidden"
-      aria-hidden="true"
-    />
-
+  <div className="relative min-h-screen bg-[#060D1A] font-sans text-white md:bg-[#F2F2F7] md:text-[#1C1C1E]">
     <AuthTopNav variant={variant} />
 
     <div className="md:grid md:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden flex-col overflow-hidden bg-gradient-to-br from-[#081226] via-[#060D1A] to-[#0A1830] text-white md:flex md:min-h-[calc(100vh-58px)]">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-blue-600/15 blur-[110px]" aria-hidden="true" />
-        <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-blue-500/10 blur-[100px]" aria-hidden="true" />
+      <aside className="relative hidden flex-col overflow-hidden bg-[#060D1A] text-white md:flex md:min-h-[calc(100vh-58px)]">
         {left}
       </aside>
 
@@ -117,15 +109,15 @@ export const TextField: React.FC<
   }
 > = ({ label, icon, trailing, hint, id, className = '', ...inputProps }) => (
   <div>
-    <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-zinc-100 md:text-zinc-800">
+    <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-zinc-100 md:text-[#1C1C1E]">
       {label}
     </label>
     <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500">{icon}</span>
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93]">{icon}</span>
       <input
         id={id}
         {...inputProps}
-        className={`w-full rounded-xl border border-white/10 bg-white/[0.06] py-3 pl-10 pr-11 text-[13px] text-white placeholder:text-zinc-500 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/50 md:border-zinc-200 md:bg-white md:text-zinc-900 ${className}`}
+        className={`w-full rounded-xl border border-white/10 bg-white/[0.06] py-3 pl-10 pr-11 text-[14px] text-white placeholder:text-[#8E8E93] outline-none transition-colors focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/40 md:border-[#E5E5EA] md:bg-white md:text-[#1C1C1E] ${className}`}
       />
       {trailing && <span className="absolute right-3 top-1/2 -translate-y-1/2">{trailing}</span>}
     </div>
@@ -139,7 +131,7 @@ export const PrimaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElemen
   ...props
 }) => (
   <button
-    className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D7AFC] py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] hover:bg-blue-600 disabled:opacity-50 ${className}`}
+    className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3.5 text-[15px] font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#0066D6] disabled:opacity-50 ${className}`}
     {...props}
   >
     {children}
@@ -149,16 +141,16 @@ export const PrimaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElemen
 export const AuthAlert: React.FC<{ tone: 'error' | 'info'; children: React.ReactNode }> = ({ tone, children }) => (
   <div
     role={tone === 'error' ? 'alert' : 'status'}
-    className={`mb-4 flex items-start gap-2 rounded-lg border p-3 text-xs ${
+    className={`mb-4 flex items-start gap-2 rounded-xl border p-3 text-[13px] leading-[1.45] ${
       tone === 'error'
-        ? 'border-red-500/30 bg-red-500/10 text-red-300 md:border-red-200 md:bg-red-50 md:text-red-700'
-        : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 md:border-emerald-200 md:bg-emerald-50 md:text-emerald-700'
+        ? 'border-[#FF3B30]/30 bg-[#FF3B30]/10 text-red-300 md:border-[#FF3B30]/25 md:bg-[#FF3B30]/10 md:text-[#D70015]'
+        : 'border-[#34C759]/30 bg-[#34C759]/10 text-emerald-300 md:border-[#34C759]/25 md:bg-[#34C759]/10 md:text-[#248A3D]'
     }`}
   >
     {tone === 'error' ? (
-      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
     ) : (
-      <MailCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
     )}
     <span>{children}</span>
   </div>
@@ -168,7 +160,7 @@ export const AuthAlert: React.FC<{ tone: 'error' | 'info'; children: React.React
 /* Signup stepper — 1 Account Details · 2 Preferences · 3 You're In!  */
 /* ------------------------------------------------------------------ */
 
-const STEPS = ['Account Details', 'Preferences', "You're In!"];
+const STEPS = ['Account Details', 'Preferences', 'All Set'];
 
 export const SignupStepper: React.FC<{ current: 1 | 2 | 3 }> = ({ current }) => (
   <ol className="flex items-start justify-center" aria-label="Signup progress">
@@ -180,18 +172,18 @@ export const SignupStepper: React.FC<{ current: 1 | 2 | 3 }> = ({ current }) => 
         <li key={label} className="flex items-start">
           <div className="flex w-20 flex-col items-center sm:w-24">
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold ${
                 active || done
-                  ? 'bg-[#1D7AFC] text-white shadow-sm shadow-blue-600/40'
-                  : 'bg-white/10 text-zinc-400 md:bg-zinc-200 md:text-zinc-500'
+                  ? 'bg-[#007AFF] text-white'
+                  : 'bg-white/10 text-[#8E8E93] md:bg-[#E5E5EA] md:text-[#6B7280]'
               }`}
               aria-current={active ? 'step' : undefined}
             >
               {done ? <Check className="h-3.5 w-3.5" /> : n}
             </span>
             <span
-              className={`mt-1 text-center text-[10px] font-semibold leading-tight sm:text-[11px] ${
-                active ? 'text-[#1D7AFC]' : 'text-zinc-400 md:text-zinc-500'
+              className={`mt-1 text-center text-[11px] font-medium leading-tight sm:text-[12px] ${
+                active ? 'text-[#007AFF]' : 'text-[#8E8E93] md:text-[#6B7280]'
               }`}
             >
               {label}
@@ -199,7 +191,7 @@ export const SignupStepper: React.FC<{ current: 1 | 2 | 3 }> = ({ current }) => 
           </div>
           {n < STEPS.length && (
             <span
-              className={`mt-3.5 h-px w-8 sm:w-12 ${done ? 'bg-[#1D7AFC]' : 'bg-white/10 md:bg-zinc-200'}`}
+              className={`mt-3.5 h-px w-8 sm:w-12 ${done ? 'bg-[#007AFF]' : 'bg-white/10 md:bg-[#E5E5EA]'}`}
               aria-hidden="true"
             />
           )}
@@ -245,31 +237,31 @@ export const SocialButtons: React.FC<SocialButtonsProps> = ({ dividerLabel, onSo
   <>
     <div className="relative my-5">
       <div className="absolute inset-0 flex items-center">
-        <div className="w-full border-t border-white/10 md:border-zinc-200" />
+        <div className="w-full border-t border-white/10 md:border-[#E5E5EA]" />
       </div>
       <div className="relative flex justify-center">
-        <span className="bg-[#060D1A] px-3 text-[11px] text-zinc-500 md:bg-white">{dividerLabel}</span>
+        <span className="bg-[#060D1A] px-3 text-[12px] text-[#8E8E93] md:bg-[#F2F2F7]">{dividerLabel}</span>
       </div>
     </div>
     <div className="grid grid-cols-3 gap-2.5">
       <button
         type="button"
         onClick={() => onSocial('google')}
-        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[13px] font-semibold text-zinc-100 transition-colors hover:bg-white/10 md:border-zinc-200 md:bg-white md:text-zinc-700 md:hover:bg-zinc-50"
+        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[14px] font-medium text-zinc-100 transition-colors hover:bg-white/10 md:border-[#E5E5EA] md:bg-white md:text-[#1C1C1E] md:hover:bg-[#F2F2F7]"
       >
         <GoogleIcon /> Google
       </button>
       <button
         type="button"
         onClick={() => onSocial('github')}
-        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[13px] font-semibold text-zinc-100 transition-colors hover:bg-white/10 md:border-zinc-200 md:bg-white md:text-zinc-700 md:hover:bg-zinc-50"
+        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[14px] font-medium text-zinc-100 transition-colors hover:bg-white/10 md:border-[#E5E5EA] md:bg-white md:text-[#1C1C1E] md:hover:bg-[#F2F2F7]"
       >
         <GithubIcon /> GitHub
       </button>
       <button
         type="button"
         onClick={() => onSocial('discord')}
-        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[13px] font-semibold text-zinc-100 transition-colors hover:bg-white/10 md:border-zinc-200 md:bg-white md:text-zinc-700 md:hover:bg-zinc-50"
+        className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-[14px] font-medium text-zinc-100 transition-colors hover:bg-white/10 md:border-[#E5E5EA] md:bg-white md:text-[#1C1C1E] md:hover:bg-[#F2F2F7]"
       >
         <DiscordIcon /> Discord
       </button>
@@ -282,8 +274,8 @@ export const SocialButtons: React.FC<SocialButtonsProps> = ({ dividerLabel, onSo
 /* ------------------------------------------------------------------ */
 
 export const SecurityNote: React.FC = () => (
-  <p className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 md:text-zinc-400">
-    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+  <p className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-[#8E8E93]">
+    <ShieldCheck className="h-4 w-4 text-[#34C759]" />
     Your data is secure with industry-standard encryption.
   </p>
 );

@@ -1,0 +1,1154 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  AtSign,
+  Briefcase,
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  Code2,
+  Eye,
+  EyeOff,
+  FileText,
+  Globe,
+  LayoutGrid,
+  LayoutTemplate,
+  Link2,
+  Loader2,
+  Lock,
+  Mail,
+  MailCheck,
+  MoreHorizontal,
+  Rocket,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  User,
+  Users,
+} from 'lucide-react';
+import { IosIcon, type IosIconColor } from '../common/IosIcon';
+import { LinkOsLogo } from '../common/LinkOsLogo';
+import type { SocialProvider } from './AuthShell';
+import { StorageService } from '../../lib/storage';
+import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { verifyAdmin } from '../../lib/adminAuth';
+
+export type AuthMode = 'login' | 'signup';
+
+const AUTH_BG_VIDEO = '/assets/aistudio/motionsites-background-0d05813f_f20b016b.mp4';
+const AUTH_BG_POSTER = '/assets/aistudio/auth-bg-poster.webp';
+
+interface GlassAuthExperienceProps {
+  initialMode: AuthMode;
+}
+
+const PERSONAS: Array<{
+  id: string;
+  icon: React.ElementType;
+  color: IosIconColor;
+  title: string;
+  sub: string;
+}> = [
+  { id: 'individual', icon: User, color: 'blue', title: 'Individual', sub: 'Student, creator, or hobbyist' },
+  { id: 'business', icon: Briefcase, color: 'green', title: 'Business Owner', sub: 'Running a local or online shop' },
+  { id: 'developer', icon: Code2, color: 'purple', title: 'Developer', sub: 'Building for clients or myself' },
+  { id: 'agency', icon: Building2, color: 'orange', title: 'Agency', sub: 'Managing multiple client sites' },
+];
+
+const INTERESTS: Array<{
+  id: string;
+  icon: React.ElementType;
+  color: IosIconColor;
+  label: string;
+}> = [
+  { id: 'templates', icon: LayoutTemplate, color: 'purple', label: 'Website Templates' },
+  { id: 'ecommerce', icon: ShoppingBag, color: 'green', label: 'Ecommerce' },
+  { id: 'portfolio', icon: Briefcase, color: 'blue', label: 'Portfolio' },
+  { id: 'blog', icon: FileText, color: 'teal', label: 'Blog / Content' },
+  { id: 'landing', icon: Rocket, color: 'orange', label: 'Landing Pages' },
+  { id: 'tools', icon: LayoutGrid, color: 'indigo', label: 'Business Tools' },
+  { id: 'domain', icon: Globe, color: 'teal', label: 'Custom Domain' },
+  { id: 'other', icon: MoreHorizontal, color: 'gray', label: 'Other' },
+];
+
+const HEARD_OPTIONS = ['Google Search', 'Social Media', 'Friend or Colleague', 'YouTube', 'Other'];
+
+const SUCCESS_FEATURES: Array<{
+  icon: React.ElementType;
+  color: IosIconColor;
+  title: string;
+  sub: string;
+}> = [
+  { icon: Rocket, color: 'blue', title: 'Explore Templates', sub: '50+ ready-to-launch business layouts' },
+  { icon: Sparkles, color: 'purple', title: 'Customize Easily', sub: 'Visual editor with zero coding required' },
+  { icon: Users, color: 'green', title: 'Grow Online', sub: 'Share your link and track live performance' },
+];
+
+const GoogleMark = () => (
+  <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"
+    />
+  </svg>
+);
+
+const GithubMark = () => (
+  <svg className="h-[18px] w-[18px] shrink-0 fill-[#1C1C1E]" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+  </svg>
+);
+
+const DiscordMark = () => (
+  <svg className="h-[18px] w-[18px] shrink-0 fill-[#5865F2]" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+  </svg>
+);
+
+function friendlyLoginError(err: unknown): string {
+  const msg = String((err as { message?: string } | null)?.message || '');
+  if (/invalid login credentials/i.test(msg)) {
+    return 'Email or password is incorrect. Please try again, or use "Forgot password?" to reset it.';
+  }
+  if (/email not confirmed/i.test(msg)) {
+    return 'Your email is not confirmed yet. Please check your inbox for the confirmation link.';
+  }
+  if (/rate limit|too many/i.test(msg)) {
+    return 'Too many attempts. Please wait a minute and try again.';
+  }
+  if (/network|fetch/i.test(msg)) {
+    return 'Network problem. Please check your internet connection and try again.';
+  }
+  return 'Failed to sign in. Please check your email and password.';
+}
+
+/** Authentic 51×31px Apple iOS spring toggle switch */
+const IosSpringSwitch: React.FC<{
+  checked: boolean;
+  onChange: () => void;
+  label?: string;
+  ariaLabel?: string;
+}> = ({ checked, onChange, label, ariaLabel }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={ariaLabel || label}
+    onClick={onChange}
+    className="inline-flex min-h-[44px] items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 rounded-xl"
+  >
+    <span
+      className="ios-switch-track shrink-0"
+      style={{ backgroundColor: checked ? '#34C759' : 'rgba(120, 120, 128, 0.22)' }}
+    >
+      <span
+        className="ios-switch-thumb"
+        style={{ transform: checked ? 'translateX(20px)' : 'translateX(0px)' }}
+      />
+    </span>
+    {label && <span className="text-[14px] font-medium text-[#3C3C43] select-none">{label}</span>}
+  </button>
+);
+
+export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initialMode }) => {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [signupStep, setSignupStep] = useState<1 | 2 | 3>(1);
+
+  // Shared & mode-specific form state
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [agreed, setAgreed] = useState(true);
+
+  // Post-signup onboarding preferences
+  const [persona, setPersona] = useState<string | null>(null);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [heardAbout, setHeardAbout] = useState('');
+
+  // Status state
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [stage, setStage] = useState<'signing' | 'verifying'>('signing');
+
+  useEffect(() => {
+    setMode(initialMode);
+    setSignupStep(1);
+    setError(null);
+    setInfo(null);
+  }, [initialMode]);
+
+  const switchMode = (nextMode: AuthMode) => {
+    if (nextMode === mode && signupStep === 1) return;
+    setMode(nextMode);
+    setSignupStep(1);
+    setError(null);
+    setInfo(null);
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    const targetPath = nextMode === 'login' ? '/login' : '/signup';
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.replaceState(null, '', targetPath);
+    }
+  };
+
+  const pwChecks = [
+    { ok: password.length >= 8, label: '8+ chars' },
+    { ok: /[a-zA-Z]/.test(password) && /\d/.test(password), label: 'Letter & number' },
+    { ok: confirmPassword.length > 0 && password === confirmPassword, label: 'Passwords match' },
+  ];
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    setStage('signing');
+
+    const cleanEmail = email.toLowerCase().trim();
+
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: authError } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+        if (authError) throw authError;
+
+        if (data?.user) {
+          StorageService.setActiveUser({
+            id: data.user.id,
+            email: data.user.email || cleanEmail,
+          });
+          void StorageService.syncSignupDetails({
+            userId: data.user.id,
+            email: data.user.email || cleanEmail,
+            displayName:
+              (data.user.user_metadata as { full_name?: string } | null)?.full_name || undefined,
+          });
+
+          setStage('verifying');
+          const admin = await verifyAdmin(data.user.email || cleanEmail, data.user.id);
+          navigate(admin ? '/admin' : '/dashboard');
+          return;
+        }
+
+        throw new Error('Sign-in did not return a user. Please try again.');
+      }
+
+      StorageService.loginUser(email, password);
+      const admin = await verifyAdmin(cleanEmail);
+      navigate(admin ? '/admin' : '/dashboard');
+    } catch (err: unknown) {
+      setError(friendlyLoginError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please double-check both fields.');
+      return;
+    }
+
+    if (!agreed) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const cleanEmail = email.toLowerCase().trim();
+      const cleanedInputUsername = username
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9._-]/g, '')
+        .slice(0, 30);
+      const derivedUsername =
+        cleanedInputUsername ||
+        fullName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '')
+          .slice(0, 24);
+
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+              username: derivedUsername || undefined,
+            },
+          },
+        });
+
+        if (authError) {
+          if (/already registered|already exists|already been/i.test(authError.message)) {
+            throw new Error(
+              'This email is already registered. Please sign in instead or use "Forgot password?".'
+            );
+          }
+          throw authError;
+        }
+        if (!data.user) throw new Error('Account creation failed. Please try again.');
+
+        if (!data.session) {
+          setInfo(`Account created. Check ${cleanEmail} for the confirmation link, then sign in.`);
+          return;
+        }
+
+        const resolvedEmail = data.user.email || cleanEmail;
+        StorageService.setActiveUser({
+          id: data.user.id,
+          email: resolvedEmail,
+          business_name: fullName.trim() || 'My Business',
+        });
+        void StorageService.syncSignupDetails({
+          userId: data.user.id,
+          email: resolvedEmail,
+          displayName: fullName.trim() || undefined,
+        });
+        const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
+        if (adminRoute) {
+          navigate('/admin');
+          return;
+        }
+        setSignupStep(2);
+        return;
+      }
+
+      const { user } = StorageService.loginUser(cleanEmail, password);
+      if (fullName.trim() || derivedUsername) {
+        if (fullName.trim()) {
+          user.business_name = fullName.trim();
+          StorageService.setActiveUser(user);
+        }
+        const p = await StorageService.getCurrentUserProfile();
+        if (p) {
+          if (fullName.trim()) p.business_name = fullName.trim();
+          if (derivedUsername) p.username = derivedUsername;
+          await StorageService.saveProfile(p);
+        }
+      }
+      setSignupStep(2);
+    } catch (err: unknown) {
+      setError((err as { message?: string } | null)?.message || 'Failed to create account.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    const cleanEmail = email.toLowerCase().trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Enter your email address above first, then tap "Forgot password?".');
+      return;
+    }
+    setError(null);
+    setInfo(null);
+    if (isSupabaseConfigured && supabase) {
+      try {
+        await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${appUrl}/reset-password`,
+        });
+      } catch {
+        // Supabase hides whether the email exists — always show a consistent message.
+      }
+      setInfo(`If an account exists for ${cleanEmail}, a password reset link is on its way. Check your inbox.`);
+    } else {
+      setInfo('Password reset works once you are online.');
+    }
+  };
+
+  const handleSocial = async (provider: SocialProvider) => {
+    setError(null);
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: `${appUrl}/dashboard`,
+          },
+        });
+        if (!oauthErr) return;
+      } catch (err) {
+        console.warn('OAuth error:', err);
+      }
+    }
+    const mockEmail = `${provider}.user@linkos.dev`;
+    StorageService.loginUser(mockEmail);
+    const admin = await verifyAdmin(mockEmail);
+    if (mode === 'signup' && !admin) {
+      setSignupStep(2);
+      return;
+    }
+    navigate(admin ? '/admin' : '/dashboard');
+  };
+
+  return (
+    <div className="ios-glass-canvas flex flex-col">
+      {/* Full-bleed compressed 720p faststart motion video backdrop with instant WebP poster */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <video
+          src={AUTH_BG_VIDEO}
+          poster={AUTH_BG_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          className="h-full w-full object-cover"
+        />
+        <div className="ios-glass-video-veil absolute inset-0" />
+      </div>
+
+      {/* Sticky Frosted Apple iOS Navigation Bar */}
+      <header className="ios-glass-nav sticky top-0 z-30">
+        <div className="mx-auto grid h-14 max-w-5xl grid-cols-3 items-center px-4 sm:px-6">
+          {/* Left: < Home */}
+          <div className="flex items-center justify-start">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+            >
+              <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
+              <span>Home</span>
+            </Link>
+          </div>
+
+          {/* Center: Bold LinkOS Wordmark */}
+          <div className="flex items-center justify-center">
+            <Link to="/" aria-label="LinkOS home" className="inline-flex items-center shrink-0">
+              <LinkOsLogo size="md" tone="dark" />
+            </Link>
+          </div>
+
+          {/* Right: Quick Sign Up / Login Action */}
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-2.5 text-[15px] font-semibold text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+            >
+              {mode === 'login' ? 'Sign Up' : 'Login'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Centered Glass Auth Surface (pt-8 / 32px clearance below sticky navbar) */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[464px] flex-1 flex-col justify-center px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16">
+        {mode === 'signup' && signupStep === 3 ? (
+          /* ---------------- Post-Signup Step 3: Account Ready (Glass) ---------------- */
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="ios-glass-card p-6 sm:p-8 text-center"
+            aria-label="Account ready"
+          >
+            <div className="ios-glass-squircle--success mx-auto flex items-center justify-center">
+              <Check className="h-8 w-8 text-white" strokeWidth={2.75} aria-hidden="true" />
+            </div>
+
+            <h1 className="mt-5 text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1C1C1E]">
+              You&apos;re all set
+            </h1>
+            <p className="mt-2 text-[15px] leading-[1.45] text-[#6E6E73]">
+              Your LinkOS account is ready. Pick a template or jump straight into your workspace.
+            </p>
+
+            <div className="mt-6 overflow-hidden rounded-[18px] border border-white/80 bg-white/55 text-left divide-y divide-black/[0.06]">
+              {SUCCESS_FEATURES.map(({ icon, color, title, sub }) => (
+                <div key={title} className="flex items-center gap-3.5 px-4 py-3.5">
+                  <IosIcon icon={icon} color={color} size="row" />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{title}</p>
+                    <p className="text-[13px] text-[#6E6E73]">{sub}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 space-y-3">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/websites/new')}
+                className="ios-glass-cta flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/templates')}
+                className="ios-glass-pill flex h-[50px] w-full items-center justify-center text-[15px] font-semibold text-[#1C1C1E]"
+              >
+                Browse Templates
+              </button>
+            </div>
+          </motion.section>
+        ) : mode === 'signup' && signupStep === 2 ? (
+          /* ---------------- Post-Signup Step 2: Preferences (Glass) ---------------- */
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="ios-glass-card p-6 sm:p-8"
+            aria-label="Account preferences"
+          >
+            <h1 className="text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C1C1E]">
+              Personalize your workspace
+            </h1>
+            <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6E6E73]">
+              Tell us a little about what you&apos;re building so we can tailor your templates.
+            </p>
+
+            <p className="mt-6 text-[13px] font-semibold text-[#1C1C1E]">What best describes you?</p>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+              {PERSONAS.map(({ id, icon, color, title, sub }) => {
+                const on = persona === id;
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    onClick={() => setPersona(id)}
+                    aria-pressed={on}
+                    className={`flex items-start gap-3 rounded-[16px] border p-3.5 text-left transition-all ${
+                      on
+                        ? 'border-[#007AFF] bg-[#007AFF]/[0.08] ring-2 ring-[#007AFF]/20'
+                        : 'border-white/80 bg-white/60 hover:bg-white/85'
+                    }`}
+                  >
+                    <IosIcon icon={icon} color={color} size="row" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-semibold text-[#1C1C1E]">{title}</span>
+                      <span className="block text-[12px] leading-snug text-[#6E6E73]">{sub}</span>
+                    </span>
+                    {on && <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#007AFF]" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-6 text-[13px] font-semibold text-[#1C1C1E]">What are you interested in?</p>
+            <p className="text-[12px] text-[#6E6E73]">Select as many as you like.</p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {INTERESTS.map(({ id, icon, color, label }) => {
+                const on = interests.includes(id);
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    onClick={() => setInterests(on ? interests.filter((i) => i !== id) : [...interests, id])}
+                    aria-pressed={on}
+                    className={`flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-left transition-all ${
+                      on
+                        ? 'border-[#007AFF] bg-[#007AFF]/[0.08] ring-2 ring-[#007AFF]/20'
+                        : 'border-white/80 bg-white/60 hover:bg-white/85'
+                    }`}
+                  >
+                    <IosIcon icon={icon} color={color} size="compact" />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#1C1C1E]">{label}</span>
+                    {on && <Check className="h-3.5 w-3.5 shrink-0 text-[#007AFF]" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label htmlFor="heard-about" className="mt-6 block text-[13px] font-semibold text-[#1C1C1E]">
+              How did you hear about us?
+            </label>
+            <div className="relative mt-1.5">
+              <select
+                id="heard-about"
+                value={heardAbout}
+                onChange={(e) => setHeardAbout(e.target.value)}
+                className={`ios-glass-input w-full appearance-none pl-4 pr-10 text-[15px] ${
+                  heardAbout ? 'text-[#1C1C1E]' : 'text-[#8E8E93]'
+                }`}
+              >
+                <option value="">Select an option (optional)</option>
+                {HEARD_OPTIONS.map((o) => (
+                  <option key={o} value={o} className="text-[#1C1C1E]">
+                    {o}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8E93]"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="mt-6 flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setSignupStep(1)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void StorageService.saveSignupPreferences({
+                    persona: persona || undefined,
+                    interests,
+                    heardFrom: heardAbout || undefined,
+                  });
+                  setSignupStep(3);
+                }}
+                disabled={!persona}
+                className="ios-glass-cta inline-flex items-center justify-center gap-2 px-7 text-[15px] font-semibold"
+              >
+                <span>Continue</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </motion.section>
+        ) : (
+          /* ---------------- Primary Login / Sign Up Glass Sheet ---------------- */
+          <section className="w-full" aria-label={mode === 'login' ? 'Sign in to LinkOS' : 'Create your LinkOS account'}>
+            {/* Hero iOS Squircle App Icon & Typography */}
+            <div className="text-center">
+              <div className="ios-glass-squircle mx-auto flex items-center justify-center">
+                <Link2 className="h-8 w-8 text-white" strokeWidth={2.25} aria-hidden="true" />
+              </div>
+
+              <h1 className="ios-glass-hero-text mt-5 text-[28px] font-bold leading-[1.16] tracking-[-0.025em] text-white text-balance">
+                {mode === 'login' ? 'Sign in to LinkOS' : 'Create your LinkOS account'}
+              </h1>
+              <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/95">
+                {mode === 'login'
+                  ? 'Sign in to your LinkOS account to continue building.'
+                  : 'Create your account and launch your business page in minutes.'}
+              </p>
+            </div>
+
+            {/* Interactive Apple iOS Segmented Control with Sliding White Glass Thumb */}
+            <div
+              className="ios-glass-segmented relative mt-6 grid grid-cols-2"
+              role="tablist"
+              aria-label="Authentication mode"
+            >
+              {(['login', 'signup'] as const).map((tab) => {
+                const isActive = mode === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => switchMode(tab)}
+                    className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-[11px] text-[14px] transition-colors whitespace-nowrap ${
+                      isActive ? 'font-semibold text-[#1C1C1E]' : 'font-semibold text-[#1C1C1E]/75 hover:text-[#1C1C1E]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="iosAuthSegmentedThumb"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="ios-glass-thumb absolute inset-0 -z-10"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{tab === 'login' ? 'Login' : 'Sign Up'}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Classic iOS Frosted Glass Form Card */}
+            <div className="ios-glass-card mt-5 p-6 sm:p-8">
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-5 flex items-start gap-2.5 rounded-[14px] border border-[#FF3B30]/25 bg-[#FF3B30]/10 px-3.5 py-3 text-[13px] leading-[1.45] text-[#C91A12]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
+                  <span>
+                    {error}
+                    {/already registered/i.test(error) && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('login')}
+                          className="font-semibold text-[#007AFF] underline underline-offset-2"
+                        >
+                          Sign in
+                        </button>
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {info && (
+                <div
+                  role="status"
+                  className="mb-5 flex items-start gap-2.5 rounded-[14px] border border-[#34C759]/25 bg-[#34C759]/12 px-3.5 py-3 text-[13px] leading-[1.45] text-[#1D7A34]"
+                >
+                  <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
+                  <span>{info}</span>
+                </div>
+              )}
+
+              <AnimatePresence mode="wait" initial={false}>
+                {mode === 'login' ? (
+                  <motion.form
+                    key="login-form"
+                    onSubmit={handleLoginSubmit}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    {/* Email Address */}
+                    <div>
+                      <label htmlFor="auth-login-email" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-login-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          autoComplete="email"
+                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Password */}
+                    <div>
+                      <label htmlFor="auth-login-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-login-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Enter your password"
+                          autoComplete="current-password"
+                          className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          ) : (
+                            <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Authentic 51×31px iOS Remember Switch & Forgot Password */}
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <IosSpringSwitch
+                        checked={remember}
+                        onChange={() => setRemember((v) => !v)}
+                        label="Remember me"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={handleForgotPassword}
+                        className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+
+                    {/* Primary Vibrant iOS Blue CTA */}
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <span>{stage === 'verifying' ? 'Verifying access...' : 'Signing in...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Sign In to LinkOS</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </button>
+                  </motion.form>
+                ) : (
+                  <motion.form
+                    key="signup-form"
+                    onSubmit={handleSignupSubmit}
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    {/* Full Name */}
+                    <div>
+                      <label htmlFor="auth-signup-name" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-signup-name"
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your full name"
+                          autoComplete="name"
+                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Username */}
+                    <div>
+                      <label htmlFor="auth-signup-username" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Username
+                      </label>
+                      <div className="relative">
+                        <AtSign
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-signup-username"
+                          type="text"
+                          required
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '').toLowerCase())}
+                          placeholder="Choose a username"
+                          autoComplete="username"
+                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[12px] text-[#6E6E73]">
+                        This will be your public LinkOS profile handle.
+                      </p>
+                    </div>
+
+                    {/* Email Address */}
+                    <div>
+                      <label htmlFor="auth-signup-email" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-signup-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          autoComplete="email"
+                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Password */}
+                    <div>
+                      <label htmlFor="auth-signup-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-signup-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Create a password"
+                          autoComplete="new-password"
+                          className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          ) : (
+                            <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Confirm Password */}
+                    <div>
+                      <label
+                        htmlFor="auth-signup-confirm-password"
+                        className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]"
+                      >
+                        Confirm Password
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-signup-confirm-password"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          required
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter your password"
+                          autoComplete="new-password"
+                          className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          ) : (
+                            <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Subtle inline password validation feedback */}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                        {pwChecks.map((check) => (
+                          <span
+                            key={check.label}
+                            className={`inline-flex items-center gap-1 text-[12px] transition-colors ${
+                              check.ok ? 'font-medium text-[#1D7A34]' : 'text-[#6E6E73]'
+                            }`}
+                          >
+                            <CheckCircle2
+                              className={`h-3.5 w-3.5 shrink-0 ${check.ok ? 'text-[#34C759]' : 'text-[#AEAEB2]'}`}
+                              aria-hidden="true"
+                            />
+                            {check.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Authentic 51×31px iOS Switch for Terms Agreement */}
+                    <div className="flex items-center gap-3 pt-0.5">
+                      <IosSpringSwitch
+                        checked={agreed}
+                        onChange={() => setAgreed((v) => !v)}
+                        ariaLabel="Agree to Terms of Service and Privacy Policy"
+                      />
+                      <p className="text-[13px] leading-[1.4] text-[#6E6E73]">
+                        I agree to the{' '}
+                        <Link to="/legal" className="font-medium text-[#007AFF] hover:underline">
+                          Terms
+                        </Link>{' '}
+                        and{' '}
+                        <Link to="/legal" className="font-medium text-[#007AFF] hover:underline">
+                          Privacy Policy
+                        </Link>
+                        .
+                      </p>
+                    </div>
+
+                    {/* Primary Vibrant iOS Blue CTA */}
+                    <button
+                      type="submit"
+                      disabled={loading || !agreed}
+                      className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <span>Creating account...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Create LinkOS Account</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+
+              {/* Hairline Divider */}
+              <div className="my-6 flex items-center gap-3" aria-hidden="true">
+                <div className="h-px flex-1 bg-black/[0.08]" />
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6E6E73]">
+                  Or continue with
+                </span>
+                <div className="h-px flex-1 bg-black/[0.08]" />
+              </div>
+
+              {/* Three Equal-Width Frosted Glass OAuth Pills */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleSocial('google')}
+                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                >
+                  <GoogleMark />
+                  <span className="truncate">Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSocial('github')}
+                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                >
+                  <GithubMark />
+                  <span className="truncate">GitHub</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSocial('discord')}
+                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                >
+                  <DiscordMark />
+                  <span className="truncate">Discord</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Trust & Legal Footer */}
+            <p className="ios-glass-hero-text mt-6 text-center text-[14px] text-white/95">
+              {mode === 'login' ? (
+                <>
+                  Don&apos;t have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+                  >
+                    Sign up
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </p>
+
+            <p className="ios-glass-hero-text mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] font-medium text-white/90">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
+              <span>Your data is secure with industry-standard encryption.</span>
+            </p>
+
+            <nav
+              aria-label="Legal and help"
+              className="ios-glass-hero-text mt-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-white/85"
+            >
+              <Link to="/legal" className="transition-colors hover:text-white">
+                Terms of Service
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/legal" className="transition-colors hover:text-white">
+                Privacy Policy
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/help" className="transition-colors hover:text-white">
+                Help Center
+              </Link>
+            </nav>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+};

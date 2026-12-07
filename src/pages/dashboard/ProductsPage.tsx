@@ -6,15 +6,13 @@ import {
   Trash2,
   Upload,
   Package,
-  Check,
   X,
   Search,
-  ExternalLink,
-  Sparkles,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { Profile, Product } from '../../types';
+import { IosIcon } from '../../components/common/IosIcon';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -24,6 +22,7 @@ export const ProductsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [uploadError, setUploadError] = useState('');
 
   // Modal form state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -61,6 +60,7 @@ export const ProductsPage: React.FC = () => {
 
   const handleOpenCreate = () => {
     setEditingProduct(null);
+    setUploadError('');
     setFormData({
       name: '',
       description: '',
@@ -77,6 +77,7 @@ export const ProductsPage: React.FC = () => {
 
   const handleOpenEdit = (p: Product) => {
     setEditingProduct(p);
+    setUploadError('');
     setFormData({
       name: p.name,
       description: p.description || '',
@@ -108,11 +109,14 @@ export const ProductsPage: React.FC = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setUploadError('');
       try {
-        const url = await up.run('Processing image…', (report) => StorageService.uploadImage(file, 'products', report));
+        const url = await up.run('Processing image…', (report) =>
+          StorageService.uploadImage(file, 'products', report)
+        );
         setFormData((prev) => ({ ...prev, image_url: url }));
       } catch (err: any) {
-        alert(err.message || 'Image upload failed');
+        setUploadError(err.message || 'Image upload failed');
       }
     }
   };
@@ -153,22 +157,27 @@ export const ProductsPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-zinc-900">Product & Service Catalog</h1>
-          <p className="text-xs text-zinc-500">
-            Items showcase directly on your public LinkOS page with 1-click WhatsApp inquiry buttons.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={Package} color="blue" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Product &amp; Service Catalog
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Showcase items on your public LinkOS page with 1-click WhatsApp inquiry buttons.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 text-white" />
           <span>Add New Item</span>
         </button>
       </div>
@@ -176,13 +185,13 @@ export const ProductsPage: React.FC = () => {
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search items by name or description..."
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+            className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
           />
         </div>
 
@@ -193,10 +202,10 @@ export const ProductsPage: React.FC = () => {
                 key={c}
                 type="button"
                 onClick={() => setSelectedCategory(c)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-colors ${
+                className={`px-3.5 h-9 rounded-xl text-[13px] font-semibold capitalize whitespace-nowrap transition-colors ${
                   selectedCategory === c
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-white border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7]'
                 }`}
               >
                 {c}
@@ -206,51 +215,51 @@ export const ProductsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Products Table / Grid */}
-      <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
+      {/* Products List */}
+      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {loading ? (
-          <div className="text-center py-12 text-xs text-zinc-400">Loading catalog...</div>
+          <div className="text-center py-12 text-[14px] text-[#8E8E93]">Loading catalog...</div>
         ) : filteredProducts.length > 0 ? (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#E5E5EA]">
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50/70 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F2F2F7]/50 transition-colors"
               >
-                {/* Image and details */}
                 <div className="flex items-center gap-4 min-w-0">
                   {product.image_url?.trim() ? (
                     <img
                       src={product.image_url.trim()}
                       alt={product.name}
-                      className="w-16 h-16 rounded-xl object-cover border border-zinc-200 shrink-0 bg-zinc-100"
+                      className="w-16 h-16 rounded-xl object-cover border border-[#E5E5EA] shrink-0 bg-[#F2F2F7]"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-zinc-100 border border-zinc-200 shrink-0 flex items-center justify-center text-zinc-400">
-                      <Package className="w-6 h-6" />
+                    <div className="w-16 h-16 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] shrink-0 flex items-center justify-center">
+                      <IosIcon icon={Package} color="blue" size="row" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-zinc-900 truncate">{product.name}</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                        {product.name}
+                      </h3>
                       {product.featured && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                          <Sparkles className="w-2.5 h-2.5" />
-                          Featured
+                        <span className="text-[12px] font-semibold text-[#FF9500]">
+                          · Featured
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">
+                    <p className="text-[13px] text-[#6B7280] line-clamp-1 mt-0.5">
                       {product.description}
                     </p>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs">
-                      <span className="font-bold text-zinc-900">
+                    <div className="flex items-center gap-2.5 mt-1.5 text-[13px]">
+                      <span className="font-semibold text-[#111827] tabular-nums">
                         {product.currency}
                         {product.price.toLocaleString()}
                       </span>
                       {product.category && (
-                        <span className="text-[11px] text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded-md">
-                          {product.category}
+                        <span className="text-[12px] text-[#6B7280]">
+                          · {product.category}
                         </span>
                       )}
                     </div>
@@ -258,30 +267,24 @@ export const ProductsPage: React.FC = () => {
                 </div>
 
                 {/* Status & Actions */}
-                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                  {/* In Stock toggle */}
+                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E5EA]">
                   <button
                     type="button"
                     onClick={() => handleToggleAvailability(product)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+                    className={`px-3 h-8 rounded-lg text-[13px] font-semibold border transition-colors ${
                       product.available
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-zinc-100 text-zinc-500 border-zinc-200'
+                        ? 'bg-[#34C759]/10 text-[#1F7A36] border-[#34C759]/30'
+                        : 'bg-[#F2F2F7] text-[#6B7280] border-[#E5E5EA]'
                     }`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        product.available ? 'bg-emerald-500' : 'bg-zinc-400'
-                      }`}
-                    />
-                    <span>{product.available ? 'Available' : 'Hidden'}</span>
+                    {product.available ? 'Available' : 'Hidden'}
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(product)}
-                      className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+                      className="p-2 rounded-lg text-[#007AFF] hover:bg-[#007AFF]/10 transition-colors"
                       title="Edit Item"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -289,7 +292,7 @@ export const ProductsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(product.id)}
-                      className="p-2 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      className="p-2 rounded-lg text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
                       title="Delete Item"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -301,19 +304,21 @@ export const ProductsPage: React.FC = () => {
           </div>
         ) : (
           <div className="text-center py-16 px-4">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-100 flex items-center justify-center text-zinc-400 mx-auto mb-3">
-              <Package className="w-6 h-6" />
+            <div className="flex justify-center mb-3">
+              <IosIcon icon={Package} color="blue" size="feature" />
             </div>
-            <h3 className="text-sm font-bold text-zinc-900">No items found</h3>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
+            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              No items found
+            </h3>
+            <p className="text-[14px] text-[#6B7280] mt-1 max-w-sm mx-auto leading-[1.45]">
               Add your best-selling products or services so customers can see pricing and inquire on WhatsApp.
             </p>
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800 transition-colors"
+              className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-white text-[14px] font-semibold hover:bg-[#0066D6] transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4 text-white" />
               <span>Add Your First Item</span>
             </button>
           </div>
@@ -323,15 +328,18 @@ export const ProductsPage: React.FC = () => {
       {/* CREATE / EDIT MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-xl border border-zinc-200">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
-              <h2 className="text-base font-bold text-zinc-900">
-                {editingProduct ? 'Edit Catalog Item' : 'Add Catalog Item'}
-              </h2>
+          <div className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA] mb-4">
+              <div className="flex items-center gap-2.5">
+                <IosIcon icon={Package} color="blue" size="row" />
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  {editingProduct ? 'Edit Catalog Item' : 'Add Catalog Item'}
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-zinc-400 hover:text-zinc-700 rounded-md"
+                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -339,7 +347,7 @@ export const ProductsPage: React.FC = () => {
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Product / Service Name
                 </label>
                 <input
@@ -348,13 +356,13 @@ export const ProductsPage: React.FC = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Leatherette Car Seat Covers"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Price (INR ₹)
                   </label>
                   <input
@@ -363,11 +371,11 @@ export const ProductsPage: React.FC = () => {
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                     placeholder="4500"
-                    className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Category Tag
                   </label>
                   <input
@@ -375,13 +383,13 @@ export const ProductsPage: React.FC = () => {
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     placeholder="e.g. Interior / Seat Covers"
-                    className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Description
                 </label>
                 <textarea
@@ -389,13 +397,13 @@ export const ProductsPage: React.FC = () => {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Key features, warranty, material quality..."
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
               {/* Photo */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Product Image
                 </label>
                 <div className="flex items-center gap-3">
@@ -403,11 +411,11 @@ export const ProductsPage: React.FC = () => {
                     <img
                       src={formData.image_url}
                       alt="Preview"
-                      className="w-12 h-12 rounded-xl object-cover border border-zinc-200 shrink-0"
+                      className="w-12 h-12 rounded-xl object-cover border border-[#E5E5EA] shrink-0"
                     />
                   )}
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-xs font-medium text-zinc-800 transition-colors">
-                    <Upload className="w-3.5 h-3.5" />
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors">
+                    <Upload className="w-4 h-4 text-[#007AFF]" />
                     <span>Upload Image</span>
                     <input
                       type="file"
@@ -418,42 +426,45 @@ export const ProductsPage: React.FC = () => {
                   </label>
                   <UploadProgressBar {...up} tone="light" className="w-full" />
                 </div>
+                {uploadError && (
+                  <p className="text-[12px] text-[#FF3B30] mt-1">{uploadError}</p>
+                )}
               </div>
 
               {/* Toggles */}
-              <div className="flex items-center gap-6 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+              <div className="flex items-center gap-6 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#1C1C1E]">
                   <input
                     type="checkbox"
                     checked={formData.available}
                     onChange={(e) => setFormData({ ...formData, available: e.target.checked })}
-                    className="w-4 h-4 rounded-sm border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+                    className="w-4 h-4 rounded-sm border-[#E5E5EA] text-[#007AFF] focus:ring-[#007AFF]"
                   />
-                  <span>Active & In Stock</span>
+                  <span>Active &amp; In Stock</span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#1C1C1E]">
                   <input
                     type="checkbox"
                     checked={formData.featured}
                     onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                    className="w-4 h-4 rounded-sm border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+                    className="w-4 h-4 rounded-sm border-[#E5E5EA] text-[#007AFF] focus:ring-[#007AFF]"
                   />
                   <span>Feature on Top</span>
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-zinc-100 flex justify-end gap-2">
+              <div className="pt-4 border-t border-[#E5E5EA] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="px-4 h-10 rounded-xl border border-[#E5E5EA] text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-xs transition-colors"
+                  className="px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
                 >
                   Save Item
                 </button>

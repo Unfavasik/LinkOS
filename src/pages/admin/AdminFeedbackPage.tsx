@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { MessageSquareHeart, Send, ChevronLeft, Star, User } from 'lucide-react';
+import { MessageSquareHeart, Send, ChevronLeft, ChevronRight, Star, User } from 'lucide-react';
+import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, fmtDate } from './AdminShared';
 import {
   fetchAllFeedback,
@@ -78,22 +79,20 @@ export const AdminFeedbackPage: React.FC = () => {
             setSelectedId(null);
             setReply('');
           }}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-400 hover:text-white transition-colors mb-4"
+          className="inline-flex items-center gap-1 text-[14px] font-medium text-[#007AFF] hover:underline mb-4"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           Back to all feedback
         </button>
 
         <div className={`${PANEL} p-5`}>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
-              <MessageSquareHeart className="w-5 h-5" aria-hidden="true" />
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <IosIcon icon={MessageSquareHeart} color="purple" size="feature" />
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-white capitalize">
+              <p className="text-[17px] font-semibold text-[#1C1C1E] tracking-[-0.01em] capitalize">
                 {TYPE_LABEL[selected.feedback_type] || selected.feedback_type} feedback
               </p>
-              <p className="text-[11.5px] text-slate-500">{fmtDate(selected.created_at)}</p>
+              <p className="text-[13px] text-[#6B7280]">{fmtDate(selected.created_at)}</p>
             </div>
             <Badge tone={STATUS_TONE[selected.status]}>{selected.status}</Badge>
           </div>
@@ -103,30 +102,30 @@ export const AdminFeedbackPage: React.FC = () => {
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
                   key={n}
-                  className={`w-4 h-4 ${n <= (selected.rating ?? 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}`}
+                  className={`w-4 h-4 ${n <= (selected.rating ?? 0) ? 'text-[#FF9500] fill-[#FF9500]' : 'text-[#D1D1D6]'}`}
                   aria-hidden="true"
                 />
               ))}
-              <span className="ml-1.5 text-[12px] text-slate-500">{selected.rating}/5</span>
+              <span className="ml-1.5 text-[13px] font-medium text-[#6B7280]">{selected.rating}/5</span>
             </div>
           )}
 
-          <div className="mt-4 rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
-            <div className="flex items-center gap-2 text-[12px] text-slate-400">
-              <User className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="font-semibold text-slate-200">{selected.name}</span>
+          <div className="mt-4 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] p-4">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
+              <User className="w-3.5 h-3.5 text-[#8E8E93]" aria-hidden="true" />
+              <span className="font-semibold text-[#1C1C1E]">{selected.name}</span>
               <span>· {selected.email}</span>
-              {selected.page_url && <span className="ml-auto text-slate-500">{selected.page_url}</span>}
+              {selected.page_url && <span className="ml-auto text-[12px] text-[#6B7280]">{selected.page_url}</span>}
             </div>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-slate-300 whitespace-pre-wrap">
+            <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43] whitespace-pre-wrap">
               {selected.message}
             </p>
           </div>
 
           {selected.admin_response && (
-            <div className="mt-4 rounded-xl bg-blue-500/[0.06] border border-blue-400/20 p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-300">Team response</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-200 whitespace-pre-wrap">
+            <div className="mt-4 rounded-[12px] bg-[#007AFF]/[0.06] border border-[#007AFF]/20 p-4">
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#007AFF]">Team response</p>
+              <p className="mt-1.5 text-[14px] leading-[1.45] text-[#1C1C1E] whitespace-pre-wrap">
                 {selected.admin_response}
               </p>
             </div>
@@ -134,7 +133,7 @@ export const AdminFeedbackPage: React.FC = () => {
 
           {/* Status controls */}
           <div className="mt-5">
-            <p className="text-[12px] font-semibold text-slate-300 mb-2">Status</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2">Status</p>
             <div className="flex flex-wrap gap-2">
               {NEXT_STATUSES.map((s) => (
                 <button
@@ -142,10 +141,10 @@ export const AdminFeedbackPage: React.FC = () => {
                   type="button"
                   aria-pressed={selected.status === s}
                   onClick={() => changeStatus(s)}
-                  className={`h-9 px-3.5 rounded-lg text-[12px] font-semibold capitalize transition-colors ${
+                  className={`h-9 px-3.5 rounded-lg text-[13px] font-medium capitalize transition-colors ${
                     selected.status === s
-                      ? 'bg-blue-600 text-white'
-                      : 'border border-white/10 text-slate-300 hover:bg-white/[0.05]'
+                      ? 'bg-[#007AFF] text-white'
+                      : 'bg-[#F2F2F7] text-[#3C3C43] hover:bg-[#E5E5EA]'
                   }`}
                 >
                   {s.replace('_', ' ')}
@@ -155,8 +154,8 @@ export const AdminFeedbackPage: React.FC = () => {
           </div>
 
           {/* Reply form */}
-          <form onSubmit={sendReply} className="mt-5">
-            <label htmlFor="feedback-reply" className="block text-[12px] font-semibold text-slate-300 mb-1.5">
+          <form onSubmit={sendReply} className="mt-5 pt-4 border-t border-[#E5E5EA]">
+            <label htmlFor="feedback-reply" className="block text-[14px] font-semibold text-[#1C1C1E] mb-1.5">
               Team response
             </label>
             <textarea
@@ -165,12 +164,12 @@ export const AdminFeedbackPage: React.FC = () => {
               onChange={(e) => setReply(e.target.value)}
               rows={3}
               placeholder="Write an internal response to this feedback..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500/50 transition-all resize-none"
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] leading-[1.45] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors resize-none"
             />
             <button
               type="submit"
               disabled={sending || !reply.trim()}
-              className="mt-3 inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-[13px] font-semibold text-white transition-colors disabled:opacity-50"
+              className="mt-3 inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
               {sending ? 'Saving...' : 'Save Response'}
@@ -201,29 +200,28 @@ export const AdminFeedbackPage: React.FC = () => {
         ) : items.length === 0 ? (
           <EmptyState title="No feedback yet" sub="User feedback from the Send Feedback page will appear here." />
         ) : (
-          <ul className="divide-y divide-white/[0.04]">
+          <ul className="divide-y divide-[#E5E5EA]">
             {items.map((f) => (
               <li key={f.id}>
                 <button
                   type="button"
                   onClick={() => setSelectedId(f.id)}
-                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.02] transition-colors"
+                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-[#F9F9FB] transition-colors"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
-                    <MessageSquareHeart className="w-4.5 h-4.5" aria-hidden="true" />
-                  </span>
+                  <IosIcon icon={MessageSquareHeart} color="purple" size="row" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13.5px] font-semibold text-white truncate">
+                    <p className="text-[15px] font-semibold text-[#1C1C1E] tracking-[-0.01em] truncate">
                       {TYPE_LABEL[f.feedback_type] || f.feedback_type}
                       {f.rating != null && (
-                        <span className="ml-2 text-[11px] font-medium text-amber-400">{f.rating}/5</span>
+                        <span className="ml-2 text-[12px] font-semibold text-[#FF9500]">{f.rating}/5</span>
                       )}
                     </p>
-                    <p className="text-[11.5px] text-slate-500 truncate">
+                    <p className="text-[13px] text-[#6B7280] truncate">
                       {f.name} · {f.message} · {fmtDate(f.created_at)}
                     </p>
                   </div>
                   <Badge tone={STATUS_TONE[f.status]}>{f.status}</Badge>
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
                 </button>
               </li>
             ))}

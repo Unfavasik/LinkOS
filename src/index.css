@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
-/* LinkOS iOS design system: native typography, quiet surfaces, hairline
-   dividers, and semantic system colors shared by every app surface. */
+/* LinkOS Native Apple iOS Design System
+   SF Pro typography stack, semantic iOS system colors, squircle icon tiles,
+   hairline dividers (#E5E5EA), and quiet surfaces shared across LinkOS. */
 :root {
   --ios-blue: #007AFF;
   --ios-green: #34C759;
@@ -13,29 +14,113 @@
   --ios-red: #FF3B30;
   --ios-gray: #8E8E93;
   --ios-ink: #1C1C1E;
+  --ios-heading: #111827;
+  --ios-body: #3C3C43;
   --ios-muted: #6B7280;
+  --ios-chevron: #C7C7CC;
   --ios-background: #F2F2F7;
   --ios-card: #FFFFFF;
   --ios-divider: #E5E5EA;
   --ios-radius-card: 16px;
   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --unslop-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html, body, #root { min-height: 100%; }
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html, body, #root {
+  min-height: 100%;
+  font-family: var(--ios-font);
+  background-color: var(--ios-background);
+  color: var(--ios-ink);
+}
 
 body {
   margin: 0;
   font-family: var(--ios-font);
-  color: var(--ios-ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ios-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
-button, input, textarea, select { font: inherit; }
+button, input, textarea, select {
+  font-family: var(--ios-font);
+}
 
-/* unslop pass: quiet the shared chrome across every route. This removes
-   decorative gradients, glow shadows, looping pulses and bouncy hover scaling
-   while preserving real product visuals and data charts. */
+/* Global SF Pro typographic hierarchy across LinkOS app surfaces */
+.ios-app {
+  font-family: var(--ios-font);
+}
+
+.ios-app h1 {
+  font-family: var(--ios-font);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ios-app h2,
+.ios-app h3 {
+  font-family: var(--ios-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Explicit 5-Tier iOS Typography utility classes */
+.ios-page-title {
+  font-family: var(--ios-font);
+  font-size: clamp(26px, 2.4vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  color: var(--ios-heading);
+}
+
+.ios-section-title {
+  font-family: var(--ios-font);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ios-ink);
+}
+
+.ios-card-title {
+  font-family: var(--ios-font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ios-ink);
+}
+
+.ios-body {
+  font-family: var(--ios-font);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ios-body);
+}
+
+.ios-section-label {
+  font-family: var(--ios-font);
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ios-muted);
+  text-transform: uppercase;
+}
+
+/* Quiet shared chrome: remove loud decorative gradients, heavy glows,
+   looping pulses, and bouncy hover scaling while preserving real visuals. */
 .ios-app [class*="bg-gradient"],
 .ios-app [class*="gradient-to"] {
   background-image: none !important;
@@ -58,24 +143,40 @@ button, input, textarea, select { font: inherit; }
   transition-property: color, background-color, border-color, opacity, transform !important;
 }
 
-.ios-app [class*="hover:scale"] { transform: none !important; }
-.ios-app [class*="tracking-"] { letter-spacing: 0 !important; }
+.ios-app [class*="hover:scale"] {
+  transform: none !important;
+}
 
 .ios-app svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.ios-dashboard, .ios-admin {
-  font-family: var(--ios-font) !important;
-  letter-spacing: -0.01em;
+.linkos-logo-svg {
+  mask: none !important;
+  -webkit-mask: none !important;
+  filter: none !important;
 }
 
-.ios-dashboard h1, .ios-admin h1 { letter-spacing: -0.02em; }
+.linkos-logo-dot {
+  fill: #1044FC !important;
+}
+
+.ios-dashboard, .ios-admin {
+  font-family: var(--ios-font) !important;
+}
 
 .ios-dashboard input, .ios-dashboard textarea, .ios-dashboard select,
-.ios-admin input, .ios-admin textarea, .ios-admin select { border-radius: 10px; }
+.ios-admin input, .ios-admin textarea, .ios-admin select {
+  border-radius: 10px;
+}
 
+/* Apple iOS Squircle Icon System
+   Sizes:
+   - default (list rows & menus): 32x32, radius 8px
+   - feature (feature cards & builder widgets): 38x38, radius 10px
+   - compact (toolbar & dropdown items): 26x26, radius 6px
+*/
 .ios-icon-tile {
   display: inline-flex;
   align-items: center;
@@ -84,21 +185,55 @@ button, input, textarea, select { font: inherit; }
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  color: #fff;
+  color: #FFFFFF;
 }
-.ios-icon-tile--feature { width: 38px; height: 38px; border-radius: 10px; }
-.ios-icon-tile--compact { width: 26px; height: 26px; border-radius: 6px; }
-.ios-icon-tile svg { width: 18px; height: 18px; stroke-width: 2; }
-.ios-icon-tile--blue { background: var(--ios-blue); }
-.ios-icon-tile--green { background: var(--ios-green); }
-.ios-icon-tile--purple { background: var(--ios-purple); }
-.ios-icon-tile--orange { background: var(--ios-orange); }
-.ios-icon-tile--teal { background: var(--ios-teal); }
-.ios-icon-tile--red { background: var(--ios-red); }
-.ios-icon-tile--gray { background: var(--ios-gray); }
 
-.ios-nav-item { min-height: 40px; border-radius: 10px; letter-spacing: 0; }
-.ios-nav-item > svg:first-child { width: 18px; height: 18px; flex-shrink: 0; }
+.ios-icon-tile svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  color: #FFFFFF;
+}
+
+.ios-icon-tile--feature {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.ios-icon-tile--feature svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
+.ios-icon-tile--compact {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+
+.ios-icon-tile--compact svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+
+/* Semantic iOS System Colors */
+.ios-icon-tile--blue   { background: var(--ios-blue); }
+.ios-icon-tile--green  { background: var(--ios-green); }
+.ios-icon-tile--purple { background: var(--ios-purple); }
+.ios-icon-tile--indigo { background: var(--ios-indigo); }
+.ios-icon-tile--orange { background: var(--ios-orange); }
+.ios-icon-tile--teal   { background: var(--ios-teal); }
+.ios-icon-tile--red    { background: var(--ios-red); }
+.ios-icon-tile--gray   { background: var(--ios-gray); }
+
+.ios-nav-item {
+  min-height: 40px;
+  border-radius: 10px;
+  letter-spacing: 0;
+}
 
 .ios-card {
   background: var(--ios-card);
@@ -107,17 +242,9 @@ button, input, textarea, select { font: inherit; }
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
-.ios-section-label {
-  font-size: 12px;
-  line-height: 1.2;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ios-muted);
-  text-transform: uppercase;
-}
-
-@media (max-width: 640px) {
-  .ios-dashboard, .ios-admin { letter-spacing: 0; }
+.ios-chevron {
+  color: var(--ios-chevron);
+  flex-shrink: 0;
 }
 
 /* Class-based dark mode for template pages — toggled via the .lk-dark wrapper */
@@ -132,13 +259,8 @@ button, input, textarea, select { font: inherit; }
   --lk-border: rgba(255, 255, 255, 0.10);
 }
 
-@theme {
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-}
-
 .font-hand {
-  font-family: 'Caveat', cursive;
+  font-family: var(--ios-font);
 }
 
 @keyframes marquee {
@@ -155,8 +277,214 @@ button, input, textarea, select { font: inherit; }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+.linkos-splash-svg {
+  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.34));
+  mask: none !important;
+  -webkit-mask: none !important;
+}
+
+/* ==========================================================================
+   Apple iOS Classic Glassmorphism (Frosted Liquid Glass) Auth System
+   Dedicated semantic classes preserve genuine gradients, specular borders,
+   backdrop saturation, and multi-layered glass elevation cleanly.
+   ========================================================================== */
+.ios-glass-canvas {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  background-color: #2B8AE8;
+  color: #1C1C1E;
+}
+
+.ios-glass-video-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 34, 68, 0.24) 0%,
+    rgba(12, 34, 68, 0.10) 40%,
+    rgba(10, 28, 16, 0.34) 76%,
+    rgba(8, 22, 12, 0.54) 100%
+  );
+}
+
+.ios-glass-hero-text {
+  text-shadow: 0 2px 16px rgba(10, 30, 68, 0.34);
+}
+
+.ios-glass-nav {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+}
+
+.ios-glass-card {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 28px;
+  box-shadow:
+    0 24px 56px -14px rgba(15, 23, 42, 0.18),
+    0 8px 20px -6px rgba(0, 122, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.ios-glass-squircle {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1A8CFF 0%, #0066CC 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 14px 28px -8px rgba(0, 102, 204, 0.52),
+    0 4px 10px -2px rgba(0, 102, 204, 0.30),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.50);
+}
+
+.ios-glass-squircle--success {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #3ED868 0%, #28B44B 100%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 14px 28px -8px rgba(52, 199, 89, 0.46),
+    0 4px 10px -2px rgba(40, 180, 75, 0.24),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.48);
+}
+
+.ios-glass-segmented {
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow:
+    0 8px 24px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+.ios-glass-thumb {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 11px;
+  box-shadow:
+    0 3px 10px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.ios-glass-input {
+  height: 50px;
+  border-radius: 14px;
+  background: rgba(242, 242, 247, 0.75);
+  border: 1px solid rgba(60, 60, 67, 0.10);
+  color: #1C1C1E;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ios-glass-input::placeholder {
+  color: #8E8E93;
+}
+
+.ios-glass-input:hover:not(:focus) {
+  background: rgba(242, 242, 247, 0.92);
+  border-color: rgba(60, 60, 67, 0.16);
+}
+
+.ios-glass-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #007AFF;
+  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.18);
+}
+
+.ios-glass-cta {
+  height: 52px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #1E8FFF 0%, #007AFF 58%, #006BE6 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+  box-shadow:
+    0 12px 24px -8px rgba(0, 122, 255, 0.45),
+    0 3px 8px -2px rgba(0, 102, 204, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.ios-glass-cta:hover:not(:disabled) {
+  filter: brightness(1.04);
+  box-shadow:
+    0 14px 28px -8px rgba(0, 122, 255, 0.52),
+    0 4px 10px -2px rgba(0, 102, 204, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.ios-glass-cta:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ios-glass-cta:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.ios-glass-pill {
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 4px 12px -4px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ios-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.88);
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 18px -6px rgba(15, 23, 42, 0.12),
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.ios-glass-pill:active {
+  transform: scale(0.98);
+}
+
+.ios-switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 51px;
+  height: 31px;
+  border-radius: 9999px;
+  padding: 2px;
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ios-switch-thumb {
+  width: 27px;
+  height: 27px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.16),
+    0 1px 2px rgba(0, 0, 0, 0.10);
+  transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
+  .animate-marquee,
+  .ios-glass-orb--blue,
+  .ios-glass-orb--indigo,
+  .ios-glass-orb--cyan {
     animation: none;
   }
 }

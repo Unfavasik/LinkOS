@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { clientEnv } from './env';
 import { StorageService } from './storage';
 import { TEMPLATES } from '../data/templates';
 import { Product, LinkItem, Profile } from '../types';
@@ -24,7 +25,7 @@ export interface NeedleRunResult {
   };
 }
 
-const needleApiUrl = (import.meta.env.VITE_NEEDLE_API_URL || '').replace(/\/$/, '');
+const needleApiUrl = clientEnv.needleApiUrl;
 
 async function accessToken(): Promise<string | null> {
   if (!supabase) return null;

@@ -15,12 +15,13 @@ import {
 import { runNeedle, runNeedleWithImage, NeedleRunResult } from '../../lib/needleApi';
 import { fetchNeedleHistory, saveNeedleTurn, type NeedleChatTurn } from '../../lib/needleChat';
 import { StorageService } from '../../lib/storage';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
-const QUICK_ACTIONS = [
-  { label: 'Change my template', prompt: 'Show me the best available cafe template and apply it to my page.', icon: Palette },
-  { label: 'Set my profile image', prompt: 'Set my avatar image.', icon: ImageIcon },
-  { label: 'Add a product', prompt: 'Add a product called Masala Tea for 80 rupees.', icon: PackagePlus },
-  { label: 'Add a link', prompt: 'Add a link titled Instagram with URL https://instagram.com/mybusiness.', icon: Link2 },
+const QUICK_ACTIONS: { label: string; prompt: string; icon: React.ElementType; color: IosIconColor }[] = [
+  { label: 'Change my template', prompt: 'Show me the best available cafe template and apply it to my page.', icon: Palette, color: 'purple' },
+  { label: 'Set my profile image', prompt: 'Set my avatar image.', icon: ImageIcon, color: 'teal' },
+  { label: 'Add a product', prompt: 'Add a product called Masala Tea for 80 rupees.', icon: PackagePlus, color: 'green' },
+  { label: 'Add a link', prompt: 'Add a link titled Instagram with URL https://instagram.com/mybusiness.', icon: Link2, color: 'blue' },
 ];
 
 function prettyToolName(name: string) {
@@ -104,7 +105,6 @@ export const NeedleAssistantPage: React.FC = () => {
       setPrompt('');
       setSelectedImage(null);
       setSelectedImagePreview('');
-      // Record the conversation so it survives reloads (Supabase, local mirror for demo sessions).
       const user = StorageService.getActiveUser();
       if (user) {
         await saveNeedleTurn(user.id, 'user', cleanPrompt, null);
@@ -120,88 +120,125 @@ export const NeedleAssistantPage: React.FC = () => {
 
   return (
     <main className="w-full max-w-5xl mx-auto space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-blue-400/20 bg-gradient-to-br from-blue-600/25 via-[#101d37] to-[#0b1424] p-6 sm:p-8 shadow-2xl shadow-blue-950/20">
-        <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
-        <div className="relative">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-300/25 bg-blue-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">
-            <Sparkles className="h-3.5 w-3.5" /> Needle mode
-          </div>
-          <h1 className="mt-4 text-2xl font-black tracking-tight text-white sm:text-4xl">Tell LinkOS what to do</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-            Change your template, update profile details, attach an image, add products or manage links with one simple request. Needle only changes your own LinkOS page.
-          </p>
-          <form onSubmit={submit} className="mt-7 flex flex-col gap-3">
-            <div className="flex flex-col gap-3 sm:flex-row">
+      <section className="rounded-2xl border border-[#E5E5EA] bg-white p-6 sm:p-8">
+        <div className="flex items-center gap-3">
+          <IosIcon icon={Sparkles} color="purple" size="feature" />
+          <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+            Needle Mode
+          </span>
+        </div>
+        <h1 className="mt-3 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+          Tell LinkOS what to do
+        </h1>
+        <p className="mt-2 max-w-2xl text-[15px] leading-[1.45] text-[#3C3C43]">
+          Change your template, update profile details, attach an image, add products or manage links with one simple request. Needle only changes your own LinkOS page.
+        </p>
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <input
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              placeholder="Attach a photo and say: set avatar"
+              className="min-h-12 flex-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-[15px] text-[#1C1C1E] outline-none placeholder:text-[#8E8E93] focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
+              maxLength={4000}
+              disabled={loading}
+            />
+            <label className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-4 text-[14px] font-medium text-[#1C1C1E] transition hover:bg-[#F2F2F7]">
+              <IosIcon icon={ImageIcon} color="teal" size="compact" />
+              {selectedImage ? 'Change image' : 'Attach image'}
               <input
-                value={prompt}
-                onChange={(event) => setPrompt(event.target.value)}
-                placeholder="Attach a photo and say: set avatar"
-                className="min-h-12 flex-1 rounded-2xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
-                maxLength={4000}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
+                onChange={handleImageSelect}
+                className="sr-only"
                 disabled={loading}
               />
-              <label className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-4 text-sm font-bold text-slate-200 transition hover:border-blue-300/50 hover:bg-blue-500/10">
-                <ImageIcon className="h-4 w-4 text-blue-300" />
-                {selectedImage ? 'Change image' : 'Attach image'}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" onChange={handleImageSelect} className="sr-only" disabled={loading} />
-              </label>
-              <button
-                type="submit"
-                disabled={!prompt.trim() || loading}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-500 px-5 text-sm font-bold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {loading ? 'Working…' : 'Run task'}
-              </button>
-            </div>
-            {selectedImagePreview?.trim() ? (
-              <div className="flex items-center gap-3 rounded-2xl border border-blue-300/20 bg-blue-500/[0.08] p-3">
-                <img src={selectedImagePreview.trim()} alt="Selected upload preview" className="h-16 w-16 rounded-xl object-cover" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-blue-100">Ready to upload as WebP</div>
-                  <div className="truncate text-[11px] text-slate-400">{selectedImage?.name}</div>
-                  <div className="text-[11px] text-slate-500">Say “set avatar” or “set logo” in the request.</div>
-                </div>
-              </div>
-            ) : null}
-          </form>
-          {previewUrl?.trim() ? (
-            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
-              <img src={previewUrl.trim()} alt="Profile image preview" className="h-14 w-14 rounded-xl border border-white/10 object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+            </label>
+            <button
+              type="submit"
+              disabled={!prompt.trim() || loading}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-5 text-[14px] font-semibold text-white transition hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin text-white" /> : <Send className="h-4 w-4 text-white" />}
+              {loading ? 'Working…' : 'Run Task'}
+            </button>
+          </div>
+          {selectedImagePreview?.trim() ? (
+            <div className="flex items-center gap-3 rounded-xl border border-[#007AFF]/30 bg-[#007AFF]/8 p-3">
+              <img src={selectedImagePreview.trim()} alt="Selected upload preview" className="h-16 w-16 rounded-xl object-cover border border-[#E5E5EA]" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-blue-100">Profile image preview · WebP uploaded</div>
-                <div className="truncate text-[11px] text-slate-400">{previewUrl}</div>
+                <div className="text-[13px] font-semibold text-[#1C1C1E]">Ready to upload as WebP</div>
+                <div className="truncate text-[12px] text-[#3C3C43]">{selectedImage?.name}</div>
+                <div className="text-[12px] text-[#6B7280]">Say “set avatar” or “set logo” in the request.</div>
               </div>
             </div>
           ) : null}
-        </div>
+        </form>
+        {previewUrl?.trim() ? (
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] p-3">
+            <img
+              src={previewUrl.trim()}
+              alt="Profile image preview"
+              className="h-14 w-14 rounded-xl border border-[#E5E5EA] object-cover"
+              onError={(event) => {
+                event.currentTarget.style.display = 'none';
+              }}
+            />
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-[#1C1C1E]">Profile image preview · WebP uploaded</div>
+              <div className="truncate text-[12px] text-[#6B7280]">{previewUrl}</div>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <section>
-        <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><WandSparkles className="h-4 w-4 text-blue-400" /> Quick actions</div>
+        <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+          <IosIcon icon={WandSparkles} color="purple" size="compact" />
+          Quick Actions
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK_ACTIONS.map(({ label, prompt: actionPrompt, icon: Icon }) => (
-            <button type="button" key={label} onClick={() => setPrompt(actionPrompt)} className="group rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-500/10">
-              <Icon className="h-5 w-5 text-blue-300 transition group-hover:scale-110" />
-              <div className="mt-3 text-xs font-bold text-slate-200">{label}</div>
-              <div className="mt-1 text-[11px] leading-4 text-slate-500">Click to prepare a request</div>
+          {QUICK_ACTIONS.map(({ label, prompt: actionPrompt, icon, color }) => (
+            <button
+              type="button"
+              key={label}
+              onClick={() => setPrompt(actionPrompt)}
+              className="group rounded-2xl border border-[#E5E5EA] bg-white p-4 text-left transition hover:border-[#007AFF]/50"
+            >
+              <IosIcon icon={icon} color={color} size="feature" />
+              <div className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{label}</div>
+              <div className="mt-1 text-[13px] leading-[1.45] text-[#6B7280]">Tap to prepare a request</div>
             </button>
           ))}
         </div>
       </section>
 
-      {error && <div className="flex items-start gap-3 rounded-2xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-200"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span></div>}
+      {error && (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#FF3B30]/35 bg-white p-4 text-[14px] text-[#FF3B30]">
+          <IosIcon icon={AlertCircle} color="red" size="compact" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {history.length > 0 && (
         <section>
-          <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><History className="h-4 w-4 text-blue-400" /> Recent activity</div>
-          <div className="space-y-2">
+          <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            <IosIcon icon={History} color="orange" size="compact" />
+            Recent Activity
+          </div>
+          <div className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
             {history.slice(-6).reverse().map((turn) => (
-              <div key={turn.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div key={turn.id} className="px-4 py-3">
                 {turn.role === 'user' ? (
-                  <p className="text-[13px] text-slate-200"><span className="mr-2 text-[10px] font-bold uppercase tracking-wider text-blue-300">You</span>{turn.prompt}</p>
+                  <p className="text-[14px] text-[#1C1C1E] leading-[1.45]">
+                    <span className="mr-2 text-[12px] font-semibold text-[#007AFF]">You</span>
+                    {turn.prompt}
+                  </p>
                 ) : (
-                  <p className="text-[13px] text-slate-400"><span className="mr-2 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Needle</span>{String(turn.response?.reasoning || 'Task completed.')}</p>
+                  <p className="text-[14px] text-[#3C3C43] leading-[1.45]">
+                    <span className="mr-2 text-[12px] font-semibold text-[#248A3D]">Needle</span>
+                    {String(turn.response?.reasoning || 'Task completed.')}
+                  </p>
                 )}
               </div>
             ))}
@@ -210,19 +247,49 @@ export const NeedleAssistantPage: React.FC = () => {
       )}
 
       {response && (
-        <section className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.07] p-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-emerald-200"><CheckCircle2 className="h-4 w-4" /> Task completed{typeof response.result.confidence === 'number' && <span className="ml-auto text-xs font-medium text-emerald-300/70">Confidence {Math.round(response.result.confidence * 100)}%</span>}</div>
+        <section className="rounded-2xl border border-[#34C759]/35 bg-white p-5">
+          <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#1C1C1E]">
+            <IosIcon icon={CheckCircle2} color="green" size="compact" />
+            Task completed
+            {typeof response.result.confidence === 'number' && (
+              <span className="ml-auto text-[13px] font-medium text-[#248A3D] tabular-nums">
+                Confidence {Math.round(response.result.confidence * 100)}%
+              </span>
+            )}
+          </div>
           {calls.length > 0 || results.length > 0 ? (
             <div className="mt-4 space-y-2">
-              {calls.map((call, index) => <div key={`${call.name}-${index}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5"><div className="text-xs font-bold text-white">{prettyToolName(call.name)}</div><pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[11px] leading-5 text-slate-400">{JSON.stringify(call.arguments, null, 2)}</pre></div>)}
-              {results.map((result, index) => <div key={`result-${index}`} className="rounded-xl border border-emerald-300/10 bg-black/20 px-3 py-2.5"><div className="text-xs font-bold text-emerald-100">Result {index + 1}</div><pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[11px] leading-5 text-slate-400">{JSON.stringify(result, null, 2)}</pre></div>)}
+              {calls.map((call, index) => (
+                <div key={`${call.name}-${index}`} className="rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-3.5 py-2.5">
+                  <div className="text-[13px] font-semibold text-[#1C1C1E]">{prettyToolName(call.name)}</div>
+                  <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[12px] leading-5 text-[#3C3C43]">
+                    {JSON.stringify(call.arguments, null, 2)}
+                  </pre>
+                </div>
+              ))}
+              {results.map((result, index) => (
+                <div key={`result-${index}`} className="rounded-xl border border-[#34C759]/25 bg-[#34C759]/5 px-3.5 py-2.5">
+                  <div className="text-[13px] font-semibold text-[#248A3D]">Result {index + 1}</div>
+                  <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[12px] leading-5 text-[#3C3C43]">
+                    {JSON.stringify(result, null, 2)}
+                  </pre>
+                </div>
+              ))}
             </div>
-          ) : <p className="mt-3 text-sm text-slate-300">Needle could not find a matching page action. Try one of the quick actions above.</p>}
-          {response.result.reasoning && <p className="mt-4 text-xs leading-5 text-slate-400">{response.result.reasoning}</p>}
+          ) : (
+            <p className="mt-3 text-[14px] text-[#3C3C43]">
+              Needle could not find a matching page action. Try one of the quick actions above.
+            </p>
+          )}
+          {response.result.reasoning && (
+            <p className="mt-4 text-[13px] leading-[1.45] text-[#6B7280]">{response.result.reasoning}</p>
+          )}
         </section>
       )}
 
-      <p className="text-center text-[11px] leading-5 text-slate-500">Needle can only modify data belonging to your signed-in LinkOS account. Attached images are converted to WebP and saved to your profile storage.</p>
+      <p className="text-center text-[12px] leading-[1.45] text-[#6B7280]">
+        Needle only modifies data belonging to your signed-in LinkOS account. Attached images are converted to WebP and saved to your profile storage.
+      </p>
     </main>
   );
 };

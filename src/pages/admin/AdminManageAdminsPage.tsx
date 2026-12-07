@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { UserPlus, ShieldCheck, Trash2, Mail, Loader2, Ban, RotateCcw, Crown, Lock } from 'lucide-react';
+import { UserPlus, Trash2, Mail, Loader2, Ban, Crown, Lock } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { type AdminRecord } from '../../lib/adminAuth';
 import { StorageService } from '../../lib/storage';
+import { IosIcon } from '../../components/common/IosIcon';
+import { PageHeader, PANEL } from './AdminShared';
 
 // Only these roles pass the admin_invites_role_check constraint.
 const ROLE_OPTIONS = ['admin', 'support'] as const;
@@ -18,13 +20,13 @@ interface InviteRecord {
 const roleBadge = (role: string) => {
   switch (role) {
     case 'owner':
-      return 'bg-amber-400/15 text-amber-300 ring-amber-400/30';
+      return 'bg-[#FF9500]/12 text-[#B86800] ring-[#FF9500]/25';
     case 'admin':
-      return 'bg-blue-500/15 text-blue-300 ring-blue-400/30';
+      return 'bg-[#007AFF]/12 text-[#007AFF] ring-[#007AFF]/25';
     case 'moderator':
-      return 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/30';
+      return 'bg-[#34C759]/12 text-[#1D7F38] ring-[#34C759]/25';
     default:
-      return 'bg-slate-500/15 text-slate-300 ring-slate-400/30';
+      return 'bg-[#8E8E93]/12 text-[#6B7280] ring-[#8E8E93]/25';
   }
 };
 
@@ -147,43 +149,43 @@ export const AdminManageAdminsPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl">
-      <header className="mb-6">
-        <h1 className="text-xl font-bold text-white flex items-center gap-2.5">
-          <ShieldCheck className="w-5 h-5 text-blue-400" aria-hidden="true" />
-          Manage Admins
-        </h1>
-        <p className="mt-1 text-[13px] text-slate-400">
-          Invite admins by email and control who has access to this panel.
-        </p>
-      </header>
+      <PageHeader
+        title="Manage Admins"
+        subtitle="Invite admins by email and control who has access to this panel."
+      />
 
       {/* Invite form */}
       <form
         onSubmit={handleInvite}
-        className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 sm:p-5 mb-6"
+        className={`${PANEL} p-5 mb-6`}
         aria-label="Invite admin"
       >
-        <h2 className="text-[14px] font-semibold text-white flex items-center gap-2 mb-3.5">
-          <UserPlus className="w-4 h-4 text-blue-400" aria-hidden="true" />
-          Invite Admin
-        </h2>
+        <div className="flex items-center gap-2.5 mb-3.5">
+          <IosIcon icon={UserPlus} color="blue" size="compact" />
+          <h2 className="text-[16px] font-semibold text-[#1C1C1E] tracking-[-0.01em]">
+            Invite Admin
+          </h2>
+        </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" aria-hidden="true" />
+            <Mail
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none"
+              aria-hidden="true"
+            />
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@gmail.com"
               aria-label="Admin email"
-              className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] text-white placeholder:text-slate-500 outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 transition-all"
+              className="w-full h-11 pl-10 pr-3.5 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors"
             />
           </div>
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
             aria-label="Admin role"
-            className="h-11 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] text-white outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 transition-all [&>option]:bg-slate-900"
+            className="h-11 px-3.5 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors"
           >
             {ROLE_OPTIONS.map((r) => (
               <option key={r} value={r} className="capitalize">
@@ -194,135 +196,145 @@ export const AdminManageAdminsPage: React.FC = () => {
           <button
             type="submit"
             disabled={inviting || loading}
-            className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-[13px] font-semibold text-white transition-colors flex items-center justify-center gap-2"
+            className="h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-[14px] font-semibold text-white transition-colors flex items-center justify-center gap-2"
           >
-            {inviting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <UserPlus className="w-4 h-4" aria-hidden="true" />}
+            {inviting ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+            )}
             {inviting ? 'Inviting...' : 'Create Invite'}
           </button>
         </div>
-        {formError && <p className="mt-2.5 text-[12px] text-red-400">{formError}</p>}
-        {notice && <p className="mt-2.5 text-[12px] text-emerald-400">{notice}</p>}
-        <p className="mt-3 text-[11px] text-slate-500">
+        {formError && <p className="mt-2.5 text-[13px] text-[#FF3B30] font-medium">{formError}</p>}
+        {notice && (
+          <p className="mt-2.5 px-3.5 py-2.5 rounded-xl bg-[#34C759]/12 border border-[#34C759]/25 text-[13px] text-[#1D7F38] font-medium">
+            {notice}
+          </p>
+        )}
+        <p className="mt-3 text-[12px] leading-[1.45] text-[#6B7280]">
           The invited Gmail gets its role instantly. They log in with this Gmail + their own
           password — Supabase checks the role and sends them straight to the Admin Panel, same as
           the owner. If they have never made an account, they sign up once with the same Gmail.
         </p>
       </form>
 
-      {error && <p className="mb-4 text-[12px] text-red-400">{error}</p>}
+      {error && (
+        <p className="mb-4 px-4 py-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[13px] text-[#D70015] font-medium">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-12" role="status" aria-label="Loading admins">
-          <Loader2 className="w-6 h-6 text-blue-400 animate-spin" aria-hidden="true" />
+          <Loader2 className="w-6 h-6 text-[#007AFF] animate-spin" aria-hidden="true" />
         </div>
       ) : (
         <>
           {/* Pending invites */}
           {invites.filter((i) => i.status === 'pending').length > 0 && (
             <section className="mb-6" aria-label="Pending invites">
-              <h2 className="text-[12px] font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
+              <h2 className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2.5 px-1">
                 Pending Invites
               </h2>
-              <ul className="space-y-2">
-                {invites
-                  .filter((i) => i.status === 'pending')
-                  .map((invite) => (
-                    <li
-                      key={invite.id}
-                      className="flex items-center gap-3 rounded-xl bg-white/[0.03] border border-dashed border-white/10 px-4 py-3"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-slate-600/20 flex items-center justify-center text-[13px] font-bold text-slate-400">
-                        {invite.email.charAt(0).toUpperCase()}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-slate-200 truncate">{invite.email}</p>
-                        <p className="text-[11px] text-slate-500">
-                          Invited as <span className="capitalize">{invite.role}</span> — waiting for first login
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => revokeInvite(invite)}
-                        aria-label={`Revoke invite for ${invite.email}`}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                      >
-                        <Ban className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-              </ul>
+              <div className={`${PANEL} overflow-hidden`}>
+                <ul className="divide-y divide-[#E5E5EA]">
+                  {invites
+                    .filter((i) => i.status === 'pending')
+                    .map((invite) => (
+                      <li key={invite.id} className="flex items-center gap-3 px-4 py-3.5">
+                        <span className="w-9 h-9 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-center text-[14px] font-semibold text-[#6B7280] shrink-0">
+                          {invite.email.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[15px] font-semibold text-[#1C1C1E] truncate">{invite.email}</p>
+                          <p className="text-[13px] text-[#6B7280]">
+                            Invited as <span className="capitalize">{invite.role}</span> — waiting for first login
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => revokeInvite(invite)}
+                          aria-label={`Revoke invite for ${invite.email}`}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+                        >
+                          <Ban className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             </section>
           )}
 
           {/* Admins list */}
           <section aria-label="Current admins">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2.5 px-1">
               Current Admins ({admins.length})
             </h2>
-            <ul className="space-y-2">
-              {admins.map((admin) => (
-                <li
-                  key={admin.id}
-                  className="flex items-center gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] px-4 py-3"
-                >
-                  {admin.avatar_url?.trim() ? (
-                    <img
-                      src={admin.avatar_url.trim()}
-                      alt=""
-                      aria-hidden="true"
-                      className="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500/30"
-                    />
-                  ) : (
-                    <span className="w-9 h-9 rounded-full bg-blue-600/20 flex items-center justify-center text-[13px] font-bold text-blue-300">
-                      {(admin.display_name || admin.email).charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-medium text-white truncate">
-                      {admin.display_name || admin.email.split('@')[0]}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate">{admin.email}</p>
-                  </div>
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize ring-1 ${roleBadge(admin.role)}`}
-                  >
-                    {admin.role === 'owner' && <Crown className="inline w-3 h-3 mr-1 -mt-0.5" aria-hidden="true" />}
-                    {admin.role}
-                  </span>
-                  {admin.role === 'owner' ? (
+            <div className={`${PANEL} overflow-hidden`}>
+              <ul className="divide-y divide-[#E5E5EA]">
+                {admins.map((admin) => (
+                  <li key={admin.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3.5">
+                    {admin.avatar_url?.trim() ? (
+                      <img
+                        src={admin.avatar_url.trim()}
+                        alt=""
+                        aria-hidden="true"
+                        className="w-9 h-9 rounded-full object-cover ring-2 ring-[#007AFF]/20 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-9 h-9 rounded-full bg-[#007AFF]/12 flex items-center justify-center text-[14px] font-semibold text-[#007AFF] shrink-0">
+                        {(admin.display_name || admin.email).charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-semibold text-[#1C1C1E] tracking-[-0.01em] truncate">
+                        {admin.display_name || admin.email.split('@')[0]}
+                      </p>
+                      <p className="text-[13px] text-[#6B7280] truncate">{admin.email}</p>
+                    </div>
                     <span
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 text-emerald-400"
-                      title="The owner account is always active"
+                      className={`px-2.5 py-1 rounded-full text-[12px] font-semibold capitalize ring-1 ${roleBadge(admin.role)}`}
                     >
-                      <Lock className="w-3 h-3" aria-hidden="true" /> Always Active
+                      {admin.role === 'owner' && <Crown className="inline w-3 h-3 mr-1 -mt-0.5" aria-hidden="true" />}
+                      {admin.role}
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => toggleActive(admin)}
-                      aria-label={admin.is_active ? `Deactivate ${admin.email}` : `Reactivate ${admin.email}`}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
-                        admin.is_active
-                          ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                          : 'bg-slate-500/10 text-slate-400 hover:bg-slate-500/20'
-                      }`}
-                    >
-                      {admin.is_active ? 'Active' : 'Inactive'}
-                    </button>
-                  )}
-                  {admin.role !== 'owner' && (
-                    <button
-                      type="button"
-                      onClick={() => removeAdmin(admin)}
-                      aria-label={`Remove admin ${admin.email}`}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {admin.role === 'owner' ? (
+                      <span
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold bg-[#34C759]/12 text-[#1D7F38]"
+                        title="The owner account is always active"
+                      >
+                        <Lock className="w-3 h-3" aria-hidden="true" /> Always Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(admin)}
+                        aria-label={admin.is_active ? `Deactivate ${admin.email}` : `Reactivate ${admin.email}`}
+                        className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold transition-colors ${
+                          admin.is_active
+                            ? 'bg-[#34C759]/12 text-[#1D7F38] hover:bg-[#34C759]/20'
+                            : 'bg-[#F2F2F7] text-[#6B7280] hover:bg-[#E5E5EA]'
+                        }`}
+                      >
+                        {admin.is_active ? 'Active' : 'Inactive'}
+                      </button>
+                    )}
+                    {admin.role !== 'owner' && (
+                      <button
+                        type="button"
+                        onClick={() => removeAdmin(admin)}
+                        aria-label={`Remove admin ${admin.email}`}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         </>
       )}

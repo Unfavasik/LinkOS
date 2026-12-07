@@ -11,8 +11,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const apiKey = process.env.AI_GATEWAY_API_KEY;
+  const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
   if (!apiKey) {
+    console.error('[LinkOS API] Missing required server environment variable: AI_GATEWAY_API_KEY');
     res.status(503).json({ detail: 'AI Gateway is not configured' });
     return;
   }

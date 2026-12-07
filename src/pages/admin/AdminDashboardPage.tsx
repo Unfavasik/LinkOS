@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 import {
   AreaChart,
@@ -19,6 +20,7 @@ import {
   CreditCard,
   Plus,
   ArrowRight,
+  ChevronRight,
   TrendingUp,
   UserPlus,
   MessageSquare,
@@ -38,6 +40,7 @@ import { StorageService } from '../../lib/storage';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
 import { getEffectiveRole } from '../../lib/supportMode';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 /* ---------- types ---------- */
 
@@ -61,7 +64,7 @@ interface AdminStats {
   live: boolean;
 }
 
-/* ---------- data fetching (real Supabase counts, demo fallback) ---------- */
+/* ---------- data fetching ---------- */
 
 const DEMO_STATS: AdminStats = {
   totalUsers: 12548,
@@ -108,8 +111,6 @@ async function fetchBusinesses(): Promise<BusinessRow[]> {
   }
 }
 
-/* ---------- support-role metrics (inquiries = ticket queue) ---------- */
-
 interface SupportStats {
   totalInquiries: number;
   newThisWeek: number;
@@ -141,21 +142,10 @@ async function fetchSupportStats(): Promise<SupportStats> {
   }
 }
 
-/* ---------- small pieces ---------- */
+/* ---------- helpers ---------- */
 
 const nf = new Intl.NumberFormat('en-IN');
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} ${hrs === 1 ? 'hour' : 'hours'} ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-}
 
 function dateLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -166,7 +156,7 @@ const SparkLine: React.FC<{ color: string; data: number[] }> = ({ color, data })
     <AreaChart data={data.map((v, i) => ({ i, v }))} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
       <defs>
         <linearGradient id={`spark-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.5} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.45} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
@@ -177,7 +167,7 @@ const SparkLine: React.FC<{ color: string; data: number[] }> = ({ color, data })
 
 interface StatCardProps {
   icon: React.ElementType;
-  iconCls: string;
+  iconColor: IosIconColor;
   label: string;
   value: string;
   delta: string;
@@ -186,27 +176,26 @@ interface StatCardProps {
   spark: number[];
 }
 
-const StatCard: React.FC<StatCardProps> = ({ icon: Icon, iconCls, label, value, delta, deltaNote, color, spark }) => (
-  <div className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-4 sm:p-5 flex items-start justify-between gap-3 min-w-0">
+const StatCard: React.FC<StatCardProps> = ({ icon, iconColor, label, value, delta, deltaNote, color, spark }) => (
+  <div className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 sm:p-5 flex items-start justify-between gap-3 min-w-0">
     <div className="min-w-0">
       <div className="flex items-center gap-3">
-        <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${iconCls}`}>
-          <Icon className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-        </span>
+        <IosIcon icon={icon} color={iconColor} size="feature" />
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-slate-400 truncate">{label}</p>
-          <p className="text-[20px] sm:text-[24px] font-bold text-white leading-tight mt-0.5 truncate">{value}</p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] truncate">{label}</p>
+          <p className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#111827] leading-tight mt-0.5 truncate tabular-nums">
+            {value}
+          </p>
         </div>
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-[12px] min-w-0">
-        <span className="flex items-center gap-1 font-semibold text-emerald-400 shrink-0">
+        <span className="flex items-center gap-1 font-semibold text-[#34C759] shrink-0 tabular-nums">
           <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
           {delta}
         </span>
-        <span className="text-slate-500 truncate">{deltaNote}</span>
+        <span className="text-[#6B7280] truncate">{deltaNote}</span>
       </p>
     </div>
-    {/* Sparkline hidden on small phones — the 2-col stat grid is too narrow for it */}
     <div className="hidden sm:block shrink-0 mt-1">
       <SparkLine color={color} data={spark} />
     </div>
@@ -227,10 +216,10 @@ const VIEWS_DATA = [
 ];
 
 const PLAN_DATA = [
-  { name: 'Free', value: 62, color: '#1D7AFC' },
-  { name: 'Pro', value: 26, color: '#8B5CF6' },
-  { name: 'Business', value: 10, color: '#F5B90F' },
-  { name: 'Others', value: 2, color: '#64748B' },
+  { name: 'Free', value: 62, color: '#007AFF' },
+  { name: 'Pro', value: 26, color: '#AF52DE' },
+  { name: 'Business', value: 10, color: '#FF9500' },
+  { name: 'Others', value: 2, color: '#8E8E93' },
 ];
 
 const DEMO_BUSINESSES: BusinessRow[] = [
@@ -241,21 +230,21 @@ const DEMO_BUSINESSES: BusinessRow[] = [
   { id: '5', business_name: 'Fresh Mart', email: 'freshmart@gmail.com', plan: 'free', is_published: false, is_suspended: true, created_at: '2026-09-17T08:00:00Z', avatar_url: null, logo_url: null },
 ];
 
-const ACTIVITY = [
-  { icon: UserPlus, cls: 'bg-blue-500/15 text-blue-400', title: 'New user registered', sub: 'hasanali@gmail.com', time: '2 min ago' },
-  { icon: Store, cls: 'bg-violet-500/15 text-violet-400', title: 'New business created', sub: 'Urban Brew Café', time: '5 min ago' },
-  { icon: CreditCard, cls: 'bg-emerald-500/15 text-emerald-400', title: 'Payment received', sub: '₹1,999 (Pro Plan)', time: '12 min ago' },
-  { icon: MessageSquare, cls: 'bg-pink-500/15 text-pink-400', title: 'New inquiry', sub: 'From Rofik Godi Centre', time: '18 min ago' },
-  { icon: FileCheck, cls: 'bg-sky-500/15 text-sky-400', title: 'Page published', sub: 'Glow & Grace Salon', time: '25 min ago' },
+const ACTIVITY: { icon: React.ElementType; color: IosIconColor; title: string; sub: string; time: string }[] = [
+  { icon: UserPlus, color: 'blue', title: 'New user registered', sub: 'hasanali@gmail.com', time: '2 min ago' },
+  { icon: Store, color: 'purple', title: 'New business created', sub: 'Urban Brew Café', time: '5 min ago' },
+  { icon: CreditCard, color: 'green', title: 'Payment received', sub: '₹1,999 (Pro Plan)', time: '12 min ago' },
+  { icon: MessageSquare, color: 'orange', title: 'New inquiry', sub: 'From Rofik Godi Centre', time: '18 min ago' },
+  { icon: FileCheck, color: 'teal', title: 'Page published', sub: 'Glow & Grace Salon', time: '25 min ago' },
 ];
 
 const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl bg-[#0B1626] border border-white/10 px-3.5 py-2.5 shadow-xl">
-      <p className="text-[11px] font-medium text-slate-400 mb-1">{label}, 2026</p>
+    <div className="rounded-xl bg-white border border-[#E5E5EA] px-3.5 py-2.5 shadow-xl">
+      <p className="text-[12px] font-medium text-[#6B7280] mb-1">{label}, 2026</p>
       {payload.map((p: any) => (
-        <p key={p.dataKey} className="flex items-center gap-1.5 text-[12px] font-semibold text-white">
+        <p key={p.dataKey} className="flex items-center gap-1.5 text-[13px] font-semibold text-[#1C1C1E] tabular-nums">
           <span className="w-2 h-2 rounded-full" style={{ background: p.color }} aria-hidden="true" />
           {p.name === 'views' ? `${nf.format(p.value)} Views` : `${nf.format(p.value)} Clicks`}
         </p>
@@ -267,6 +256,7 @@ const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
 /* ---------- page ---------- */
 
 export const AdminDashboardPage: React.FC = () => {
+  const navigate = useNavigate();
   const { data: stats } = useSWR<AdminStats>('admin-stats', fetchStats, { refreshInterval: 60_000 });
   const { data: businesses } = useSWR<BusinessRow[]>('admin-businesses', fetchBusinesses, { refreshInterval: 60_000 });
   const role = getEffectiveRole(getCachedAdmin()?.role);
@@ -281,15 +271,16 @@ export const AdminDashboardPage: React.FC = () => {
   const sup = supportStats ?? DEMO_SUPPORT_STATS;
   const rows = businesses && businesses.length > 0 ? businesses : DEMO_BUSINESSES;
 
-  // Derive the admin's display name from their email (e.g. hello.devasik@... → Devasik)
   const adminName = useMemo(() => {
     const raw = StorageService.getActiveUser()?.email?.split('@')[0] || 'Admin';
     const cleaned = raw.replace(/^(hello|hi|hey|admin)[._-]/i, '').replace(/[._-]+/g, ' ').trim();
-    return cleaned
-      .split(' ')
-      .filter(Boolean)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ') || 'Admin';
+    return (
+      cleaned
+        .split(' ')
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ') || 'Admin'
+    );
   }, []);
 
   const greeting = useMemo(() => {
@@ -306,29 +297,17 @@ export const AdminDashboardPage: React.FC = () => {
 
   const planBadge = (plan: string | null) => {
     if (plan === 'pro')
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-400/10 border border-amber-400/30 text-[11px] font-semibold text-amber-300">
-          <Crown className="w-3 h-3" aria-hidden="true" /> Pro
-        </span>
-      );
+      return <span className="text-[13px] font-semibold text-[#C27000]">Pro</span>;
     if (plan === 'business')
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-violet-500/10 border border-violet-400/30 text-[11px] font-semibold text-violet-300">
-          <Crown className="w-3 h-3" aria-hidden="true" /> Business
-        </span>
-      );
-    return <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-500/10 border border-slate-400/20 text-[11px] font-semibold text-slate-300">Free</span>;
+      return <span className="text-[13px] font-semibold text-[#AF52DE]">Business</span>;
+    return <span className="text-[13px] font-medium text-[#6B7280]">Free</span>;
   };
 
   const statusBadge = (row: BusinessRow) =>
     row.is_suspended ? (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-500/10 border border-red-400/30 text-[11px] font-semibold text-red-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-400" aria-hidden="true" /> Inactive
-      </span>
+      <span className="text-[13px] font-semibold text-[#FF3B30]">Inactive</span>
     ) : (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-400/30 text-[11px] font-semibold text-emerald-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" /> Active
-      </span>
+      <span className="text-[13px] font-semibold text-[#34C759]">Active</span>
     );
 
   return (
@@ -336,231 +315,233 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Greeting row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[15px] text-slate-400">{greeting},</p>
-          <h1 className="text-[26px] font-bold text-white leading-tight">
-            {adminName} <span aria-hidden="true">👋</span>
+          <p className="text-[14px] text-[#6B7280]">{greeting},</p>
+          <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-[1.15]">
+            {adminName}
           </h1>
-          <p className="text-[13px] text-slate-500 mt-0.5">
+          <p className="text-[14px] text-[#6B7280] mt-1">
             {role === 'support'
               ? 'Here are the tickets and accounts you can help with today.'
               : "Here's what's happening on LinkOS today."}
           </p>
         </div>
-        <div className="flex items-center gap-5">
-          <div className="text-right">
-            <p className="text-[15px] font-semibold text-white">{today}</p>
-            <p className="text-[12px] text-slate-500">Keep building <span aria-hidden="true">🚀</span></p>
+        <div className="flex items-center gap-4">
+          <div className="text-right hidden sm:block">
+            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{today}</p>
+            <p className="text-[13px] text-[#6B7280]">Platform overview</p>
           </div>
           {role === 'owner' && (
             <button
               type="button"
-              className="flex items-center gap-2 h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[13px] font-bold shadow-lg shadow-blue-600/30 transition-colors"
+              onClick={() => navigate('/admin/businesses')}
+              className="flex items-center gap-2 h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
+              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               Add New Business
             </button>
           )}
         </div>
       </div>
 
-      {/* Stat cards — role scoped */}
+      {/* Stat cards */}
       {role === 'support' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard icon={LifeBuoy} iconCls="bg-blue-500/15 text-blue-400" label="Open Inquiries" value={nf.format(sup.totalInquiries)} delta="Live" deltaNote="customer ticket queue" color="#1D7AFC" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
-          <StatCard icon={Inbox} iconCls="bg-pink-500/15 text-pink-400" label="New This Week" value={nf.format(sup.newThisWeek)} delta="+9%" deltaNote="vs last week" color="#EC4899" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
-          <StatCard icon={MessageSquare} iconCls="bg-emerald-500/15 text-emerald-400" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="phone or email on file" color="#10B981" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
-          <StatCard icon={Users} iconCls="bg-violet-500/15 text-violet-400" label="User Lookup" value="Search" delta="Basic view" deltaNote="email-based lookup" color="#8B5CF6" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+          <StatCard icon={LifeBuoy} iconColor="blue" label="Open Inquiries" value={nf.format(sup.totalInquiries)} delta="Live" deltaNote="customer ticket queue" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+          <StatCard icon={Inbox} iconColor="teal" label="New This Week" value={nf.format(sup.newThisWeek)} delta="+9%" deltaNote="vs last week" color="#30B0C7" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+          <StatCard icon={MessageSquare} iconColor="green" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="phone or email on file" color="#34C759" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+          <StatCard icon={Users} iconColor="purple" label="User Lookup" value="Search" delta="Basic view" deltaNote="email-based lookup" color="#AF52DE" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
         </div>
       ) : (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard icon={Users} iconCls="bg-blue-500/15 text-blue-400" label="Total Users" value={nf.format(s.totalUsers)} delta="+12%" deltaNote="+1,340 this month" color="#1D7AFC" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
-          <StatCard icon={Store} iconCls="bg-pink-500/15 text-pink-400" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta="+18%" deltaNote="+600 this month" color="#EC4899" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
-          <StatCard icon={FileText} iconCls="bg-emerald-500/15 text-emerald-400" label="Total Pages" value={nf.format(s.totalPages)} delta="+22%" deltaNote="+1,020 this month" color="#10B981" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+          <StatCard icon={Users} iconColor="blue" label="Total Users" value={nf.format(s.totalUsers)} delta="+12%" deltaNote="+1,340 this month" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+          <StatCard icon={Store} iconColor="purple" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta="+18%" deltaNote="+600 this month" color="#AF52DE" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+          <StatCard icon={FileText} iconColor="teal" label="Total Pages" value={nf.format(s.totalPages)} delta="+22%" deltaNote="+1,020 this month" color="#30B0C7" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
           {can.viewRevenue(role) ? (
-            <StatCard icon={CreditCard} iconCls="bg-amber-400/15 text-amber-400" label="Total Revenue" value={inr.format(s.totalRevenue)} delta="+28%" deltaNote="+₹27,400 this month" color="#F5B90F" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+            <StatCard icon={CreditCard} iconColor="green" label="Total Revenue" value={inr.format(s.totalRevenue)} delta="+28%" deltaNote="+₹27,400 this month" color="#34C759" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
           ) : (
-            <StatCard icon={ClipboardList} iconCls="bg-amber-400/15 text-amber-400" label="Pending Issues" value="View" delta="Queue" deltaNote="orders & bookings" color="#F5B90F" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+            <StatCard icon={ClipboardList} iconColor="orange" label="Pending Issues" value="View" delta="Queue" deltaNote="orders & bookings" color="#FF9500" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
           )}
         </div>
       )}
 
-      {/* Charts row — support gets a task panel instead of analytics */}
+      {/* Charts row */}
       {role === 'support' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Support quick actions">
-            <h2 className="text-[16px] font-bold text-white">Quick Actions</h2>
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Support quick actions">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Quick Actions</h2>
             <ul className="mt-4 space-y-2.5">
-              {[
-                { icon: Search, title: 'Look up a user', sub: 'Find account by email or name', to: '/admin/users' },
-                { icon: Inbox, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/inquiries' },
-                { icon: Store, title: 'Preview a business page', sub: 'Check the public profile', to: '/admin/businesses' },
-              ].map(({ icon: Icon, title, sub, to }) => (
+              {(
+                [
+                  { icon: Search, color: 'blue' as IosIconColor, title: 'Look up a user', sub: 'Find account by email or name', to: '/admin/users' },
+                  { icon: Inbox, color: 'teal' as IosIconColor, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/inquiries' },
+                  { icon: Store, color: 'purple' as IosIconColor, title: 'Preview a business page', sub: 'Check the public profile', to: '/admin/businesses' },
+                ] as const
+              ).map(({ icon, color, title, sub, to }) => (
                 <li key={title}>
-                  <a href={`#${to}`} className="flex items-center gap-3 rounded-xl border border-white/[0.06] p-3.5 hover:border-blue-500/40 hover:bg-blue-500/[0.04] transition-colors">
-                    <span className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-                    </span>
+                  <Link
+                    to={to}
+                    className="flex items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/50 p-3.5 hover:border-[#007AFF]/50 hover:bg-[#F2F2F7] transition-colors"
+                  >
+                    <IosIcon icon={icon} color={color} size="row" />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[13px] font-bold text-white">{title}</span>
-                      <span className="block text-[11px] text-slate-500 mt-0.5">{sub}</span>
+                      <span className="block text-[14px] font-semibold text-[#1C1C1E]">{title}</span>
+                      <span className="block text-[13px] text-[#6B7280] mt-0.5">{sub}</span>
                     </span>
-                    <ArrowRight className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                  </a>
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>
           </section>
-          <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Support scope note">
-            <h2 className="text-[16px] font-bold text-white">Your Access</h2>
-            <p className="mt-2 text-[12px] text-slate-400 leading-relaxed">
-              As a support agent you can manage tickets, look up basic account
-              information and preview public pages. Billing, analytics, admin
-              management and system settings are restricted to the owner.
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Support scope note">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your Access</h2>
+            <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.45]">
+              As a support agent you can manage tickets, look up basic account information, and preview public pages. Billing, analytics, admin management, and system settings are restricted to the owner.
             </p>
             <ul className="mt-4 space-y-2">
               {['Ticket management', 'Basic user lookup', 'Public page preview'].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[12px] text-emerald-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" /> {t}
+                <li key={t} className="flex items-center gap-2 text-[13px] font-medium text-[#15803D]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" aria-hidden="true" /> {t}
                 </li>
               ))}
               {['Billing & payments', 'Full analytics', 'Role management'].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[12px] text-slate-500">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-600" aria-hidden="true" /> {t} — owner only
+                <li key={t} className="flex items-center gap-2 text-[13px] text-[#6B7280]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#8E8E93]" aria-hidden="true" /> {t} — owner only
                 </li>
               ))}
             </ul>
           </section>
         </div>
       ) : (
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
-        {/* Views & Clicks */}
-        <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Views and clicks chart">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <h2 className="text-[16px] font-bold text-white">Views &amp; Clicks</h2>
-              <div className="flex items-center gap-4 mt-1.5">
-                <span className="flex items-center gap-1.5 text-[12px] text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-blue-500" aria-hidden="true" /> Page Views
-                </span>
-                <span className="flex items-center gap-1.5 text-[12px] text-slate-300">
-                  <span className="w-2 h-2 rounded-full bg-violet-500" aria-hidden="true" /> Link Clicks
-                </span>
+        <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
+          {/* Views & Clicks */}
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Views and clicks chart">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Views &amp; Clicks</h2>
+                <div className="flex items-center gap-4 mt-1.5">
+                  <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#007AFF]" aria-hidden="true" /> Page Views
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#AF52DE]" aria-hidden="true" /> Link Clicks
+                  </span>
+                </div>
               </div>
+              <select
+                value={range}
+                onChange={(e) => setRange(e.target.value)}
+                aria-label="Chart date range"
+                className="h-9 px-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+              >
+                <option>Last 7 Days</option>
+                <option>Last 30 Days</option>
+                <option>Last 90 Days</option>
+              </select>
             </div>
-            <select
-              value={range}
-              onChange={(e) => setRange(e.target.value)}
-              aria-label="Chart date range"
-              className="h-9 px-3 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[12px] font-medium text-slate-300 outline-none focus:border-blue-500/50"
-            >
-              <option>Last 7 Days</option>
-              <option>Last 30 Days</option>
-              <option>Last 90 Days</option>
-            </select>
-          </div>
-          <div className="mt-4 h-[240px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={VIEWS_DATA} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
-                <defs>
-                  <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#1D7AFC" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#1D7AFC" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="clicksFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-                <XAxis dataKey="day" tick={{ fill: '#64748B', fontSize: 11 }} axisLine={false} tickLine={false} dy={8} />
-                <YAxis tick={{ fill: '#64748B', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
-                <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.15)', strokeDasharray: '4 4' }} />
-                <Area type="monotone" dataKey="views" name="views" stroke="#1D7AFC" strokeWidth={2.5} fill="url(#viewsFill)" dot={false} activeDot={{ r: 4, fill: '#1D7AFC', stroke: '#fff', strokeWidth: 2 }} />
-                <Area type="monotone" dataKey="clicks" name="clicks" stroke="#8B5CF6" strokeWidth={2.5} fill="url(#clicksFill)" dot={false} activeDot={{ r: 4, fill: '#8B5CF6', stroke: '#fff', strokeWidth: 2 }} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+            <div className="mt-4 h-[240px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={VIEWS_DATA} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
+                  <defs>
+                    <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#007AFF" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="clicksFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#AF52DE" stopOpacity={0.22} />
+                      <stop offset="100%" stopColor="#AF52DE" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} dy={8} />
+                  <YAxis tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(0,0,0,0.12)', strokeDasharray: '4 4' }} />
+                  <Area type="monotone" dataKey="views" name="views" stroke="#007AFF" strokeWidth={2.5} fill="url(#viewsFill)" dot={false} activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="clicks" name="clicks" stroke="#AF52DE" strokeWidth={2.5} fill="url(#clicksFill)" dot={false} activeDot={{ r: 4, fill: '#AF52DE', stroke: '#fff', strokeWidth: 2 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
 
-        {/* Plan Distribution — owner only (billing data) */}
-        {can.viewRevenue(role) && (
-        <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Plan distribution chart">
-          <h2 className="text-[16px] font-bold text-white">Plan Distribution</h2>
-          <div className="relative mt-2 h-[210px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={PLAN_DATA} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
-                  {PLAN_DATA.map((p) => (
-                    <Cell key={p.name} fill={p.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value, name) => [`${value}%`, String(name)]}
-                  contentStyle={{ background: '#0B1626', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <p className="text-[22px] font-bold text-white leading-none">12.5K</p>
-              <p className="text-[11px] text-slate-500 mt-1">Users</p>
-            </div>
-          </div>
-          <ul className="mt-3 space-y-2.5">
-            {PLAN_DATA.map((p) => (
-              <li key={p.name} className="flex items-center gap-2.5 text-[13px]">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-                <span className="text-slate-300 font-medium flex-1">{p.name}</span>
-                <span className="text-white font-bold">{p.value}%</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        )}
-      </div>
+          {/* Plan Distribution */}
+          {can.viewRevenue(role) && (
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Plan distribution chart">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Plan Distribution</h2>
+              <div className="relative mt-2 h-[210px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={PLAN_DATA} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
+                      {PLAN_DATA.map((p) => (
+                        <Cell key={p.name} fill={p.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value, name) => [`${value}%`, String(name)]}
+                      contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <p className="text-[22px] font-bold text-[#111827] leading-none tabular-nums">12.5K</p>
+                  <p className="text-[12px] text-[#6B7280] mt-1">Users</p>
+                </div>
+              </div>
+              <ul className="mt-3 space-y-2.5">
+                {PLAN_DATA.map((p) => (
+                  <li key={p.name} className="flex items-center gap-2.5 text-[14px]">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
+                    <span className="text-[#3C3C43] font-medium flex-1">{p.name}</span>
+                    <span className="text-[#1C1C1E] font-semibold tabular-nums">{p.value}%</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
 
       {/* Table + activity */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
         {/* Recent Businesses */}
-        <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Recent businesses">
+        <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Recent businesses">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-bold text-white">Recent Businesses</h2>
-            <button type="button" className="flex items-center gap-1 text-[12px] font-semibold text-blue-400 hover:text-blue-300 transition-colors">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Businesses</h2>
+            <Link to="/admin/businesses" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
               View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            </Link>
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="text-[11px] uppercase tracking-wide text-slate-500 border-b border-white/[0.06]">
-                  <th className="py-2.5 pr-3 font-semibold w-10">#</th>
-                  <th className="py-2.5 pr-3 font-semibold">Business Name</th>
-                  <th className="py-2.5 pr-3 font-semibold">Owner</th>
-                  <th className="py-2.5 pr-3 font-semibold">Plan</th>
-                  <th className="py-2.5 pr-3 font-semibold">Status</th>
-                  <th className="py-2.5 font-semibold">Created</th>
+                <tr className="text-[12px] uppercase tracking-[0.04em] text-[#6B7280] border-b border-[#E5E5EA]">
+                  <th className="py-2.5 pr-3 font-medium w-10">#</th>
+                  <th className="py-2.5 pr-3 font-medium">Business Name</th>
+                  <th className="py-2.5 pr-3 font-medium">Owner</th>
+                  <th className="py-2.5 pr-3 font-medium">Plan</th>
+                  <th className="py-2.5 pr-3 font-medium">Status</th>
+                  <th className="py-2.5 font-medium">Created</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((b, i) => (
-                  <tr key={b.id} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 pr-3 text-[13px] text-slate-500">{i + 1}</td>
+                  <tr key={b.id} className="border-b border-[#E5E5EA] last:border-0 hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className="py-3 pr-3 text-[13px] text-[#6B7280] tabular-nums">{i + 1}</td>
                     <td className="py-3 pr-3">
                       <span className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/30 to-violet-500/30 flex items-center justify-center text-[11px] font-bold text-white shrink-0 overflow-hidden">
-                          {(b.avatar_url?.trim() || b.logo_url?.trim()) ? (
+                        <span className="w-8 h-8 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-center text-[12px] font-semibold text-[#1C1C1E] shrink-0 overflow-hidden">
+                          {b.avatar_url?.trim() || b.logo_url?.trim() ? (
                             <img src={b.avatar_url?.trim() || b.logo_url?.trim()} alt="" aria-hidden="true" className="w-full h-full object-cover" />
                           ) : (
                             (b.business_name || 'B').slice(0, 1).toUpperCase()
                           )}
                         </span>
-                        <span className="text-[13px] font-semibold text-white whitespace-nowrap">{b.business_name || 'Unnamed'}</span>
+                        <span className="text-[14px] font-semibold text-[#1C1C1E] whitespace-nowrap">{b.business_name || 'Unnamed'}</span>
                       </span>
                     </td>
-                    <td className="py-3 pr-3 text-[12px] text-slate-400 whitespace-nowrap">{b.email || '—'}</td>
+                    <td className="py-3 pr-3 text-[13px] text-[#6B7280] whitespace-nowrap">{b.email || '—'}</td>
                     <td className="py-3 pr-3">{planBadge(b.plan)}</td>
                     <td className="py-3 pr-3">{statusBadge(b)}</td>
-                    <td className="py-3 text-[12px] text-slate-400 whitespace-nowrap">{dateLabel(b.created_at)}</td>
+                    <td className="py-3 text-[13px] text-[#6B7280] whitespace-nowrap tabular-nums">{dateLabel(b.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -569,64 +550,72 @@ export const AdminDashboardPage: React.FC = () => {
         </section>
 
         {/* Recent Activity */}
-        <section className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-5" aria-label="Recent activity">
+        <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Recent activity">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-bold text-white">Recent Activity</h2>
-            <button type="button" className="flex items-center gap-1 text-[12px] font-semibold text-blue-400 hover:text-blue-300 transition-colors">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
+            <Link to="/admin/analytics" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
               View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            </Link>
           </div>
-          <ul className="mt-4 space-y-1">
-            {ACTIVITY.map(({ icon: Icon, cls, title, sub, time }) => (
-              <li key={title} className="flex items-start gap-3 py-2.5 border-b border-white/[0.04] last:border-0">
-                <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${cls}`}>
-                  <Icon className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
-                </span>
+          <ul className="mt-4 divide-y divide-[#E5E5EA]">
+            {ACTIVITY.map(({ icon, color, title, sub, time }) => (
+              <li key={title} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <IosIcon icon={icon} color={color} size="row" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-white">{title}</p>
-                  <p className="text-[12px] text-slate-500 truncate">{sub}</p>
+                  <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
+                  <p className="text-[13px] text-[#6B7280] truncate">{sub}</p>
                 </div>
-                <span className="text-[11px] text-slate-500 whitespace-nowrap mt-0.5">{time}</span>
+                <span className="text-[12px] text-[#6B7280] whitespace-nowrap tabular-nums">{time}</span>
               </li>
             ))}
           </ul>
         </section>
       </div>
 
-      {/* Bottom row — support gets its own quick actions above */}
+      {/* Bottom row */}
       {role !== 'support' && (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] gap-4">
-        <div className="rounded-2xl bg-gradient-to-r from-blue-600/20 to-blue-900/10 border border-blue-500/25 p-5 flex items-center gap-4">
-          <span className="text-[34px] leading-none" aria-hidden="true">🚀</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-[15px] font-bold text-white">Help Local Businesses Grow</p>
-            <p className="text-[12px] text-slate-400 mt-0.5">More tools. More customers. A stronger local economy.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] gap-4">
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 flex items-center gap-4">
+            <IosIcon icon={Rocket} color="blue" size="feature" />
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Help Local Businesses Grow</p>
+              <p className="text-[13px] text-[#6B7280] mt-0.5">More tools. More customers. A stronger local economy.</p>
+            </div>
+            <Link
+              to="/admin/plans"
+              className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors whitespace-nowrap"
+            >
+              View Plans <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
+            </Link>
           </div>
-          <button type="button" className="flex items-center gap-2 h-10 px-4 rounded-xl border border-blue-400/40 text-[12px] font-bold text-blue-300 hover:bg-blue-500/10 transition-colors whitespace-nowrap">
-            View Plans <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          {(
+            [
+              { icon: LayoutGrid, color: 'purple' as IosIconColor, title: 'Manage Templates', sub: 'Edit or add new templates', to: '/admin/templates', ownerOnly: false },
+              { icon: BarChart3, color: 'orange' as IosIconColor, title: 'View Reports', sub: 'Detailed analytics', to: '/admin/analytics', ownerOnly: false },
+              { icon: Crown, color: 'orange' as IosIconColor, title: 'Manage Plans', sub: 'Pricing & features', to: '/admin/plans', ownerOnly: true },
+              { icon: Settings, color: 'gray' as IosIconColor, title: 'Site Settings', sub: 'General configuration', to: '/admin/settings', ownerOnly: true },
+            ] as const
+          )
+            .filter((item) => !item.ownerOnly || role === 'owner')
+            .map(({ icon, color, title, sub, to }) => (
+              <Link
+                key={title}
+                to={to}
+                className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 flex items-center gap-3 text-left hover:border-[#007AFF]/40 transition-colors"
+              >
+                <IosIcon icon={icon} color={color} size="feature" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-[#1C1C1E] truncate">{title}</span>
+                  <span className="block text-[12px] text-[#6B7280] mt-0.5 truncate">{sub}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+              </Link>
+            ))}
         </div>
-        {[
-          { icon: LayoutGrid, cls: 'bg-violet-500/15 text-violet-400', title: 'Manage Templates', sub: 'Edit or add new templates', ownerOnly: false },
-          { icon: BarChart3, cls: 'bg-emerald-500/15 text-emerald-400', title: 'View Reports', sub: 'Detailed analytics', ownerOnly: false },
-          { icon: Crown, cls: 'bg-amber-400/15 text-amber-400', title: 'Manage Plans', sub: 'Pricing & features', ownerOnly: true },
-          { icon: Settings, cls: 'bg-sky-500/15 text-sky-400', title: 'Site Settings', sub: 'General configuration', ownerOnly: true },
-        ].filter((item) => !item.ownerOnly || role === 'owner').map(({ icon: Icon, cls, title, sub }) => (
-          <button key={title} type="button" className="rounded-2xl bg-[#0A1220] border border-white/[0.06] p-4 flex items-start gap-3 text-left hover:border-white/[0.14] transition-colors">
-            <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cls}`}>
-              <Icon className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-[13px] font-bold text-white">{title}</span>
-              <span className="block text-[11px] text-slate-500 mt-0.5">{sub}</span>
-            </span>
-          </button>
-        ))}
-      </div>
       )}
 
       {!s.live && (
-        <p className="text-center text-[11px] text-slate-600">
+        <p className="text-center text-[12px] text-[#6B7280]">
           Showing sample metrics — live Supabase data appears when business records exist.
         </p>
       )}

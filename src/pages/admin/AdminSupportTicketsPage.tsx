@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { LifeBuoy, Send, ChevronLeft, CheckCheck, User } from 'lucide-react';
+import { LifeBuoy, Send, ChevronLeft, ChevronRight, CheckCheck, User } from 'lucide-react';
+import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, fmtDate } from './AdminShared';
 import {
   fetchAllTickets,
@@ -90,40 +91,38 @@ export const AdminSupportTicketsPage: React.FC = () => {
             setSelectedId(null);
             setReply('');
           }}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-400 hover:text-white transition-colors mb-4"
+          className="inline-flex items-center gap-1 text-[14px] font-medium text-[#007AFF] hover:underline mb-4"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           Back to all tickets
         </button>
 
         <div className={`${PANEL} p-5`}>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
-              <LifeBuoy className="w-5 h-5" aria-hidden="true" />
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <IosIcon icon={LifeBuoy} color="blue" size="feature" />
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold text-white">{selected.subject}</p>
-              <p className="text-[11.5px] text-slate-500">
+              <p className="text-[17px] font-semibold text-[#1C1C1E] tracking-[-0.01em]">{selected.subject}</p>
+              <p className="text-[13px] text-[#6B7280]">
                 {selected.ticket_id} · {selected.category}
               </p>
             </div>
             <Badge tone={PRIORITY_TONE[selected.priority] || 'slate'}>{selected.priority}</Badge>
-            <Badge tone={STATUS_TONE[selected.status]}>{selected.status}</Badge>
+            <Badge tone={STATUS_TONE[selected.status]}>{selected.status.replace(/_/g, ' ')}</Badge>
           </div>
 
           {/* Status controls */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-semibold text-slate-300">Set status:</span>
+            <span className="text-[13px] font-medium text-[#6B7280]">Set status:</span>
             {SETTABLE_STATUSES.map((s) => (
               <button
                 key={s}
                 type="button"
                 aria-pressed={selected.status === s}
                 onClick={() => changeStatus(s)}
-                className={`h-8 px-3 rounded-lg text-[11.5px] font-semibold transition-colors ${
+                className={`h-8 px-3 rounded-lg text-[13px] font-medium capitalize transition-colors ${
                   selected.status === s
-                    ? 'bg-blue-600 text-white'
-                    : 'border border-white/10 text-slate-300 hover:bg-white/[0.05]'
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-[#F2F2F7] text-[#3C3C43] hover:bg-[#E5E5EA]'
                 }`}
               >
                 {s.replace(/_/g, ' ')}
@@ -131,37 +130,37 @@ export const AdminSupportTicketsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-4 rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
-            <div className="flex items-center gap-2 text-[12px] text-slate-400">
-              <User className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="font-semibold text-slate-200">{selected.name}</span>
+          <div className="mt-4 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] p-4">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
+              <User className="w-3.5 h-3.5 text-[#8E8E93]" aria-hidden="true" />
+              <span className="font-semibold text-[#1C1C1E]">{selected.name}</span>
               <span>· {selected.email}</span>
-              <span className="ml-auto">{fmtDate(selected.created_at)}</span>
+              <span className="ml-auto text-[12px]">{fmtDate(selected.created_at)}</span>
             </div>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-slate-300 whitespace-pre-wrap">
+            <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43] whitespace-pre-wrap">
               {selected.message}
             </p>
           </div>
 
           {/* Conversation */}
           {selected.replies.length > 0 && (
-            <div className="mt-4 space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mt-5 space-y-3">
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
                 Replies ({selected.replies.length})
               </p>
               {selected.replies.map((r, i) => {
                 const { text, attachments } = splitMessageAttachments(r.message, r.attachments);
                 return (
-                  <div key={i} className="rounded-xl bg-blue-500/[0.06] border border-blue-400/20 p-4">
-                    <div className="flex items-center gap-2 text-[12px]">
-                      <span className="font-semibold text-blue-300">{r.by}</span>
-                      <span className="text-slate-500 capitalize">({r.by_role})</span>
-                      <span className="ml-auto text-slate-500">{fmtDate(r.created_at)}</span>
+                  <div key={i} className="rounded-[12px] bg-[#007AFF]/[0.06] border border-[#007AFF]/20 p-4">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                      <span className="font-semibold text-[#007AFF]">{r.by}</span>
+                      <span className="text-[#6B7280] capitalize">({r.by_role})</span>
+                      <span className="ml-auto text-[12px] text-[#6B7280]">{fmtDate(r.created_at)}</span>
                     </div>
                     {text && (
-                      <p className="mt-2 text-[13px] leading-relaxed text-slate-200 whitespace-pre-wrap">{text}</p>
+                      <p className="mt-2 text-[14px] leading-[1.45] text-[#1C1C1E] whitespace-pre-wrap">{text}</p>
                     )}
-                    <ReplyAttachments attachments={attachments} dark />
+                    <ReplyAttachments attachments={attachments} />
                   </div>
                 );
               })}
@@ -170,8 +169,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
 
           {/* Reply form */}
           {selected.status !== 'closed' && (
-            <form onSubmit={sendReply} className="mt-5">
-              <label htmlFor="ticket-reply" className="block text-[12px] font-semibold text-slate-300 mb-1.5">
+            <form onSubmit={sendReply} className="mt-5 pt-4 border-t border-[#E5E5EA]">
+              <label htmlFor="ticket-reply" className="block text-[14px] font-semibold text-[#1C1C1E] mb-1.5">
                 Reply to {selected.name}
               </label>
               <textarea
@@ -180,13 +179,13 @@ export const AdminSupportTicketsPage: React.FC = () => {
                 onChange={(e) => setReply(e.target.value)}
                 rows={3}
                 placeholder="Write your response. The user will see it on their My Tickets page..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500/50 transition-all resize-none"
+                className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] leading-[1.45] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors resize-none"
               />
-              <div className="mt-3 flex items-center gap-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
                 <button
                   type="submit"
                   disabled={sending || !reply.trim()}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-[13px] font-semibold text-white transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
                   {sending ? 'Sending...' : 'Send Reply'}
@@ -194,9 +193,9 @@ export const AdminSupportTicketsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={closeTicket}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-white/10 text-[13px] font-semibold text-slate-300 hover:bg-white/[0.05] transition-colors"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white border border-[#E5E5EA] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
                 >
-                  <CheckCheck className="w-4 h-4" aria-hidden="true" />
+                  <CheckCheck className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
                   Mark Resolved
                 </button>
               </div>
@@ -227,34 +226,33 @@ export const AdminSupportTicketsPage: React.FC = () => {
         ) : tickets.length === 0 ? (
           <EmptyState title="No support tickets yet" sub="User messages from Contact Support will appear here." />
         ) : (
-          <ul className="divide-y divide-white/[0.04]">
+          <ul className="divide-y divide-[#E5E5EA]">
             {tickets.map((t) => (
               <li key={t.id}>
                 <button
                   type="button"
                   onClick={() => setSelectedId(t.ticket_id)}
-                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.02] transition-colors"
+                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-[#F9F9FB] transition-colors"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
-                    <LifeBuoy className="w-4.5 h-4.5" aria-hidden="true" />
-                  </span>
+                  <IosIcon icon={LifeBuoy} color="blue" size="row" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13.5px] font-semibold text-white truncate">
+                    <p className="text-[15px] font-semibold text-[#1C1C1E] tracking-[-0.01em] truncate">
                       {t.subject}
                       {t.replies.length > 0 && (
-                        <span className="ml-2 text-[11px] font-medium text-slate-500">
-                          ({t.replies.length} reply{t.replies.length > 1 ? 's' : ''})
+                        <span className="ml-2 text-[12px] font-medium text-[#6B7280]">
+                          ({t.replies.length} {t.replies.length === 1 ? 'reply' : 'replies'})
                         </span>
                       )}
                     </p>
-                    <p className="text-[11.5px] text-slate-500 truncate">
+                    <p className="text-[13px] text-[#6B7280] truncate">
                       {t.name} · {t.ticket_id} · {t.category} · {fmtDate(t.created_at)}
                     </p>
                   </div>
                   {t.priority === 'urgent' || t.priority === 'high' ? (
                     <Badge tone={PRIORITY_TONE[t.priority]}>{t.priority}</Badge>
                   ) : null}
-                  <Badge tone={STATUS_TONE[t.status]}>{t.status}</Badge>
+                  <Badge tone={STATUS_TONE[t.status]}>{t.status.replace(/_/g, ' ')}</Badge>
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
                 </button>
               </li>
             ))}

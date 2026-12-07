@@ -3,9 +3,19 @@
    so connect through the regional IPv4 pooler instead. */
 const { Client } = require('pg');
 
-const REF = process.env.SUPABASE_DB_REF || 'clmjnwlicqqyyzqgmooy';
+const REF =
+  process.env.SUPABASE_DB_REF ||
+  (process.env.SUPABASE_URL ? process.env.SUPABASE_URL.replace(/^https?:\/\//, '').replace(/\.supabase\.co.*$/, '') : '');
 const REGIONS = ['ap-south-1', 'us-east-1', 'us-east-2', 'eu-west-1', 'eu-central-1', 'ap-southeast-1', 'ap-northeast-1', 'sa-east-1', 'us-west-1'];
 const password = process.env.SUPABASE_DB_PASSWORD;
+
+const missing = [];
+if (!REF) missing.push('SUPABASE_DB_REF (or SUPABASE_URL)');
+if (!password) missing.push('SUPABASE_DB_PASSWORD');
+if (missing.length > 0) {
+  console.error(`Missing required environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
 
 async function runOn(host) {
   const client = new Client({

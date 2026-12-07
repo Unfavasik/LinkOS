@@ -36,10 +36,10 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
               to={to}
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
-                isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-700'
+                isActive ? 'text-[#007AFF]' : 'text-[#8E8E93] hover:text-[#1C1C1E]'
               }`}
             >
-              <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 2} />
+              <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.8} />
               {label}
             </Link>
           );

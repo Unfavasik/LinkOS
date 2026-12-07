@@ -2,8 +2,20 @@ import pg from 'pg';
 
 const { Client } = pg;
 
-const ref = process.env.SUPABASE_URL.replace('https://', '').replace('.supabase.co', '');
+const rawUrl = process.env.SUPABASE_URL || '';
+const ref =
+  process.env.SUPABASE_DB_REF ||
+  (rawUrl ? rawUrl.replace(/^https?:\/\//, '').replace(/\.supabase\.co.*$/, '') : '');
 const password = process.env.SUPABASE_DB_PASSWORD;
+
+const missing = [];
+if (!ref) missing.push('SUPABASE_URL (or SUPABASE_DB_REF)');
+if (!password) missing.push('SUPABASE_DB_PASSWORD');
+if (missing.length > 0) {
+  console.error(`Missing required environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
 const regions = [
   'ap-south-1', 'us-east-1', 'us-west-1', 'ap-southeast-1', 'ap-northeast-1',
   'eu-west-1', 'eu-central-1', 'ap-south-2', 'eu-west-2', 'sa-east-1',
@@ -31,7 +43,12 @@ create index if not exists saved_templates_user_idx on saved_templates (user_id,
 for (const region of regions) {
   const host = `aws-0-${region}.pooler.supabase.com`;
   const client = new Client({
-    connectionString: `postgresql://postgres.${ref}:${encodeURIComponent(password)}@${host}:6543/postgres`,
+    host,
+    port: 6543,
+    user: `postgres.${ref}`,
+    password,
+    database: 'postgres',
+    ssl: { rejectUnauthorized: false },
     connectionTimeoutMillis: 8000,
   });
   try {

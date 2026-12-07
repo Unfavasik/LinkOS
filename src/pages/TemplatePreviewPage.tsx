@@ -268,14 +268,14 @@ export const TemplatePreviewPage: React.FC = () => {
             <span className="truncate">Preview only — editing disabled</span>
           </span>
           {template && templateBadge(template) && (
-            <span className="hidden sm:inline-flex text-[10px] font-extrabold tracking-wide text-white bg-blue-600 px-2 py-1 rounded-full">
+            <span className="hidden sm:inline-flex text-[11px] font-semibold text-white bg-[#007AFF] px-2.5 py-0.5 rounded-full">
               {templateBadge(template)}
             </span>
           )}
           <button
             type="button"
             onClick={handleUseTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#05210F] text-[11px] font-bold transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#34C759] hover:bg-[#2DB24D] text-white text-[12px] font-semibold transition-colors shrink-0"
           >
             <Rocket className="w-3.5 h-3.5" /> Use this Template
           </button>

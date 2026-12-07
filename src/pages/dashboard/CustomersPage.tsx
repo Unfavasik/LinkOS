@@ -4,13 +4,12 @@ import {
   Users,
   Search,
   MessageCircle,
-  Phone,
   Plus,
-  Calendar,
   X,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { Profile, Customer } from '../../types';
+import { IosIcon } from '../../components/common/IosIcon';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -66,76 +65,83 @@ export const CustomersPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-zinc-900">Customer Directory</h1>
-          <p className="text-xs text-zinc-500">
-            Contacts who have inquired, placed orders, or reached out via WhatsApp.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={Users} color="teal" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Customer Directory
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Contacts who have inquired, placed orders, or reached out via WhatsApp.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 text-white" />
           <span>Add Contact</span>
         </button>
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by customer name, phone number, or notes..."
-          className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+          className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
         />
       </div>
 
       {/* Customer List */}
-      <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {filteredCustomers.length > 0 ? (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#E5E5EA]">
             {filteredCustomers.map((c) => (
               <div
                 key={c.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50/70 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F2F2F7]/50 transition-colors"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-full bg-zinc-100 font-bold text-zinc-700 flex items-center justify-center text-xs shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] font-semibold text-[#1C1C1E] flex items-center justify-center text-[13px] shrink-0">
                     {c.name.substring(0, 2).toUpperCase()}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-zinc-900">{c.name}</div>
-                    <div className="text-xs text-zinc-500 flex items-center gap-2 mt-0.5">
+                    <div className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                      {c.name}
+                    </div>
+                    <div className="text-[13px] text-[#6B7280] flex items-center gap-2 mt-0.5 flex-wrap">
                       <span className="font-mono">{c.phone}</span>
                       {c.email && (
                         <>
-                          <span>•</span>
+                          <span className="text-[#C7C7CC]">·</span>
                           <span>{c.email}</span>
                         </>
                       )}
                     </div>
                     {c.notes && (
-                      <p className="text-[11px] text-zinc-500 italic mt-1">{c.notes}</p>
+                      <p className="text-[13px] text-[#6B7280] italic mt-1">{c.notes}</p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
+                <div className="flex items-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E5EA]">
                   <div className="text-right hidden sm:block">
-                    <div className="text-xs font-semibold text-zinc-800">
+                    <div className="text-[13px] font-semibold text-[#1C1C1E] tabular-nums">
                       {c.total_orders} {c.total_orders === 1 ? 'Order' : 'Orders'}
                     </div>
                     {c.last_order_at && (
-                      <div className="text-[10px] text-zinc-400">
-                        Last: {new Date(c.last_order_at).toLocaleDateString()}
+                      <div className="text-[12px] text-[#8E8E93] tabular-nums">
+                        Last {new Date(c.last_order_at).toLocaleDateString()}
                       </div>
                     )}
                   </div>
@@ -144,9 +150,9 @@ export const CustomersPage: React.FC = () => {
                     href={`https://wa.me/${c.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(c.name)},%20reaching%20out%20from%20${encodeURIComponent(profile?.business_name || 'LinkOS')}!`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-semibold shadow-2xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
+                    <MessageCircle className="w-4 h-4 text-white" />
                     <span>WhatsApp</span>
                   </a>
                 </div>
@@ -155,11 +161,13 @@ export const CustomersPage: React.FC = () => {
           </div>
         ) : (
           <div className="text-center py-16 px-4">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-100 flex items-center justify-center text-zinc-400 mx-auto mb-3">
-              <Users className="w-6 h-6" />
+            <div className="flex justify-center mb-3">
+              <IosIcon icon={Users} color="teal" size="feature" />
             </div>
-            <h3 className="text-sm font-bold text-zinc-900">No contacts found</h3>
-            <p className="text-xs text-zinc-500 mt-1">
+            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              No contacts found
+            </h3>
+            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
               Contacts who reach out through your page are automatically organized here.
             </p>
           </div>
@@ -169,13 +177,18 @@ export const CustomersPage: React.FC = () => {
       {/* Add Contact Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-zinc-200">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
-              <h2 className="text-base font-bold text-zinc-900">Add Customer Contact</h2>
+          <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA] mb-4">
+              <div className="flex items-center gap-2.5">
+                <IosIcon icon={Users} color="teal" size="row" />
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Add Customer Contact
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-zinc-400 hover:text-zinc-700"
+                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -183,7 +196,7 @@ export const CustomersPage: React.FC = () => {
 
             <form onSubmit={handleAddCustomer} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Customer Name
                 </label>
                 <input
@@ -192,12 +205,12 @@ export const CustomersPage: React.FC = () => {
                   value={newCustomer.name}
                   onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
                   placeholder="e.g. Rahul Sharma"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   WhatsApp / Phone Number
                 </label>
                 <input
@@ -206,12 +219,12 @@ export const CustomersPage: React.FC = () => {
                   value={newCustomer.phone}
                   onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Email (Optional)
                 </label>
                 <input
@@ -219,12 +232,12 @@ export const CustomersPage: React.FC = () => {
                   value={newCustomer.email}
                   onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
                   placeholder="customer@gmail.com"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Notes (Vehicle / Product preference)
                 </label>
                 <textarea
@@ -232,21 +245,21 @@ export const CustomersPage: React.FC = () => {
                   value={newCustomer.notes}
                   onChange={(e) => setNewCustomer({ ...newCustomer, notes: e.target.value })}
                   placeholder="e.g. Inquired about Scorpio N 7-seater dual tone seat covers"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+                  className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                 />
               </div>
 
-              <div className="pt-3 border-t border-zinc-100 flex justify-end gap-2">
+              <div className="pt-3.5 border-t border-[#E5E5EA] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  className="px-4 h-10 rounded-xl border border-[#E5E5EA] text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold shadow-xs transition-colors"
+                  className="px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
                 >
                   Save Contact
                 </button>

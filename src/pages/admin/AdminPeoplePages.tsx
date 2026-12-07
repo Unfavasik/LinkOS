@@ -18,6 +18,7 @@ import {
   planTone,
   initials,
 } from './AdminShared';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 /* ---------- shared fetchers ---------- */
 
@@ -100,18 +101,16 @@ export const AdminUsersPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5">
-        {[
-          { label: 'Total Users', value: profiles?.length ?? 0, icon: UsersIcon, cls: 'bg-blue-500/15 text-blue-400' },
-          { label: 'New This Month', value: newThisMonth, icon: ShieldCheck, cls: 'bg-emerald-500/15 text-emerald-400' },
-          { label: 'Admins', value: admins?.length ?? 0, icon: ShieldOff, cls: 'bg-purple-500/15 text-purple-400' },
-        ].map(({ label, value, icon: Icon, cls }) => (
+        {([
+          { label: 'Total Users', value: profiles?.length ?? 0, icon: UsersIcon, color: 'blue' as IosIconColor },
+          { label: 'New This Month', value: newThisMonth, icon: ShieldCheck, color: 'green' as IosIconColor },
+          { label: 'Admins', value: admins?.length ?? 0, icon: ShieldOff, color: 'purple' as IosIconColor },
+        ] as const).map(({ label, value, icon, color }) => (
           <div key={label} className={`${PANEL} p-4 flex items-center gap-3`}>
-            <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cls}`}>
-              <Icon className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <IosIcon icon={icon} color={color} size="feature" />
             <div>
-              <p className="text-[11px] text-slate-500">{label}</p>
-              <p className="text-lg font-bold text-white">{typeof value === 'number' ? value.toLocaleString('en-IN') : value}</p>
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
+              <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{typeof value === 'number' ? value.toLocaleString('en-IN') : value}</p>
             </div>
           </div>
         ))}
@@ -127,7 +126,7 @@ export const AdminUsersPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
                   <th className={TH}>User</th>
@@ -137,19 +136,19 @@ export const AdminUsersPage: React.FC = () => {
                   <th className={TH}>Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={TD}>{i + 1}</td>
+                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-full bg-blue-500/15 text-blue-400 text-[11px] font-bold flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-[#007AFF]/12 text-[#007AFF] text-[12px] font-semibold flex items-center justify-center shrink-0">
                           {initials(r.business_name || r.email)}
                         </span>
-                        <span className="font-medium text-white">{r.business_name || '—'}</span>
+                        <span className="font-semibold text-[#1C1C1E]">{r.business_name || '—'}</span>
                       </div>
                     </td>
-                    <td className={TD}>{r.email || '—'}</td>
+                    <td className={`${TD} text-[#6B7280]`}>{r.email || '—'}</td>
                     <td className={TD}>
                       <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
                     </td>
@@ -162,7 +161,7 @@ export const AdminUsersPage: React.FC = () => {
                         <Badge tone="slate">Draft</Badge>
                       )}
                     </td>
-                    <td className={TD}>{fmtDate(r.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -226,7 +225,7 @@ export const AdminBusinessesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
                   <th className={TH}>Business</th>
@@ -237,22 +236,20 @@ export const AdminBusinessesPage: React.FC = () => {
                   <th className={TH}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={TD}>{i + 1}</td>
+                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
-                          <Store className="w-4 h-4" aria-hidden="true" />
-                        </span>
+                        <IosIcon icon={Store} color="purple" size="row" />
                         <div className="leading-tight">
-                          <p className="font-medium text-white">{r.business_name || '—'}</p>
-                          <p className="text-[11px] text-slate-500">{r.city || r.email || '—'}</p>
+                          <p className="font-semibold text-[#1C1C1E]">{r.business_name || '—'}</p>
+                          <p className="text-[12px] text-[#6B7280]">{r.city || r.email || '—'}</p>
                         </div>
                       </div>
                     </td>
-                    <td className={TD}>{r.category || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>{r.category || '—'}</td>
                     <td className={TD}>
                       <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
                     </td>
@@ -265,7 +262,7 @@ export const AdminBusinessesPage: React.FC = () => {
                         <Badge tone="slate">Draft</Badge>
                       )}
                     </td>
-                    <td className={TD}>{fmtDate(r.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
                     <td className={TD}>
                       {canModerate && (
                         <div className="flex items-center gap-1.5">
@@ -273,7 +270,7 @@ export const AdminBusinessesPage: React.FC = () => {
                             type="button"
                             onClick={() => toggleField(r, 'is_suspended')}
                             disabled={busyId === r.id}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.05] text-slate-300 hover:bg-white/[0.1] disabled:opacity-50 transition-colors"
+                            className="px-2.5 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
                           >
                             {r.is_suspended ? 'Unsuspend' : 'Suspend'}
                           </button>
@@ -282,10 +279,10 @@ export const AdminBusinessesPage: React.FC = () => {
                             onClick={() => toggleField(r, 'verified')}
                             disabled={busyId === r.id}
                             aria-pressed={!!r.verified}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold disabled:opacity-50 transition-colors ${
+                            className={`px-2.5 py-1.5 rounded-lg text-[13px] font-medium disabled:opacity-50 transition-colors ${
                               r.verified
-                                ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'
-                                : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]'
+                                ? 'bg-[#007AFF]/12 text-[#007AFF] hover:bg-[#007AFF]/20'
+                                : 'border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA]'
                             }`}
                           >
                             {r.verified ? 'Verified' : 'Verify'}
@@ -338,7 +335,7 @@ export const AdminPagesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
                   <th className={TH}>Page</th>
@@ -349,12 +346,12 @@ export const AdminPagesPage: React.FC = () => {
                   <th className={TH}>View</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={TD}>{i + 1}</td>
-                    <td className={`${TD} font-medium text-white`}>{r.business_name || '—'}</td>
-                    <td className={TD}>/{r.username || '—'}</td>
+                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{r.business_name || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>/{r.username || '—'}</td>
                     <td className={TD}>
                       <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
                     </td>
@@ -367,16 +364,16 @@ export const AdminPagesPage: React.FC = () => {
                         <Badge tone="slate">Draft</Badge>
                       )}
                     </td>
-                    <td className={TD}>{fmtDate(r.updated_at || r.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.updated_at || r.created_at)}</td>
                     <td className={TD}>
                       {r.username ? (
                         <a
                           href={`/${r.username}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 text-[12px] font-semibold"
+                          className="inline-flex items-center gap-1 text-[#007AFF] hover:underline text-[13px] font-semibold"
                         >
-                          Open <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          Open <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         </a>
                       ) : (
                         '—'

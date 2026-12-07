@@ -16,6 +16,7 @@ import {
   fmtDate,
   planTone,
 } from './AdminShared';
+import { IosIcon } from '../../components/common/IosIcon';
 
 /* ---------- Templates ---------- */
 
@@ -105,12 +106,10 @@ export const AdminTemplatesPage: React.FC = () => {
             <div key={t.id} className={`${PANEL} p-4 flex flex-col`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
-                    <LayoutGrid className="w-4.5 h-4.5" aria-hidden="true" />
-                  </span>
+                  <IosIcon icon={LayoutGrid} color="purple" size="row" />
                   <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-white truncate">{t.name || 'Untitled'}</p>
-                    <p className="text-[11px] text-slate-500">{t.category || 'General'}</p>
+                    <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{t.name || 'Untitled'}</p>
+                    <p className="text-[12px] text-[#6B7280]">{t.category || 'General'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -118,23 +117,23 @@ export const AdminTemplatesPage: React.FC = () => {
                   <Badge tone={t.is_active === false ? 'red' : 'green'}>{t.is_active === false ? 'Off' : 'Active'}</Badge>
                 </div>
               </div>
-              {t.description && <p className="mt-2.5 text-[12px] text-slate-400 line-clamp-2">{t.description}</p>}
+              {t.description && <p className="mt-2.5 text-[13px] leading-[1.45] text-[#3C3C43] line-clamp-2">{t.description}</p>}
               {(t.cover_url?.trim() || t.preview_url?.trim()) && (
                 <div className="mt-2.5 flex items-center gap-2">
-                  {t.preview_url?.trim() ? <img src={t.preview_url.trim()} alt="" aria-hidden="true" className="w-8 h-8 rounded-full object-cover ring-1 ring-white/10" /> : null}
-                  {t.cover_url?.trim() ? <img src={t.cover_url.trim()} alt="" aria-hidden="true" className="flex-1 h-10 rounded-lg object-cover" /> : null}
+                  {t.preview_url?.trim() ? <img src={t.preview_url.trim()} alt="" aria-hidden="true" className="w-8 h-8 rounded-full object-cover ring-1 ring-[#E5E5EA]" /> : null}
+                  {t.cover_url?.trim() ? <img src={t.cover_url.trim()} alt="" aria-hidden="true" className="flex-1 h-10 rounded-lg object-cover border border-[#E5E5EA]" /> : null}
                 </div>
               )}
-              <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between gap-2">
-                <span className="text-[11px] text-slate-500">Popularity: {t.popularity ?? 0}</span>
+              <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
+                <span className="text-[12px] text-[#6B7280] tabular-nums">Popularity: {t.popularity ?? 0}</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-blue-500/15 text-blue-300 hover:bg-blue-500/25 transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF]/18 transition-colors"
                   >
                     <span className="inline-flex items-center gap-1">
-                      <Pencil className="w-3 h-3" aria-hidden="true" />
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                       Edit
                     </span>
                   </button>
@@ -142,7 +141,7 @@ export const AdminTemplatesPage: React.FC = () => {
                     type="button"
                     onClick={() => toggleActive(t)}
                     disabled={busyId === t.id}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.05] text-slate-300 hover:bg-white/[0.1] disabled:opacity-50 transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
                   >
                     {t.is_active === false ? 'Enable' : 'Disable'}
                   </button>
@@ -179,9 +178,9 @@ async function fetchOrders(): Promise<OrderRow[]> {
 }
 
 const PLAN_PRICES: Record<string, { label: string; price: number; tone: string }> = {
-  free: { label: 'Free', price: 0, tone: 'from-slate-500/20 to-slate-800/20 border-slate-500/30' },
-  pro: { label: 'Pro', price: 199, tone: 'from-amber-500/20 to-amber-800/10 border-amber-500/30' },
-  business: { label: 'Business', price: 499, tone: 'from-purple-500/20 to-purple-800/10 border-purple-500/30' },
+  free: { label: 'Free', price: 0, tone: 'border-[#E5E5EA]' },
+  pro: { label: 'Pro', price: 199, tone: 'border-[#FF9500]/40' },
+  business: { label: 'Business', price: 499, tone: 'border-[#AF52DE]/40' },
 };
 
 export const AdminPlansPage: React.FC = () => {
@@ -214,28 +213,28 @@ export const AdminPlansPage: React.FC = () => {
           const count = planCounts[key] ?? 0;
           const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
           return (
-            <div key={key} className={`${PANEL} p-4 bg-gradient-to-br ${p.tone}`}>
+            <div key={key} className={`${PANEL} p-4 ${p.tone}`}>
               <div className="flex items-center justify-between">
-                <p className="text-[13px] font-semibold text-white">{p.label} Plan</p>
+                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{p.label} Plan</p>
                 <Badge tone={planTone(key === 'free' ? null : key)}>{p.price === 0 ? '₹0' : `₹${p.price}/mo`}</Badge>
               </div>
-              <p className="mt-2 text-2xl font-bold text-white">{count.toLocaleString('en-IN')}</p>
-              <div className="mt-2 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
-                <div className="h-full rounded-full bg-blue-500" style={{ width: `${pct}%` }} />
+              <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{count.toLocaleString('en-IN')}</p>
+              <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
+                <div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-1.5 text-[11px] text-slate-400">{pct}% of users</p>
+              <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">{pct}% of users</p>
             </div>
           );
         })}
       </div>
 
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-          <p className="text-[14px] font-semibold text-white flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between">
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] flex items-center gap-2.5">
+            <IosIcon icon={CreditCard} color="green" size="compact" />
             Recent Payments
           </p>
-          <span className="text-[12px] font-semibold text-emerald-400 flex items-center gap-1">
+          <span className="text-[13px] font-semibold text-[#15803D] flex items-center gap-1 tabular-nums">
             <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
             {revenue.toLocaleString('en-IN')} total
           </span>
@@ -249,7 +248,7 @@ export const AdminPlansPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Customer</th>
                   <th className={TH}>Product</th>
@@ -258,18 +257,18 @@ export const AdminPlansPage: React.FC = () => {
                   <th className={TH}>Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {orders.slice(0, 20).map((o) => (
-                  <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={`${TD} font-medium text-white`}>{o.customer_name || '—'}</td>
-                    <td className={TD}>{o.product_name || '—'}</td>
-                    <td className={`${TD} font-semibold text-emerald-400`}>
+                  <tr key={o.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{o.customer_name || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>{o.product_name || '—'}</td>
+                    <td className={`${TD} font-semibold text-[#15803D] tabular-nums`}>
                       ₹{(o.total_amount || 0).toLocaleString('en-IN')}
                     </td>
                     <td className={TD}>
                       <Badge tone={(o.status || '').toLowerCase() === 'paid' ? 'green' : 'amber'}>{o.status || 'Pending'}</Badge>
                     </td>
-                    <td className={TD}>{fmtDate(o.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(o.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -312,9 +311,9 @@ export const AdminOrdersPage: React.FC = () => {
       <PageHeader title="Orders & Bookings" subtitle="Customer orders and live queue bookings." />
 
       <div className={`${PANEL} overflow-hidden mb-5`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06] flex items-center gap-2">
-          <ClipboardList className="w-4 h-4 text-blue-400" aria-hidden="true" />
-          <p className="text-[14px] font-semibold text-white">Orders</p>
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center gap-2.5">
+          <IosIcon icon={ClipboardList} color="green" size="compact" />
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Orders</p>
         </div>
         {error ? (
           <ErrorState />
@@ -325,7 +324,7 @@ export const AdminOrdersPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
                   <th className={TH}>Customer</th>
@@ -335,17 +334,17 @@ export const AdminOrdersPage: React.FC = () => {
                   <th className={TH}>Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {orders.map((o, i) => (
-                  <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={TD}>{i + 1}</td>
-                    <td className={`${TD} font-medium text-white`}>{o.customer_name || '—'}</td>
-                    <td className={TD}>{o.product_name || '—'}</td>
-                    <td className={`${TD} font-semibold text-emerald-400`}>₹{(o.total_amount || 0).toLocaleString('en-IN')}</td>
+                  <tr key={o.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{o.customer_name || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>{o.product_name || '—'}</td>
+                    <td className={`${TD} font-semibold text-[#15803D] tabular-nums`}>₹{(o.total_amount || 0).toLocaleString('en-IN')}</td>
                     <td className={TD}>
                       <Badge tone={(o.status || '').toLowerCase() === 'paid' ? 'green' : 'amber'}>{o.status || 'Pending'}</Badge>
                     </td>
-                    <td className={TD}>{fmtDate(o.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(o.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -355,8 +354,8 @@ export const AdminOrdersPage: React.FC = () => {
       </div>
 
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-white/[0.06]">
-          <p className="text-[14px] font-semibold text-white">Queue Bookings</p>
+        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
+          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Queue Bookings</p>
         </div>
         {qErr ? (
           <ErrorState />
@@ -367,7 +366,7 @@ export const AdminOrdersPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px]">
-              <thead className="bg-white/[0.03] border-b border-white/[0.06]">
+              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>Token</th>
                   <th className={TH}>Customer</th>
@@ -376,12 +375,12 @@ export const AdminOrdersPage: React.FC = () => {
                   <th className={TH}>Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#E5E5EA]">
                 {queue.map((t) => (
-                  <tr key={t.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className={`${TD} font-bold text-blue-400`}>#{t.token ?? '—'}</td>
-                    <td className={`${TD} font-medium text-white`}>{t.customer_name || '—'}</td>
-                    <td className={TD}>{t.service_name || '—'}</td>
+                  <tr key={t.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                    <td className={`${TD} font-semibold text-[#007AFF] tabular-nums`}>#{t.token ?? '—'}</td>
+                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{t.customer_name || '—'}</td>
+                    <td className={`${TD} text-[#3C3C43]`}>{t.service_name || '—'}</td>
                     <td className={TD}>
                       <Badge
                         tone={
@@ -395,7 +394,7 @@ export const AdminOrdersPage: React.FC = () => {
                         {t.status || 'Waiting'}
                       </Badge>
                     </td>
-                    <td className={TD}>{fmtDate(t.created_at)}</td>
+                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(t.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

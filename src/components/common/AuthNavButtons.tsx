@@ -16,10 +16,10 @@ export const AuthNavButtons: React.FC = () => {
     return (
       <Link
         to="/admin"
-        className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-sm font-bold text-[#231A02] transition-colors"
+        className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-[#FF9500] hover:bg-[#e68600] px-4 py-2 text-[14px] font-semibold tracking-normal text-white transition-colors whitespace-nowrap shrink-0"
         aria-label="Admin Panel"
       >
-        <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+        <ShieldCheck className="w-4 h-4 text-white" aria-hidden="true" />
         Admin Panel
       </Link>
     );
@@ -29,10 +29,10 @@ export const AuthNavButtons: React.FC = () => {
     return (
       <Link
         to="/dashboard"
-        className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 text-sm font-bold text-white transition-colors"
+        className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold tracking-normal text-white transition-colors whitespace-nowrap shrink-0"
         aria-label="My Account"
       >
-        <UserRound className="w-4 h-4" aria-hidden="true" />
+        <UserRound className="w-4 h-4 text-white" aria-hidden="true" />
         My Account
       </Link>
     );
@@ -42,15 +42,15 @@ export const AuthNavButtons: React.FC = () => {
     <>
       <Link
         to="/login"
-        className="hidden sm:inline-flex items-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-sm font-semibold transition-colors"
+        className="hidden sm:inline-flex items-center rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] px-4 py-2 text-[14px] font-medium tracking-normal text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
       >
         Log In
       </Link>
       <Link
         to="/signup"
-        className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 text-sm font-bold transition-colors"
+        className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold tracking-normal text-white transition-colors whitespace-nowrap shrink-0"
       >
-        Create Free Page <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        Create Free Page <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
       </Link>
     </>
   );

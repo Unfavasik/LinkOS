@@ -24,12 +24,25 @@ function splitStatements(sql) {
 }
 
 (async () => {
-  const ref = process.env.SUPABASE_URL_2.replace('https://', '').replace('.supabase.co', '');
+  const rawUrl = process.env.SUPABASE_URL || process.env.SUPABASE_URL_2 || '';
+  const ref =
+    process.env.SUPABASE_DB_REF ||
+    (rawUrl ? rawUrl.replace(/^https?:\/\//, '').replace(/\.supabase\.co.*$/, '') : '');
+  const password = process.env.SUPABASE_DB_PASSWORD;
+
+  const missing = [];
+  if (!ref) missing.push('SUPABASE_URL (or SUPABASE_DB_REF)');
+  if (!password) missing.push('SUPABASE_DB_PASSWORD');
+  if (missing.length > 0) {
+    console.error(`Missing required environment variables: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+
   const client = new Client({
     host: `aws-0-${REGION}.pooler.supabase.com`,
     port: 6543,
     user: `postgres.${ref}`,
-    password: process.env.SUPABASE_DB_PASSWORD,
+    password,
     database: 'postgres',
     ssl: { rejectUnauthorized: false },
     connectionTimeoutMillis: 10000,

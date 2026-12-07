@@ -3,15 +3,11 @@ import { useOutletContext } from 'react-router-dom';
 import {
   ShoppingBag,
   MessageCircle,
-  Phone,
-  CheckCircle,
-  Clock,
   Search,
-  Filter,
-  ArrowUpRight,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { Profile, Order } from '../../types';
+import { IosIcon } from '../../components/common/IosIcon';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -47,26 +43,31 @@ export const OrdersPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-zinc-900">Orders & Inquiries</h1>
-          <p className="text-xs text-zinc-500">
-            Track customer requests, quote inquiries, and WhatsApp orders placed through your business page.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="flex items-center gap-3.5">
+          <IosIcon icon={ShoppingBag} color="green" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Orders &amp; Inquiries
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Track customer requests, quote inquiries, and WhatsApp orders from your business page.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl border border-zinc-200">
+        <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA] shrink-0">
           {(['all', 'pending', 'confirmed', 'completed'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold capitalize transition-colors ${
                 statusFilter === st
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-500 hover:text-zinc-900'
+                  ? 'bg-white text-[#1C1C1E] shadow-2xs'
+                  : 'text-[#6B7280] hover:text-[#1C1C1E]'
               }`}
             >
               {st}
@@ -77,58 +78,62 @@ export const OrdersPage: React.FC = () => {
 
       {/* Search filter */}
       <div className="relative">
-        <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by customer name, phone, or product item..."
-          className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm border border-zinc-300 rounded-xl focus:ring-2 focus:ring-zinc-900 outline-hidden bg-white"
+          className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
         />
       </div>
 
       {/* Orders List */}
-      <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {filteredOrders.length > 0 ? (
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-[#E5E5EA]">
             {filteredOrders.map((order) => (
               <div
                 key={order.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50/70 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F2F2F7]/50 transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-zinc-900">{order.customer_name}</span>
-                    <span className="text-xs text-zinc-500 font-mono">({order.customer_phone})</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                      {order.customer_name}
+                    </span>
+                    <span className="text-[13px] text-[#6B7280] font-mono">
+                      ({order.customer_phone})
+                    </span>
                     <span
-                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[12px] font-semibold capitalize ${
                         order.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'text-[#34C759]'
                           : order.status === 'confirmed'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'text-[#007AFF]'
+                          : 'text-[#FF9500]'
                       }`}
                     >
-                      {order.status}
+                      · {order.status}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 mt-1 text-xs text-zinc-600">
-                    <span className="font-semibold text-zinc-800">
+                  <div className="flex items-center gap-2 mt-1 text-[14px] text-[#3C3C43]">
+                    <span className="font-medium text-[#1C1C1E]">
                       {order.product_name || order.items?.[0]?.name || 'Custom Order'}
                     </span>
-                    <span>•</span>
-                    <span className="font-bold text-zinc-900">
+                    <span className="text-[#C7C7CC]">·</span>
+                    <span className="font-semibold text-[#111827] tabular-nums">
                       ₹{(order.total_amount ?? order.total ?? 0).toLocaleString()}
                     </span>
                   </div>
 
                   {order.notes && (
-                    <p className="text-[11px] text-zinc-500 italic mt-1">"{order.notes}"</p>
+                    <p className="text-[13px] text-[#6B7280] italic mt-1">"{order.notes}"</p>
                   )}
 
-                  <div className="text-[10px] text-zinc-400 mt-1 font-mono">
-                    Received: {new Date(order.created_at).toLocaleDateString()} at{' '}
+                  <div className="text-[12px] text-[#8E8E93] mt-1 tabular-nums">
+                    Received {new Date(order.created_at).toLocaleDateString()} at{' '}
                     {new Date(order.created_at).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -137,26 +142,24 @@ export const OrdersPage: React.FC = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                  {/* Status switcher */}
+                <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E5EA]">
                   <select
                     value={order.status}
                     onChange={(e) => handleUpdateStatus(order.id, e.target.value as any)}
-                    className="text-xs font-semibold py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 outline-hidden"
+                    className="text-[13px] font-medium h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] outline-hidden"
                   >
                     <option value="pending">Pending</option>
                     <option value="confirmed">Confirmed</option>
                     <option value="completed">Completed</option>
                   </select>
 
-                  {/* 1-click WhatsApp button */}
                   <a
                     href={`https://wa.me/${order.customer_phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer_name)},%20this%20is%20${encodeURIComponent(profile?.business_name || 'LinkOS')}.%20Regarding%20your%20inquiry%20for%20${encodeURIComponent(order.product_name || order.items?.[0]?.name || 'Order')}...`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-semibold shadow-2xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
+                    <MessageCircle className="w-4 h-4 text-white" />
                     <span>WhatsApp</span>
                   </a>
                 </div>
@@ -165,11 +168,13 @@ export const OrdersPage: React.FC = () => {
           </div>
         ) : (
           <div className="text-center py-16 px-4">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-100 flex items-center justify-center text-zinc-400 mx-auto mb-3">
-              <ShoppingBag className="w-6 h-6" />
+            <div className="flex justify-center mb-3">
+              <IosIcon icon={ShoppingBag} color="green" size="feature" />
             </div>
-            <h3 className="text-sm font-bold text-zinc-900">No orders match filter</h3>
-            <p className="text-xs text-zinc-500 mt-1">
+            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              No orders match filter
+            </h3>
+            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
               Customer inquiries submitted through your WhatsApp and catalog buttons show up here.
             </p>
           </div>

@@ -5,7 +5,6 @@ import {
   Camera,
   Trash2,
   ChevronDown,
-  Link2,
   MapPin,
   Github,
   Instagram,
@@ -14,10 +13,12 @@ import {
   Lock,
   Check,
   Loader2,
+  User,
 } from 'lucide-react';
 import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳', label: 'India' },
@@ -31,8 +32,8 @@ const COUNTRY_CODES = [
 const ROLES = ['Student', 'Business Owner', 'Freelancer', 'Creator', 'Shop Owner', 'Other'];
 
 const inputCls =
-  'w-full px-4 py-3 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/60 focus:border-blue-500 outline-none transition-all';
-const labelCls = 'block text-[13px] font-semibold text-slate-700 mb-1.5';
+  'w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] bg-white border border-[#E5E5EA] rounded-xl placeholder:text-[#8E8E93] focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-none transition-colors';
+const labelCls = 'block text-[13px] font-medium text-[#3C3C43] mb-1.5';
 
 export const EditProfilePage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
@@ -40,7 +41,6 @@ export const EditProfilePage: React.FC = () => {
     setProfile: (p: Profile) => void;
   }>();
 
-  // Wait for the async profile load so the form mounts with real values.
   if (!profile) return null;
   return <EditProfileForm key={profile.id} profile={profile} setProfile={setProfile} />;
 };
@@ -55,7 +55,7 @@ const EditProfileForm: React.FC<{
   const location = [profile.city, profile.state, profile.country].filter(Boolean).join(', ');
 
   const [fullName, setFullName] = useState(profile.business_name || '');
-  const [email, setEmail] = useState(profile.email || '');
+  const [email] = useState(profile.email || '');
   const [phone, setPhone] = useState(profile.phone || '');
   const [bio, setBio] = useState(profile.bio || '');
   const [role, setRole] = useState(profile.role || '');
@@ -75,13 +75,6 @@ const EditProfileForm: React.FC<{
   const uploading = up.active;
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const initials = (fullName || 'U')
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   const stripCode = (value: string) => value.replace(/^(\+\d{1,3})\s?/, '').trim();
 
@@ -145,29 +138,36 @@ const EditProfileForm: React.FC<{
     }
   };
 
+  const socialFields: { icon: React.ElementType; color: IosIconColor; label: string; value: string; set: (v: string) => void; placeholder: string }[] = [
+    { icon: Github, color: 'gray', label: 'GitHub URL', value: github, set: setGithub, placeholder: 'https://github.com/username' },
+    { icon: Instagram, color: 'purple', label: 'Instagram URL', value: instagram, set: setInstagram, placeholder: 'https://instagram.com/username' },
+    { icon: Youtube, color: 'red', label: 'YouTube URL', value: youtube, set: setYoutube, placeholder: 'https://youtube.com/@yourchannel' },
+    { icon: Globe, color: 'teal', label: 'Website URL', value: website, set: setWebsite, placeholder: 'https://yourwebsite.com' },
+  ];
+
   return (
     <div className="max-w-md mx-auto pb-24 lg:pb-8">
-      <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-7 text-slate-900">
+      <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 sm:p-7 text-[#1C1C1E]">
         {/* Header */}
         <div className="flex items-center gap-3 mb-1">
           <button
             type="button"
             onClick={() => navigate(-1)}
             aria-label="Go back"
-            className="lg:hidden p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900"
+            className="lg:hidden p-1.5 -ml-1.5 text-[#3C3C43] hover:text-[#111827]"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-2xl font-extrabold tracking-tight">Edit Your Profile</h1>
+          <IosIcon icon={User} color="gray" size="row" />
+          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#111827]">Edit Your Profile</h1>
         </div>
-        <p className="text-[13px] leading-relaxed text-slate-500 text-pretty">
-          Keep your information up to date. This helps customers trust your business.
+        <p className="text-[14px] leading-[1.45] text-[#6B7280] mt-1">
+          Keep your information up to date so customers trust your business.
         </p>
 
         {error && (
-          <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-            <span>{error}</span>
+          <div className="mt-4 p-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-[#FF3B30] text-[13px] font-medium">
+            {error}
           </div>
         )}
 
@@ -175,9 +175,9 @@ const EditProfileForm: React.FC<{
         {saved && (
           <div
             role="status"
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-sm font-semibold shadow-2xl animate-[toast-in_0.25s_ease-out]"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#1C1C1E] border border-white/10 text-white text-[14px] font-semibold shadow-2xl animate-[toast-in_0.25s_ease-out]"
           >
-            <span className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+            <span className="w-5 h-5 rounded-full bg-[#34C759] flex items-center justify-center shrink-0">
               <Check className="w-3 h-3 text-white" strokeWidth="3" />
             </span>
             User profile updated
@@ -185,28 +185,20 @@ const EditProfileForm: React.FC<{
         )}
 
         {/* Profile photo */}
-        <div className="mt-6 flex items-center gap-5">
+        <div className="mt-6 flex items-center gap-4">
           <div className="relative shrink-0">
-            {avatarUrl?.trim() ? (
-              <img
-                src={avatarUrl.trim()}
-                alt={`${fullName || 'User'} profile photo`}
-                className="w-20 h-20 rounded-full object-cover border border-slate-200"
-              />
-            ) : (
-              <img
-                src="/images/default-avatar.png"
-                alt="Default avatar"
-                className="w-20 h-20 rounded-full object-cover border border-slate-200"
-              />
-            )}
+            <img
+              src={avatarUrl?.trim() || '/images/default-avatar.png'}
+              alt={`${fullName || 'User'} profile photo`}
+              className="w-20 h-20 rounded-full object-cover border border-[#E5E5EA]"
+            />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change profile photo"
-              className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-blue-600 border-2 border-white flex items-center justify-center text-white hover:bg-blue-500 transition-colors"
+              className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-[#007AFF] border-2 border-white flex items-center justify-center text-white hover:bg-[#0066D6] transition-colors"
             >
-              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-white" /> : <Camera className="w-3.5 h-3.5 text-white" />}
             </button>
             <input
               ref={fileInputRef}
@@ -216,13 +208,13 @@ const EditProfileForm: React.FC<{
               onChange={handlePhotoChange}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <p className="w-full text-sm font-bold text-slate-800">Profile Photo</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="w-full text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Profile Photo</p>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-600 text-[13px] font-semibold hover:bg-blue-100 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/10 text-[#007AFF] text-[13px] font-semibold hover:bg-[#007AFF]/15 transition-colors disabled:opacity-50"
             >
               <Camera className="w-4 h-4" /> Change Photo
             </button>
@@ -231,7 +223,7 @@ const EditProfileForm: React.FC<{
               <button
                 type="button"
                 onClick={() => setAvatarUrl('')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-200 bg-red-50 text-red-500 text-[13px] font-semibold hover:bg-red-100 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#FF3B30]/25 bg-[#FF3B30]/10 text-[#FF3B30] text-[13px] font-semibold hover:bg-[#FF3B30]/15 transition-colors"
               >
                 <Trash2 className="w-4 h-4" /> Remove
               </button>
@@ -249,7 +241,7 @@ const EditProfileForm: React.FC<{
         >
           <div>
             <label htmlFor="ep-name" className={labelCls}>
-              Full Name <span className="text-red-500">*</span>
+              Full Name <span className="text-[#FF3B30]">*</span>
             </label>
             <input
               id="ep-name"
@@ -264,10 +256,9 @@ const EditProfileForm: React.FC<{
 
           <div>
             <label htmlFor="ep-email" className={labelCls}>
-              Email Address <span className="text-red-500">*</span>
+              Email Address <span className="text-[#FF3B30]">*</span>
             </label>
             <div className="relative">
-              {/* Email is locked: it is the login identity and cannot be changed here. */}
               <input
                 id="ep-email"
                 type="email"
@@ -275,18 +266,16 @@ const EditProfileForm: React.FC<{
                 value={email}
                 placeholder="you@example.com"
                 aria-describedby="ep-email-locked"
-                className={`${inputCls} pr-24 bg-slate-50 text-slate-500 cursor-not-allowed select-none focus:ring-0 focus:border-slate-200`}
+                className={`${inputCls} pr-24 bg-[#F2F2F7] text-[#6B7280] cursor-not-allowed select-none focus:ring-0 focus:border-[#E5E5EA]`}
               />
               {email && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-600">
-                  <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 flex items-center justify-center">
-                    <Check className="w-2 h-2 text-white" strokeWidth="3" />
-                  </span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[12px] font-semibold text-[#34C759]">
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
                   Verified
                 </span>
               )}
             </div>
-            <p id="ep-email-locked" className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+            <p id="ep-email-locked" className="mt-1.5 flex items-center gap-1 text-[12px] text-[#8E8E93]">
               <Lock className="w-3 h-3" />
               Your email is locked and cannot be changed.
             </p>
@@ -302,7 +291,7 @@ const EditProfileForm: React.FC<{
                   aria-label="Country code"
                   value={countryCode}
                   onChange={(e) => handleCountryChange(e.target.value)}
-                  className="appearance-none h-full pl-3 pr-8 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/60 focus:border-blue-500 outline-none cursor-pointer"
+                  className="appearance-none h-full pl-3 pr-8 text-[14px] text-[#1C1C1E] bg-white border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-none cursor-pointer"
                 >
                   {COUNTRY_CODES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -310,7 +299,7 @@ const EditProfileForm: React.FC<{
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none" />
               </div>
               <input
                 id="ep-phone"
@@ -334,9 +323,9 @@ const EditProfileForm: React.FC<{
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tell customers about yourself..."
-              className={`${inputCls} resize-none leading-relaxed`}
+              className={`${inputCls} resize-none leading-[1.45]`}
             />
-            <p className="mt-1 text-right text-[11px] text-slate-400">{bio.length}/200</p>
+            <p className="mt-1 text-right text-[12px] text-[#8E8E93] tabular-nums">{bio.length}/200</p>
           </div>
 
           <div>
@@ -357,16 +346,16 @@ const EditProfileForm: React.FC<{
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none" />
             </div>
           </div>
 
           <div>
             <label htmlFor="ep-location" className={labelCls}>
-              Location <span className="font-normal text-slate-400">(Optional)</span>
+              Location <span className="font-normal text-[#8E8E93]">(Optional)</span>
             </label>
             <div className="relative">
-              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none" />
               <input
                 id="ep-location"
                 type="text"
@@ -380,18 +369,13 @@ const EditProfileForm: React.FC<{
 
           {/* Social links */}
           <div>
-            <p className="text-[13px] font-bold text-slate-800 mb-2.5">Social Links</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2.5">
+              Social Links
+            </p>
             <div className="space-y-2.5">
-              {[
-                { Icon: Github, label: 'GitHub URL', value: github, set: setGithub, placeholder: 'https://github.com/username' },
-                { Icon: Instagram, label: 'Instagram URL', value: instagram, set: setInstagram, placeholder: 'https://instagram.com/username' },
-                { Icon: Youtube, label: 'YouTube URL', value: youtube, set: setYoutube, placeholder: 'https://youtube.com/@yourchannel' },
-                { Icon: Globe, label: 'Website URL', value: website, set: setWebsite, placeholder: 'https://yourwebsite.com' },
-              ].map(({ Icon, label, value, set, placeholder }) => (
+              {socialFields.map(({ icon, color, label, value, set, placeholder }) => (
                 <div key={label} className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                    <Icon className="w-4.5 h-4.5 text-slate-700" />
-                  </span>
+                  <IosIcon icon={icon} color={color} size="row" />
                   <input
                     type="url"
                     aria-label={label}
@@ -406,13 +390,11 @@ const EditProfileForm: React.FC<{
           </div>
 
           {/* Security note */}
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-blue-50 border border-blue-100">
-            <span className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-              <Lock className="w-4.5 h-4.5 text-white" />
-            </span>
+          <div className="flex items-center gap-3 p-4 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
+            <IosIcon icon={Lock} color="blue" size="row" />
             <div>
-              <p className="text-sm font-bold text-blue-700">Your information is secure</p>
-              <p className="text-[12px] text-blue-600/80 leading-snug">
+              <p className="text-[14px] font-semibold text-[#1C1C1E]">Your information is secure</p>
+              <p className="text-[13px] text-[#6B7280] leading-[1.4]">
                 We never share your personal information with anyone.
               </p>
             </div>
@@ -422,15 +404,15 @@ const EditProfileForm: React.FC<{
           <button
             type="submit"
             disabled={saving || uploading}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors active:scale-[0.98] disabled:opacity-60"
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+                <Loader2 className="w-4 h-4 animate-spin text-white" /> Saving...
               </>
             ) : saved ? (
               <>
-                <Check className="w-4 h-4" /> Profile Updated
+                <Check className="w-4 h-4 text-white" /> Profile Updated
               </>
             ) : (
               'Save Changes'

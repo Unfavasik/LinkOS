@@ -86,30 +86,30 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Edit admin profile"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[#0A1120] border border-white/10 shadow-2xl p-5"
+        className="w-full max-w-sm rounded-2xl bg-white border border-[#E5E5EA] shadow-2xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[15px] font-bold text-white">Edit Profile</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Edit Profile</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Name */}
-        <label htmlFor="admin-display-name" className="block text-[12px] font-semibold text-slate-300 mb-1.5">
+        <label htmlFor="admin-display-name" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">
           Display Name
         </label>
         <input
@@ -119,7 +119,7 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Asik Ikbal"
           maxLength={60}
-          className="w-full h-10 px-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-[13px] text-white placeholder:text-slate-500 outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 transition-all"
+          className="w-full h-10 px-3.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
         />
 
         {/* Avatar picker */}
@@ -129,20 +129,20 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             aria-label="Upload avatar"
-            className="relative group w-20 h-20 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+            className="relative group w-20 h-20 rounded-full focus:outline-none focus:ring-2 focus:ring-[#007AFF]/50"
           >
             {avatarUrl?.trim() ? (
               <img
                 src={avatarUrl.trim()}
                 alt="Admin avatar"
-                className="w-20 h-20 rounded-full object-cover ring-2 ring-blue-500/40"
+                className="w-20 h-20 rounded-full object-cover ring-2 ring-[#007AFF]/25"
               />
             ) : (
-              <span className="w-20 h-20 rounded-full bg-blue-600/20 ring-2 ring-blue-500/40 flex items-center justify-center text-2xl font-bold text-blue-300">
+              <span className="w-20 h-20 rounded-full bg-[#007AFF]/12 ring-2 ring-[#007AFF]/25 flex items-center justify-center text-2xl font-bold text-[#007AFF]">
                 {(name || admin?.email || 'A').charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <span className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               {uploading ? (
                 <Loader2 className="w-5 h-5 text-white animate-spin" aria-hidden="true" />
               ) : (
@@ -150,10 +150,10 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
               )}
             </span>
           </button>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[12px] text-[#6B7280] text-center">
             {uploading ? 'Uploading...' : 'Click the avatar to upload — crop, then saved as WebP'}
           </p>
-          <UploadProgressBar {...up} className="w-full" />
+          <UploadProgressBar {...up} tone="light" className="w-full" />
           <input
             ref={fileRef}
             type="file"
@@ -171,18 +171,18 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
           />
         )}
 
-        {error && <p className="mt-2 text-[12px] text-red-400">{error}</p>}
+        {error && <p className="mt-2 text-[13px] text-[#FF3B30]">{error}</p>}
 
         <button
           type="button"
           onClick={handleSave}
           disabled={saving || uploading}
-          className="mt-4 w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-[13px] font-bold text-white flex items-center justify-center gap-2 transition-colors"
+          className="mt-4 w-full h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-[15px] font-semibold text-white flex items-center justify-center gap-2 transition-colors"
         >
           {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 animate-spin text-white" aria-hidden="true" />
           ) : saved ? (
-            <Check className="w-4 h-4" aria-hidden="true" />
+            <Check className="w-4 h-4 text-white" aria-hidden="true" />
           ) : null}
           {saved ? 'Saved' : saving ? 'Saving...' : 'Save Changes'}
         </button>

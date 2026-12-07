@@ -61,6 +61,7 @@ import { NeedleAssistantPage } from './pages/dashboard/NeedleAssistantPage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
+import { SplashScreen } from './components/common/SplashScreen';
 
 /**
  * SPA navigations preserve the previous scroll offset, which can make a
@@ -134,6 +135,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="ios-app">
+        <SplashScreen />
         <ScrollToTop />
         <AuthSynchronizer />
         <Routes>

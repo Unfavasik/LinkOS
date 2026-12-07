@@ -12,12 +12,10 @@ import type { SupportTicket } from '../lib/supportTickets';
 
 /**
  * Contact support page with three views:
- *  - form:    dark hero + light panel (Get Support sidebar, message form,
+ *  - form:    light iOS hero + grouped panels (Get Support sidebar, message form,
  *             quick-help rail, FAQ accordion)
- *  - success: "Your Request Has Been Submitted!" with the ticket ID and the
- *             marketing footer
- *  - track:   "Track My Ticket" with the conversation thread, status
- *             timeline and related articles
+ *  - success: "Request submitted" with the ticket ID and footer
+ *  - track:   "Track My Ticket" with the conversation thread, status timeline
  */
 export const ContactSupportPage: React.FC = () => {
   const [view, setView] = useState<'form' | 'success' | 'track'>('form');
@@ -29,7 +27,7 @@ export const ContactSupportPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050D1F] font-sans">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans">
       <PublicNavbar mobileCentered />
 
       {view === 'success' ? (
@@ -42,14 +40,8 @@ export const ContactSupportPage: React.FC = () => {
         <>
           {view === 'form' && <SupportHero />}
 
-          <div className="px-3 sm:px-4 pb-24 md:pb-6">
-            <main
-              className={`max-w-6xl mx-auto rounded-3xl ${
-                view === 'form'
-                  ? 'px-0 py-0 md:px-6 md:py-8 md:bg-[#EEF2F7]'
-                  : 'bg-[#EEF2F7] px-4 sm:px-6 py-6 sm:py-8'
-              }`}
-            >
+          <div className="px-3 sm:px-4 pt-6 pb-24 md:pb-10">
+            <main className="max-w-6xl mx-auto">
               {view === 'form' ? (
                 <>
                   <div className="grid md:grid-cols-[250px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)_320px] gap-6">
