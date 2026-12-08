@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Home, LayoutGrid, PlusCircle, BookOpen, UserRound, ShieldCheck } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
+
+const SPRING_TAB = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.6 };
 
 const TABS = [
   { label: 'Home', icon: Home, to: '/' },
@@ -18,14 +21,14 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
   const lastTab = admin
     ? { label: 'Admin Panel', icon: ShieldCheck, to: '/admin' }
     : loggedIn
-    ? { label: 'My Account', icon: UserRound, to: '/dashboard' }
-    : { label: 'Log In', icon: UserRound, to: '/login' };
+      ? { label: 'My Account', icon: UserRound, to: '/dashboard' }
+      : { label: 'Log In', icon: UserRound, to: '/login' };
   const tabs = [...TABS, lastTab];
 
   return (
     <nav
       aria-label="Primary"
-      className="fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E5E5EA] md:hidden"
+      className="ios-glass-tabbar fixed bottom-0 inset-x-0 z-50 md:hidden"
     >
       <div className="max-w-2xl mx-auto grid grid-cols-5">
         {tabs.map(({ label, icon: Icon, to }) => {
@@ -35,12 +38,26 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
               key={label}
               to={to}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
+              className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
                 isActive ? 'text-[#007AFF]' : 'text-[#8E8E93] hover:text-[#1C1C1E]'
               }`}
             >
-              <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.8} />
-              {label}
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-tab-active-bar"
+                  transition={SPRING_TAB}
+                  aria-hidden="true"
+                  className="absolute top-0 left-3 right-3 h-[2px] rounded-full bg-[#007AFF]"
+                />
+              )}
+              <motion.span
+                whileTap={{ scale: 0.88 }}
+                transition={SPRING_TAB}
+                className="inline-flex flex-col items-center gap-1"
+              >
+                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.8} />
+                <span>{label}</span>
+              </motion.span>
             </Link>
           );
         })}

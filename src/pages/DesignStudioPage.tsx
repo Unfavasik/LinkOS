@@ -6,15 +6,14 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Slider } from '@astryxdesign/core/Slider';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Theme } from '@astryxdesign/core/theme';
-import { Terrain } from '@lucasmarkes/hairline/react';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { HairlineShowcase } from '../components/hairline/HairlineShowcase';
+import { GlassCapabilityVisual } from '../components/ui/GlassCapabilityVisual';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
 
 export const DesignStudioPage: React.FC = () => {
-  const [heroReadout, setHeroReadout] = useState<string>('');
   const [previewMode, setPreviewMode] = useState<'light' | 'dark'>('light');
   const [previewDensity, setPreviewDensity] = useState<number>(64);
   const [previewCompact, setPreviewCompact] = useState<boolean>(false);
@@ -71,23 +70,14 @@ export const DesignStudioPage: React.FC = () => {
           </ScrollReveal>
 
           <ScrollReveal direction="right" distance={48} delay={0.08}>
-            <div className="rounded-2xl border border-[#E5E5EA] bg-[#101318] p-5 text-white">
-              <div className="flex items-center justify-between text-[12px] text-zinc-400">
-                <span className="font-medium text-zinc-200">Terrain · 81 pillars</span>
-                <span className="font-mono tabular-nums">{heroReadout || 'move pointer'}</span>
+            <div className="ios-glass-card !rounded-2xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-white/80 bg-white/70 flex items-center justify-between text-[12px]">
+                <span className="font-semibold text-[#111827]">Live Storefront &amp; Analytics Preview</span>
+                <span className="font-mono text-[#007AFF] font-semibold">iOS Glass</span>
               </div>
-              <div className="mt-2 hairline-surface-dark bg-[#101318]">
-                <Terrain
-                  intensity={0.65}
-                  play
-                  theme="dark"
-                  label="Terrain: eighty-one pillars rising around the pointer"
-                  onRead={setHeroReadout}
-                  className="w-full"
-                />
-              </div>
-              <p className="mt-2 text-[12px] text-zinc-400">
-                Move your pointer across the plinth to raise nearby pillars, or leave it still to watch the idle tour.
+              <GlassCapabilityVisual figureId="plot" size="stage" />
+              <p className="px-5 py-3.5 border-t border-white/80 bg-white/75 text-[12.5px] text-[#3C3C43]">
+                Frosted liquid-glass previews across every storefront, catalog, QR, and analytics surface.
               </p>
             </div>
           </ScrollReveal>

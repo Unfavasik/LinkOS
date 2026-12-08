@@ -68,10 +68,10 @@ interface FooterProps {
 export function Footer({ className = '' }: FooterProps) {
   return (
     <div className={`w-full px-3 sm:px-6 pt-4 pb-6 bg-transparent ${className}`}>
-      <footer className="relative w-full max-w-6xl mx-auto flex flex-col items-center justify-center rounded-t-[2rem] md:rounded-t-[3rem] rounded-b-2xl border border-[#E5E5EA] bg-white bg-[radial-gradient(40%_140px_at_50%_0%,rgba(0,122,255,0.08),transparent)] px-6 sm:px-10 py-12 lg:py-16 overflow-hidden">
+      <footer className="ios-glass-card relative w-full max-w-6xl mx-auto flex flex-col items-center justify-center !rounded-t-[2rem] md:!rounded-t-[3rem] !rounded-b-2xl px-6 sm:px-10 py-12 lg:py-16 overflow-hidden">
         <div
           aria-hidden="true"
-          className="bg-[#007AFF]/30 absolute top-0 right-1/2 left-1/2 h-px w-1/3 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[2px]"
+          className="bg-[#007AFF]/35 absolute top-0 right-1/2 left-1/2 h-px w-1/3 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[2px]"
         />
 
         <div className="grid w-full gap-10 xl:grid-cols-3 xl:gap-8">

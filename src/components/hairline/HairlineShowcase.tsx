@@ -12,6 +12,7 @@ import {
   type HairlineCategory,
   type HairlineFigureEntry,
 } from './hairlineCatalog';
+import { GlassCapabilityVisual } from '../ui/GlassCapabilityVisual';
 
 interface HairlineCardProps {
   item: HairlineFigureEntry;
@@ -25,47 +26,30 @@ interface HairlineCardProps {
 
 const HairlineFigureCard: React.FC<HairlineCardProps> = ({
   item,
-  intensity,
-  autoPlay,
   surface,
   compact = false,
   onInspect,
   isInspected = false,
 }) => {
-  const [readout, setReadout] = useState<string>('');
-  const Figure = item.Component;
   const isDark = surface === 'dark';
 
   return (
     <article
-      className={`group rounded-2xl border transition-colors overflow-hidden flex flex-col ${
+      className={`ios-glass-card group !rounded-2xl transition-colors overflow-hidden flex flex-col ${
         isDark
           ? isInspected
-            ? 'bg-[#101318] border-[#007AFF] text-[#F5F5F7]'
-            : 'bg-[#101318] border-white/12 hover:border-white/25 text-[#F5F5F7]'
+            ? '!bg-[#101318]/92 !border-[#007AFF] text-[#F5F5F7]'
+            : '!bg-[#101318]/88 !border-white/15 hover:!border-white/30 text-[#F5F5F7]'
           : isInspected
-            ? 'bg-white border-[#007AFF] text-[#1C1C1E]'
-            : 'bg-white border-[#E5E5EA] hover:border-[#C7C7CC] text-[#1C1C1E]'
+            ? '!border-[#007AFF] text-[#1C1C1E]'
+            : 'hover:!border-[#007AFF]/45 text-[#1C1C1E]'
       }`}
     >
-      <div
-        className={`relative px-4 pt-4 pb-2 ${
-          isDark ? 'hairline-surface-dark bg-[#101318]' : 'hairline-surface-white bg-white'
-        }`}
-      >
-        <Figure
-          intensity={intensity}
-          play={autoPlay}
-          theme={isDark ? 'dark' : 'light'}
-          label={`${item.componentName}: ${item.summary}`}
-          onRead={setReadout}
-          className="w-full select-none"
-        />
-      </div>
+      <GlassCapabilityVisual figureId={item.id} size="card" />
 
       <div
         className={`px-4 pt-3 pb-4 border-t flex-1 flex flex-col justify-between ${
-          isDark ? 'border-white/10' : 'border-[#E5E5EA]'
+          isDark ? 'border-white/10' : 'border-white/80 bg-white/75'
         }`}
       >
         <div>
@@ -79,11 +63,10 @@ const HairlineFigureCard: React.FC<HairlineCardProps> = ({
             </h3>
             <span
               className={`font-mono text-[11px] tabular-nums shrink-0 ${
-                isDark ? 'text-zinc-400' : 'text-[#6B7280]'
+                isDark ? 'text-zinc-400' : 'text-[#007AFF]'
               }`}
-              aria-live="polite"
             >
-              {readout || 'ready'}
+              iOS Glass
             </span>
           </div>
 

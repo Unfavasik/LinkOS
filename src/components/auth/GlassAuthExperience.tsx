@@ -33,7 +33,7 @@ import {
   Users,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
-import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
+import { LinkosBrand } from '../common/LinkOsLogo';
 import type { SocialProvider } from './AuthShell';
 import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -524,43 +524,29 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         <div className="ios-glass-video-veil absolute inset-0" />
       </div>
 
-      {/* Sticky Frosted Apple iOS Navigation Bar (Mobile 3-col iOS bar + Desktop 3-zone top bar) */}
+      {/* Sticky Frosted Apple iOS Navigation Bar (Mobile + Desktop — without Linkos top-bar logo) */}
       <header className="ios-glass-nav sticky top-0 z-30">
         {/* Mobile & Tablet Bar (< lg) */}
-        <div className="mx-auto grid h-14 max-w-5xl grid-cols-3 items-center px-4 sm:px-6 lg:hidden">
-          <div className="flex items-center justify-start">
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
-            >
-              <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
-              <span>Home</span>
-            </Link>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <Link to="/" aria-label="Linkos home" className="inline-flex items-center shrink-0">
-              <LinkOsLogo size="md" tone="dark" />
-            </Link>
-          </div>
-
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-2.5 text-[15px] font-semibold text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
-            >
-              {mode === 'login' ? 'Sign Up' : 'Login'}
-            </button>
-          </div>
-        </div>
-
-        {/* Desktop 3-Zone Frosted Top Bar (lg+) */}
-        <div className="mx-auto hidden h-16 max-w-6xl items-center justify-between gap-8 px-8 lg:flex">
-          <Link to="/" aria-label="Linkos home" className="inline-flex items-center shrink-0">
-            <LinkOsLogo size="md" tone="dark" />
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:hidden">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+          >
+            <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
+            <span>Home</span>
           </Link>
 
+          <button
+            type="button"
+            onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-[15px] font-semibold text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+          >
+            {mode === 'login' ? 'Sign Up' : 'Login'}
+          </button>
+        </div>
+
+        {/* Desktop Frosted Top Bar (lg+) */}
+        <div className="mx-auto hidden h-16 max-w-6xl items-center justify-between gap-8 px-8 lg:flex">
           <nav className="flex items-center gap-7 text-[14px] font-medium text-[#3C3C43]" aria-label="Primary">
             {DESKTOP_NAV_LINKS.map((item) => (
               <Link
@@ -576,7 +562,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
           <button
             type="button"
             onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#007AFF] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#0066D6] whitespace-nowrap shrink-0"
+            className="ios-glass-cta inline-flex !h-10 items-center justify-center !rounded-xl px-4 text-[14px] font-semibold text-white whitespace-nowrap shrink-0"
           >
             {mode === 'login' ? 'Sign Up' : 'Login'}
           </button>

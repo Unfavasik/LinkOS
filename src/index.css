@@ -560,3 +560,463 @@ button, input, textarea, select {
   --hairline-stroke: 0.9;
 }
 
+.hairline-surface-studio {
+  background-color: #0C1118;
+  --hairline-plate: #0C1118;
+  --hairline-hi: #38BDF8;
+  --hairline-edge: #F1F5F9;
+  --hairline-mid: #64748B;
+  --hairline-lo: #243041;
+  --hairline-stroke: 1.1;
+}
+
+/* ==========================================================================
+   Inspira UI React Motion Primitives
+   Dedicated semantic classes bypass .ios-app gradient resets cleanly.
+   ========================================================================== */
+@keyframes inspira-beam-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes inspira-shimmer-sweep {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+
+@keyframes inspira-marquee-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - var(--inspira-gap, 1rem))); }
+}
+
+.inspira-border-beam {
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  overflow: hidden;
+}
+
+.inspira-border-beam::before {
+  content: "";
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 285deg,
+    var(--beam-from, #007AFF) 325deg,
+    var(--beam-to, #38BDF8) 352deg,
+    transparent 360deg
+  );
+  animation: inspira-beam-spin var(--beam-duration, 7s) linear infinite;
+}
+
+.inspira-spotlight-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--spot-color, rgba(0, 122, 255, 0.09)),
+    transparent 65%
+  );
+}
+
+.inspira-spotlight-card:hover .inspira-spotlight-overlay {
+  opacity: 1;
+}
+
+.inspira-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.inspira-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  animation: inspira-shimmer-sweep 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.inspira-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.inspira-marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--inspira-gap, 1rem);
+  animation: inspira-marquee-x var(--inspira-duration, 32s) linear infinite;
+}
+
+.inspira-marquee-track--reverse {
+  animation-direction: reverse;
+}
+
+.inspira-marquee-group:hover .inspira-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspira-border-beam::before,
+  .inspira-shimmer-btn::after,
+  .inspira-marquee-track {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Global Apple iOS Classic Glass Theme — All Pages & All Modes
+   Unifies Public, Dashboard, and Admin views with the Login/Signup frosted
+   liquid-glass aesthetic across mobile, tablet, and desktop viewports.
+   ========================================================================== */
+.ios-glass-global-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #CFE8FF 0%, #E7F3FF 48%, #DFF4EC 100%);
+}
+
+.ios-glass-global-photo {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: blur(22px) saturate(132%) brightness(1.06);
+  opacity: 0.62;
+  transform: scale(1.04);
+}
+
+.ios-glass-global-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1100px 620px at 14% 8%, rgba(255, 255, 255, 0.72), transparent 68%),
+    radial-gradient(920px 560px at 86% 18%, rgba(196, 229, 255, 0.52), transparent 66%),
+    radial-gradient(960px 640px at 52% 96%, rgba(206, 244, 224, 0.44), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(241, 248, 255, 0.66) 0%,
+      rgba(244, 249, 255, 0.72) 45%,
+      rgba(238, 247, 246, 0.70) 80%,
+      rgba(234, 245, 255, 0.76) 100%
+    );
+}
+
+.ios-glass-global-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.48;
+  will-change: transform;
+}
+
+.ios-glass-global-orb--sky {
+  top: -120px;
+  left: -80px;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(0, 122, 255, 0.34) 0%, transparent 72%);
+}
+
+.ios-glass-global-orb--aqua {
+  top: 26%;
+  right: -120px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, transparent 72%);
+}
+
+.ios-glass-global-orb--meadow {
+  bottom: -140px;
+  left: 28%;
+  width: 540px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(52, 199, 89, 0.24) 0%, transparent 72%);
+}
+
+/* Dedicated semantic glass surfaces used across navigation, drawers, bars, and footers */
+.ios-glass-panel {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 20px 44px -16px rgba(15, 35, 66, 0.16),
+    0 4px 12px -4px rgba(0, 122, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.ios-glass-popover {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 24px 52px -14px rgba(15, 35, 66, 0.22),
+    0 6px 18px -6px rgba(0, 122, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.ios-glass-tabbar {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border-top: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 -8px 26px -12px rgba(15, 35, 66, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.ios-glass-band {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 12px 32px -18px rgba(15, 35, 66, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+/* Transparent page root canvases so the ambient iOS Classic Glass backdrop shines through */
+.ios-glass-theme .min-h-screen.bg-\[\#F2F2F7\],
+.ios-glass-theme .min-h-screen.bg-\[\#F7F7FA\],
+.ios-glass-theme .ios-dashboard,
+.ios-glass-theme .ios-admin {
+  background-color: transparent !important;
+}
+
+/* Dashboard inner page containers that previously painted flat #F2F2F7 */
+.ios-glass-theme .ios-dashboard main > div > .bg-\[\#F2F2F7\],
+.ios-glass-theme .ios-dashboard main .rounded-2xl.bg-\[\#F2F2F7\] {
+  background-color: rgba(255, 255, 255, 0.36);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+/* Hero & full-bleed white bands on marketing/public pages -> luminous frosted glass */
+.ios-glass-theme section.bg-white,
+.ios-glass-theme div.bg-white.border-b {
+  background-color: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84);
+}
+
+/* Standard white cards, grouped lists, modals & panels -> Apple iOS Classic Frosted Glass */
+.ios-glass-theme .ios-card,
+.ios-glass-theme .bg-white.rounded-2xl,
+.ios-glass-theme .bg-white.rounded-3xl,
+.ios-glass-theme .bg-white.rounded-\[20px\],
+.ios-glass-theme .bg-white.rounded-\[24px\],
+.ios-glass-theme .bg-white.rounded-\[28px\],
+.ios-glass-theme .bg-white.rounded-xl.border {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 18px 40px -16px rgba(15, 35, 66, 0.14),
+    0 4px 12px -4px rgba(0, 122, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Subtle interactive glass lift on clickable cards/links */
+.ios-glass-theme a.bg-white.rounded-2xl:hover,
+.ios-glass-theme a.bg-white.rounded-3xl:hover,
+.ios-glass-theme button.bg-white.rounded-2xl:hover,
+.ios-glass-theme button.bg-white.rounded-xl.border:hover {
+  background-color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.96);
+}
+
+/* Frosted inset wells & neutral secondary surfaces */
+.ios-glass-theme .bg-\[\#F7F7FA\],
+.ios-glass-theme .bg-\[\#F9F9FB\] {
+  background-color: rgba(255, 255, 255, 0.54);
+  border-color: rgba(255, 255, 255, 0.76);
+}
+
+/* Form inputs, textareas & selects across all pages get silky iOS Glass wells */
+.ios-glass-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent),
+.ios-glass-theme textarea,
+.ios-glass-theme select {
+  background-color: rgba(255, 255, 255, 0.68);
+  border-color: rgba(15, 35, 66, 0.10);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.ios-glass-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent):focus,
+.ios-glass-theme textarea:focus,
+.ios-glass-theme select:focus {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: #007AFF;
+  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.16);
+}
+
+/* Glossy Apple iOS Blue primary CTAs matching Login/Signup .ios-glass-cta */
+.ios-glass-theme a.bg-\[\#007AFF\],
+.ios-glass-theme button.bg-\[\#007AFF\] {
+  background-image: linear-gradient(180deg, #1E8FFF 0%, #007AFF 58%, #006BE6 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 10px 22px -8px rgba(0, 122, 255, 0.45),
+    0 3px 8px -2px rgba(0, 102, 204, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+}
+
+.ios-glass-theme a.bg-\[\#007AFF\]:hover,
+.ios-glass-theme button.bg-\[\#007AFF\]:hover {
+  filter: brightness(1.04);
+  box-shadow:
+    0 14px 26px -8px rgba(0, 122, 255, 0.52),
+    0 4px 10px -2px rgba(0, 102, 204, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+}
+
+/* Preserve rich smoked obsidian glass look on dark studio plates & dark CTA blocks */
+.ios-glass-theme .hairline-surface-studio {
+  background-color: rgba(12, 17, 24, 0.90);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 22px 48px -18px rgba(8, 18, 36, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Preserve glass shadows on explicit semantic glass components inside .ios-app */
+.ios-app .ios-glass-card,
+.ios-app .ios-glass-panel,
+.ios-app .ios-glass-popover,
+.ios-app .ios-glass-nav,
+.ios-app .ios-glass-tabbar,
+.ios-app .ios-glass-pill,
+.ios-app .ios-glass-cta,
+.ios-app .ios-glass-segmented,
+.ios-app .ios-glass-showcase {
+  /* Explicit semantic glass classes keep their authored shadows cleanly */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-glass-global-orb {
+    animation: none;
+  }
+}
+
+/* Apple iOS Classic Glass Preview Stages (used by GlassCapabilityVisual) */
+.ios-glass-stage--storefront {
+  background: linear-gradient(135deg, rgba(214, 234, 255, 0.88) 0%, rgba(238, 247, 255, 0.84) 50%, rgba(224, 238, 255, 0.90) 100%);
+}
+
+.ios-glass-stage--catalog {
+  background: linear-gradient(135deg, rgba(220, 247, 232, 0.88) 0%, rgba(240, 252, 246, 0.84) 50%, rgba(218, 240, 255, 0.88) 100%);
+}
+
+.ios-glass-stage--reach {
+  background: linear-gradient(135deg, rgba(216, 239, 255, 0.88) 0%, rgba(237, 246, 255, 0.84) 50%, rgba(232, 229, 255, 0.86) 100%);
+}
+
+.ios-glass-stage--workspace {
+  background: linear-gradient(135deg, rgba(232, 228, 255, 0.86) 0%, rgba(236, 246, 255, 0.84) 50%, rgba(220, 248, 233, 0.86) 100%);
+}
+
+.ios-glass-stage--security {
+  background: linear-gradient(135deg, rgba(219, 234, 255, 0.88) 0%, rgba(239, 245, 255, 0.84) 50%, rgba(218, 246, 242, 0.88) 100%);
+}
+
+.ios-glass-photo-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.18) 45%, rgba(0, 0, 0, 0.62) 100%);
+}
+
+/* Subtle architectural dot matrix for iOS Glass capability preview canvases */
+.ios-glass-stage-dots {
+  background-image: radial-gradient(circle, rgba(15, 35, 66, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Frosted glass chapter rail & glossy spring active pill for TopicCapabilitiesGrid */
+.ios-glass-pillar-rail {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 12px 28px -14px rgba(15, 35, 66, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.ios-glass-active-pill {
+  background-image: linear-gradient(180deg, #1E8FFF 0%, #007AFF 58%, #006BE6 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 10px 20px -8px rgba(0, 122, 255, 0.48),
+    0 3px 8px -2px rgba(0, 102, 204, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+}
+
+.ios-glass-stage-shell {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 26px 56px -20px rgba(15, 35, 66, 0.18),
+    0 8px 20px -8px rgba(0, 122, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+.ios-glass-row-active {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 10px 22px -12px rgba(0, 122, 255, 0.26),
+    0 2px 6px -2px rgba(15, 35, 66, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+
+
+
+

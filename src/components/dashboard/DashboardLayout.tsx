@@ -166,14 +166,14 @@ export const DashboardLayout: React.FC = () => {
 
   return (
     <div className="ios-dashboard min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col selection:bg-[#007AFF] selection:text-white">
-      {/* 1. TOP HEADER — frosted Apple iOS white */}
-      <header hidden={isEditorRoute} className="sticky top-0 z-40 bg-white/88 backdrop-blur-xl border-b border-[#E5E5EA]">
+      {/* 1. TOP HEADER — Apple iOS Classic Frosted Glass */}
+      <header hidden={isEditorRoute} className="ios-glass-nav sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA]/70"
+              className="lg:hidden p-2 rounded-xl border border-white/85 bg-white/65 text-[#1C1C1E] hover:bg-white/90"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -183,7 +183,7 @@ export const DashboardLayout: React.FC = () => {
             </Link>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[13px] text-[#6B7280] max-w-sm truncate">
+          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/60 border border-white/85 text-[13px] text-[#6B7280] max-w-sm truncate">
             <span className="font-medium">Your Page:</span>
             <span className="font-mono font-semibold text-[#1C1C1E] truncate">
               linkos.in/{username}
@@ -364,11 +364,11 @@ export const DashboardLayout: React.FC = () => {
         {/* Mobile Slide-out Drawer */}
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden bg-black/35 backdrop-blur-xs flex"
+            className="fixed inset-0 z-50 lg:hidden bg-[#0B1B36]/32 backdrop-blur-sm flex"
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="w-72 bg-[#F2F2F7] h-full p-4 flex flex-col justify-between border-r border-[#E5E5EA] overflow-y-auto"
+              className="ios-glass-panel w-72 h-full p-4 flex flex-col justify-between border-r overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div>
@@ -462,8 +462,8 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — clean frosted iOS monochrome (#007AFF active, #8E8E93 inactive) */}
-      <nav hidden={isEditorRoute} className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5E5EA] px-2 py-1.5 flex items-center justify-around">
+      {/* Mobile Bottom Navigation Bar — Apple iOS Classic Frosted Glass */}
+      <nav hidden={isEditorRoute} className="ios-glass-tabbar lg:hidden fixed bottom-0 left-0 right-0 z-40 px-2 py-1.5 flex items-center justify-around">
         {navItems.slice(0, 5).map((item) => {
           const active = isActive(item);
           const Icon = item.icon;
@@ -485,14 +485,14 @@ export const DashboardLayout: React.FC = () => {
       {/* Logout Confirmation — Apple iOS alert sheet */}
       {confirmLogout && (
         <div
-          className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-[#0B1B36]/35 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setConfirmLogout(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Confirm sign out"
         >
           <div
-            className="w-full max-w-xs bg-white border border-[#E5E5EA] rounded-2xl p-5"
+            className="ios-glass-popover w-full max-w-xs rounded-2xl p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3">

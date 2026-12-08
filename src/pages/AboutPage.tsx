@@ -304,8 +304,8 @@ const MILESTONES: Milestone[] = [
 
 const TEAM = [
   {
-    photo: '/images/about/team-asik.webp',
-    name: 'Asik Iqbal',
+    photo: '/assets/aistudio/2025-06-16_17_56_34.836_0530_9ef03904.jpg',
+    name: 'Asik Ikbal',
     role: 'Founder & CEO',
     focus: 'Product vision & merchant partnerships',
     bio: 'Spends every week talking with shop owners to make sure Linkos solves real counter-level problems.',
@@ -823,14 +823,14 @@ export default function AboutPage() {
               </div>
               <figcaption className="lg:col-span-4 flex items-center gap-4 lg:justify-end">
                 <img
-                  src="/images/about/team-asik.webp"
-                  alt="Asik Iqbal"
+                  src="/assets/aistudio/2025-06-16_17_56_34.836_0530_9ef03904.jpg"
+                  alt="Asik Ikbal"
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="w-14 h-14 rounded-full object-cover object-top border border-[#E5E5EA] shrink-0"
                 />
                 <div>
-                  <p className="text-[15px] font-bold text-[#111827]">Asik Iqbal</p>
+                  <p className="text-[15px] font-bold text-[#111827]">Asik Ikbal</p>
                   <p className="text-[13px] text-[#6B7280]">Founder &amp; CEO, Linkos</p>
                 </div>
               </figcaption>

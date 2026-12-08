@@ -42,7 +42,7 @@ export const AuthNavButtons: React.FC = () => {
     <>
       <Link
         to="/login"
-        className="hidden sm:inline-flex items-center rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] px-4 py-2 text-[14px] font-medium tracking-normal text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
+        className="ios-glass-pill hidden sm:inline-flex !h-10 items-center !rounded-xl px-4 text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0"
       >
         Log In
       </Link>

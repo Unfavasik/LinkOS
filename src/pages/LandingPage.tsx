@@ -26,6 +26,13 @@ import {
 } from '../components/landing/ScrollMotion';
 import { ScrollCountUp } from '../components/ui/scroll-count-up';
 import { Footer } from '../components/ui/footer-section';
+import {
+  BorderBeam,
+  Card3D,
+  FlipWords,
+  Marquee,
+  SpotlightCard,
+} from '../components/ui/inspira';
 import { StorageService } from '../lib/storage';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -185,6 +192,23 @@ const STORIES = [
 
 const QUICK_HANDLES = ['urbanbrew', 'glowstudio', 'drivehub'];
 
+const HERO_FLIP_WORDS = [
+  'entire business.',
+  'local café.',
+  'beauty salon.',
+  'auto workshop.',
+  'retail showroom.',
+];
+
+const LIVE_SHOPS_MARQUEE = [
+  { name: 'Urban Brew Café', category: 'Café & Bakery', handle: 'linkos.app/urbanbrew' },
+  { name: 'Glow Beauty Studio', category: 'Salon & Wellness', handle: 'linkos.app/glowstudio' },
+  { name: 'DriveHub Auto Care', category: 'Detailing & Service', handle: 'linkos.app/drivehub' },
+  { name: 'Kala Craft House', category: 'Boutique & Gifts', handle: 'linkos.app/kalacraft' },
+  { name: 'Rofik Godi Centre', category: 'Retail Showroom', handle: 'linkos.app/rofikgodi' },
+  { name: 'CarePlus Dental', category: 'Local Clinic', handle: 'linkos.app/careplus' },
+];
+
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const [handleInput, setHandleInput] = useState('');
@@ -273,9 +297,10 @@ export const LandingPage: React.FC = () => {
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.48, delay: 0.06, ease: SMOOTH_EASE }}
-                    className="mt-4 text-[36px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.06] tracking-[-0.03em] text-[#111827] text-balance max-w-xl"
+                    className="mt-4 text-[36px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.08] tracking-[-0.03em] text-[#111827] text-balance max-w-xl"
                   >
-                    One fast link for your entire business.
+                    One fast link for your{' '}
+                    <FlipWords words={HERO_FLIP_WORDS} duration={2800} className="text-[#007AFF]" />
                   </motion.h1>
 
                   <motion.p
@@ -287,7 +312,7 @@ export const LandingPage: React.FC = () => {
                     Turn your café, salon, workshop, or retail store into a mobile-first storefront with live menus, direct WhatsApp orders, Google Maps directions, and printable QR standees.
                   </motion.p>
 
-                  {/* Interactive Handle Claim Bar */}
+                  {/* Interactive Handle Claim Bar with Inspira BorderBeam */}
                   <motion.form
                     onSubmit={handleClaimSubmit}
                     initial={{ opacity: 0, y: 16 }}
@@ -295,8 +320,9 @@ export const LandingPage: React.FC = () => {
                     transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
                     className="mt-7 max-w-xl"
                   >
-                    <div className="flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
-                      <label htmlFor="hero-handle" className="flex-1 flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
+                    <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
+                      <BorderBeam duration={8} />
+                      <label htmlFor="hero-handle" className="relative z-10 flex-1 flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
                         <span className="text-[14px] font-mono font-medium text-[#6B7280] select-none shrink-0">
                           linkos.app/
                         </span>
@@ -316,7 +342,7 @@ export const LandingPage: React.FC = () => {
                         whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.98 }}
                         transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                        className="inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
+                        className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
                       >
                         Claim Free Link
                         <ArrowRight className="w-4 h-4 text-white" />
@@ -480,6 +506,26 @@ export const LandingPage: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {/* ── LIVE LOCAL STOREFRONTS MARQUEE STRIP ── */}
+            <div className="border-t border-[#E5E5EA] bg-white py-3.5">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6">
+                <Marquee duration={38} gap="2.5rem">
+                  {LIVE_SHOPS_MARQUEE.map((shop) => (
+                    <div
+                      key={shop.handle}
+                      className="inline-flex items-center gap-2.5 text-[13px] whitespace-nowrap shrink-0"
+                    >
+                      <span className="font-semibold text-[#111827]">{shop.name}</span>
+                      <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
+                      <span className="text-[#6B7280]">{shop.category}</span>
+                      <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
+                      <span className="font-mono text-[12px] text-[#007AFF]">{shop.handle}</span>
+                    </div>
+                  ))}
+                </Marquee>
+              </div>
+            </div>
           </section>
 
           {/* ── 3. FEATURED TEMPLATES SHOWCASE (INTERACTIVE FILTER + ASYMMETRIC GRID) ── */}
@@ -534,11 +580,7 @@ export const LandingPage: React.FC = () => {
                     distance={60}
                     className={featuredRest.length > 0 ? 'lg:col-span-7 flex' : 'lg:col-span-12 flex'}
                   >
-                    <motion.div
-                      whileHover={{ y: -3 }}
-                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                      className="w-full flex"
-                    >
+                    <Card3D maxTilt={3.5} className="w-full flex">
                       <Link
                         to={featuredLead.detailTo}
                         className={`group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col ${
@@ -579,7 +621,7 @@ export const LandingPage: React.FC = () => {
                           </span>
                         </div>
                       </Link>
-                    </motion.div>
+                    </Card3D>
                   </ScrollReveal>
                 )}
 
@@ -670,19 +712,21 @@ export const LandingPage: React.FC = () => {
                   distance={48}
                   className="h-full"
                 >
-                  <motion.div
-                    whileHover={{ y: -3 }}
-                    transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                    className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-6 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,box-shadow]"
-                  >
-                    <span className="font-mono text-[13px] font-semibold text-[#007AFF]">{step.n}</span>
-                    <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.55] text-pretty">
-                      {step.description}
-                    </p>
-                  </motion.div>
+                  <SpotlightCard className="h-full rounded-2xl border border-[#E5E5EA] bg-white hover:border-[#C7C7CC] transition-colors">
+                    <motion.div
+                      whileHover={{ y: -2 }}
+                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                      className="h-full p-6"
+                    >
+                      <span className="font-mono text-[13px] font-semibold text-[#007AFF]">{step.n}</span>
+                      <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.55] text-pretty">
+                        {step.description}
+                      </p>
+                    </motion.div>
+                  </SpotlightCard>
                 </ScrollReveal>
               ))}
             </div>
@@ -711,41 +755,43 @@ export const LandingPage: React.FC = () => {
                     distance={48}
                     className="h-full"
                   >
-                    <motion.figure
-                      whileHover={{ y: -3 }}
-                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                      className="h-full rounded-2xl border border-[#E5E5EA] bg-[#FAFAFC] p-6 flex flex-col justify-between hover:border-[#C7C7CC] hover:bg-white hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,background-color,box-shadow]"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E5EA]">
-                          <p className="text-[13px] font-semibold text-[#111827] tabular-nums">
-                            {story.outcome}
-                          </p>
-                          <div className="flex items-center gap-0.5 shrink-0" aria-label="5 out of 5 stars">
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} className="w-3.5 h-3.5 fill-[#FF9500] text-[#FF9500]" />
-                            ))}
+                    <SpotlightCard className="h-full rounded-2xl border border-[#E5E5EA] bg-[#FAFAFC] hover:border-[#C7C7CC] hover:bg-white transition-colors">
+                      <motion.figure
+                        whileHover={{ y: -2 }}
+                        transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                        className="h-full p-6 flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E5EA]">
+                            <p className="text-[13px] font-semibold text-[#111827] tabular-nums">
+                              {story.outcome}
+                            </p>
+                            <div className="flex items-center gap-0.5 shrink-0" aria-label="5 out of 5 stars">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star key={s} className="w-3.5 h-3.5 fill-[#FF9500] text-[#FF9500]" />
+                              ))}
+                            </div>
                           </div>
+                          <blockquote className="mt-4 text-[14px] text-[#3C3C43] leading-[1.55]">
+                            “{story.quote}”
+                          </blockquote>
                         </div>
-                        <blockquote className="mt-4 text-[14px] text-[#3C3C43] leading-[1.55]">
-                          “{story.quote}”
-                        </blockquote>
-                      </div>
 
-                      <figcaption className="mt-6 flex items-center gap-3">
-                        <img
-                          src={story.avatar}
-                          alt={story.name}
-                          referrerPolicy="no-referrer"
-                          loading="lazy"
-                          className="w-10 h-10 rounded-full object-cover border border-[#E5E5EA]"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-semibold text-[#111827] truncate">{story.name}</p>
-                          <p className="text-[12px] text-[#6B7280] truncate">{story.role}</p>
-                        </div>
-                      </figcaption>
-                    </motion.figure>
+                        <figcaption className="mt-6 flex items-center gap-3">
+                          <img
+                            src={story.avatar}
+                            alt={story.name}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            className="w-10 h-10 rounded-full object-cover border border-[#E5E5EA]"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-semibold text-[#111827] truncate">{story.name}</p>
+                            <p className="text-[12px] text-[#6B7280] truncate">{story.role}</p>
+                          </div>
+                        </figcaption>
+                      </motion.figure>
+                    </SpotlightCard>
                   </ScrollReveal>
                 ))}
               </div>
@@ -755,8 +801,9 @@ export const LandingPage: React.FC = () => {
           {/* ── 7. FOCUSED CONVERSION BANNER ── */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
             <ScrollReveal distance={44} amount={0.14} margin="0px 0px -10px 0px">
-              <div className="rounded-3xl border border-[#E5E5EA] bg-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
-                <ScrollReveal direction="left" distance={48} amount={0.14} margin="0px 0px 0px 0px" className="max-w-xl">
+              <div className="relative rounded-3xl border border-[#E5E5EA] bg-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
+                <BorderBeam duration={10} />
+                <ScrollReveal direction="left" distance={48} amount={0.14} margin="0px 0px 0px 0px" className="relative z-10 max-w-xl">
                   <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] text-[#111827] text-balance">
                     Put your business online before your next customer walks in.
                   </h2>
@@ -770,12 +817,12 @@ export const LandingPage: React.FC = () => {
                   delay={0.08}
                   amount={0.14}
                   margin="0px 0px 0px 0px"
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0"
+                  className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0"
                 >
                   <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
                     <Link
                       to="/signup"
-                      className="w-full inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap"
+                      className="inspira-shimmer-btn w-full inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap"
                     >
                       Create Your Free Page
                       <ArrowRight className="w-4 h-4 text-white" />

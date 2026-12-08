@@ -211,12 +211,12 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 w-[264px] bg-white border-r border-[#E5E5EA] flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
+        className={`ios-glass-panel fixed inset-y-0 left-0 w-[264px] border-r flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
           drawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Admin sidebar"
       >
-        <div className="px-5 pt-5 pb-4 border-b border-[#E5E5EA]">
+        <div className="px-5 pt-5 pb-4 border-b border-black/[0.06]">
           <LinkOsLogo size="md" tone="dark" />
           <p className="mt-1 text-[12px] font-medium text-[#6B7280]">
             Admin workspace
@@ -287,12 +287,12 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
       {/* Main */}
       <div className="lg:ml-[264px] min-h-screen flex flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/88 backdrop-blur-xl border-b border-[#E5E5EA] flex items-center gap-3 px-4 sm:gap-4 sm:px-6">
+        <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-3 px-4 sm:gap-4 sm:px-6">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
-            className="lg:hidden w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            className="lg:hidden w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-[#1C1C1E] hover:bg-white/75 transition-colors"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -329,7 +329,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               <div
                 role="listbox"
                 aria-label="Quick navigation results"
-                className="absolute left-0 right-0 top-12 rounded-2xl bg-white border border-[#E5E5EA] shadow-xl overflow-hidden z-50"
+                className="ios-glass-popover absolute left-0 right-0 top-12 rounded-2xl overflow-hidden z-50"
               >
                 {searchMatches.length === 0 ? (
                   <p className="px-4 py-4 text-[13px] text-[#6B7280]">No matching admin section</p>
@@ -408,7 +408,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 <div
                   role="dialog"
                   aria-label="Notifications panel"
-                  className="absolute right-0 top-11 w-[320px] sm:w-[360px] rounded-2xl bg-white border border-[#E5E5EA] shadow-2xl overflow-hidden z-50"
+                  className="ios-glass-popover absolute right-0 top-11 w-[320px] sm:w-[360px] rounded-2xl overflow-hidden z-50"
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E5EA]">
                     <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Notifications</p>
@@ -485,7 +485,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                   <div
                     role="menu"
                     aria-label="Profile menu"
-                    className="absolute right-0 top-full z-50 mt-2 w-68 rounded-2xl bg-white shadow-2xl border border-[#E5E5EA] overflow-hidden"
+                    className="ios-glass-popover absolute right-0 top-full z-50 mt-2 w-68 rounded-2xl overflow-hidden"
                   >
                     <div className="px-4 pt-4 pb-3">
                       <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111827] truncate">

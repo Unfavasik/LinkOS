@@ -8,9 +8,10 @@ import {
   Image as ImageIcon, Eye,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
-import { Phone as HairlinePhone, Plot as HairlinePlot, Vault as HairlineVault } from '@lucasmarkes/hairline/react';
+import { GlassCapabilityVisual } from '../components/ui/GlassCapabilityVisual';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
+import { SpotlightCard } from '../components/ui/inspira';
 
 const HERO_STATS = [
   { value: '50+', label: 'Professional Templates', cls: 'text-[#007AFF]' },
@@ -191,49 +192,44 @@ export default function FeaturesPage() {
             </div>
           </ScrollReveal>
 
-          {/* Interactive Hairline Architecture Strip */}
+          {/* Interactive iOS Classic Glass Product Preview Strip */}
           <div className="mt-8 grid sm:grid-cols-3 gap-4">
             {[
               {
                 title: 'Layered Mobile Pages',
                 desc: 'Glass, menu, booking, and links structured for fast thumb navigation.',
-                Figure: HairlinePhone,
+                figureId: 'phone',
               },
               {
                 title: 'Real-Time Analytics',
                 desc: 'Track page views, WhatsApp taps, and QR scans without extra scripts.',
-                Figure: HairlinePlot,
+                figureId: 'plot',
               },
               {
                 title: 'Protected Workspace',
                 desc: 'Encrypted sessions, verified ownership, and isolated tenant data.',
-                Figure: HairlineVault,
+                figureId: 'vault',
               },
-            ].map((item, idx) => {
-              const Fig = item.Figure;
-              return (
-                <ScrollReveal
-                  key={item.title}
-                  direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
-                  delay={idx * 0.07}
-                  distance={44}
-                  className="h-full"
-                >
-                  <div className="h-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
-                    <div className="px-4 pt-4 pb-2 hairline-surface-white bg-white">
-                      <Fig intensity={0.55} play theme="light" label={item.title} className="w-full" />
-                    </div>
-                    <div className="px-4 py-3.5 border-t border-[#E5E5EA]">
-                      <h3 className="text-[15px] font-semibold text-[#1C1C1E]">{item.title}</h3>
-                      <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45]">{item.desc}</p>
-                    </div>
+            ].map((item, idx) => (
+              <ScrollReveal
+                key={item.title}
+                direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
+                delay={idx * 0.07}
+                distance={44}
+                className="h-full"
+              >
+                <div className="ios-glass-card h-full !rounded-2xl overflow-hidden flex flex-col">
+                  <GlassCapabilityVisual figureId={item.figureId} size="card" />
+                  <div className="px-5 py-4 border-t border-white/80 bg-white/75 flex-1">
+                    <h3 className="text-[15px] font-semibold text-[#111827]">{item.title}</h3>
+                    <p className="mt-1 text-[13px] text-[#3C3C43] leading-[1.5]">{item.desc}</p>
                   </div>
-                </ScrollReveal>
-              );
-            })}
+                </div>
+              </ScrollReveal>
+            ))}
           </div>
 
-          {/* desktop: 4-col cards */}
+          {/* desktop: 4-col cards with Inspira SpotlightCard */}
           <div className="mt-10 hidden md:grid grid-cols-4 gap-4">
             {FEATURES.map((f, idx) => (
               <ScrollReveal
@@ -243,19 +239,23 @@ export default function FeaturesPage() {
                 distance={40}
                 className="h-full"
               >
-                <div className="h-full group rounded-2xl border border-[#E5E5EA] bg-white p-5 hover:border-[#C7C7CC] transition-colors">
-                  <IosIcon icon={f.icon} color={f.color} size="feature" />
-                  <h3 className="mt-3.5 font-semibold tracking-[-0.01em] text-[16px] text-[#1C1C1E]">
-                    {f.name}
-                  </h3>
-                  <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280] min-h-[60px]">{f.text}</p>
-                  <Link
-                    to={f.to}
-                    className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
-                  >
-                    {f.link} <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
+                <SpotlightCard className="h-full group rounded-2xl border border-[#E5E5EA] bg-white hover:border-[#C7C7CC] transition-colors">
+                  <div className="h-full p-5 flex flex-col justify-between">
+                    <div>
+                      <IosIcon icon={f.icon} color={f.color} size="feature" />
+                      <h3 className="mt-3.5 font-semibold tracking-[-0.01em] text-[16px] text-[#1C1C1E]">
+                        {f.name}
+                      </h3>
+                      <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280] min-h-[60px]">{f.text}</p>
+                    </div>
+                    <Link
+                      to={f.to}
+                      className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
+                    >
+                      {f.link} <ChevronRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </SpotlightCard>
               </ScrollReveal>
             ))}
           </div>

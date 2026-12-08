@@ -16,6 +16,7 @@ import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
+import { BorderBeam, SpotlightCard } from '../components/ui/inspira';
 
 type Plan = {
   id: string;
@@ -213,60 +214,63 @@ export default function PricingPage() {
               distance={44}
               className="h-full"
             >
-              <div
-                className={`h-full relative flex flex-col rounded-2xl border p-5 bg-white transition-colors ${
+              <SpotlightCard
+                className={`h-full relative rounded-2xl border bg-white transition-colors ${
                   p.popular
                     ? 'border-[#007AFF] ring-1 ring-[#007AFF]/20'
                     : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                 }`}
               >
-                {p.popular && (
-                  <span className="absolute -top-3 right-4 rounded-lg bg-[#007AFF] px-3 py-0.5 text-[11px] font-semibold text-white">
-                    Most Popular
-                  </span>
-                )}
-                <IosIcon icon={p.icon} color={p.iconColor} size="feature" />
-                <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                  {p.name}
-                </h2>
-                <p className="text-[13px] text-[#6B7280]">{p.tagline}</p>
-                <p className="mt-3 flex items-center gap-1 text-[#111827]">
-                  <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
-                  <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-                    {yearly ? p.yearly : p.monthly}
-                  </span>
-                  <span className="text-[13px] text-[#6B7280]">{p.forever ? '/ forever' : '/ month'}</span>
-                </p>
-                <ul className="mt-4 space-y-2 flex-1">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
-                      <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                {p.id === 'free' ? (
-                  <Link
-                    to="/signup"
-                    className="mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] transition-colors"
-                  >
-                    {p.cta}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleChoosePlan(p.id)}
-                    className={`mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-semibold transition-colors ${
-                      purchased === p.id
-                        ? 'bg-[#34C759] text-white'
-                        : p.popular
-                        ? 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
-                        : 'border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E]'
-                    }`}
-                  >
-                    {purchased === p.id ? 'Purchased — Active' : p.cta}
-                  </button>
-                )}
-              </div>
+                {p.popular && <BorderBeam duration={7} />}
+                <div className="h-full flex flex-col p-5">
+                  {p.popular && (
+                    <span className="self-end -mt-1 mb-1 text-[11px] font-semibold tracking-wide text-[#007AFF]">
+                      Most Popular
+                    </span>
+                  )}
+                  <IosIcon icon={p.icon} color={p.iconColor} size="feature" />
+                  <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                    {p.name}
+                  </h2>
+                  <p className="text-[13px] text-[#6B7280]">{p.tagline}</p>
+                  <p className="mt-3 flex items-center gap-1 text-[#111827]">
+                    <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
+                    <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
+                      {yearly ? p.yearly : p.monthly}
+                    </span>
+                    <span className="text-[13px] text-[#6B7280]">{p.forever ? '/ forever' : '/ month'}</span>
+                  </p>
+                  <ul className="mt-4 space-y-2 flex-1">
+                    {p.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
+                        <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {p.id === 'free' ? (
+                    <Link
+                      to="/signup"
+                      className="mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] transition-colors"
+                    >
+                      {p.cta}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleChoosePlan(p.id)}
+                      className={`mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-semibold transition-colors ${
+                        purchased === p.id
+                          ? 'bg-[#34C759] text-white'
+                          : p.popular
+                          ? 'inspira-shimmer-btn bg-[#007AFF] hover:bg-[#0066D6] text-white'
+                          : 'border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E]'
+                      }`}
+                    >
+                      {purchased === p.id ? 'Purchased — Active' : p.cta}
+                    </button>
+                  )}
+                </div>
+              </SpotlightCard>
             </ScrollReveal>
           ))}
         </section>

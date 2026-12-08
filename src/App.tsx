@@ -64,6 +64,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
 import { SplashScreen } from './components/common/SplashScreen';
+import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
 
 /**
  * SPA navigations preserve the previous scroll offset, which can make a
@@ -133,11 +134,23 @@ function HelpSlugRedirect() {
   return <Navigate to={`/resources/guides/${LEGACY_HELP_SLUGS[slug ?? ''] ?? ''}`.replace(/\/$/, '')} replace />;
 }
 
+const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
+  const useGlobalGlass = isPlatformGlassRoute(pathname);
+
+  return (
+    <div className={`ios-app relative min-h-screen ${useGlobalGlass ? 'ios-glass-theme' : ''}`}>
+      {useGlobalGlass && <IosGlassBackdrop />}
+      <div className="relative z-10 min-h-screen">{children}</div>
+    </div>
+  );
+};
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <div className="ios-app">
+        <AppShell>
           <SplashScreen />
           <ScrollToTop />
           <AuthSynchronizer />
@@ -222,7 +235,7 @@ export default function App() {
           {/* Catch all fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </AppShell>
       </BrowserRouter>
     </MotionConfig>
   );

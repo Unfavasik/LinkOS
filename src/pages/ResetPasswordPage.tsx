@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, Eye, EyeOff, Lock, MailCheck, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  Eye,
+  EyeOff,
+  Lock,
+  MailCheck,
+  ShieldCheck,
+} from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ScrollReveal } from '../components/landing/ScrollMotion';
+
+const AUTH_BG_VIDEO = '/assets/aistudio/motionsites-background-0d05813f_f20b016b.mp4';
+const AUTH_BG_POSTER = '/assets/aistudio/auth-bg-poster.webp';
 
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -43,148 +55,169 @@ export const ResetPasswordPage: React.FC = () => {
       await supabase.auth.signOut();
       setInfo('Your password was updated. You can now sign in with your new password.');
       window.setTimeout(() => navigate('/login'), 1200);
-    } catch (err: any) {
-      setError(err?.message || 'Could not update your password. Please request a new reset link.');
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string } | null)?.message ||
+          'Could not update your password. Please request a new reset link.',
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col overflow-x-clip">
-      <header className="sticky top-0 z-30 border-b border-[#E5E5EA] bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <div className="ios-glass-canvas flex flex-col overflow-x-clip">
+      {/* Full-bleed motion video backdrop matching Login & Signup */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <video
+          src={AUTH_BG_VIDEO}
+          poster={AUTH_BG_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          className="h-full w-full object-cover"
+        />
+        <div className="ios-glass-video-veil absolute inset-0" />
+      </div>
+
+      {/* Sticky Frosted Apple iOS Navigation Bar (without Linkos logo) */}
+      <header className="ios-glass-nav sticky top-0 z-30">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
           <Link
             to="/login"
-            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-80 whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
           >
             <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
             Login
           </Link>
-          <Link to="/" aria-label="Linkos home" className="shrink-0">
-            <LinkOsLogo size="md" tone="dark" />
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+          >
+            Home
           </Link>
-          <span className="w-14" aria-hidden="true" />
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center px-4 py-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-[464px] flex-1 flex-col justify-center px-4 py-10">
         <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px" once>
           <div className="text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#007AFF] shadow-sm">
-              <Lock className="h-6 w-6 text-white" strokeWidth={2.2} aria-hidden="true" />
+            <div className="ios-glass-squircle mx-auto flex items-center justify-center">
+              <Lock className="h-7 w-7 text-white" strokeWidth={2.2} aria-hidden="true" />
             </div>
-            <h1 className="mt-4 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111827]">
+            <h1 className="ios-glass-hero-text mt-5 text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-white">
               Reset password
             </h1>
-            <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
+            <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/92">
               Choose a new password for your Linkos account.
             </p>
           </div>
         </ScrollReveal>
 
         <ScrollReveal direction="down" distance={34} delay={0.07} amount={0.1} margin="0px 0px 0px 0px" once>
-          <div className="mt-6 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
-          {error && (
-            <div
-              role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#FF3B30]/25 bg-[#FF3B30]/10 px-3.5 py-3 text-[13px] leading-[1.45] text-[#D70015]"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {info && (
-            <div
-              role="status"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#34C759]/25 bg-[#34C759]/10 px-3.5 py-3 text-[13px] leading-[1.45] text-[#248A3D]"
-            >
-              <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
-              <span>{info}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="reset-password" className="mb-1.5 block text-[13px] font-medium text-[#1C1C1E]">
-                New password
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" aria-hidden="true" />
-                <input
-                  id="reset-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  autoComplete="new-password"
-                  className="h-12 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] pl-10 pr-12 text-[15px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none transition-colors focus:border-[#007AFF] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/25"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
-                >
-                  {showPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
-                </button>
+          <div className="ios-glass-card mt-6 p-6 sm:p-8">
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-[14px] border border-[#FF3B30]/25 bg-[#FF3B30]/10 px-3.5 py-3 text-[13px] leading-[1.45] text-[#C91A12]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
+                <span>{error}</span>
               </div>
-            </div>
+            )}
 
-            <div>
-              <label htmlFor="reset-password-confirm" className="mb-1.5 block text-[13px] font-medium text-[#1C1C1E]">
-                Confirm new password
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" aria-hidden="true" />
-                <input
-                  id="reset-password-confirm"
-                  type={showConfirm ? 'text' : 'password'}
-                  required
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Re-enter your new password"
-                  autoComplete="new-password"
-                  className="h-12 w-full rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] pl-10 pr-12 text-[15px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none transition-colors focus:border-[#007AFF] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/25"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm((value) => !value)}
-                  aria-label={showConfirm ? 'Hide password' : 'Show password'}
-                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
-                >
-                  {showConfirm ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
-                </button>
+            {info && (
+              <div
+                role="status"
+                className="mb-4 flex items-start gap-2.5 rounded-[14px] border border-[#34C759]/25 bg-[#34C759]/12 px-3.5 py-3 text-[13px] leading-[1.45] text-[#1D7A34]"
+              >
+                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
+                <span>{info}</span>
               </div>
-            </div>
+            )}
 
-            <p className="flex items-center gap-1.5 text-[12px] text-[#6B7280]">
-              <CheckCircle2 className={`h-3.5 w-3.5 ${password.length >= 8 ? 'text-[#34C759]' : 'text-[#C7C7CC]'}`} aria-hidden="true" />
-              Use at least 8 characters
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="reset-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                  New password
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]" aria-hidden="true" />
+                  <input
+                    id="reset-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                  >
+                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="reset-password-confirm" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                  Confirm new password
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]" aria-hidden="true" />
+                  <input
+                    id="reset-password-confirm"
+                    type={showConfirm ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Re-enter your new password"
+                    autoComplete="new-password"
+                    className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm((value) => !value)}
+                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                    className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                  >
+                    {showConfirm ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  </button>
+                </div>
+              </div>
+
+              <p className="flex items-center gap-1.5 text-[12.5px] text-[#6E6E73]">
+                <CheckCircle2 className={`h-3.5 w-3.5 ${password.length >= 8 ? 'text-[#34C759]' : 'text-[#C7C7CC]'}`} aria-hidden="true" />
+                Use at least 8 characters
+              </p>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="ios-glass-cta flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+              >
+                <span>{loading ? 'Updating password...' : 'Update Password'}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </form>
+
+            <p className="mt-5 text-center text-[14px] text-[#6E6E73]">
+              <Link to="/login" className="font-semibold text-[#007AFF] hover:opacity-75 transition-opacity">
+                Back to Login
+              </Link>
             </p>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] text-[15px] font-semibold text-white transition-colors hover:bg-[#0066D6] active:scale-[0.99] disabled:opacity-50"
-            >
-              <span>{loading ? 'Updating password...' : 'Update Password'}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-[14px] text-[#6B7280]">
-            <Link to="/login" className="font-semibold text-[#007AFF] hover:text-[#0066D6]">
-              Back to Login
-            </Link>
-          </p>
-        </div>
+          </div>
         </ScrollReveal>
 
-        <p className="mt-5 flex items-center justify-center gap-1.5 text-[12px] text-[#8E8E93]">
-          <ShieldCheck className="h-4 w-4 text-[#34C759]" aria-hidden="true" />
+        <p className="ios-glass-hero-text mt-5 flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-white/90">
+          <ShieldCheck className="h-4 w-4 text-[#4ADE80]" aria-hidden="true" />
           Your data is secure with industry-standard encryption.
         </p>
       </main>
