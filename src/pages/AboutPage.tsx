@@ -27,6 +27,7 @@ import {
   ScrollToTopButton,
 } from '../components/landing/ScrollMotion';
 import { ScrollCountUp } from '../components/ui/scroll-count-up';
+import { Footer } from '../components/ui/footer-section';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -873,56 +874,7 @@ export default function AboutPage() {
         </section>
       </main>
 
-      {/* ── QUIET EDITORIAL FOOTER ── */}
-      <footer className="border-t border-[#E5E5EA] bg-white overflow-x-clip">
-        <ScrollReveal distance={32} amount={0.1} margin="0px 0px 0px 0px">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-2 md:grid-cols-12 gap-8">
-            <div className="col-span-2 md:col-span-5">
-              <LinkOsLogo size="md" tone="dark" />
-              <p className="mt-3 text-[14px] text-[#6B7280] max-w-xs leading-[1.5]">
-                Fast, mobile-first storefronts and QR standees for local shops, cafés, salons, and service studios.
-              </p>
-            </div>
-
-            <div className="md:col-span-2">
-              <h3 className="text-[13px] font-semibold text-[#111827]">Product</h3>
-              <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
-                <li><Link to="/templates" className="hover:text-[#111827] transition-colors">Templates</Link></li>
-                <li><Link to="/features" className="hover:text-[#111827] transition-colors">Features</Link></li>
-                <li><Link to="/pricing" className="hover:text-[#111827] transition-colors">Pricing</Link></li>
-                <li><Link to="/studio" className="hover:text-[#111827] transition-colors">Interactive Studio</Link></li>
-              </ul>
-            </div>
-
-            <div className="md:col-span-2">
-              <h3 className="text-[13px] font-semibold text-[#111827]">Resources</h3>
-              <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
-                <li><Link to="/resources" className="hover:text-[#111827] transition-colors">Guides</Link></li>
-                <li><Link to="/help" className="hover:text-[#111827] transition-colors">Help Center</Link></li>
-                <li><Link to="/about" className="hover:text-[#111827] transition-colors">About</Link></li>
-                <li><Link to="/help/contact" className="hover:text-[#111827] transition-colors">Contact</Link></li>
-              </ul>
-            </div>
-
-            <div className="md:col-span-3">
-              <h3 className="text-[13px] font-semibold text-[#111827]">Legal &amp; Account</h3>
-              <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
-                <li><Link to="/legal/privacy" className="hover:text-[#111827] transition-colors">Privacy Policy</Link></li>
-                <li><Link to="/legal/terms" className="hover:text-[#111827] transition-colors">Terms of Service</Link></li>
-                <li><Link to="/login" className="hover:text-[#111827] transition-colors">Sign In</Link></li>
-                <li><Link to="/signup" className="hover:text-[#111827] transition-colors">Create Account</Link></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-[#E5E5EA]">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#6B7280]">
-              <span>© 2026 Linkos. All rights reserved.</span>
-              <span>Local businesses, stronger together.</span>
-            </div>
-          </div>
-        </ScrollReveal>
-      </footer>
+      <Footer />
 
       <ScrollToTopButton />
       <MobileTabBar active="" />

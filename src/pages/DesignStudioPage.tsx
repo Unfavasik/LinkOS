@@ -10,8 +10,8 @@ import { Terrain } from '@lucasmarkes/hairline/react';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { HairlineShowcase } from '../components/hairline/HairlineShowcase';
-import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { Footer } from '../components/ui/footer-section';
 
 export const DesignStudioPage: React.FC = () => {
   const [heroReadout, setHeroReadout] = useState<string>('');
@@ -219,18 +219,7 @@ export const DesignStudioPage: React.FC = () => {
         </ScrollReveal>
       </section>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-[#E5E5EA] bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <LinkOsLogo size="sm" tone="dark" />
-          <div className="flex items-center gap-5 text-[13px] text-[#6B7280]">
-            <Link to="/" className="hover:text-[#1C1C1E] transition-colors">Home</Link>
-            <Link to="/features" className="hover:text-[#1C1C1E] transition-colors">Features</Link>
-            <Link to="/templates" className="hover:text-[#1C1C1E] transition-colors">Templates</Link>
-            <Link to="/signup" className="font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors">Create your page</Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

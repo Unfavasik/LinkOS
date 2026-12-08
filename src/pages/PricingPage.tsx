@@ -4,18 +4,18 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
   Check, X, Crown, Leaf, Rocket, Building2, Globe, CalendarClock, Ban,
-  Star, Facebook, Twitter, Instagram, Youtube, Linkedin, Headphones, IndianRupee,
+  Star, Headphones, IndianRupee,
 } from 'lucide-react';
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl';
-import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { PhoneMockup } from './AboutPage';
 import { StorageService } from '../lib/storage';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { Footer } from '../components/ui/footer-section';
 
 type Plan = {
   id: string;
@@ -449,35 +449,7 @@ export default function PricingPage() {
         </ScrollReveal>
       </div>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-[#E5E5EA] bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row md:items-center gap-6">
-          <div>
-            <LinkOsLogo tone="dark" />
-            <p className="mt-1.5 text-[13px] text-[#6B7280]">Local Businesses. Stronger Together.</p>
-          </div>
-          <div className="md:ml-auto flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
-            <div className="flex items-center gap-3 text-[#6B7280]">
-              {[Facebook, Twitter, Instagram, Youtube, Linkedin].map((Icon, i) => (
-                <a key={i} href="#" aria-label="Social link" className="hover:text-[#1C1C1E] transition-colors"><Icon className="w-5 h-5" /></a>
-              ))}
-            </div>
-            <nav className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-[#6B7280]">
-              <Link to="/about" className="hover:text-[#1C1C1E] transition-colors">About</Link>
-              <Link to="/resources" className="hover:text-[#1C1C1E] transition-colors">Blog</Link>
-              <Link to="/help/contact" className="hover:text-[#1C1C1E] transition-colors">Contact</Link>
-              <Link to="/help" className="hover:text-[#1C1C1E] transition-colors">Help Center</Link>
-              <Link to="/legal/privacy" className="hover:text-[#1C1C1E] transition-colors">Privacy</Link>
-              <Link to="/legal/terms" className="hover:text-[#1C1C1E] transition-colors">Terms</Link>
-            </nav>
-          </div>
-        </div>
-        <div className="border-t border-[#E5E5EA]">
-          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">
-            © 2026 Linkos. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

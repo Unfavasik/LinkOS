@@ -4,13 +4,13 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight, Link2, BarChart3, LayoutGrid, Play, Sparkles,
   Smartphone, Globe, Wrench, CreditCard, Star, Share2, Search, ShieldCheck, Headphones,
-  ChevronRight, Facebook, Twitter, Instagram, Youtube, Linkedin, Check, Pencil, Settings,
+  ChevronRight, Check, Pencil, Settings,
   Image as ImageIcon, Eye,
 } from 'lucide-react';
-import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { Phone as HairlinePhone, Plot as HairlinePlot, Vault as HairlineVault } from '@lucasmarkes/hairline/react';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { Footer } from '../components/ui/footer-section';
 
 const HERO_STATS = [
   { value: '50+', label: 'Professional Templates', cls: 'text-[#007AFF]' },
@@ -339,35 +339,7 @@ export default function FeaturesPage() {
         </ScrollReveal>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-[#E5E5EA] bg-white pb-16 md:pb-0">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col md:flex-row md:items-center gap-6">
-          <div>
-            <LinkOsLogo tone="dark" />
-            <p className="mt-1.5 text-[13px] text-[#6B7280]">Local Businesses. Stronger Together.</p>
-          </div>
-          <div className="md:ml-auto flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
-            <div className="flex items-center gap-3 text-[#6B7280]">
-              {[Facebook, Twitter, Instagram, Youtube, Linkedin].map((Icon, i) => (
-                <a key={i} href="#" aria-label="Social link" className="hover:text-[#1C1C1E] transition-colors"><Icon className="w-5 h-5" /></a>
-              ))}
-            </div>
-            <nav className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-[#6B7280]">
-              <Link to="/about" className="hover:text-[#1C1C1E] transition-colors">About</Link>
-              <Link to="/resources" className="hover:text-[#1C1C1E] transition-colors">Blog</Link>
-              <Link to="/help/contact" className="hover:text-[#1C1C1E] transition-colors">Contact</Link>
-              <Link to="/help" className="hover:text-[#1C1C1E] transition-colors">Help Center</Link>
-              <Link to="/legal/privacy" className="hover:text-[#1C1C1E] transition-colors">Privacy</Link>
-              <Link to="/legal/terms" className="hover:text-[#1C1C1E] transition-colors">Terms</Link>
-            </nav>
-          </div>
-        </div>
-        <div className="border-t border-[#E5E5EA]">
-          <p className="max-w-6xl mx-auto px-4 sm:px-6 py-3 text-[12px] text-[#6B7280] text-center">
-            © 2026 Linkos. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      <Footer className="pb-20 md:pb-6" />
 
       <MobileTabBar active="Features" />
     </div>
