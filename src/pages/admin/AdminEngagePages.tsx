@@ -37,6 +37,7 @@ import {
 } from '../../lib/announcements';
 import { sendNotification } from '../../lib/userNotifications';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /* ---------- Inquiries / Leads ---------- */
 
@@ -76,7 +77,8 @@ export const AdminInquiriesPage: React.FC = () => {
     <div>
       <PageHeader title="Inquiries / Leads" subtitle="Customer inquiries collected from business pages." />
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !customers ? (
@@ -123,7 +125,8 @@ export const AdminInquiriesPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };
@@ -192,21 +195,30 @@ export const AdminReviewsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
           {reviews.slice(0, 40).map((r, i) => (
-            <div key={i} className={`${PANEL} p-4`}>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <IosIcon icon={Star} color="orange" size="row" />
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{r.author}</p>
-                    <p className="text-[12px] text-[#6B7280] truncate">{r.business}</p>
+            <ScrollReveal
+              key={i}
+              direction={i % 2 === 0 ? 'left' : 'right'}
+              distance={28}
+              delay={(i % 2) * 0.05}
+              amount={0.08}
+              margin="0px 0px 0px 0px"
+            >
+              <div className={`${PANEL} p-4 h-full`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IosIcon icon={Star} color="orange" size="row" />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{r.author}</p>
+                      <p className="text-[12px] text-[#6B7280] truncate">{r.business}</p>
+                    </div>
                   </div>
+                  <span className="text-[13px] font-bold text-[#FF9500] shrink-0">
+                    {'★'.repeat(Math.max(0, Math.min(5, Math.round(r.rating))))}
+                  </span>
                 </div>
-                <span className="text-[13px] font-bold text-[#FF9500] shrink-0">
-                  {'★'.repeat(Math.max(0, Math.min(5, Math.round(r.rating))))}
-                </span>
+                {r.comment && <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43]">{r.comment}</p>}
               </div>
-              {r.comment && <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43]">{r.comment}</p>}
-            </div>
+            </ScrollReveal>
           ))}
         </div>
       )}
@@ -264,46 +276,55 @@ export const AdminQrCodesPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-          {bizList.map((b) => {
+          {bizList.map((b, idx) => {
             const url = b.username ? `${window.location.origin}/${b.username}` : '';
             return (
-              <div key={b.id} data-qr-card className={`${PANEL} p-4 flex flex-col items-center text-center`}>
-                <div className="flex items-center gap-2.5 self-stretch mb-3">
-                  <IosIcon icon={QrCode} color="teal" size="row" />
-                  <div className="min-w-0 flex-1 text-left">
-                    <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{b.business_name || 'Untitled'}</p>
-                    <p className="text-[12px] text-[#6B7280] truncate">/{b.username || '—'}</p>
+              <ScrollReveal
+                key={b.id}
+                direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
+                distance={30}
+                delay={(idx % 3) * 0.05}
+                amount={0.08}
+                margin="0px 0px 0px 0px"
+              >
+                <div data-qr-card className={`${PANEL} p-4 flex flex-col items-center text-center h-full`}>
+                  <div className="flex items-center gap-2.5 self-stretch mb-3">
+                    <IosIcon icon={QrCode} color="teal" size="row" />
+                    <div className="min-w-0 flex-1 text-left">
+                      <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{b.business_name || 'Untitled'}</p>
+                      <p className="text-[12px] text-[#6B7280] truncate">/{b.username || '—'}</p>
+                    </div>
+                    {b.is_published ? <Badge tone="green">Live</Badge> : <Badge tone="slate">Draft</Badge>}
                   </div>
-                  {b.is_published ? <Badge tone="green">Live</Badge> : <Badge tone="slate">Draft</Badge>}
+                  {b.username ? (
+                    <>
+                      <div className="p-2.5 bg-white border border-[#E5E5EA] rounded-xl">
+                        <QRCodeCanvas value={url} size={128} includeMargin={false} aria-label={`QR code for ${b.business_name}`} />
+                      </div>
+                      <div className="mt-3 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => download(b.username!, e)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+                          Download PNG
+                        </button>
+                        <a
+                          href={`/${b.username}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] transition-colors"
+                        >
+                          Open
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <EmptyState title="No username" sub="Set a username to generate a QR." />
+                  )}
                 </div>
-                {b.username ? (
-                  <>
-                    <div className="p-2.5 bg-white border border-[#E5E5EA] rounded-xl">
-                      <QRCodeCanvas value={url} size={128} includeMargin={false} aria-label={`QR code for ${b.business_name}`} />
-                    </div>
-                    <div className="mt-3 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => download(b.username!, e)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-                        Download PNG
-                      </button>
-                      <a
-                        href={`/${b.username}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] transition-colors"
-                      >
-                        Open
-                      </a>
-                    </div>
-                  </>
-                ) : (
-                  <EmptyState title="No username" sub="Set a username to generate a QR." />
-                )}
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>
@@ -364,7 +385,8 @@ export const AdminAnnouncementsPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <form onSubmit={submit} className={`${PANEL} p-4 lg:col-span-2 h-fit`} aria-label="New announcement">
+        <ScrollReveal direction="left" distance={32} amount={0.08} margin="0px 0px 0px 0px" className="lg:col-span-2">
+          <form onSubmit={submit} className={`${PANEL} p-4 h-fit`} aria-label="New announcement">
           <label htmlFor="ann-title" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">
             Title
           </label>
@@ -410,9 +432,11 @@ export const AdminAnnouncementsPage: React.FC = () => {
               Announcement saved{publishNow ? ' and published' : ' as draft'}.
             </p>
           )}
-        </form>
+          </form>
+        </ScrollReveal>
 
-        <div className={`${PANEL} overflow-hidden lg:col-span-3`}>
+        <ScrollReveal direction="right" distance={32} delay={0.06} amount={0.08} margin="0px 0px 0px 0px" className="lg:col-span-3">
+          <div className={`${PANEL} overflow-hidden`}>
           <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center gap-2.5">
             <IosIcon icon={Megaphone} color="orange" size="compact" />
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">All Announcements</p>
@@ -479,7 +503,8 @@ export const AdminAnnouncementsPage: React.FC = () => {
               ))}
             </ul>
           )}
-        </div>
+          </div>
+        </ScrollReveal>
       </div>
     </div>
   );
@@ -565,7 +590,8 @@ export const AdminNotificationsPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <form onSubmit={submit} className={`${PANEL} p-4 lg:col-span-2 h-fit`} aria-label="New notification">
+        <ScrollReveal direction="left" distance={32} amount={0.08} margin="0px 0px 0px 0px" className="lg:col-span-2">
+          <form onSubmit={submit} className={`${PANEL} p-4 h-fit`} aria-label="New notification">
           {/* Audience toggle */}
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] mb-4">
             <button
@@ -684,9 +710,11 @@ export const AdminNotificationsPage: React.FC = () => {
               {error}
             </p>
           )}
-        </form>
+          </form>
+        </ScrollReveal>
 
-        <div className={`${PANEL} p-5 lg:col-span-3 h-fit`}>
+        <ScrollReveal direction="right" distance={32} delay={0.06} amount={0.08} margin="0px 0px 0px 0px" className="lg:col-span-3">
+          <div className={`${PANEL} p-5 h-fit`}>
           <div className="flex items-center gap-2.5 mb-3">
             <IosIcon icon={Bell} color="orange" size="compact" />
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">How it works</p>
@@ -714,7 +742,8 @@ export const AdminNotificationsPage: React.FC = () => {
               </span>
             </li>
           </ul>
-        </div>
+          </div>
+        </ScrollReveal>
       </div>
     </div>
   );

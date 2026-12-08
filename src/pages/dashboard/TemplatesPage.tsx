@@ -23,6 +23,7 @@ import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWiz
 import { THEME_PALETTES, FONT_STACKS } from '../../lib/theme';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const TemplatesPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -84,49 +85,51 @@ export const TemplatesPage: React.FC = () => {
   return (
     <div className="max-w-5xl rounded-2xl bg-[#F2F2F7] p-4 sm:p-6">
       {/* Page heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={LayoutTemplate} color="purple" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Templates
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              {TEMPLATES.length} ready-made designs. Pick one, add your details, and launch in one click.
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={LayoutTemplate} color="purple" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Templates
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                {TEMPLATES.length} ready-made designs. Pick one, add your details, and launch in one click.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-          <div className="inline-flex rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] p-1">
-            <button
-              type="button"
-              onClick={() => setSearchParams({})}
-              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
-                view === 'all' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
-              }`}
-            >
-              All Templates
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchParams({ view: 'saved' })}
-              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                view === 'saved' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
-              }`}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              Saved{savedRows.length > 0 ? ` (${savedRows.length})` : ''}
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+            <div className="inline-flex rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] p-1">
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+                className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
+                  view === 'all' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                }`}
+              >
+                All Templates
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchParams({ view: 'saved' })}
+                className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  view === 'saved' ? 'bg-white text-[#1C1C1E] shadow-2xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                }`}
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                Saved{savedRows.length > 0 ? ` (${savedRows.length})` : ''}
+              </button>
+            </div>
+            {currentTemplate && (
+              <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#34C759]">
+                <Check className="w-4 h-4" />
+                Current: {currentTemplate.name}
+              </span>
+            )}
           </div>
-          {currentTemplate && (
-            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#34C759]">
-              <Check className="w-4 h-4" />
-              Current: {currentTemplate.name}
-            </span>
-          )}
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Search + category filter */}
       <div className="mb-5 space-y-3">
@@ -186,82 +189,90 @@ export const TemplatesPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((template) => {
+          {filtered.map((template, idx) => {
             const isCurrent = profile?.template_id === template.id;
             return (
-              <div
+              <ScrollReveal
                 key={template.id}
-                className={`group relative rounded-2xl border bg-white p-2.5 transition-colors hover:border-[#C7C7CC] ${
-                  isCurrent ? 'border-[#34C759] ring-1 ring-[#34C759]/40' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
-                }`}
+                direction="down"
+                distance={28}
+                delay={(idx % 4) * 0.04}
+                amount={0.08}
+                margin="0px 0px 0px 0px"
               >
-                {isCurrent && (
-                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
-                    <Check className="w-3 h-3" />
-                    Live
-                  </span>
-                )}
-                {template.is_pro && !isCurrent && (
-                  <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
-                    <Crown className="w-3 h-3" />
-                    Pro
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleToggleSave(template)}
-                  aria-label={savedIds.has(template.id) ? `Remove ${template.name} from saved` : `Save ${template.name}`}
-                  title={savedIds.has(template.id) ? 'Saved — tap to remove' : 'Save template'}
-                  className={`absolute top-4 right-4 z-10 p-1.5 rounded-full backdrop-blur-sm border transition-colors ${
-                    savedIds.has(template.id)
-                      ? 'bg-[#FF3B30]/10 border-[#FF3B30]/30 text-[#FF3B30]'
-                      : 'bg-white/90 border-[#E5E5EA] text-[#8E8E93] hover:text-[#FF3B30]'
+                <div
+                  className={`group relative rounded-2xl border bg-white p-2.5 transition-colors hover:border-[#C7C7CC] ${
+                    isCurrent ? 'border-[#34C759] ring-1 ring-[#34C759]/40' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                   }`}
                 >
-                  <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-[#FF3B30]' : ''}`} />
-                </button>
+                  {isCurrent && (
+                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
+                      <Check className="w-3 h-3" />
+                      Live
+                    </span>
+                  )}
+                  {template.is_pro && !isCurrent && (
+                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
+                      <Crown className="w-3 h-3" />
+                      Pro
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSave(template)}
+                    aria-label={savedIds.has(template.id) ? `Remove ${template.name} from saved` : `Save ${template.name}`}
+                    title={savedIds.has(template.id) ? 'Saved — tap to remove' : 'Save template'}
+                    className={`absolute top-4 right-4 z-10 p-1.5 rounded-full backdrop-blur-sm border transition-colors ${
+                      savedIds.has(template.id)
+                        ? 'bg-[#FF3B30]/10 border-[#FF3B30]/30 text-[#FF3B30]'
+                        : 'bg-white/90 border-[#E5E5EA] text-[#8E8E93] hover:text-[#FF3B30]'
+                    }`}
+                  >
+                    <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-[#FF3B30]' : ''}`} />
+                  </button>
 
-                <TemplatePreview
-                  template={template}
-                  businessName={businessName}
-                  category={pageCategory}
-                  className="rounded-xl border border-[#E5E5EA]"
-                />
+                  <TemplatePreview
+                    template={template}
+                    businessName={businessName}
+                    category={pageCategory}
+                    className="rounded-xl border border-[#E5E5EA]"
+                  />
 
-                <div className="pt-2.5 px-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
-                      {template.name}
-                    </h3>
-                    <span className="text-[12px] text-[#6B7280] shrink-0">{template.category}</span>
-                  </div>
-                  {view === 'saved' &&
-                    (() => {
-                      const row = savedRows.find((r) => r.template_id === template.id);
-                      return row ? (
-                        <p className="text-[12px] text-[#FF3B30] font-medium mt-0.5 truncate">
-                          Saved by {row.user_name}
-                        </p>
-                      ) : null;
-                    })()}
-                  <div className="mt-2.5 grid grid-cols-[1fr_1.4fr] gap-2">
-                    <Link
-                      to={`/templates/preview/${template.id}`}
-                      className="inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] text-[12px] font-semibold transition-colors"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
-                      Preview
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(template)}
-                      className="inline-flex items-center justify-center gap-1 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors"
-                    >
-                      Use Design
-                    </button>
+                  <div className="pt-2.5 px-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                        {template.name}
+                      </h3>
+                      <span className="text-[12px] text-[#6B7280] shrink-0">{template.category}</span>
+                    </div>
+                    {view === 'saved' &&
+                      (() => {
+                        const row = savedRows.find((r) => r.template_id === template.id);
+                        return row ? (
+                          <p className="text-[12px] text-[#FF3B30] font-medium mt-0.5 truncate">
+                            Saved by {row.user_name}
+                          </p>
+                        ) : null;
+                      })()}
+                    <div className="mt-2.5 grid grid-cols-[1fr_1.4fr] gap-2">
+                      <Link
+                        to={`/templates/preview/${template.id}`}
+                        className="inline-flex items-center justify-center gap-1 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] text-[12px] font-semibold transition-colors"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
+                        Preview
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(template)}
+                        className="inline-flex items-center justify-center gap-1 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors"
+                      >
+                        Use Design
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>

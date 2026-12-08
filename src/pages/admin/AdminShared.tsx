@@ -1,10 +1,12 @@
 import React from 'react';
+import { HairlineAccent, type HairlineFigureKey } from '../../components/hairline/HairlineAccent';
+import ScrollAnimation from '../../components/ui/scroll-animation';
 
-/* Shared Apple iOS light-theme building blocks for all admin sub-pages */
+/* Shared Apple iOS + Astryx + Hallmark building blocks for all admin sub-pages */
 
 export const PANEL = 'bg-white border border-[#E5E5EA] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)]';
 export const TH =
-  'px-4 py-3 text-left text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] whitespace-nowrap';
+  'px-4 py-3 text-left text-[12px] font-semibold text-[#6B7280] whitespace-nowrap';
 export const TD = 'px-4 py-3 text-[14px] text-[#1C1C1E] align-middle';
 
 const BADGE_TONES: Record<string, string> = {
@@ -32,7 +34,12 @@ export const PageHeader: React.FC<{
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }> = ({ title, subtitle, actions }) => (
-  <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+  <ScrollAnimation
+    direction="left"
+    distance={36}
+    viewport={{ once: false, amount: 0.2, margin: '0px 0px -20px 0px' }}
+    className="flex flex-wrap items-end justify-between gap-3 mb-5"
+  >
     <div>
       <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
         {title}
@@ -44,7 +51,7 @@ export const PageHeader: React.FC<{
       )}
     </div>
     {actions && <div className="flex items-center gap-2">{actions}</div>}
-  </div>
+  </ScrollAnimation>
 );
 
 export const SearchInput: React.FC<{
@@ -65,17 +72,29 @@ export const SearchInput: React.FC<{
   </div>
 );
 
-export const EmptyState: React.FC<{ title: string; sub?: string }> = ({ title, sub }) => (
-  <div className="py-14 text-center">
+export const EmptyState: React.FC<{
+  title: string;
+  sub?: string;
+  figure?: HairlineFigureKey;
+}> = ({ title, sub, figure = 'drawer' }) => (
+  <ScrollAnimation
+    direction="down"
+    distance={30}
+    viewport={{ once: false, amount: 0.2, margin: '0px 0px -20px 0px' }}
+    className="py-12 px-4 text-center flex flex-col items-center"
+  >
+    <div className="w-36 mb-2">
+      <HairlineAccent figure={figure} intensity={0.45} play surface="white" label={title} />
+    </div>
     <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{title}</p>
-    {sub && <p className="mt-1 text-[14px] text-[#6B7280]">{sub}</p>}
-  </div>
+    {sub && <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm">{sub}</p>}
+  </ScrollAnimation>
 );
 
 export const LoadingRows: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
   <div className="p-4 space-y-2.5" aria-label="Loading" role="status">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-9 rounded-xl bg-[#F2F2F7] animate-pulse" />
+      <div key={i} className="h-9 rounded-xl bg-[#F2F2F7]" />
     ))}
   </div>
 );

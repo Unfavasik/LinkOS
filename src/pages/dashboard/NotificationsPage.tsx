@@ -8,6 +8,7 @@ import {
   type UserNotification,
 } from '../../lib/userNotifications';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -55,56 +56,60 @@ export const NotificationsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={Bell} color="blue" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Notifications
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Updates from the Linkos team — announcements, tips, and account alerts.
-            </p>
-          </div>
-        </div>
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={markRead}
-            disabled={unread === 0}
-            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 disabled:opacity-50 transition-colors shrink-0"
-          >
-            <CheckCheck className="w-4 h-4 text-[#007AFF]" />
-            Mark all read{unread > 0 ? ` (${unread})` : ''}
-          </button>
-        )}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
-        {isLoading ? (
-          <div className="px-5 py-12 text-center text-[14px] text-[#8E8E93]">Loading notifications…</div>
-        ) : items.length === 0 ? (
-          <div className="px-5 py-14 text-center">
-            <div className="flex justify-center mb-3">
-              <IosIcon icon={Bell} color="gray" size="feature" />
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={Bell} color="blue" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Notifications
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Updates from the Linkos team — announcements, tips, and account alerts.
+              </p>
             </div>
-            <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              No notifications yet
-            </p>
-            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
-              Announcements and messages from the team will show up here.
-            </p>
           </div>
-        ) : (
-          <ul className="divide-y divide-[#E5E5EA]">
-            {items.map((n) => (
-              <li key={n.id}>
-                <NotificationRow item={n} unread={new Date(n.created_at).getTime() > lastReadAt} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={markRead}
+              disabled={unread === 0}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 disabled:opacity-50 transition-colors shrink-0"
+            >
+              <CheckCheck className="w-4 h-4 text-[#007AFF]" />
+              Mark all read{unread > 0 ? ` (${unread})` : ''}
+            </button>
+          )}
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal direction="down" distance={32} delay={0.06} amount={0.05} margin="0px 0px 0px 0px">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
+          {isLoading ? (
+            <div className="px-5 py-12 text-center text-[14px] text-[#8E8E93]">Loading notifications…</div>
+          ) : items.length === 0 ? (
+            <div className="px-5 py-14 text-center">
+              <div className="flex justify-center mb-3">
+                <IosIcon icon={Bell} color="gray" size="feature" />
+              </div>
+              <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                No notifications yet
+              </p>
+              <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
+                Announcements and messages from the team will show up here.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#E5E5EA]">
+              {items.map((n) => (
+                <li key={n.id}>
+                  <NotificationRow item={n} unread={new Date(n.created_at).getTime() > lastReadAt} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

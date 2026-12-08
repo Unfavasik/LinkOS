@@ -19,6 +19,7 @@ import {
   initials,
 } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /* ---------- shared fetchers ---------- */
 
@@ -105,18 +106,28 @@ export const AdminUsersPage: React.FC = () => {
           { label: 'Total Users', value: profiles?.length ?? 0, icon: UsersIcon, color: 'blue' as IosIconColor },
           { label: 'New This Month', value: newThisMonth, icon: ShieldCheck, color: 'green' as IosIconColor },
           { label: 'Admins', value: admins?.length ?? 0, icon: ShieldOff, color: 'purple' as IosIconColor },
-        ] as const).map(({ label, value, icon, color }) => (
-          <div key={label} className={`${PANEL} p-4 flex items-center gap-3`}>
-            <IosIcon icon={icon} color={color} size="feature" />
-            <div>
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
-              <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{typeof value === 'number' ? value.toLocaleString('en-IN') : value}</p>
+        ] as const).map(({ label, value, icon, color }, idx) => (
+          <ScrollReveal
+            key={label}
+            direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
+            distance={28}
+            delay={idx * 0.05}
+            amount={0.1}
+            margin="0px 0px 0px 0px"
+          >
+            <div className={`${PANEL} p-4 flex items-center gap-3 h-full`}>
+              <IosIcon icon={icon} color={color} size="feature" />
+              <div>
+                <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
+                <p className="text-[20px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{typeof value === 'number' ? value.toLocaleString('en-IN') : value}</p>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
         ))}
       </div>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !profiles ? (
@@ -168,7 +179,8 @@ export const AdminUsersPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
       {/* keep mutate referenced for future refresh actions */}
       <span className="sr-only" onClick={() => mutate()} />
     </div>
@@ -215,7 +227,8 @@ export const AdminBusinessesPage: React.FC = () => {
         actions={<SearchInput value={q} onChange={setQ} label="Search businesses" placeholder="Search business, category..." />}
       />
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !profiles ? (
@@ -296,7 +309,8 @@ export const AdminBusinessesPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };
@@ -325,7 +339,8 @@ export const AdminPagesPage: React.FC = () => {
         actions={<SearchInput value={q} onChange={setQ} label="Search pages" placeholder="Search page, username..." />}
       />
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !profiles ? (
@@ -385,7 +400,8 @@ export const AdminPagesPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

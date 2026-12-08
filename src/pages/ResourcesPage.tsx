@@ -14,6 +14,11 @@ import {
   Crown,
   Home as HomeIcon,
 } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl';
 import {
   RESOURCE_CATEGORIES,
   POPULAR_RESOURCES,
@@ -23,6 +28,8 @@ import { loadPublishedGuides } from '../lib/guides';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { HairlineAccent } from '../components/hairline/HairlineAccent';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import useSWR from 'swr';
 
 const CHIP_LIST: ResourceChip[] = ['All', 'Guides', 'Templates', 'Tools', 'Business Tips'];
@@ -75,7 +82,8 @@ export const ResourcesPage: React.FC = () => {
   }, [query]);
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20 overflow-x-clip">
+      <ScrollProgressBar />
       <SeoHead
         title="Resources — Guides, Templates & Tools | Linkos"
         description="Guides, tutorials, templates and tools to get the most out of Linkos. Everything you need in one place."
@@ -93,23 +101,25 @@ export const ResourcesPage: React.FC = () => {
           </nav>
 
           <div className="mt-4 flex items-center justify-between gap-6">
-            <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                Learn · Build · Grow
+            <ScrollReveal direction="left" distance={44} amount={0.12} className="max-w-xl">
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6B7280]">
+                Guides, playbooks &amp; tools
               </span>
               <h1 className="mt-1.5 text-[28px] sm:text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-[#111827] text-balance">
-                Resources to Help <span className="text-[#007AFF]">You Grow</span>
+                Resources to Help You Grow
               </h1>
               <p className="mt-2 text-[15px] leading-[1.45] text-[#3C3C43]">
                 Guides, tutorials, templates and tools to get the most out of Linkos. Everything you need in one place.
               </p>
-            </div>
-            <img
-              src="/images/resources/folder-3d.png"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block w-28 h-28 object-contain pointer-events-none select-none shrink-0"
-            />
+            </ScrollReveal>
+            <ScrollReveal direction="right" distance={44} delay={0.08} amount={0.12} className="hidden sm:block w-44 shrink-0">
+              <HairlineAccent
+                figure="drawer"
+                surface="white"
+                label="Interactive resource library drawer"
+                className="w-full"
+              />
+            </ScrollReveal>
           </div>
 
           {/* Search */}
@@ -126,24 +136,18 @@ export const ResourcesPage: React.FC = () => {
             />
           </div>
 
-          {/* Filter chips */}
-          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter resources">
-            {CHIP_LIST.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={chip === c}
-                onClick={() => setChip(c)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-[14px] font-medium transition-colors ${
-                  chip === c
-                    ? 'bg-[#007AFF] text-white font-semibold'
-                    : 'border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]'
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          {/* Astryx segmented category filter */}
+          <div className="mt-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <SegmentedControl
+              label="Filter resources"
+              size="sm"
+              value={chip}
+              onChange={(val) => setChip(val as ResourceChip)}
+            >
+              {CHIP_LIST.map((c) => (
+                <SegmentedControlItem key={c} value={c} label={c} />
+              ))}
+            </SegmentedControl>
           </div>
         </div>
       </section>
@@ -151,83 +155,104 @@ export const ResourcesPage: React.FC = () => {
       <main className="max-w-2xl md:max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-8">
         {/* Category cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
-          {categories.map((c) => {
+          {categories.map((c, idx) => {
             const Icon = ICONS[c.icon];
             const color = ICON_COLORS[c.icon] ?? 'blue';
+            const dir = idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down';
             return (
-              <Link
-                key={c.id}
-                to={c.href}
-                className="rounded-2xl border border-[#E5E5EA] bg-white p-4 flex flex-col hover:border-[#007AFF]/40 transition-colors"
-              >
-                <IosIcon icon={Icon} color={color} size="feature" />
-                <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug">{c.title}</h3>
-                <p className="mt-1 text-[13px] leading-[1.45] text-[#6B7280] flex-1">{c.description}</p>
-                <span className="mt-3 flex items-center justify-between">
-                  <span className="text-[12px] font-medium text-[#007AFF]">{c.meta}</span>
-                  <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-                </span>
-              </Link>
+              <ScrollReveal key={c.id} direction={dir} distance={36} delay={(idx % 3) * 0.05} amount={0.12} className="h-full">
+                <Link
+                  to={c.href}
+                  className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-4 flex flex-col hover:border-[#007AFF]/40 transition-colors"
+                >
+                  <IosIcon icon={Icon} color={color} size="feature" />
+                  <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug">{c.title}</h3>
+                  <p className="mt-1 text-[13px] leading-[1.45] text-[#6B7280] flex-1">{c.description}</p>
+                  <span className="mt-3 flex items-center justify-between">
+                    <span className="text-[12px] font-medium text-[#007AFF]">{c.meta}</span>
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                  </span>
+                </Link>
+              </ScrollReveal>
             );
           })}
         </div>
 
         {categories.length === 0 && (
-          <p className="text-center text-[14px] text-[#6B7280] py-8">No resources match your search.</p>
+          <ScrollReveal direction="down" distance={28} amount={0.12}>
+            <div className="rounded-2xl border border-[#E5E5EA] bg-white py-10 px-4 text-center">
+              <p className="text-[14px] text-[#6B7280]">No resources match your search.</p>
+              <div className="mt-3 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label="Reset search"
+                  onClick={() => {
+                    setQuery('');
+                    setChip('All');
+                  }}
+                />
+              </div>
+            </div>
+          </ScrollReveal>
         )}
 
         {/* Go Pro */}
-        <Link
-          to="/pricing"
-          className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3.5 hover:border-[#007AFF]/40 transition-colors"
-        >
-          <IosIcon icon={Crown} color="orange" size="feature" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Go Pro</span>
-            <span className="block text-[13px] leading-[1.45] text-[#6B7280]">
-              Get access to premium templates, advanced guides and exclusive resources.
+        <ScrollReveal direction="left" distance={36} amount={0.12}>
+          <Link
+            to="/pricing"
+            className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3.5 hover:border-[#007AFF]/40 transition-colors"
+          >
+            <IosIcon icon={Crown} color="orange" size="feature" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Go Pro</span>
+              <span className="block text-[13px] leading-[1.45] text-[#6B7280]">
+                Get access to premium templates, advanced guides and exclusive resources.
+              </span>
             </span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
-        </Link>
+            <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+          </Link>
+        </ScrollReveal>
 
         {/* Popular Resources */}
-        <div className="mt-7 flex items-center justify-between">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Popular Resources</h2>
-          <Link to="/resources" className="text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]">
-            View All
-          </Link>
-        </div>
+        <ScrollReveal direction="down" distance={32} amount={0.1} margin="0px 0px 0px 0px">
+          <div className="mt-7 flex items-center justify-between">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Popular Resources</h2>
+            <Link to="/resources" className="text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]">
+              View All
+            </Link>
+          </div>
 
-        <ul className="mt-3 rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
-          {popular.map((r) => (
-            <li key={r.slug}>
-              <Link to={`/resources/${r.slug}`} className="px-4 py-3.5 flex items-center gap-3 hover:bg-[#F2F2F7]/60 transition-colors group">
-                <img
-                  src={r.thumb}
-                  alt=""
-                  aria-hidden="true"
-                  className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E5E5EA]"
-                />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold text-[#1C1C1E] leading-snug group-hover:text-[#007AFF] transition-colors">
-                    {r.title}
+          <ul className="mt-3 rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
+            {popular.map((r) => (
+              <li key={r.slug}>
+                <Link to={`/resources/${r.slug}`} className="px-4 py-3.5 flex items-center gap-3 hover:bg-[#F2F2F7]/60 transition-colors group">
+                  <img
+                    src={r.thumb}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E5E5EA]"
+                  />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-semibold text-[#1C1C1E] leading-snug group-hover:text-[#007AFF] transition-colors">
+                      {r.title}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280]">
+                      <span className="font-medium text-[#3C3C43]">{r.tag}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{r.meta}</span>
+                    </span>
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280]">
-                    <span className="font-medium text-[#3C3C43]">{r.tag}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{r.meta}</span>
-                  </span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-        {popular.length === 0 && (
-          <p className="text-center text-[14px] text-[#6B7280] py-6">No articles match your search.</p>
-        )}
+          {popular.length === 0 && (
+            <p className="text-center text-[14px] text-[#6B7280] py-6">No articles match your search.</p>
+          )}
+        </ScrollReveal>
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-[#6B7280]">
           <HomeIcon className="w-3.5 h-3.5" aria-hidden="true" />

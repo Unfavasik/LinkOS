@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -38,6 +38,7 @@ import type { SocialProvider } from './AuthShell';
 import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { verifyAdmin } from '../../lib/adminAuth';
+import { ScrollReveal } from '../landing/ScrollMotion';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -88,6 +89,40 @@ const SUCCESS_FEATURES: Array<{
   { icon: Rocket, color: 'blue', title: 'Explore Templates', sub: '50+ ready-to-launch business layouts' },
   { icon: Sparkles, color: 'purple', title: 'Customize Easily', sub: 'Visual editor with zero coding required' },
   { icon: Users, color: 'green', title: 'Grow Online', sub: 'Share your link and track live performance' },
+];
+
+const DESKTOP_HIGHLIGHTS: Array<{
+  icon: React.ElementType;
+  color: IosIconColor;
+  title: string;
+  desc: string;
+}> = [
+  {
+    icon: LayoutTemplate,
+    color: 'blue',
+    title: '50+ Industry Templates',
+    desc: 'Launch a café, salon, retail shop, or portfolio page in under 5 minutes.',
+  },
+  {
+    icon: Sparkles,
+    color: 'green',
+    title: '1-Click WhatsApp & QR Orders',
+    desc: 'Turn page visits and table scans directly into customer inquiries.',
+  },
+  {
+    icon: Globe,
+    color: 'purple',
+    title: 'Live Analytics & Custom Domain',
+    desc: 'Track page views, clicks, and conversions from one workspace.',
+  },
+];
+
+const DESKTOP_NAV_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'Templates', to: '/templates' },
+  { label: 'Features', to: '/features' },
+  { label: 'Pricing', to: '/pricing' },
+  { label: 'Help', to: '/help' },
 ];
 
 const GoogleMark = () => (
@@ -170,12 +205,17 @@ const IosSpringSwitch: React.FC<{
 
 export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initialMode }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialQueryUsername = (searchParams.get('username') || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 24);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [signupStep, setSignupStep] = useState<1 | 2 | 3>(1);
 
   // Shared & mode-specific form state
   const [fullName, setFullName] = useState('');
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(initialQueryUsername);
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email, setEmail] = useState('');
@@ -468,7 +508,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   };
 
   return (
-    <div className="ios-glass-canvas flex flex-col">
+    <div className="ios-glass-canvas flex flex-col overflow-x-clip">
       {/* Full-bleed compressed 720p faststart motion video backdrop with instant WebP poster */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
         <video
@@ -484,10 +524,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         <div className="ios-glass-video-veil absolute inset-0" />
       </div>
 
-      {/* Sticky Frosted Apple iOS Navigation Bar */}
+      {/* Sticky Frosted Apple iOS Navigation Bar (Mobile 3-col iOS bar + Desktop 3-zone top bar) */}
       <header className="ios-glass-nav sticky top-0 z-30">
-        <div className="mx-auto grid h-14 max-w-5xl grid-cols-3 items-center px-4 sm:px-6">
-          {/* Left: < Home */}
+        {/* Mobile & Tablet Bar (< lg) */}
+        <div className="mx-auto grid h-14 max-w-5xl grid-cols-3 items-center px-4 sm:px-6 lg:hidden">
           <div className="flex items-center justify-start">
             <Link
               to="/"
@@ -498,14 +538,12 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             </Link>
           </div>
 
-          {/* Center: Bold Linkos Wordmark */}
           <div className="flex items-center justify-center">
             <Link to="/" aria-label="Linkos home" className="inline-flex items-center shrink-0">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
           </div>
 
-          {/* Right: Quick Sign Up / Login Action */}
           <div className="flex items-center justify-end">
             <button
               type="button"
@@ -516,17 +554,48 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             </button>
           </div>
         </div>
+
+        {/* Desktop 3-Zone Frosted Top Bar (lg+) */}
+        <div className="mx-auto hidden h-16 max-w-6xl items-center justify-between gap-8 px-8 lg:flex">
+          <Link to="/" aria-label="Linkos home" className="inline-flex items-center shrink-0">
+            <LinkOsLogo size="md" tone="dark" />
+          </Link>
+
+          <nav className="flex items-center gap-7 text-[14px] font-medium text-[#3C3C43]" aria-label="Primary">
+            {DESKTOP_NAV_LINKS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="transition-colors hover:text-[#1C1C1E] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#007AFF] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#0066D6] whitespace-nowrap shrink-0"
+          >
+            {mode === 'login' ? 'Sign Up' : 'Login'}
+          </button>
+        </div>
       </header>
 
-      {/* Main Centered Glass Auth Surface (pt-8 / 32px clearance below sticky navbar) */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[464px] flex-1 flex-col justify-center px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16">
+      {/* Main Responsive Auth Surface: Centered Sheet on Mobile, Wide 2-Column Split on Desktop */}
+      <main
+        className={`relative z-10 mx-auto flex w-full flex-1 flex-col justify-center px-4 pt-8 pb-12 sm:px-6 sm:pt-10 sm:pb-14 lg:px-8 lg:py-10 ${
+          mode === 'signup' && signupStep > 1 ? 'max-w-[464px] lg:max-w-[640px]' : 'max-w-[464px] lg:max-w-6xl'
+        }`}
+      >
         {mode === 'signup' && signupStep === 3 ? (
           /* ---------------- Post-Signup Step 3: Account Ready (Glass) ---------------- */
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="ios-glass-card p-6 sm:p-8 text-center"
+            className="ios-glass-card mx-auto w-full max-w-[540px] p-6 sm:p-8 lg:p-10 text-center"
             aria-label="Account ready"
           >
             <div className="ios-glass-squircle--success mx-auto flex items-center justify-center">
@@ -691,67 +760,187 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             </div>
           </motion.section>
         ) : (
-          /* ---------------- Primary Login / Sign Up Glass Sheet ---------------- */
-          <section className="w-full" aria-label={mode === 'login' ? 'Sign in to Linkos' : 'Create your Linkos account'}>
-            {/* Hero iOS Squircle App Icon & Typography */}
-            <div className="text-center">
-              <div className="ios-glass-squircle mx-auto flex items-center justify-center">
-                <Link2 className="h-8 w-8 text-white" strokeWidth={2.25} aria-hidden="true" />
+          /* ---------------- Primary Login / Sign Up Experience ---------------- */
+          <div className="w-full lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,520px)] lg:items-center lg:gap-12 xl:gap-16">
+            {/* Desktop Left Showcase Column (hidden on mobile/tablet) */}
+            <ScrollReveal
+              direction="left"
+              distance={44}
+              amount={0.08}
+              margin="0px 0px 0px 0px"
+              once
+              className="hidden lg:flex lg:flex-col lg:justify-center lg:pr-4"
+            >
+              <aside aria-label="About Linkos">
+                <div className="ios-glass-squircle flex items-center justify-center">
+                  <Link2 className="h-8 w-8 text-white" strokeWidth={2.25} aria-hidden="true" />
+                </div>
+
+                <h1 className="ios-glass-hero-text mt-6 max-w-lg text-[40px] xl:text-[46px] font-bold leading-[1.08] tracking-[-0.03em] text-white text-balance">
+                  {mode === 'login' ? (
+                    <>
+                      Sign in to <LinkosBrand tone="light" />
+                    </>
+                  ) : (
+                    <>
+                      Create your <LinkosBrand tone="light" /> account
+                    </>
+                  )}
+                </h1>
+
+                <p className="ios-glass-hero-text mt-3.5 max-w-md text-[16px] leading-[1.55] text-white/92 text-pretty">
+                  {mode === 'login'
+                    ? 'Pick up right where you left off — edit your pages, manage products, and view live customer insights.'
+                    : 'Launch a polished business page with menus, WhatsApp ordering, and live analytics in minutes.'}
+                </p>
+
+                {/* Frosted Glass Feature Highlights */}
+                <div className="ios-glass-showcase mt-8 max-w-lg divide-y divide-white/12 px-5 py-1.5">
+                  {DESKTOP_HIGHLIGHTS.map(({ icon, color, title, desc }) => (
+                    <div key={title} className="flex items-start gap-3.5 py-4">
+                      <IosIcon icon={icon} color={color} size="row" />
+                      <div className="min-w-0">
+                        <p className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</p>
+                        <p className="mt-0.5 text-[13.5px] leading-[1.45] text-white/80">{desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Clean Unboxed Proof & Encryption Strip */}
+                <div className="ios-glass-hero-text mt-7 space-y-2.5 text-[13px] font-medium text-white/88">
+                  <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                    <span>10K+ businesses</span>
+                    <span aria-hidden="true">·</span>
+                    <span>50+ templates</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Zero coding required</span>
+                  </p>
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-white/85">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
+                    <span>Your data is secure with industry-standard encryption.</span>
+                  </p>
+                </div>
+              </aside>
+            </ScrollReveal>
+
+            {/* Auth Form Column (Full-width mobile sheet, crisp 520px right glass card on desktop) */}
+            <ScrollReveal
+              direction="right"
+              distance={44}
+              delay={0.08}
+              amount={0.08}
+              margin="0px 0px 0px 0px"
+              once
+              className="w-full"
+            >
+            <section className="w-full" aria-label={mode === 'login' ? 'Sign in to Linkos' : 'Create your Linkos account'}>
+              {/* Mobile/Tablet Hero Squircle & Typography (shown below lg) */}
+              <div className="text-center lg:hidden">
+                <div className="ios-glass-squircle mx-auto flex items-center justify-center">
+                  <Link2 className="h-8 w-8 text-white" strokeWidth={2.25} aria-hidden="true" />
+                </div>
+
+                <h1 className="ios-glass-hero-text mt-5 text-[28px] font-bold leading-[1.16] tracking-[-0.025em] text-white text-balance">
+                  {mode === 'login' ? (
+                    <>
+                      Sign in to <LinkosBrand tone="light" />
+                    </>
+                  ) : (
+                    <>
+                      Create your <LinkosBrand tone="light" /> account
+                    </>
+                  )}
+                </h1>
+                <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/95">
+                  {mode === 'login'
+                    ? 'Sign in to your Linkos account to continue building.'
+                    : 'Create your account and launch your business page in minutes.'}
+                </p>
               </div>
 
-              <h1 className="ios-glass-hero-text mt-5 text-[28px] font-bold leading-[1.16] tracking-[-0.025em] text-white text-balance">
-                {mode === 'login' ? (
-                  <>
-                    Sign in to <LinkosBrand tone="light" />
-                  </>
-                ) : (
-                  <>
-                    Create your <LinkosBrand tone="light" /> account
-                  </>
-                )}
-              </h1>
-              <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/95">
-                {mode === 'login'
-                  ? 'Sign in to your Linkos account to continue building.'
-                  : 'Create your account and launch your business page in minutes.'}
-              </p>
-            </div>
+              {/* Mobile/Tablet Segmented Control (outside card on < lg) */}
+              <div
+                className="ios-glass-segmented relative mt-6 grid grid-cols-2 lg:hidden"
+                role="tablist"
+                aria-label="Authentication mode"
+              >
+                {(['login', 'signup'] as const).map((tab) => {
+                  const isActive = mode === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => switchMode(tab)}
+                      className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-[11px] text-[14px] transition-colors whitespace-nowrap ${
+                        isActive ? 'font-semibold text-[#1C1C1E]' : 'font-semibold text-[#1C1C1E]/75 hover:text-[#1C1C1E]'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="iosAuthSegmentedThumbMobile"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="ios-glass-thumb absolute inset-0 -z-10"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{tab === 'login' ? 'Login' : 'Sign Up'}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Interactive Apple iOS Segmented Control with Sliding White Glass Thumb */}
-            <div
-              className="ios-glass-segmented relative mt-6 grid grid-cols-2"
-              role="tablist"
-              aria-label="Authentication mode"
-            >
-              {(['login', 'signup'] as const).map((tab) => {
-                const isActive = mode === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => switchMode(tab)}
-                    className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-[11px] text-[14px] transition-colors whitespace-nowrap ${
-                      isActive ? 'font-semibold text-[#1C1C1E]' : 'font-semibold text-[#1C1C1E]/75 hover:text-[#1C1C1E]'
-                    }`}
+              {/* Classic iOS Frosted Glass Form Card */}
+              <div className="ios-glass-card mt-5 p-6 sm:p-8 lg:mt-0 lg:p-9">
+                {/* Desktop Card Header + Inset Segmented Switcher (lg+) */}
+                <div className="mb-6 hidden lg:block">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C1C1E]">
+                        {mode === 'login' ? 'Welcome back' : 'Get started free'}
+                      </h2>
+                      <p className="mt-1 text-[13.5px] text-[#6E6E73]">
+                        {mode === 'login'
+                          ? 'Enter your credentials to access your workspace.'
+                          : 'Fill in your details below to create your account.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="ios-glass-segmented ios-glass-segmented--inset relative mt-5 grid grid-cols-2"
+                    role="tablist"
+                    aria-label="Authentication mode"
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="iosAuthSegmentedThumb"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="ios-glass-thumb absolute inset-0 -z-10"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{tab === 'login' ? 'Login' : 'Sign Up'}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Classic iOS Frosted Glass Form Card */}
-            <div className="ios-glass-card mt-5 p-6 sm:p-8">
+                    {(['login', 'signup'] as const).map((tab) => {
+                      const isActive = mode === tab;
+                      return (
+                        <button
+                          key={tab}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => switchMode(tab)}
+                          className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-[11px] text-[14px] transition-colors whitespace-nowrap ${
+                            isActive ? 'font-semibold text-[#1C1C1E]' : 'font-medium text-[#6E6E73] hover:text-[#1C1C1E]'
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="iosAuthSegmentedThumbDesktop"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="ios-glass-thumb absolute inset-0 -z-10"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{tab === 'login' ? 'Login' : 'Sign Up'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               {error && (
                 <div
                   role="alert"
@@ -903,31 +1092,56 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-4"
                   >
-                    {/* Full Name */}
-                    <div>
-                      <label htmlFor="auth-signup-name" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
-                        Full Name
-                      </label>
-                      <div className="relative">
-                        <User
-                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="auth-signup-name"
-                          type="text"
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Your full name"
-                          autoComplete="name"
-                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
-                        />
+                    {/* Full Name & Email Address (2-column on desktop, stacked on mobile) */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3.5">
+                      <div>
+                        <label htmlFor="auth-signup-name" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                          Full Name
+                        </label>
+                        <div className="relative">
+                          <User
+                            className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="auth-signup-name"
+                            type="text"
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="Your full name"
+                            autoComplete="name"
+                            className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="auth-signup-email" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                          Email Address
+                        </label>
+                        <div className="relative">
+                          <Mail
+                            className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <input
+                            id="auth-signup-email"
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            autoComplete="email"
+                            className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
+                          />
+                        </div>
                       </div>
                     </div>
 
-                    {/* Username (live Supabase availability check) */}
+                    {/* Username (full-width with live Supabase availability check) */}
                     <div>
                       <label htmlFor="auth-signup-username" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
                         Username
@@ -1026,102 +1240,81 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                       )}
                     </div>
 
-                    {/* Email Address */}
+                    {/* Password & Confirm Password (2-column on desktop, stacked on mobile) */}
                     <div>
-                      <label htmlFor="auth-signup-email" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail
-                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="auth-signup-email"
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@example.com"
-                          autoComplete="email"
-                          className="ios-glass-input w-full pl-11 pr-4 text-[15px]"
-                        />
-                      </div>
-                    </div>
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3.5">
+                        <div>
+                          <label htmlFor="auth-signup-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                            Password
+                          </label>
+                          <div className="relative">
+                            <Lock
+                              className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                            />
+                            <input
+                              id="auth-signup-password"
+                              type={showPassword ? 'text' : 'password'}
+                              required
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="Create a password"
+                              autoComplete="new-password"
+                              className="ios-glass-input w-full pl-11 pr-11 text-[15px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((v) => !v)}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              className="absolute right-0.5 top-1/2 flex h-11 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                              ) : (
+                                <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
 
-                    {/* Password */}
-                    <div>
-                      <label htmlFor="auth-signup-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock
-                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="auth-signup-password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Create a password"
-                          autoComplete="new-password"
-                          className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                          ) : (
-                            <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Confirm Password */}
-                    <div>
-                      <label
-                        htmlFor="auth-signup-confirm-password"
-                        className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]"
-                      >
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <Lock
-                          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="auth-signup-confirm-password"
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          required
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter your password"
-                          autoComplete="new-password"
-                          className="ios-glass-input w-full pl-11 pr-12 text-[15px]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                          ) : (
-                            <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                          )}
-                        </button>
+                        <div>
+                          <label
+                            htmlFor="auth-signup-confirm-password"
+                            className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]"
+                          >
+                            Confirm Password
+                          </label>
+                          <div className="relative">
+                            <Lock
+                              className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8E8E93]"
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                            />
+                            <input
+                              id="auth-signup-confirm-password"
+                              type={showConfirmPassword ? 'text' : 'password'}
+                              required
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              placeholder="Re-enter password"
+                              autoComplete="new-password"
+                              className="ios-glass-input w-full pl-11 pr-11 text-[15px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword((v) => !v)}
+                              aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                              className="absolute right-0.5 top-1/2 flex h-11 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-[#8E8E93] transition-colors hover:text-[#1C1C1E]"
+                            >
+                              {showConfirmPassword ? (
+                                <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                              ) : (
+                                <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
                       {/* Subtle inline password validation feedback */}
@@ -1223,55 +1416,57 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               </div>
             </div>
 
-            {/* Trust & Legal Footer */}
-            <p className="ios-glass-hero-text mt-6 text-center text-[14px] text-white/95">
-              {mode === 'login' ? (
-                <>
-                  Don&apos;t have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => switchMode('signup')}
-                    className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
-                  >
-                    Sign up
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => switchMode('login')}
-                    className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
-                  >
-                    Sign in
-                  </button>
-                </>
-              )}
-            </p>
+              {/* Trust & Legal Footer */}
+              <p className="ios-glass-hero-text mt-5 text-center text-[14px] text-white/95">
+                {mode === 'login' ? (
+                  <>
+                    Don&apos;t have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+                    >
+                      Sign up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="font-semibold text-white underline underline-offset-4 transition-opacity hover:opacity-80"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </p>
 
-            <p className="ios-glass-hero-text mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] font-medium text-white/90">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
-              <span>Your data is secure with industry-standard encryption.</span>
-            </p>
+              <p className="ios-glass-hero-text mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] font-medium text-white/90 lg:hidden">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
+                <span>Your data is secure with industry-standard encryption.</span>
+              </p>
 
-            <nav
-              aria-label="Legal and help"
-              className="ios-glass-hero-text mt-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-white/85"
-            >
-              <Link to="/legal" className="transition-colors hover:text-white">
-                Terms of Service
-              </Link>
-              <span aria-hidden="true">·</span>
-              <Link to="/legal" className="transition-colors hover:text-white">
-                Privacy Policy
-              </Link>
-              <span aria-hidden="true">·</span>
-              <Link to="/help" className="transition-colors hover:text-white">
-                Help Center
-              </Link>
-            </nav>
-          </section>
+              <nav
+                aria-label="Legal and help"
+                className="ios-glass-hero-text mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-white/85"
+              >
+                <Link to="/legal" className="transition-colors hover:text-white">
+                  Terms of Service
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/legal" className="transition-colors hover:text-white">
+                  Privacy Policy
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/help" className="transition-colors hover:text-white">
+                  Help Center
+                </Link>
+              </nav>
+            </section>
+            </ScrollReveal>
+          </div>
         )}
       </main>
     </div>

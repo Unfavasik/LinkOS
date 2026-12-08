@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import {
   AreaChart,
@@ -10,9 +10,12 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, ShieldCheck } from 'lucide-react';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD, fmtDate } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { HairlineAccent } from '../../components/hairline/HairlineAccent';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /* ---------- Analytics ---------- */
 
@@ -35,13 +38,15 @@ async function fetchEvents(): Promise<EventRow[]> {
 
 export const AdminAnalyticsPage: React.FC = () => {
   const { data: events, error } = useSWR('admin-analytics-events', fetchEvents, { refreshInterval: 60_000 });
+  const [windowDays, setWindowDays] = useState<'7' | '14'>('14');
 
   const { byDay, views, clicks } = useMemo(() => {
     const list = events ?? [];
+    const totalDays = windowDays === '7' ? 7 : 14;
     const days: Record<string, number> = {};
     let v = 0;
     let c = 0;
-    for (let i = 13; i >= 0; i--) {
+    for (let i = totalDays - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       days[d.toISOString().slice(0, 10)] = 0;
@@ -61,51 +66,96 @@ export const AdminAnalyticsPage: React.FC = () => {
       views: v,
       clicks: c,
     };
-  }, [events]);
+  }, [events, windowDays]);
 
   return (
     <div>
-      <PageHeader title="Analytics" subtitle="Platform-wide visitor events from the last 14 days." />
+      <PageHeader
+        title="Analytics"
+        subtitle={`Platform-wide visitor events from the last ${windowDays} days.`}
+        actions={
+          <SegmentedControl
+            label="Analytics time window"
+            value={windowDays}
+            onChange={(v) => setWindowDays(v === '7' ? '7' : '14')}
+            size="sm"
+          >
+            <SegmentedControlItem value="7" label="7 Days" />
+            <SegmentedControlItem value="14" label="14 Days" />
+          </SegmentedControl>
+        }
+      />
 
-      <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-5">
         {([
           { label: 'Total Events', value: events?.length ?? 0, icon: BarChart3, color: 'orange' as IosIconColor },
           { label: 'Page Views', value: views, icon: Eye, color: 'blue' as IosIconColor },
           { label: 'Link Clicks', value: clicks, icon: MousePointerClick, color: 'purple' as IosIconColor },
-        ] as const).map(({ label, value, icon, color }) => (
-          <div key={label} className={`${PANEL} p-4`}>
-            <IosIcon icon={icon} color={color} size="feature" />
-            <p className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{value.toLocaleString('en-IN')}</p>
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
-          </div>
+        ] as const).map(({ label, value, icon, color }, idx) => (
+          <ScrollReveal
+            key={label}
+            direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
+            distance={28}
+            delay={idx * 0.05}
+            amount={0.1}
+            margin="0px 0px 0px 0px"
+          >
+            <div className={`${PANEL} p-4 h-full`}>
+              <IosIcon icon={icon} color={color} size="feature" />
+              <p className="mt-2.5 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{value.toLocaleString('en-IN')}</p>
+              <p className="text-[13px] font-medium text-[#6B7280]">{label}</p>
+            </div>
+          </ScrollReveal>
         ))}
       </div>
 
-      <div className={`${PANEL} p-4 mb-5`}>
-        <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Events per day</p>
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={byDay} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-              <defs>
-                <linearGradient id="evtGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#007AFF" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="rgba(0,0,0,0.06)" vertical={false} />
-              <XAxis dataKey="date" tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
-                labelStyle={{ color: '#6B7280' }}
-              />
-              <Area type="monotone" dataKey="events" stroke="#007AFF" strokeWidth={2.5} fill="url(#evtGrad)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-4 mb-5">
+        <ScrollReveal direction="left" distance={32} amount={0.08} margin="0px 0px 0px 0px">
+          <div className={`${PANEL} p-4 h-full`}>
+            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Events per day</p>
+            <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={byDay} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+                <defs>
+                  <linearGradient id="evtGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#007AFF" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(0,0,0,0.06)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+                <YAxis tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
+                  labelStyle={{ color: '#6B7280' }}
+                />
+                <Area type="monotone" dataKey="events" stroke="#007AFF" strokeWidth={2.5} fill="url(#evtGrad)" />
+              </AreaChart>
+            </ResponsiveContainer>
+            </div>
+          </div>
+        </ScrollReveal>
+
+        <ScrollReveal direction="right" distance={32} delay={0.06} amount={0.08} margin="0px 0px 0px 0px">
+          <div className={`${PANEL} p-4 flex flex-col justify-between h-full`}>
+            <HairlineAccent
+              figure="plot"
+              intensity={0.6}
+              play
+              surface="white"
+              showReadout
+              caption="Event stream pulse"
+              label="Platform analytics telemetry diagram"
+            />
+            <p className="mt-2 text-[12px] text-[#6B7280] leading-[1.45]">
+              Real-time page impressions and click actions synced from Supabase analytics_events.
+            </p>
+          </div>
+        </ScrollReveal>
       </div>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Events</p>
         </div>
@@ -135,7 +185,8 @@ export const AdminAnalyticsPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };
@@ -189,18 +240,40 @@ export const AdminSettingsPage: React.FC = () => {
           { label: 'Version', value: 'Linkos Admin v1.0.0', icon: SettingsIcon, color: 'gray' as IosIconColor },
           { label: 'Support', value: 'support@linkos.app', icon: ShieldCheck, color: 'green' as IosIconColor },
           { label: 'Admin Accounts', value: String(accounts?.length ?? 0), icon: UserPlus, color: 'purple' as IosIconColor },
-        ] as const).map(({ label, value, icon, color }) => (
-          <div key={label} className={`${PANEL} p-4 flex items-center gap-3`}>
-            <IosIcon icon={icon} color={color} size="feature" />
-            <div className="min-w-0">
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{label}</p>
-              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{value}</p>
+        ] as const).map(({ label, value, icon, color }, idx) => (
+          <ScrollReveal
+            key={label}
+            direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
+            distance={28}
+            delay={idx * 0.05}
+            amount={0.1}
+            margin="0px 0px 0px 0px"
+          >
+            <div className={`${PANEL} p-4 flex items-center gap-3 h-full`}>
+              <IosIcon icon={icon} color={color} size="feature" />
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-[#6B7280]">{label}</p>
+                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate tabular-nums">{value}</p>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
         ))}
       </div>
 
-      <div className={`${PANEL} overflow-hidden mb-5`}>
+      <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} p-4 mb-5 grid sm:grid-cols-[180px_1fr] gap-4 items-center`}>
+          <HairlineAccent figure="vault" intensity={0.55} play surface="white" label="Security posture" />
+          <div>
+            <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Role-based access control</h2>
+            <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5]">
+              Owner, Admin, and Support permissions are verified server-side against your admins table before unlocking billing, user management, or system settings.
+            </p>
+          </div>
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden mb-5`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Accounts</p>
         </div>
@@ -238,9 +311,11 @@ export const AdminSettingsPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} delay={0.05} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Invites</p>
         </div>
@@ -274,7 +349,8 @@ export const AdminSettingsPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

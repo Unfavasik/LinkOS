@@ -8,6 +8,7 @@ import { StorageService } from '../../lib/storage';
 import type { Profile } from '../../types';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const CreateWebsitePage: React.FC = () => {
   const navigate = useNavigate();
@@ -76,19 +77,22 @@ export const CreateWebsitePage: React.FC = () => {
         Back to My Websites
       </button>
 
-      <div className="mt-3 flex items-center gap-3.5">
-        <IosIcon icon={Globe} color="teal" size="feature" />
-        <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-            Create New Website
-          </h1>
-          <p className="mt-0.5 text-[14px] text-[#6B7280] leading-[1.45]">
-            Pick a template to create your own editable copy. The original template is never modified.
-          </p>
+      <ScrollReveal direction="down" distance={26} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="mt-3 flex items-center gap-3.5">
+          <IosIcon icon={Globe} color="teal" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Create New Website
+            </h1>
+            <p className="mt-0.5 text-[14px] text-[#6B7280] leading-[1.45]">
+              Pick a template to create your own editable copy. The original template is never modified.
+            </p>
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
 
-      <div className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-5">
+      <ScrollReveal direction="left" distance={30} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-5">
         <label htmlFor="website-name" className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
           Website Name
         </label>
@@ -129,9 +133,11 @@ export const CreateWebsitePage: React.FC = () => {
             </p>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <ScrollReveal direction="right" distance={28} delay={0.07} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
           <input
@@ -158,35 +164,44 @@ export const CreateWebsitePage: React.FC = () => {
             </button>
           ))}
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {error && <p className="mt-4 text-[13px] font-semibold text-[#FF3B30]">{error}</p>}
 
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map((t) => {
+        {filtered.map((t, idx) => {
           const isSelected = selected === t.id;
           return (
-            <button
+            <ScrollReveal
               key={t.id}
-              type="button"
-              onClick={() => setSelected(isSelected ? null : t.id)}
-              className={`relative text-left rounded-2xl border-2 overflow-hidden bg-white transition-colors ${
-                isSelected ? 'border-[#007AFF] shadow-md' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
-              }`}
+              direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
+              distance={32}
+              delay={(idx % 3) * 0.05}
+              amount={0.08}
+              margin="0px 0px 0px 0px"
             >
-              {isSelected && (
-                <span className="absolute top-3 right-3 z-10 w-6 h-6 rounded-full bg-[#007AFF] text-white flex items-center justify-center">
-                  <Check className="w-4 h-4" />
-                </span>
-              )}
-              <div className="h-32 overflow-hidden" style={{ background: THEME_PALETTES[t.theme]?.bg || '#f4f4f5' }}>
-                <img src={t.cover_url || '/images/cafe/cover.webp'} alt={`${t.name} template`} className="w-full h-full object-cover" />
-              </div>
-              <div className="p-3.5">
-                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{t.name}</p>
-                <p className="mt-0.5 text-[13px] text-[#6B7280]">{t.category} template</p>
-              </div>
-            </button>
+              <button
+                type="button"
+                onClick={() => setSelected(isSelected ? null : t.id)}
+                className={`relative w-full text-left rounded-2xl border-2 overflow-hidden bg-white transition-colors ${
+                  isSelected ? 'border-[#007AFF] shadow-md' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
+                }`}
+              >
+                {isSelected && (
+                  <span className="absolute top-3 right-3 z-10 w-6 h-6 rounded-full bg-[#007AFF] text-white flex items-center justify-center">
+                    <Check className="w-4 h-4" />
+                  </span>
+                )}
+                <div className="h-32 overflow-hidden" style={{ background: THEME_PALETTES[t.theme]?.bg || '#f4f4f5' }}>
+                  <img src={t.cover_url || '/images/cafe/cover.webp'} alt={`${t.name} template`} className="w-full h-full object-cover" />
+                </div>
+                <div className="p-3.5">
+                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{t.name}</p>
+                  <p className="mt-0.5 text-[13px] text-[#6B7280]">{t.category} template</p>
+                </div>
+              </button>
+            </ScrollReveal>
           );
         })}
       </div>

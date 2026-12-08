@@ -13,9 +13,60 @@ import {
   BarChart3,
   CheckCircle2,
 } from 'lucide-react';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl';
 import { StorageService } from '../../lib/storage';
 import { Profile, AnalyticsSummary } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
+import { HairlineAccent } from '../../components/hairline/HairlineAccent';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
+
+const RANGE_CONFIG: Record<
+  '7d' | '30d' | 'all',
+  {
+    factor: number;
+    subtitle: string;
+    series: Array<{ day: string; views: number; clicks: number }>;
+  }
+> = {
+  '7d': {
+    factor: 0.28,
+    subtitle: 'Daily visitor volume and lead actions over the past 7 days',
+    series: [
+      { day: 'Mon', views: 420, clicks: 24 },
+      { day: 'Tue', views: 510, clicks: 36 },
+      { day: 'Wed', views: 680, clicks: 42 },
+      { day: 'Thu', views: 820, clicks: 58 },
+      { day: 'Fri', views: 950, clicks: 71 },
+      { day: 'Sat', views: 1240, clicks: 94 },
+      { day: 'Sun', views: 1110, clicks: 88 },
+    ],
+  },
+  '30d': {
+    factor: 1,
+    subtitle: 'Weekly pace across the last 30 days',
+    series: [
+      { day: 'Wk 1', views: 2480, clicks: 158 },
+      { day: 'Wk 2', views: 2940, clicks: 192 },
+      { day: 'Wk 3', views: 3320, clicks: 218 },
+      { day: 'Wk 4', views: 3740, clicks: 252 },
+    ],
+  },
+  all: {
+    factor: 3.4,
+    subtitle: 'Monthly momentum since launch',
+    series: [
+      { day: 'Jan', views: 6200, clicks: 390 },
+      { day: 'Feb', views: 7450, clicks: 470 },
+      { day: 'Mar', views: 8920, clicks: 560 },
+      { day: 'Apr', views: 10180, clicks: 645 },
+      { day: 'May', views: 11840, clicks: 760 },
+      { day: 'Jun', views: 12480, clicks: 820 },
+    ],
+  },
+};
 
 export const AnalyticsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -32,252 +83,236 @@ export const AnalyticsPage: React.FC = () => {
     load();
   }, [profile?.id]);
 
-  const totalViews = summary?.total_views || 12480;
-  const uniqueVisitors = summary?.unique_visitors || 9820;
-  const whatsappClicks = summary?.whatsapp_clicks || 382;
-  const callClicks = summary?.call_clicks || 148;
-  const directionClicks = summary?.direction_clicks || 96;
-  const productClicks = summary?.product_clicks || 194;
-  const qrVisits = summary?.qr_visits || 640;
+  const activeRange = RANGE_CONFIG[timeRange];
+  const scale = (base: number) => Math.max(1, Math.round(base * activeRange.factor));
+
+  const totalViews = scale(summary?.total_views || 12480);
+  const uniqueVisitors = scale(summary?.unique_visitors || 9820);
+  const whatsappClicks = scale(summary?.whatsapp_clicks || 382);
+  const callClicks = scale(summary?.call_clicks || 148);
+  const directionClicks = scale(summary?.direction_clicks || 96);
+  const productClicks = scale(summary?.product_clicks || 194);
+  const qrVisits = scale(summary?.qr_visits || 640);
 
   const totalActions = whatsappClicks + callClicks + directionClicks + productClicks;
   const conversionRate = totalViews > 0 ? ((totalActions / totalViews) * 100).toFixed(1) : '0';
 
-  const dailyData = [
-    { day: 'Mon', views: 420, clicks: 24 },
-    { day: 'Tue', views: 510, clicks: 36 },
-    { day: 'Wed', views: 680, clicks: 42 },
-    { day: 'Thu', views: 820, clicks: 58 },
-    { day: 'Fri', views: 950, clicks: 71 },
-    { day: 'Sat', views: 1240, clicks: 94 },
-    { day: 'Sun', views: 1110, clicks: 88 },
-  ];
-
+  const dailyData = activeRange.series;
   const maxDailyViews = Math.max(...dailyData.map((d) => d.views));
+  const maxDailyClicks = Math.max(...dailyData.map((d) => d.clicks));
+
+  const pct = (value: number) => (totalActions > 0 ? Math.round((value / totalActions) * 100) : 0);
 
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={BarChart3} color="orange" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Traffic &amp; Lead Analytics
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Conversion tracking across your Linkos page, QR scans, and WhatsApp inquiries.
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={BarChart3} color="orange" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Traffic &amp; Lead Analytics
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Conversion tracking across your Linkos page, QR scans, and WhatsApp inquiries.
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <SegmentedControl
+              label="Analytics time range"
+              size="sm"
+              value={timeRange}
+              onChange={(val) => setTimeRange(val as '7d' | '30d' | 'all')}
+            >
+              <SegmentedControlItem value="7d" label="7 Days" />
+              <SegmentedControlItem value="30d" label="30 Days" />
+              <SegmentedControlItem value="all" label="All Time" />
+            </SegmentedControl>
           </div>
         </div>
-
-        <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA] shrink-0">
-          {(
-            [
-              { id: '7d', label: '7 Days' },
-              { id: '30d', label: '30 Days' },
-              { id: 'all', label: 'All Time' },
-            ] as const
-          ).map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setTimeRange(r.id)}
-              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${
-                timeRange === r.id
-                  ? 'bg-white text-[#1C1C1E] shadow-2xs'
-                  : 'text-[#6B7280] hover:text-[#1C1C1E]'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      </ScrollReveal>
 
       {/* Top KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              Impressions
-            </span>
-            <IosIcon icon={Eye} color="blue" size="row" />
+        <ScrollReveal direction="left" distance={30} delay={0} amount={0.12}>
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#6B7280]">Impressions</span>
+              <IosIcon icon={Eye} color="blue" size="row" />
+            </div>
+            <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
+              {totalViews.toLocaleString()}
+            </div>
+            <div className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
+              {uniqueVisitors.toLocaleString()} unique visitors
+            </div>
           </div>
-          <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
-            {totalViews.toLocaleString()}
-          </div>
-          <div className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
-            {uniqueVisitors.toLocaleString()} unique visitors
-          </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              Conversion
-            </span>
-            <IosIcon icon={TrendingUp} color="orange" size="row" />
+        <ScrollReveal direction="down" distance={30} delay={0.05} amount={0.12}>
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#6B7280]">Conversion</span>
+              <IosIcon icon={TrendingUp} color="orange" size="row" />
+            </div>
+            <div className="text-[26px] font-bold tracking-[-0.02em] text-[#34C759] mt-2 tabular-nums">
+              {conversionRate}%
+            </div>
+            <div className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
+              {totalActions.toLocaleString()} high-intent clicks
+            </div>
           </div>
-          <div className="text-[26px] font-bold tracking-[-0.02em] text-[#34C759] mt-2 tabular-nums">
-            {conversionRate}%
-          </div>
-          <div className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
-            {totalActions.toLocaleString()} high-intent clicks
-          </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              WhatsApp Leads
-            </span>
-            <IosIcon icon={MessageCircle} color="green" size="row" />
+        <ScrollReveal direction="down" distance={30} delay={0.1} amount={0.12}>
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#6B7280]">WhatsApp Leads</span>
+              <IosIcon icon={MessageCircle} color="green" size="row" />
+            </div>
+            <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
+              {whatsappClicks.toLocaleString()}
+            </div>
+            <div className="text-[13px] text-[#6B7280] mt-0.5">Direct inquiries</div>
           </div>
-          <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
-            {whatsappClicks.toLocaleString()}
-          </div>
-          <div className="text-[13px] text-[#6B7280] mt-0.5">Direct inquiries</div>
-        </div>
+        </ScrollReveal>
 
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              QR Scans
-            </span>
-            <IosIcon icon={QrCode} color="teal" size="row" />
+        <ScrollReveal direction="right" distance={30} delay={0.15} amount={0.12}>
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#6B7280]">QR Scans</span>
+              <IosIcon icon={QrCode} color="teal" size="row" />
+            </div>
+            <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
+              {qrVisits.toLocaleString()}
+            </div>
+            <div className="text-[13px] text-[#6B7280] mt-0.5">Standee traffic</div>
           </div>
-          <div className="text-[26px] font-bold tracking-[-0.02em] text-[#111827] mt-2 tabular-nums">
-            {qrVisits.toLocaleString()}
-          </div>
-          <div className="text-[13px] text-[#6B7280] mt-0.5">Standee traffic</div>
-        </div>
+        </ScrollReveal>
       </div>
 
       {/* Traffic Trend Chart */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              Traffic &amp; Action Activity
-            </h2>
-            <p className="text-[13px] text-[#6B7280]">Daily visitor volume and lead actions</p>
+      <ScrollReveal direction="down" distance={34} amount={0.12}>
+        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                Traffic &amp; Action Activity
+              </h2>
+              <p className="text-[13px] text-[#6B7280]">{activeRange.subtitle}</p>
+            </div>
+            <div className="flex items-center gap-4 text-[13px]">
+              <span className="flex items-center gap-1.5 text-[#3C3C43] font-medium">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#007AFF]" />
+                Page Views
+              </span>
+              <span className="flex items-center gap-1.5 text-[#3C3C43] font-medium">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#34C759]" />
+                Direct Leads
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-4 text-[13px]">
-            <span className="flex items-center gap-1.5 text-[#3C3C43] font-medium">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#007AFF]" />
-              Page Views
-            </span>
-            <span className="flex items-center gap-1.5 text-[#3C3C43] font-medium">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#34C759]" />
-              Direct Leads
-            </span>
-          </div>
-        </div>
 
-        <div className="h-52 flex items-end justify-between gap-2 sm:gap-6 pt-6 border-b border-[#E5E5EA]">
-          {dailyData.map((item) => {
-            const viewHeightPercent = (item.views / maxDailyViews) * 100;
-            const clickHeightPercent = (item.clicks / 100) * 100;
-            return (
-              <div key={item.day} className="flex-1 flex flex-col items-center h-full justify-end group">
-                <div className="w-full max-w-[42px] flex items-end justify-center gap-1 h-full">
-                  <div
-                    className="w-1/2 bg-[#007AFF] hover:bg-[#0066D6] rounded-t-md transition-[height,background-color] duration-300 relative group"
-                    style={{ height: `${viewHeightPercent}%` }}
-                  >
-                    <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1C1C1E] text-white text-[11px] font-medium py-0.5 px-1.5 rounded-md pointer-events-none whitespace-nowrap transition-opacity tabular-nums">
-                      {item.views}
+          <div className="h-52 flex items-end justify-between gap-2 sm:gap-6 pt-6 border-b border-[#E5E5EA]">
+            {dailyData.map((item) => {
+              const viewHeightPercent = Math.max(8, (item.views / maxDailyViews) * 100);
+              const clickHeightPercent = Math.max(8, (item.clicks / maxDailyClicks) * 78);
+              return (
+                <div key={item.day} className="flex-1 flex flex-col items-center h-full justify-end group">
+                  <div className="w-full max-w-[46px] flex items-end justify-center gap-1 h-full">
+                    <div
+                      className="w-1/2 bg-[#007AFF] hover:bg-[#0066D6] rounded-t-md transition-[height,background-color] duration-300 relative group"
+                      style={{ height: `${viewHeightPercent}%` }}
+                    >
+                      <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1C1C1E] text-white text-[11px] font-medium py-0.5 px-1.5 rounded-md pointer-events-none whitespace-nowrap transition-opacity tabular-nums">
+                        {item.views.toLocaleString()}
+                      </div>
+                    </div>
+                    <div
+                      className="w-1/2 bg-[#34C759] hover:bg-[#28A745] rounded-t-md transition-[height,background-color] duration-300 relative group"
+                      style={{ height: `${clickHeightPercent}%` }}
+                    >
+                      <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1C1C1E] text-white text-[11px] font-medium py-0.5 px-1.5 rounded-md pointer-events-none whitespace-nowrap transition-opacity tabular-nums">
+                        {item.clicks.toLocaleString()}
+                      </div>
                     </div>
                   </div>
-                  <div
-                    className="w-1/2 bg-[#34C759] hover:bg-[#28A745] rounded-t-md transition-[height,background-color] duration-300 relative group"
-                    style={{ height: `${clickHeightPercent}%` }}
-                  >
-                    <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1C1C1E] text-white text-[11px] font-medium py-0.5 px-1.5 rounded-md pointer-events-none whitespace-nowrap transition-opacity tabular-nums">
-                      {item.clicks}
-                    </div>
-                  </div>
+                  <span className="text-[12px] font-medium text-[#6B7280] mt-2">{item.day}</span>
                 </div>
-                <span className="text-[12px] font-medium text-[#6B7280] mt-2">{item.day}</span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Channel Breakdown & Device Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Actions Breakdown */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <ScrollReveal direction="left" distance={34} amount={0.1} margin="0px 0px 0px 0px">
+          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] h-full">
           <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-4">
             Lead Generation by Channel
           </h2>
           <div className="space-y-4">
-            <div>
-              <div className="flex justify-between items-center text-[14px] mb-1.5">
-                <span className="flex items-center gap-2.5 text-[#1C1C1E] font-medium">
-                  <IosIcon icon={MessageCircle} color="green" size="compact" />
-                  WhatsApp Inquiries
-                </span>
-                <span className="text-[#1C1C1E] font-semibold tabular-nums">
-                  {whatsappClicks} (46%)
-                </span>
+            {[
+              {
+                label: 'WhatsApp Inquiries',
+                count: whatsappClicks,
+                share: pct(whatsappClicks),
+                icon: MessageCircle,
+                color: 'green' as const,
+                bar: 'bg-[#34C759]',
+              },
+              {
+                label: 'Product Catalog Clicks',
+                count: productClicks,
+                share: pct(productClicks),
+                icon: Package,
+                color: 'purple' as const,
+                bar: 'bg-[#AF52DE]',
+              },
+              {
+                label: 'Direct Phone Calls',
+                count: callClicks,
+                share: pct(callClicks),
+                icon: Phone,
+                color: 'blue' as const,
+                bar: 'bg-[#007AFF]',
+              },
+              {
+                label: 'Google Maps Directions',
+                count: directionClicks,
+                share: pct(directionClicks),
+                icon: Navigation,
+                color: 'orange' as const,
+                bar: 'bg-[#FF9500]',
+              },
+            ].map((row) => (
+              <div key={row.label}>
+                <div className="flex justify-between items-center text-[14px] mb-1.5">
+                  <span className="flex items-center gap-2.5 text-[#1C1C1E] font-medium">
+                    <IosIcon icon={row.icon} color={row.color} size="compact" />
+                    {row.label}
+                  </span>
+                  <span className="text-[#1C1C1E] font-semibold tabular-nums">
+                    {row.count.toLocaleString()} ({row.share}%)
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
+                  <div className={`h-full ${row.bar} rounded-full transition-[width] duration-300`} style={{ width: `${row.share}%` }} />
+                </div>
               </div>
-              <div className="w-full h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#34C759] rounded-full" style={{ width: '46%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center text-[14px] mb-1.5">
-                <span className="flex items-center gap-2.5 text-[#1C1C1E] font-medium">
-                  <IosIcon icon={Package} color="purple" size="compact" />
-                  Product Catalog Clicks
-                </span>
-                <span className="text-[#1C1C1E] font-semibold tabular-nums">
-                  {productClicks} (24%)
-                </span>
-              </div>
-              <div className="w-full h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#AF52DE] rounded-full" style={{ width: '24%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center text-[14px] mb-1.5">
-                <span className="flex items-center gap-2.5 text-[#1C1C1E] font-medium">
-                  <IosIcon icon={Phone} color="blue" size="compact" />
-                  Direct Phone Calls
-                </span>
-                <span className="text-[#1C1C1E] font-semibold tabular-nums">
-                  {callClicks} (18%)
-                </span>
-              </div>
-              <div className="w-full h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#007AFF] rounded-full" style={{ width: '18%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center text-[14px] mb-1.5">
-                <span className="flex items-center gap-2.5 text-[#1C1C1E] font-medium">
-                  <IosIcon icon={Navigation} color="orange" size="compact" />
-                  Google Maps Directions
-                </span>
-                <span className="text-[#1C1C1E] font-semibold tabular-nums">
-                  {directionClicks} (12%)
-                </span>
-              </div>
-              <div className="w-full h-2 bg-[#F2F2F7] rounded-full overflow-hidden">
-                <div className="h-full bg-[#FF9500] rounded-full" style={{ width: '12%' }} />
-              </div>
-            </div>
+            ))}
           </div>
         </div>
+        </ScrollReveal>
 
-        {/* Devices & Origins */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex flex-col justify-between">
+        {/* Devices & Live Velocity Visual */}
+        <ScrollReveal direction="right" distance={34} delay={0.06} amount={0.1} margin="0px 0px 0px 0px">
+          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex flex-col justify-between gap-4 h-full">
           <div>
             <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-4">
               Device Demographics
@@ -313,11 +348,21 @@ export const AnalyticsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-5 p-3.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[#3C3C43] text-[13px] flex items-center gap-2.5">
+          <HairlineAccent
+            figure="plot"
+            surface="muted"
+            showReadout
+            caption="Live click velocity"
+            label="Interactive analytics click velocity plot"
+            className="rounded-xl border border-[#E5E5EA] p-3"
+          />
+
+          <div className="p-3.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[#3C3C43] text-[13px] flex items-center gap-2.5">
             <IosIcon icon={CheckCircle2} color="green" size="compact" />
             <span>Mobile optimization is active on linkos.app/{profile?.username}.</span>
           </div>
         </div>
+        </ScrollReveal>
       </div>
     </div>
   );

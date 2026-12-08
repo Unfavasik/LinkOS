@@ -3,6 +3,7 @@ import { Ticket, Play, CheckCircle2, Users, Clock, Timer, RefreshCw, ListOrdered
 import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const statusStyles: Record<QueueEntry['status'], string> = {
   waiting: 'text-[#FF9500]',
@@ -68,73 +69,85 @@ export const QueuePage: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto w-full rounded-2xl bg-[#F2F2F7] space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={Ticket} color="green" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Live Queue
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              {queueOn
-                ? 'Customers join from your public page — serve them in order.'
-                : 'Live queue is off. Apply an industry template to enable it.'}
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={Ticket} color="green" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Live Queue
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                {queueOn
+                  ? 'Customers join from your public page — serve them in order.'
+                  : 'Live queue is off. Apply an industry template to enable it.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setEntries(StorageService.getQueueEntries(profile.id))}
+              className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              aria-label="Refresh queue"
+            >
+              <RefreshCw className="w-4 h-4 text-[#007AFF]" />
+            </button>
+            <button
+              type="button"
+              onClick={handleServeNext}
+              disabled={!waiting.length}
+              className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-40 text-white text-[14px] font-semibold transition-colors"
+            >
+              <Play className="w-4 h-4 text-white" />
+              Serve Next
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setEntries(StorageService.getQueueEntries(profile.id))}
-            className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-            aria-label="Refresh queue"
-          >
-            <RefreshCw className="w-4 h-4 text-[#007AFF]" />
-          </button>
-          <button
-            type="button"
-            onClick={handleServeNext}
-            disabled={!waiting.length}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-40 text-white text-[14px] font-semibold transition-colors"
-          >
-            <Play className="w-4 h-4 text-white" />
-            Serve Next
-          </button>
-        </div>
-      </div>
+      </ScrollReveal>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map(({ label, value, icon, color }) => (
-          <div key={label} className="p-4 rounded-2xl bg-white border border-[#E5E5EA]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                {label}
-              </span>
-              <IosIcon icon={icon} color={color} size="compact" />
+        {stats.map(({ label, value, icon, color }, idx) => (
+          <ScrollReveal
+            key={label}
+            direction="down"
+            distance={28}
+            delay={idx * 0.05}
+            amount={0.1}
+            margin="0px 0px 0px 0px"
+          >
+            <div className="p-4 rounded-2xl bg-white border border-[#E5E5EA] h-full">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                  {label}
+                </span>
+                <IosIcon icon={icon} color={color} size="compact" />
+              </div>
+              <div className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
+                {value}
+              </div>
             </div>
-            <div className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
-              {value}
-            </div>
-          </div>
+          </ScrollReveal>
         ))}
       </div>
 
       {/* Queue list */}
-      {entries.length === 0 ? (
-        <div className="p-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
-          <div className="flex justify-center mb-3">
-            <IosIcon icon={ListOrdered} color="blue" size="feature" />
+      <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
+        {entries.length === 0 ? (
+          <div className="p-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
+            <div className="flex justify-center mb-3">
+              <IosIcon icon={ListOrdered} color="blue" size="feature" />
+            </div>
+            <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              No one in the queue yet
+            </p>
+            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
+              When customers tap “Join Queue” on your page, their tokens appear here live.
+            </p>
           </div>
-          <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-            No one in the queue yet
-          </p>
-          <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
-            When customers tap “Join Queue” on your page, their tokens appear here live.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+        ) : (
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
           <div className="divide-y divide-[#E5E5EA]">
             {entries.map((e) => (
               <div key={e.id} className="p-4 flex items-center gap-3.5">
@@ -195,8 +208,9 @@ export const QueuePage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
-      )}
+          </div>
+        )}
+      </ScrollReveal>
     </div>
   );
 };

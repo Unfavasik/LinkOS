@@ -17,6 +17,7 @@ import {
   planTone,
 } from './AdminShared';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /* ---------- Templates ---------- */
 
@@ -102,52 +103,61 @@ export const AdminTemplatesPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-          {rows.map((t) => (
-            <div key={t.id} className={`${PANEL} p-4 flex flex-col`}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <IosIcon icon={LayoutGrid} color="purple" size="row" />
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{t.name || 'Untitled'}</p>
-                    <p className="text-[12px] text-[#6B7280]">{t.category || 'General'}</p>
+          {rows.map((t, idx) => (
+            <ScrollReveal
+              key={t.id}
+              direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
+              distance={30}
+              delay={(idx % 3) * 0.05}
+              amount={0.08}
+              margin="0px 0px 0px 0px"
+            >
+              <div className={`${PANEL} p-4 flex flex-col h-full`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IosIcon icon={LayoutGrid} color="purple" size="row" />
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{t.name || 'Untitled'}</p>
+                      <p className="text-[12px] text-[#6B7280]">{t.category || 'General'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {t.is_pro && <Badge tone="amber">Pro</Badge>}
+                    <Badge tone={t.is_active === false ? 'red' : 'green'}>{t.is_active === false ? 'Off' : 'Active'}</Badge>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {t.is_pro && <Badge tone="amber">Pro</Badge>}
-                  <Badge tone={t.is_active === false ? 'red' : 'green'}>{t.is_active === false ? 'Off' : 'Active'}</Badge>
+                {t.description && <p className="mt-2.5 text-[13px] leading-[1.45] text-[#3C3C43] line-clamp-2">{t.description}</p>}
+                {(t.cover_url?.trim() || t.preview_url?.trim()) && (
+                  <div className="mt-2.5 flex items-center gap-2">
+                    {t.preview_url?.trim() ? <img src={t.preview_url.trim()} alt="" aria-hidden="true" className="w-8 h-8 rounded-full object-cover ring-1 ring-[#E5E5EA]" /> : null}
+                    {t.cover_url?.trim() ? <img src={t.cover_url.trim()} alt="" aria-hidden="true" className="flex-1 h-10 rounded-lg object-cover border border-[#E5E5EA]" /> : null}
+                  </div>
+                )}
+                <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[#6B7280] tabular-nums">Popularity: {t.popularity ?? 0}</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
+                      className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF]/18 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        Edit
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(t)}
+                      disabled={busyId === t.id}
+                      className="px-3 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
+                    >
+                      {t.is_active === false ? 'Enable' : 'Disable'}
+                    </button>
+                  </div>
                 </div>
               </div>
-              {t.description && <p className="mt-2.5 text-[13px] leading-[1.45] text-[#3C3C43] line-clamp-2">{t.description}</p>}
-              {(t.cover_url?.trim() || t.preview_url?.trim()) && (
-                <div className="mt-2.5 flex items-center gap-2">
-                  {t.preview_url?.trim() ? <img src={t.preview_url.trim()} alt="" aria-hidden="true" className="w-8 h-8 rounded-full object-cover ring-1 ring-[#E5E5EA]" /> : null}
-                  {t.cover_url?.trim() ? <img src={t.cover_url.trim()} alt="" aria-hidden="true" className="flex-1 h-10 rounded-lg object-cover border border-[#E5E5EA]" /> : null}
-                </div>
-              )}
-              <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
-                <span className="text-[12px] text-[#6B7280] tabular-nums">Popularity: {t.popularity ?? 0}</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
-                    className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF]/18 transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                      Edit
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(t)}
-                    disabled={busyId === t.id}
-                    className="px-3 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
-                  >
-                    {t.is_active === false ? 'Enable' : 'Disable'}
-                  </button>
-                </div>
-              </div>
-            </div>
+            </ScrollReveal>
           ))}
         </div>
       )}
@@ -209,26 +219,36 @@ export const AdminPlansPage: React.FC = () => {
       <PageHeader title="Plans & Payments" subtitle="Plan distribution and recent payments across Linkos." />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
-        {Object.entries(PLAN_PRICES).map(([key, p]) => {
+        {Object.entries(PLAN_PRICES).map(([key, p], idx) => {
           const count = planCounts[key] ?? 0;
           const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
           return (
-            <div key={key} className={`${PANEL} p-4 ${p.tone}`}>
-              <div className="flex items-center justify-between">
-                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{p.label} Plan</p>
-                <Badge tone={planTone(key === 'free' ? null : key)}>{p.price === 0 ? '₹0' : `₹${p.price}/mo`}</Badge>
+            <ScrollReveal
+              key={key}
+              direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
+              distance={28}
+              delay={idx * 0.05}
+              amount={0.1}
+              margin="0px 0px 0px 0px"
+            >
+              <div className={`${PANEL} p-4 ${p.tone} h-full`}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{p.label} Plan</p>
+                  <Badge tone={planTone(key === 'free' ? null : key)}>{p.price === 0 ? '₹0' : `₹${p.price}/mo`}</Badge>
+                </div>
+                <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{count.toLocaleString('en-IN')}</p>
+                <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">{pct}% of users</p>
               </div>
-              <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{count.toLocaleString('en-IN')}</p>
-              <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
-                <div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} />
-              </div>
-              <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">{pct}% of users</p>
-            </div>
+            </ScrollReveal>
           );
         })}
       </div>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] flex items-center gap-2.5">
             <IosIcon icon={CreditCard} color="green" size="compact" />
@@ -275,7 +295,8 @@ export const AdminPlansPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };
@@ -310,7 +331,8 @@ export const AdminOrdersPage: React.FC = () => {
     <div>
       <PageHeader title="Orders & Bookings" subtitle="Customer orders and live queue bookings." />
 
-      <div className={`${PANEL} overflow-hidden mb-5`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden mb-5`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center gap-2.5">
           <IosIcon icon={ClipboardList} color="green" size="compact" />
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Orders</p>
@@ -351,9 +373,11 @@ export const AdminOrdersPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} delay={0.06} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
           <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Queue Bookings</p>
         </div>
@@ -401,7 +425,8 @@ export const AdminOrdersPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

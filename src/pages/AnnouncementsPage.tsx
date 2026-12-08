@@ -7,6 +7,7 @@ import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon } from '../components/common/IosIcon';
 import { loadPublishedAnnouncements, type Announcement } from '../lib/announcements';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -39,42 +40,56 @@ export const AnnouncementsPage: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans pb-24">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans pb-24 overflow-x-clip">
+      <ScrollProgressBar />
       <SeoHead title="Announcements | Linkos" description="Product updates and announcements from the Linkos team." />
       <PublicNavbar />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-8">
-        <header className="mb-6">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[13px] text-[#6B7280]">
-            <Link to="/help" className="text-[#007AFF] hover:underline font-medium">Support</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
-            <span className="text-[#1C1C1E] font-medium">Announcements</span>
-          </nav>
-          <div className="mt-2 flex items-center gap-3">
-            <IosIcon icon={Megaphone} color="blue" size="feature" />
-            <div>
-              <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827]">
-                Announcements
-              </h1>
-              <p className="text-[14px] text-[#6B7280]">
-                Product updates, new features and news from the Linkos team.
-              </p>
+        <ScrollReveal direction="left" distance={36} amount={0.12}>
+          <header className="mb-6">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[13px] text-[#6B7280]">
+              <Link to="/help" className="text-[#007AFF] hover:underline font-medium">Support</Link>
+              <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
+              <span className="text-[#1C1C1E] font-medium">Announcements</span>
+            </nav>
+            <div className="mt-2 flex items-center gap-3">
+              <IosIcon icon={Megaphone} color="blue" size="feature" />
+              <div>
+                <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827]">
+                  Announcements
+                </h1>
+                <p className="text-[14px] text-[#6B7280]">
+                  Product updates, new features and news from the Linkos team.
+                </p>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        </ScrollReveal>
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-10 text-center">
-            <div className="flex justify-center">
-              <IosIcon icon={Megaphone} color="blue" size="feature" />
+          <ScrollReveal direction="down" distance={30} amount={0.12}>
+            <div className="rounded-2xl border border-[#E5E5EA] bg-white p-10 text-center">
+              <div className="flex justify-center">
+                <IosIcon icon={Megaphone} color="blue" size="feature" />
+              </div>
+              <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">No announcements yet</h2>
+              <p className="mt-1 text-[14px] text-[#6B7280]">Updates from the Linkos team will appear here.</p>
             </div>
-            <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">No announcements yet</h2>
-            <p className="mt-1 text-[14px] text-[#6B7280]">Updates from the Linkos team will appear here.</p>
-          </div>
+          </ScrollReveal>
         ) : (
           <div className="space-y-3.5">
-            {items.map((a) => (
-              <AnnouncementCard key={a.id} a={a} />
+            {items.map((a, idx) => (
+              <ScrollReveal
+                key={a.id}
+                direction={idx % 2 === 0 ? 'left' : 'right'}
+                distance={34}
+                delay={Math.min(idx * 0.04, 0.2)}
+                amount={0.1}
+                margin="0px 0px 0px 0px"
+              >
+                <AnnouncementCard a={a} />
+              </ScrollReveal>
             ))}
           </div>
         )}

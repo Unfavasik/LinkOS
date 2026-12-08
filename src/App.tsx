@@ -1,9 +1,11 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import { LandingPage } from './pages/LandingPage';
 import AboutPage from './pages/AboutPage';
 import PricingPage from './pages/PricingPage';
 import FeaturesPage from './pages/FeaturesPage';
+import { DesignStudioPage } from './pages/DesignStudioPage';
 import { TemplatesGalleryPage } from './pages/TemplatesGalleryPage';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { ResourceArticlePage } from './pages/ResourceArticlePage';
@@ -133,92 +135,95 @@ function HelpSlugRedirect() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <div className="ios-app">
-        <SplashScreen />
-        <ScrollToTop />
-        <AuthSynchronizer />
-        <Routes>
-        {/* Public Landing & Marketing */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/pricing" element={<PricingPage />} />
-        <Route path="/features" element={<FeaturesPage />} />
-        <Route path="/templates" element={<TemplatesGalleryPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/resources/guides" element={<GuidesListPage />} />
-        <Route path="/resources/business-tips" element={<GuidesListPage tagFilter="Business Tip" />} />
-        <Route path="/resources/guides/:slug" element={<GuideArticlePage />} />
-        <Route path="/resources/:slug" element={<ResourceArticlePage />} />
-        <Route path="/legal" element={<LegalPage />} />
-        <Route path="/help" element={<HelpCenterPage />} />
-        <Route path="/help/:slug" element={<HelpSlugRedirect />} />
-        <Route path="/help/contact" element={<ContactSupportPage />} />
-        <Route path="/help/tickets" element={<MyTicketsPage />} />
-        <Route path="/help/feedback" element={<FeedbackPage />} />
-        <Route path="/announcements" element={<AnnouncementsPage />} />
-        <Route path="/admin" element={<AdminRoute />}>
-          <Route index element={<AdminDashboardPage />} />
-          <Route path="users" element={<Guard section="users"><AdminUsersPage /></Guard>} />
-          <Route path="businesses" element={<Guard section="businesses"><AdminBusinessesPage /></Guard>} />
-          <Route path="pages" element={<Guard section="pages"><AdminPagesPage /></Guard>} />
-          <Route path="templates" element={<Guard section="templates"><AdminTemplatesPage /></Guard>} />
-          <Route path="templates/:templateId/edit" element={<Guard section="templates"><EditorPage templateMode /></Guard>} />
-          <Route path="plans" element={<Guard section="plans"><AdminPlansPage /></Guard>} />
-          <Route path="orders" element={<Guard section="orders"><AdminOrdersPage /></Guard>} />
-          <Route path="inquiries" element={<Guard section="inquiries"><AdminInquiriesPage /></Guard>} />
-          <Route path="support" element={<Guard section="inquiries"><AdminSupportTicketsPage /></Guard>} />
-          <Route path="feedback" element={<Guard section="inquiries"><AdminFeedbackPage /></Guard>} />
-          <Route path="reviews" element={<Guard section="reviews"><AdminReviewsPage /></Guard>} />
-          <Route path="qr-codes" element={<Guard section="qr-codes"><AdminQrCodesPage /></Guard>} />
-          <Route path="announcements" element={<Guard section="announcements"><AdminAnnouncementsPage /></Guard>} />
-          <Route path="notifications" element={<Guard section="announcements"><AdminNotificationsPage /></Guard>} />
-          <Route path="guides" element={<Guard section="announcements"><AdminGuidesPage /></Guard>} />
-          <Route path="analytics" element={<Guard section="analytics"><AdminAnalyticsPage /></Guard>} />
-          <Route path="settings" element={<Guard section="settings"><AdminSettingsPage /></Guard>} />
-          <Route path="manage-admins" element={<Guard section="manage-admins"><AdminManageAdminsPage /></Guard>} />
-        </Route>
-        <Route path="/templates/detail/:templateId" element={<TemplateDetailPage />} />
-        <Route path="/templates/preview/:templateId" element={<TemplatePreviewPage />} />
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <div className="ios-app">
+          <SplashScreen />
+          <ScrollToTop />
+          <AuthSynchronizer />
+          <Routes>
+          {/* Public Landing & Marketing */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/studio" element={<DesignStudioPage />} />
+          <Route path="/templates" element={<TemplatesGalleryPage />} />
+          <Route path="/resources" element={<ResourcesPage />} />
+          <Route path="/resources/guides" element={<GuidesListPage />} />
+          <Route path="/resources/business-tips" element={<GuidesListPage tagFilter="Business Tip" />} />
+          <Route path="/resources/guides/:slug" element={<GuideArticlePage />} />
+          <Route path="/resources/:slug" element={<ResourceArticlePage />} />
+          <Route path="/legal" element={<LegalPage />} />
+          <Route path="/help" element={<HelpCenterPage />} />
+          <Route path="/help/:slug" element={<HelpSlugRedirect />} />
+          <Route path="/help/contact" element={<ContactSupportPage />} />
+          <Route path="/help/tickets" element={<MyTicketsPage />} />
+          <Route path="/help/feedback" element={<FeedbackPage />} />
+          <Route path="/announcements" element={<AnnouncementsPage />} />
+          <Route path="/admin" element={<AdminRoute />}>
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="users" element={<Guard section="users"><AdminUsersPage /></Guard>} />
+            <Route path="businesses" element={<Guard section="businesses"><AdminBusinessesPage /></Guard>} />
+            <Route path="pages" element={<Guard section="pages"><AdminPagesPage /></Guard>} />
+            <Route path="templates" element={<Guard section="templates"><AdminTemplatesPage /></Guard>} />
+            <Route path="templates/:templateId/edit" element={<Guard section="templates"><EditorPage templateMode /></Guard>} />
+            <Route path="plans" element={<Guard section="plans"><AdminPlansPage /></Guard>} />
+            <Route path="orders" element={<Guard section="orders"><AdminOrdersPage /></Guard>} />
+            <Route path="inquiries" element={<Guard section="inquiries"><AdminInquiriesPage /></Guard>} />
+            <Route path="support" element={<Guard section="inquiries"><AdminSupportTicketsPage /></Guard>} />
+            <Route path="feedback" element={<Guard section="inquiries"><AdminFeedbackPage /></Guard>} />
+            <Route path="reviews" element={<Guard section="reviews"><AdminReviewsPage /></Guard>} />
+            <Route path="qr-codes" element={<Guard section="qr-codes"><AdminQrCodesPage /></Guard>} />
+            <Route path="announcements" element={<Guard section="announcements"><AdminAnnouncementsPage /></Guard>} />
+            <Route path="notifications" element={<Guard section="announcements"><AdminNotificationsPage /></Guard>} />
+            <Route path="guides" element={<Guard section="announcements"><AdminGuidesPage /></Guard>} />
+            <Route path="analytics" element={<Guard section="analytics"><AdminAnalyticsPage /></Guard>} />
+            <Route path="settings" element={<Guard section="settings"><AdminSettingsPage /></Guard>} />
+            <Route path="manage-admins" element={<Guard section="manage-admins"><AdminManageAdminsPage /></Guard>} />
+          </Route>
+          <Route path="/templates/detail/:templateId" element={<TemplateDetailPage />} />
+          <Route path="/templates/preview/:templateId" element={<TemplatePreviewPage />} />
 
-        {/* Auth & Onboarding */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        {/* The old onboarding wizard was removed; old links now lead to the
-            Create Website flow. */}
-        <Route path="/onboarding" element={<Navigate to="/dashboard/websites/new" replace />} />
+          {/* Auth & Onboarding */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          {/* The old onboarding wizard was removed; old links now lead to the
+              Create Website flow. */}
+          <Route path="/onboarding" element={<Navigate to="/dashboard/websites/new" replace />} />
 
-        {/* Dashboard & Admin */}
-          <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<OverviewPage />} />
-          <Route path="pages/:pageId" element={<PageDetailPage />} />
-          <Route path="editor" element={<EditorPage />} />
-          <Route path="websites" element={<MyWebsitesPage />} />
-          <Route path="websites/new" element={<CreateWebsitePage />} />
-          <Route path="websites/:websiteId" element={<WebsiteManagePage />} />
-          <Route path="websites/:websiteId/edit" element={<EditorPage websiteMode />} />
-          <Route path="templates" element={<TemplatesPage />} />
-          <Route path="products" element={<ProductsPage />} />
-          <Route path="orders" element={<OrdersPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="queue" element={<QueuePage />} />
-          <Route path="customers" element={<CustomersPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="qr" element={<QrCodePage />} />
-          <Route path="profile" element={<EditProfilePage />} />
-          <Route path="assistant" element={<NeedleAssistantPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-        </Route>
+          {/* Dashboard & Admin */}
+            <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="pages/:pageId" element={<PageDetailPage />} />
+            <Route path="editor" element={<EditorPage />} />
+            <Route path="websites" element={<MyWebsitesPage />} />
+            <Route path="websites/new" element={<CreateWebsitePage />} />
+            <Route path="websites/:websiteId" element={<WebsiteManagePage />} />
+            <Route path="websites/:websiteId/edit" element={<EditorPage websiteMode />} />
+            <Route path="templates" element={<TemplatesPage />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="queue" element={<QueuePage />} />
+            <Route path="customers" element={<CustomersPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="qr" element={<QrCodePage />} />
+            <Route path="profile" element={<EditProfilePage />} />
+            <Route path="assistant" element={<NeedleAssistantPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
 
-        {/* Public Mobile-First Business Page */}
-        <Route path="/site/:slug" element={<PublicWebsitePage />} />
-        <Route path="/:username" element={<PublicProfilePage />} />
+          {/* Public Mobile-First Business Page */}
+          <Route path="/site/:slug" element={<PublicWebsitePage />} />
+          <Route path="/:username" element={<PublicProfilePage />} />
 
-        {/* Catch all fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
-    </BrowserRouter>
+          {/* Catch all fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

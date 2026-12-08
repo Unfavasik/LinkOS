@@ -26,6 +26,11 @@ import {
   LayoutGrid,
   ChevronDown,
 } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl';
 import { TEMPLATES, PageTemplate, TemplateCategory } from '../data/templates';
 import { useTemplateOverrides, mergeTemplate, isProTemplate, templateBadge } from '../lib/templateService';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
@@ -34,6 +39,8 @@ import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { coverFor } from '../data/templateCovers';
+import { HairlineAccent } from '../components/hairline/HairlineAccent';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import type { Profile } from '../types';
 
 const CATEGORY_PILLS: { label: string; icon: React.ElementType; match: TemplateCategory | 'All' }[] = [
@@ -69,6 +76,7 @@ const FEATURE_CHIPS: Array<{ icon: React.ElementType; color: IosIconColor; title
 export const TemplatesGalleryPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'All' | TemplateCategory>('All');
+  const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'pro'>('all');
   const [showAllCategories, setShowAllCategories] = useState(false);
   const navigate = useNavigate();
   const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
@@ -101,15 +109,18 @@ export const TemplatesGalleryPage: React.FC = () => {
       .map((t) => mergeTemplate(t, overrides?.[t.id]));
     return list.filter((t) => {
       const matchesCategory = category === 'All' || t.category === category;
+      const pro = isProTemplate(t);
+      const matchesTier =
+        tierFilter === 'all' || (tierFilter === 'pro' ? pro : !pro);
       const matchesSearch =
         !q ||
         t.name.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
         t.tags.some((tag) => tag.includes(q));
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesTier && matchesSearch;
     });
-  }, [search, category, overrides]);
+  }, [search, category, tierFilter, overrides]);
 
   const popular = useMemo(
     () => [...filtered].sort((a, b) => b.popularity - a.popularity).slice(0, 8),
@@ -118,23 +129,29 @@ export const TemplatesGalleryPage: React.FC = () => {
 
   const visiblePills = showAllCategories ? CATEGORY_PILLS : CATEGORY_PILLS.slice(0, 6);
   const collage = ['/images/cafe/cover.webp', '/images/cards/office.png', '/images/cards/portfolio.png'];
+  const resetFilters = () => {
+    setSearch('');
+    setCategory('All');
+    setTierFilter('all');
+  };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] selection:bg-[#007AFF] selection:text-white">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] selection:bg-[#007AFF] selection:text-white overflow-x-clip">
       <SeoHead
         title="50+ Free Business Page Templates — Linkos"
         description="Browse 50+ full-stack business page templates. Pick a design, modify it with your content and publish your live page in minutes."
       />
 
       <PublicNavbar />
+      <ScrollProgressBar />
 
       <main className="pb-28 md:pb-16">
         {/* Hero */}
         <section className="border-b border-[#E5E5EA] bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 md:py-14 md:flex md:items-center md:gap-12">
-            <div className="md:max-w-xl">
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">50+ Business Templates</p>
-              <h1 className="mt-2.5 text-[28px] md:text-[38px] font-bold tracking-[-0.02em] leading-[1.12] text-[#111827] text-balance">
+            <ScrollReveal direction="left" distance={48} className="md:max-w-xl">
+              <p className="text-[13px] font-medium text-[#6B7280]">50+ business templates</p>
+              <h1 className="mt-2 text-[28px] md:text-[38px] font-bold tracking-[-0.02em] leading-[1.12] text-[#111827] text-balance">
                 Ready-to-Launch Websites for Every Business
               </h1>
               <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.45] max-w-md text-pretty">
@@ -166,49 +183,66 @@ export const TemplatesGalleryPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </ScrollReveal>
 
             {/* Template collage — desktop only */}
-            <div className="hidden md:block relative flex-1 h-[360px]" aria-hidden="true">
-              <div className="absolute top-6 right-40 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white -rotate-6">
-                <img src={collage[1]} alt="" className="w-full h-40 object-cover" loading="lazy" />
-              </div>
-              <div className="absolute top-0 right-4 w-80 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-2 z-10">
-                <img src={collage[0]} alt="" className="w-full h-52 object-cover" loading="lazy" />
-                <div className="bg-white px-4 py-3 border-t border-[#E5E5EA]">
-                  <p className="text-[15px] font-semibold text-[#1C1C1E]">Modern Café</p>
-                  <p className="text-[12px] text-[#6B7280]">Menu, hours, and WhatsApp ordering</p>
+            <ScrollReveal direction="right" distance={52} delay={0.08} className="hidden md:block relative flex-1 h-[360px]">
+              <div className="relative w-full h-full" aria-hidden="true">
+                <div className="absolute top-6 right-40 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white -rotate-6">
+                  <img src={collage[1]} alt="" className="w-full h-40 object-cover" loading="lazy" />
+                </div>
+                <div className="absolute top-0 right-4 w-80 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-2 z-10">
+                  <img src={collage[0]} alt="" className="w-full h-52 object-cover" loading="lazy" />
+                  <div className="bg-white px-4 py-3 border-t border-[#E5E5EA]">
+                    <p className="text-[15px] font-semibold text-[#1C1C1E]">Modern Café</p>
+                    <p className="text-[12px] text-[#6B7280]">Menu, hours, and WhatsApp ordering</p>
+                  </div>
+                </div>
+                <div className="absolute bottom-0 right-24 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-6">
+                  <img src={collage[2]} alt="" className="w-full h-36 object-cover" loading="lazy" />
                 </div>
               </div>
-              <div className="absolute bottom-0 right-24 w-64 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white rotate-6">
-                <img src={collage[2]} alt="" className="w-full h-36 object-cover" loading="lazy" />
-              </div>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
-        {/* Search + category filters */}
+        {/* Search + tier segmented control + category filters */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-          <div className="relative max-w-xl">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
-            <input
-              id="tpl-search"
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search templates"
-              className="w-full h-11 pl-10 pr-9 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1C1C1E]"
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-xl">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
+              <input
+                id="tpl-search"
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search templates"
+                className="w-full h-11 pl-10 pr-9 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1C1C1E]"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <div className="shrink-0">
+              <SegmentedControl
+                label="Filter templates by plan tier"
+                size="sm"
+                value={tierFilter}
+                onChange={(val) => setTierFilter(val as 'all' | 'free' | 'pro')}
               >
-                ×
-              </button>
-            )}
+                <SegmentedControlItem value="all" label="All Plans" />
+                <SegmentedControlItem value="free" label="Free" />
+                <SegmentedControlItem value="pro" label="Pro" />
+              </SegmentedControl>
+            </div>
           </div>
 
           <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -245,50 +279,85 @@ export const TemplatesGalleryPage: React.FC = () => {
 
         {/* Popular Templates */}
         <section id="popular" className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 scroll-mt-20">
-          <div className="flex items-end justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <IosIcon icon={Flame} color="orange" size="row" />
-              <div>
-                <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Popular Templates</h2>
-                <p className="text-[13px] text-[#6B7280]">Most used templates across Linkos</p>
+          <ScrollReveal distance={34}>
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <IosIcon icon={Flame} color="orange" size="row" />
+                <div>
+                  <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Popular Templates</h2>
+                  <p className="text-[13px] text-[#6B7280]">Most used templates across Linkos</p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="shrink-0 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
+              >
+                View All <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => { setSearch(''); setCategory('All'); }}
-              className="shrink-0 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
-            >
-              View All <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          </ScrollReveal>
 
           {filtered.length === 0 ? (
-            <div className="py-16 text-center rounded-2xl border border-[#E5E5EA] bg-white mt-4">
-              <p className="text-[14px] text-[#6B7280]">No templates match &quot;{search}&quot;. Try another keyword.</p>
-            </div>
+            <ScrollReveal distance={34}>
+              <div className="py-12 px-4 text-center rounded-2xl border border-[#E5E5EA] bg-white mt-4">
+                <HairlineAccent
+                  figure="riffle"
+                  surface="white"
+                  label="Interactive template card tray"
+                  className="mx-auto max-w-[200px]"
+                />
+                <p className="mt-3 text-[15px] font-semibold text-[#1C1C1E]">
+                  No templates match your current filters
+                </p>
+                <p className="mt-1 text-[13px] text-[#6B7280]">
+                  Try clearing the search term or switching back to all plan tiers.
+                </p>
+                <div className="mt-4 flex justify-center">
+                  <Button variant="secondary" size="sm" label="Reset filters" onClick={resetFilters} />
+                </div>
+              </div>
+            </ScrollReveal>
           ) : (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              {popular.map((template) => (
-                <TemplateCard
+              {popular.map((template, idx) => (
+                <ScrollReveal
                   key={template.id}
-                  template={template}
-                  badge={templateBadge(template) || undefined}
-                  onUse={() => handleUse(template)}
-                />
+                  direction={idx % 4 === 0 ? 'left' : idx % 4 === 3 ? 'right' : undefined}
+                  delay={(idx % 4) * 0.055}
+                  distance={40}
+                  className="h-full"
+                >
+                  <TemplateCard
+                    template={template}
+                    badge={templateBadge(template) || undefined}
+                    onUse={() => handleUse(template)}
+                  />
+                </ScrollReveal>
               ))}
             </div>
           )}
         </section>
 
         {/* All templates when searching / filtering */}
-        {(search || category !== 'All') && filtered.length > 0 && (
+        {(search || category !== 'All' || tierFilter !== 'all') && filtered.length > 0 && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-10">
-            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
-              All Results <span className="text-[#6B7280] font-medium text-[15px] tabular-nums">({filtered.length})</span>
-            </h2>
+            <ScrollReveal distance={32}>
+              <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
+                All Results <span className="text-[#6B7280] font-medium text-[15px] tabular-nums">({filtered.length})</span>
+              </h2>
+            </ScrollReveal>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              {filtered.map((template) => (
-                <TemplateCard key={template.id} template={template} onUse={() => handleUse(template)} />
+              {filtered.map((template, idx) => (
+                <ScrollReveal
+                  key={template.id}
+                  direction={idx % 4 === 0 ? 'left' : idx % 4 === 3 ? 'right' : undefined}
+                  delay={(idx % 4) * 0.05}
+                  distance={38}
+                  className="h-full"
+                >
+                  <TemplateCard template={template} onUse={() => handleUse(template)} />
+                </ScrollReveal>
               ))}
             </div>
           </section>
@@ -296,21 +365,23 @@ export const TemplatesGalleryPage: React.FC = () => {
 
         {/* Go Pro banner */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-10">
-          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <IosIcon icon={Crown} color="orange" size="feature" />
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Access All Pro Templates</h3>
-              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Upgrade for full access to every industry layout, custom domain support, and future releases.
-              </p>
+          <ScrollReveal distance={36} amount={0.14} margin="0px 0px 0px 0px">
+            <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+              <IosIcon icon={Crown} color="orange" size="feature" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Access All Pro Templates</h3>
+                <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                  Upgrade for full access to every industry layout, custom domain support, and future releases.
+                </p>
+              </div>
+              <Link
+                to="/pricing"
+                className="shrink-0 inline-flex h-10 items-center justify-center gap-1.5 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+              >
+                View Plans <ArrowRight className="w-3.5 h-3.5 text-white" />
+              </Link>
             </div>
-            <Link
-              to="/pricing"
-              className="shrink-0 inline-flex h-10 items-center justify-center gap-1.5 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-            >
-              View Plans <ArrowRight className="w-3.5 h-3.5 text-white" />
-            </Link>
-          </div>
+          </ScrollReveal>
         </section>
       </main>
 

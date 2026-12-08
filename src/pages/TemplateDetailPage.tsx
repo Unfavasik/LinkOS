@@ -23,6 +23,7 @@ import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Profile } from '../types';
 
 const CATEGORY_COVERS: Record<string, string> = {
@@ -103,10 +104,11 @@ export const TemplateDetailPage: React.FC = () => {
   const popular = template.popularity >= 90;
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E]">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] overflow-x-clip">
       <SeoHead title={`${template.name} Template — Linkos`} description={template.description} />
 
       <PublicNavbar />
+      <ScrollProgressBar />
 
       <main className="max-w-2xl md:max-w-6xl mx-auto px-4 pb-16">
         {/* Breadcrumb */}
@@ -120,17 +122,19 @@ export const TemplateDetailPage: React.FC = () => {
 
         {/* Hero */}
         <div className="md:grid md:grid-cols-[1.15fr_1fr] md:gap-8 md:items-start rounded-2xl border border-[#E5E5EA] bg-white p-4 sm:p-6">
-          <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA] bg-[#F2F2F7]">
-            {cover?.trim() ? (
-              <img src={cover.trim()} alt={`${template.name} template cover`} className="w-full h-52 sm:h-64 md:h-[360px] object-cover" />
-            ) : (
-              <div className="w-full h-52 sm:h-64 md:h-[360px] bg-[#F2F2F7] flex items-center justify-center">
-                <span className="text-4xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
-              </div>
-            )}
-          </div>
+          <ScrollReveal direction="left" distance={44}>
+            <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA] bg-[#F2F2F7]">
+              {cover?.trim() ? (
+                <img src={cover.trim()} alt={`${template.name} template cover`} className="w-full h-52 sm:h-64 md:h-[360px] object-cover" />
+              ) : (
+                <div className="w-full h-52 sm:h-64 md:h-[360px] bg-[#F2F2F7] flex items-center justify-center">
+                  <span className="text-4xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
+                </div>
+              )}
+            </div>
+          </ScrollReveal>
 
-          <div className="mt-4 md:mt-0">
+          <ScrollReveal direction="right" distance={44} delay={0.08} className="mt-4 md:mt-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{template.category} Template</p>
@@ -178,11 +182,12 @@ export const TemplateDetailPage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </div>
 
         {/* Preview on Device */}
-        <section className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
+        <ScrollReveal distance={40} className="mt-8">
+          <section className="rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <IosIcon icon={ShieldCheck} color="blue" size="compact" />
@@ -241,32 +246,37 @@ export const TemplateDetailPage: React.FC = () => {
             </button>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Related */}
         <section className="mt-10">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Related Templates</h2>
-            <Link to="/templates" className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors">
-              View All <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <ScrollReveal distance={32}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Related Templates</h2>
+              <Link to="/templates" className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors">
+                View All <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </ScrollReveal>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            {related.slice(0, 6).map((t: PageTemplate) => {
+            {related.slice(0, 6).map((t: PageTemplate, idx: number) => {
               const tCover = CATEGORY_COVERS[t.category];
               return (
-                <Link key={t.id} to={`/templates/detail/${t.id}`} className="group rounded-2xl border border-[#E5E5EA] bg-white p-2 hover:border-[#C7C7CC] transition-colors">
-                  <div className="relative rounded-xl overflow-hidden bg-[#F2F2F7] aspect-[4/3]">
-                    {tCover?.trim() ? (
-                      <img src={tCover.trim()} alt={`${t.name} template`} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
-                        <span className="text-xl font-bold text-[#C7C7CC]">{t.name.charAt(0)}</span>
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-[13px] font-semibold mt-2 text-[#1C1C1E] truncate px-1">{t.name}</p>
-                  <p className="text-[12px] text-[#6B7280] truncate px-1 pb-0.5">{t.category}</p>
-                </Link>
+                <ScrollReveal key={t.id} delay={idx * 0.05} distance={32} amount={0.14} margin="0px 0px 0px 0px">
+                  <Link to={`/templates/detail/${t.id}`} className="block group rounded-2xl border border-[#E5E5EA] bg-white p-2 hover:border-[#C7C7CC] transition-colors">
+                    <div className="relative rounded-xl overflow-hidden bg-[#F2F2F7] aspect-[4/3]">
+                      {tCover?.trim() ? (
+                        <img src={tCover.trim()} alt={`${t.name} template`} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
+                          <span className="text-xl font-bold text-[#C7C7CC]">{t.name.charAt(0)}</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[13px] font-semibold mt-2 text-[#1C1C1E] truncate px-1">{t.name}</p>
+                    <p className="text-[12px] text-[#6B7280] truncate px-1 pb-0.5">{t.category}</p>
+                  </Link>
+                </ScrollReveal>
               );
             })}
           </div>

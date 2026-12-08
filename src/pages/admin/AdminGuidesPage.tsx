@@ -28,6 +28,7 @@ import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 async function fetchGuides(): Promise<Guide[]> {
   return loadAllGuides();
@@ -330,7 +331,8 @@ export const AdminGuidesPage: React.FC = () => {
 
         <div className="space-y-5">
           {/* Basics */}
-          <div className={`${PANEL} p-5 space-y-3`}>
+          <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+            <div className={`${PANEL} p-5 space-y-3`}>
             <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Basics</h2>
             <input
               value={editing.title}
@@ -398,10 +400,12 @@ export const AdminGuidesPage: React.FC = () => {
               />
               <span className="text-[14px] text-[#1C1C1E] font-medium">Published (visible to everyone)</span>
             </label>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* Hero image */}
-          <div className={`${PANEL} p-5 space-y-3`}>
+          <ScrollReveal direction="left" distance={28} amount={0.08} margin="0px 0px 0px 0px">
+            <div className={`${PANEL} p-5 space-y-3`}>
             <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Hero image</h2>
             <div className="flex items-start gap-3.5">
               {editing.hero_url ? (
@@ -451,10 +455,12 @@ export const AdminGuidesPage: React.FC = () => {
                 />
               </div>
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* Video: upload (auto WebM) or paste a URL */}
-          <div className={`${PANEL} p-5 space-y-3`}>
+          <ScrollReveal direction="right" distance={28} amount={0.08} margin="0px 0px 0px 0px">
+            <div className={`${PANEL} p-5 space-y-3`}>
             <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">Video tutorial</h2>
             <div className="space-y-2.5">
               {editing.video_url ? (
@@ -510,10 +516,12 @@ export const AdminGuidesPage: React.FC = () => {
                 Uploaded videos are converted to WebM and stored on Supabase. The label above becomes the player heading.
               </p>
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* What you'll learn */}
-          <div className={`${PANEL} p-5 space-y-3`}>
+          <ScrollReveal direction="left" distance={28} amount={0.08} margin="0px 0px 0px 0px">
+            <div className={`${PANEL} p-5 space-y-3`}>
             <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">What you&apos;ll learn</h2>
             {editing.learn.map((item, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -546,10 +554,12 @@ export const AdminGuidesPage: React.FC = () => {
               <Plus className="w-4 h-4" aria-hidden="true" />
               Add point
             </button>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* Steps */}
-          <div className={`${PANEL} p-5 space-y-3`}>
+          <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+            <div className={`${PANEL} p-5 space-y-3`}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
                 Steps ({editing.steps.length})
@@ -600,7 +610,8 @@ export const AdminGuidesPage: React.FC = () => {
                 />
               ))}
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
         </div>
       </div>
     );
@@ -630,7 +641,8 @@ export const AdminGuidesPage: React.FC = () => {
         </p>
       )}
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !guides ? (
@@ -737,7 +749,8 @@ export const AdminGuidesPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

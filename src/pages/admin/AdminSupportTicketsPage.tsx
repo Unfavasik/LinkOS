@@ -12,6 +12,7 @@ import {
 } from '../../lib/supportTickets';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { ReplyAttachments, splitMessageAttachments } from '../../components/support/ReplyAttachments';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /**
  * Support ticket queue — visible to owner, admin and support roles. Anyone
@@ -97,7 +98,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
           Back to all tickets
         </button>
 
-        <div className={`${PANEL} p-5`}>
+        <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className={`${PANEL} p-5`}>
           <div className="flex flex-wrap items-center gap-3">
             <IosIcon icon={LifeBuoy} color="blue" size="feature" />
             <div className="min-w-0 flex-1">
@@ -201,7 +203,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
               </div>
             </form>
           )}
-        </div>
+          </div>
+        </ScrollReveal>
       </div>
     );
   }
@@ -218,7 +221,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
         }
       />
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !tickets ? (
@@ -258,7 +262,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
             ))}
           </ul>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

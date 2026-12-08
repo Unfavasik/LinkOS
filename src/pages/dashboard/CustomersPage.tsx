@@ -10,6 +10,7 @@ import {
 import { StorageService } from '../../lib/storage';
 import { Profile, Customer } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -67,43 +68,48 @@ export const CustomersPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={Users} color="teal" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Customer Directory
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Contacts who have inquired, placed orders, or reached out via WhatsApp.
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={Users} color="teal" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Customer Directory
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Contacts who have inquired, placed orders, or reached out via WhatsApp.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4 text-white" />
-          <span>Add Contact</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
+          >
+            <Plus className="w-4 h-4 text-white" />
+            <span>Add Contact</span>
+          </button>
+        </div>
+      </ScrollReveal>
 
       {/* Search */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by customer name, phone number, or notes..."
-          className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
-        />
-      </div>
+      <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by customer name, phone number, or notes..."
+            className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+          />
+        </div>
+      </ScrollReveal>
 
       {/* Customer List */}
-      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
+      <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {filteredCustomers.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredCustomers.map((c) => (
@@ -172,7 +178,8 @@ export const CustomersPage: React.FC = () => {
             </p>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Add Contact Modal */}
       {isAddModalOpen && (

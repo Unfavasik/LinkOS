@@ -12,6 +12,7 @@ import { getTemplateById } from '../../data/templates';
 import { StorageService } from '../../lib/storage';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const SECTIONS: { id: 'overview' | 'content' | 'design' | 'analytics' | 'seo' | 'settings'; label: string; icon: React.ElementType; color: IosIconColor }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutTemplate, color: 'blue' },
@@ -92,7 +93,8 @@ export const WebsiteManagePage: React.FC = () => {
       </button>
 
       {/* Header */}
-      <div className="mt-3 rounded-2xl border border-[#E5E5EA] bg-white p-4 sm:p-5">
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="mt-3 rounded-2xl border border-[#E5E5EA] bg-white p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2.5">
@@ -154,10 +156,12 @@ export const WebsiteManagePage: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Section nav */}
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+      <ScrollReveal direction="left" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {SECTIONS.map((s) => (
           <button
             key={s.id}
@@ -177,33 +181,36 @@ export const WebsiteManagePage: React.FC = () => {
             {s.label}
           </button>
         ))}
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Overview */}
       {section === 'overview' && <WebsiteOverview siteId={site.id} onOpenAnalytics={() => setSection('analytics')} onOpenSettings={() => setSection('settings')} />}
 
       {/* Content / Design → editor */}
       {(section === 'content' || section === 'design') && (
-        <div className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
-          <div className="flex justify-center mb-3">
-            <IosIcon icon={section === 'content' ? FileText : Palette} color={section === 'content' ? 'blue' : 'purple'} size="feature" />
+        <ScrollReveal key={section} direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+            <div className="flex justify-center mb-3">
+              <IosIcon icon={section === 'content' ? FileText : Palette} color={section === 'content' ? 'blue' : 'purple'} size="feature" />
+            </div>
+            <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              {section === 'content' ? 'Edit your website content' : 'Customize appearance'}
+            </p>
+            <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
+              {section === 'content'
+                ? 'Business name, hero, about, services, products, gallery, contact and hours.'
+                : 'Theme, colors, fonts and button styles — with a live preview.'}
+            </p>
+            <Link
+              to={`/dashboard/websites/${site.id}/edit`}
+              className="mt-4 inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
+            >
+              <Palette className="w-4 h-4 text-white" />
+              Open Editor
+            </Link>
           </div>
-          <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-            {section === 'content' ? 'Edit your website content' : 'Customize appearance'}
-          </p>
-          <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
-            {section === 'content'
-              ? 'Business name, hero, about, services, products, gallery, contact and hours.'
-              : 'Theme, colors, fonts and button styles — with a live preview.'}
-          </p>
-          <Link
-            to={`/dashboard/websites/${site.id}/edit`}
-            className="mt-4 inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
-          >
-            <Palette className="w-4 h-4 text-white" />
-            Open Editor
-          </Link>
-        </div>
+        </ScrollReveal>
       )}
 
       {/* Analytics */}
@@ -211,25 +218,28 @@ export const WebsiteManagePage: React.FC = () => {
 
       {/* SEO */}
       {section === 'seo' && (
-        <div className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-5">
-          <div className="flex items-center gap-3">
-            <IosIcon icon={SeoIcon} color="green" size="row" />
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">SEO Preview</h2>
+        <ScrollReveal key="seo" direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-5">
+            <div className="flex items-center gap-3">
+              <IosIcon icon={SeoIcon} color="green" size="row" />
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">SEO Preview</h2>
+            </div>
+            <div className="mt-3 rounded-xl border border-[#E5E5EA] p-3.5">
+              <p className="text-[15px] font-medium text-[#007AFF] truncate">{site.content?.business_name || site.name} — linkos.app/{site.slug}</p>
+              <p className="mt-0.5 text-[13px] text-[#34C759]">https://linkos.app/{site.slug}</p>
+              <p className="mt-1 text-[14px] text-[#3C3C43]">{site.content?.description || site.content?.bio || 'No description set yet.'}</p>
+            </div>
+            <p className="mt-3 text-[13px] text-[#6B7280]">
+              Title and description come from your business name and description — edit them in the Content editor.
+            </p>
           </div>
-          <div className="mt-3 rounded-xl border border-[#E5E5EA] p-3.5">
-            <p className="text-[15px] font-medium text-[#007AFF] truncate">{site.content?.business_name || site.name} — linkos.app/{site.slug}</p>
-            <p className="mt-0.5 text-[13px] text-[#34C759]">https://linkos.app/{site.slug}</p>
-            <p className="mt-1 text-[14px] text-[#3C3C43]">{site.content?.description || site.content?.bio || 'No description set yet.'}</p>
-          </div>
-          <p className="mt-3 text-[13px] text-[#6B7280]">
-            Title and description come from your business name and description — edit them in the Content editor.
-          </p>
-        </div>
+        </ScrollReveal>
       )}
 
       {/* Settings */}
       {section === 'settings' && (
-        <div className="mt-4 space-y-4">
+        <ScrollReveal key="settings" direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className="mt-4 space-y-4">
           <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
             <div className="flex items-center gap-3 mb-3">
               <IosIcon icon={Settings} color="gray" size="row" />
@@ -288,7 +298,8 @@ export const WebsiteManagePage: React.FC = () => {
               Delete Website
             </button>
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
       {previewOpen && <WebsitePreviewModal websiteId={site.id} onClose={() => setPreviewOpen(false)} />}
     </div>
@@ -309,45 +320,56 @@ const WebsiteOverview: React.FC<{
   ];
   return (
     <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {cards.map((k) => (
-        <div key={k.label} className="rounded-2xl border border-[#E5E5EA] bg-white p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{k.label}</p>
-            <IosIcon icon={k.icon} color={k.color} size="compact" />
+      {cards.map((k, idx) => (
+        <ScrollReveal
+          key={k.label}
+          direction="down"
+          distance={26}
+          delay={idx * 0.05}
+          amount={0.1}
+          margin="0px 0px 0px 0px"
+        >
+          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-4 h-full">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{k.label}</p>
+              <IosIcon icon={k.icon} color={k.color} size="compact" />
+            </div>
+            <p className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
+              {k.value.toLocaleString()}
+            </p>
           </div>
-          <p className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
-            {k.value.toLocaleString()}
-          </p>
-        </div>
+        </ScrollReveal>
       ))}
-      <div className="col-span-2 lg:col-span-4 rounded-2xl border border-[#E5E5EA] bg-white p-5">
-        <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Quick Actions</h2>
-        <div className="mt-3 flex flex-wrap gap-2.5">
-          <Link
-            to={`/dashboard/websites/${siteId}/edit`}
-            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
-          >
-            <FileText className="w-4 h-4 text-white" />
-            Edit Content &amp; Design
-          </Link>
-          <button
-            type="button"
-            onClick={onOpenAnalytics}
-            className="inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-          >
-            <IosIcon icon={BarChart3} color="orange" size="compact" />
-            View Analytics
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-          >
-            <IosIcon icon={Settings} color="gray" size="compact" />
-            Settings
-          </button>
+      <ScrollReveal direction="down" distance={28} delay={0.1} amount={0.05} margin="0px 0px 0px 0px" className="col-span-2 lg:col-span-4">
+        <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Quick Actions</h2>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            <Link
+              to={`/dashboard/websites/${siteId}/edit`}
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              <FileText className="w-4 h-4 text-white" />
+              Edit Content &amp; Design
+            </Link>
+            <button
+              type="button"
+              onClick={onOpenAnalytics}
+              className="inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              <IosIcon icon={BarChart3} color="orange" size="compact" />
+              View Analytics
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="inline-flex items-center gap-2 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              <IosIcon icon={Settings} color="gray" size="compact" />
+              Settings
+            </button>
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
     </div>
   );
 };
@@ -364,16 +386,25 @@ const WebsiteAnalytics: React.FC<{ websiteId: string }> = ({ websiteId }) => {
   ];
   return (
     <div className="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-3">
-      {cards.map((k) => (
-        <div key={k.label} className="rounded-2xl border border-[#E5E5EA] bg-white p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{k.label}</p>
-            <IosIcon icon={k.icon} color={k.color} size="compact" />
+      {cards.map((k, idx) => (
+        <ScrollReveal
+          key={k.label}
+          direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
+          distance={26}
+          delay={(idx % 3) * 0.05}
+          amount={0.1}
+          margin="0px 0px 0px 0px"
+        >
+          <div className="rounded-2xl border border-[#E5E5EA] bg-white p-4 h-full">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{k.label}</p>
+              <IosIcon icon={k.icon} color={k.color} size="compact" />
+            </div>
+            <p className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
+              {k.value.toLocaleString()}
+            </p>
           </div>
-          <p className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
-            {k.value.toLocaleString()}
-          </p>
-        </div>
+        </ScrollReveal>
       ))}
     </div>
   );

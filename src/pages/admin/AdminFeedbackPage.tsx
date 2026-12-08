@@ -10,6 +10,7 @@ import {
   type FeedbackItem,
   type FeedbackStatus,
 } from '../../lib/feedback';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /**
  * Feedback queue — user feedback from the Send Feedback page. Owner, admin
@@ -85,7 +86,8 @@ export const AdminFeedbackPage: React.FC = () => {
           Back to all feedback
         </button>
 
-        <div className={`${PANEL} p-5`}>
+        <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className={`${PANEL} p-5`}>
           <div className="flex flex-wrap items-center gap-3">
             <IosIcon icon={MessageSquareHeart} color="purple" size="feature" />
             <div className="min-w-0 flex-1">
@@ -175,7 +177,8 @@ export const AdminFeedbackPage: React.FC = () => {
               {sending ? 'Saving...' : 'Save Response'}
             </button>
           </form>
-        </div>
+          </div>
+        </ScrollReveal>
       </div>
     );
   }
@@ -192,7 +195,8 @@ export const AdminFeedbackPage: React.FC = () => {
         }
       />
 
-      <div className={`${PANEL} overflow-hidden`}>
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
         ) : !items ? (
@@ -227,7 +231,8 @@ export const AdminFeedbackPage: React.FC = () => {
             ))}
           </ul>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

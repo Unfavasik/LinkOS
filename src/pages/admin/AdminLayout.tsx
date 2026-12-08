@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -15,7 +15,6 @@ import {
   Settings,
   Search,
   Menu,
-  Moon,
   Bell,
   ChevronRight,
   Crown,
@@ -33,7 +32,9 @@ import {
   GraduationCap,
   Home,
   Smartphone,
+  Layers,
 } from 'lucide-react';
+import { Switch } from '@astryxdesign/core/Switch';
 import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
 import { useAdminNotifications, markAllRead, getLastReadAt, type AdminNotification } from '../../lib/adminNotifications';
@@ -42,6 +43,7 @@ import { canAccessSection, normalizeRole, type AdminSection } from '../../lib/ad
 import { isSupportModeActive, setSupportMode, getEffectiveRole } from '../../lib/supportMode';
 import { AdminEditProfileModal } from '../../components/admin/AdminEditProfileModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import ScrollAnimation from '../../components/ui/scroll-animation';
 
 const NAV_ITEMS: {
   label: string;
@@ -111,6 +113,7 @@ const NotifRow: React.FC<{ n: AdminNotification; go: (to: string) => void }> = (
 };
 
 export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
   const navigate = useNavigate();
   const [activeUser, setActiveUser] = useState(StorageService.getActiveUser());
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -119,6 +122,10 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [supportMode, setSupportModeState] = useState(isSupportModeActive());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const { items: notifications, unread, isLoading: notifsLoading } = useAdminNotifications();
 
@@ -126,10 +133,40 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const effectiveRole = getEffectiveRole(admin?.role);
   const inSupportMode = effectiveRole === 'support';
 
+  const accessibleNav = NAV_ITEMS.filter((item) => canAccessSection(effectiveRole, item.section));
+  const searchMatches = searchQuery.trim()
+    ? accessibleNav.filter((item) =>
+        item.label.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+      )
+    : accessibleNav.slice(0, 6);
+
   const toggleSupportMode = (on: boolean) => {
     setSupportMode(on);
     setSupportModeState(on);
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -181,8 +218,8 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
       >
         <div className="px-5 pt-5 pb-4 border-b border-[#E5E5EA]">
           <LinkOsLogo size="md" tone="dark" />
-          <p className="mt-1 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-            Admin Panel
+          <p className="mt-1 text-[12px] font-medium text-[#6B7280]">
+            Admin workspace
           </p>
         </div>
 
@@ -259,27 +296,73 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 max-w-md" ref={searchBoxRef}>
             <Search
               className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none"
               aria-hidden="true"
             />
             <input
+              ref={searchInputRef}
               type="search"
-              placeholder="Search users, businesses, pages..."
+              value={searchQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchMatches[0]?.to) {
+                  navigate(searchMatches[0].to);
+                  setSearchOpen(false);
+                  setSearchQuery('');
+                }
+              }}
+              placeholder="Jump to users, businesses, pages..."
               aria-label="Search admin panel"
               className="w-full h-10 pl-10 pr-3 sm:pr-16 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
             />
-            <kbd className="hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-white border border-[#E5E5EA] text-[11px] font-medium text-[#6B7280]">
+            <kbd className="hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-white border border-[#E5E5EA] text-[11px] font-medium text-[#6B7280] pointer-events-none">
               Ctrl K
             </kbd>
+
+            {searchOpen && (
+              <div
+                role="listbox"
+                aria-label="Quick navigation results"
+                className="absolute left-0 right-0 top-12 rounded-2xl bg-white border border-[#E5E5EA] shadow-xl overflow-hidden z-50"
+              >
+                {searchMatches.length === 0 ? (
+                  <p className="px-4 py-4 text-[13px] text-[#6B7280]">No matching admin section</p>
+                ) : (
+                  <ul className="p-1.5 max-h-72 overflow-y-auto divide-y divide-[#F2F2F7]">
+                    {searchMatches.map((item) => (
+                      <li key={item.label}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (item.to) navigate(item.to);
+                            setSearchOpen(false);
+                            setSearchQuery('');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors text-left"
+                        >
+                          <IosIcon icon={item.icon} color={item.color} size="compact" />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => navigate('/')}
               title="View Home Landing Page"
-              className="inline-flex items-center gap-2 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] transition-colors"
+              className="inline-flex items-center gap-2 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
             >
               <IosIcon icon={Home} color="blue" size="compact" />
               <span className="hidden md:inline">Home</span>
@@ -289,7 +372,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               type="button"
               onClick={() => navigate('/dashboard')}
               title="Open User Dashboard"
-              className="inline-flex items-center gap-2 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] transition-colors"
+              className="inline-flex items-center gap-2 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
             >
               <IosIcon icon={Smartphone} color="teal" size="compact" />
               <span className="hidden md:inline">Dashboard</span>
@@ -297,10 +380,13 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
 
             <button
               type="button"
-              aria-label="Appearance"
-              className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              onClick={() => navigate('/studio')}
+              title="Open Interactive Hairline & Astryx Studio"
+              aria-label="Open Interactive Studio"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
             >
-              <Moon className="w-[18px] h-[18px]" aria-hidden="true" />
+              <IosIcon icon={Layers} color="purple" size="compact" />
+              <span className="hidden xl:inline">Studio</span>
             </button>
             <div className="relative" ref={notifRef}>
               <button
@@ -410,33 +496,23 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                     <div className="h-px bg-[#E5E5EA]" aria-hidden="true" />
                     <div className="p-1.5 space-y-0.5">
                       {actualRole !== 'support' && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          aria-pressed={supportMode}
-                          onClick={() => {
-                            toggleSupportMode(!supportMode);
-                            setProfileOpen(false);
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                        >
-                          <IosIcon icon={Headset} color="teal" size="compact" />
-                          <span className="flex-1 text-left">
-                            {supportMode ? 'Turn Off Support Mode' : 'Support Mode'}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`w-9 h-5 rounded-full relative transition-colors ${
-                              supportMode ? 'bg-[#34C759]' : 'bg-[#C7C7CC]'
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-[left] ${
-                                supportMode ? 'left-[18px]' : 'left-0.5'
-                              }`}
-                            />
-                          </span>
-                        </button>
+                        <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl hover:bg-[#F2F2F7] transition-colors">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <IosIcon icon={Headset} color="teal" size="compact" />
+                            <span className="text-[14px] font-medium text-[#1C1C1E] truncate">
+                              Support Mode
+                            </span>
+                          </div>
+                          <Switch
+                            label="Toggle support mode"
+                            isLabelHidden
+                            value={supportMode}
+                            onChange={(checked) => {
+                              toggleSupportMode(checked);
+                              setProfileOpen(false);
+                            }}
+                          />
+                        </div>
                       )}
                       <button
                         type="button"
@@ -468,7 +544,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="flex-1 p-4 sm:p-6 overflow-x-clip">
           {inSupportMode && (
             <div
               role="status"
@@ -498,7 +574,14 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               )}
             </div>
           )}
-          {children}
+          <ScrollAnimation
+            key={location.pathname}
+            direction="down"
+            distance={20}
+            viewport={{ once: true, amount: 0.01, margin: '0px 0px 0px 0px' }}
+          >
+            {children}
+          </ScrollAnimation>
         </main>
       </div>
 

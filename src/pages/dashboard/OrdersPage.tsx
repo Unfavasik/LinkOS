@@ -8,6 +8,7 @@ import {
 import { StorageService } from '../../lib/storage';
 import { Profile, Order } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -45,51 +46,56 @@ export const OrdersPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={ShoppingBag} color="green" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Orders &amp; Inquiries
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Track customer requests, quote inquiries, and WhatsApp orders from your business page.
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={ShoppingBag} color="green" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Orders &amp; Inquiries
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Track customer requests, quote inquiries, and WhatsApp orders from your business page.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA] shrink-0">
+            {(['all', 'pending', 'confirmed', 'completed'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold capitalize transition-colors ${
+                  statusFilter === st
+                    ? 'bg-white text-[#1C1C1E] shadow-2xs'
+                    : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
           </div>
         </div>
-
-        <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA] shrink-0">
-          {(['all', 'pending', 'confirmed', 'completed'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold capitalize transition-colors ${
-                statusFilter === st
-                  ? 'bg-white text-[#1C1C1E] shadow-2xs'
-                  : 'text-[#6B7280] hover:text-[#1C1C1E]'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
-      </div>
+      </ScrollReveal>
 
       {/* Search filter */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by customer name, phone, or product item..."
-          className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
-        />
-      </div>
+      <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by customer name, phone, or product item..."
+            className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+          />
+        </div>
+      </ScrollReveal>
 
       {/* Orders List */}
-      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
+      <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {filteredOrders.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredOrders.map((order) => (
@@ -179,7 +185,8 @@ export const OrdersPage: React.FC = () => {
             </p>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

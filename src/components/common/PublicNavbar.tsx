@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, BookOpen, Headset, LifeBuoy, MessageSquareHeart, Info, FileText } from 'lucide-react';
+import { ChevronDown, ChevronRight, BookOpen, Headset, LifeBuoy, MessageSquareHeart, Info, FileText, Layers } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { AuthNavButtons } from './AuthNavButtons';
 import { MenuDrawer } from './MenuDrawer';
@@ -14,6 +14,7 @@ const MAIN_LINKS = [
 ];
 
 const RESOURCE_LINKS: { label: string; to: string; icon: React.ElementType; color: IosIconColor }[] = [
+  { label: 'Interactive Studio', to: '/studio', icon: Layers, color: 'purple' },
   { label: 'Resources', to: '/resources', icon: FileText, color: 'blue' },
   { label: 'Help Center', to: '/help', icon: BookOpen, color: 'teal' },
   { label: 'Contact Support', to: '/help/contact', icon: Headset, color: 'green' },

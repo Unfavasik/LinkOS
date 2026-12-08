@@ -13,6 +13,7 @@ import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { Profile, Product } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -159,31 +160,34 @@ export const ProductsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
-        <div className="flex items-center gap-3.5">
-          <IosIcon icon={Package} color="blue" size="feature" />
-          <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-              Product &amp; Service Catalog
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Showcase items on your public Linkos page with 1-click WhatsApp inquiry buttons.
-            </p>
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+          <div className="flex items-center gap-3.5">
+            <IosIcon icon={Package} color="blue" size="feature" />
+            <div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+                Product &amp; Service Catalog
+              </h1>
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Showcase items on your public Linkos page with 1-click WhatsApp inquiry buttons.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4 text-white" />
-          <span>Add New Item</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
+          >
+            <Plus className="w-4 h-4 text-white" />
+            <span>Add New Item</span>
+          </button>
+        </div>
+      </ScrollReveal>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
+      <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -213,10 +217,12 @@ export const ProductsPage: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Products List */}
-      <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
+      <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {loading ? (
           <div className="text-center py-12 text-[14px] text-[#8E8E93]">Loading catalog...</div>
         ) : filteredProducts.length > 0 ? (
@@ -323,7 +329,8 @@ export const ProductsPage: React.FC = () => {
             </button>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* CREATE / EDIT MODAL */}
       {isModalOpen && (

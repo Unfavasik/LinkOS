@@ -9,6 +9,7 @@ import {
 import { RESOURCE_ARTICLES, type ArticleStep } from '../data/resources';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 
 export const ScreenshotFrame: React.FC<{ src: string; alt: string; caption?: string; children?: React.ReactNode }> = ({
   src,
@@ -89,7 +90,8 @@ export const ResourceArticlePage: React.FC = () => {
   if (!article) return <Navigate to="/resources" replace />;
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-24">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-24 overflow-x-clip">
+      <ScrollProgressBar />
       <SeoHead title={`${article.title} | Linkos Resources`} description={article.intro} />
 
       <PublicNavbar />
@@ -104,63 +106,77 @@ export const ResourceArticlePage: React.FC = () => {
         </nav>
 
         <article className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-7">
-          <div className="flex items-center gap-2.5">
-            <span className={`px-3 py-0.5 rounded-lg text-[12px] font-semibold text-white ${article.tagColor}`}>
-              {article.tag}
-            </span>
-            <span className="text-[13px] text-[#6B7280]">{article.readTime}</span>
-          </div>
-          <h1 className="mt-3 text-[26px] sm:text-[30px] leading-[1.18] font-bold tracking-[-0.02em] text-[#111827] text-balance">
-            {article.title}
-          </h1>
-          <p className="mt-3 text-[15px] leading-[1.45] text-[#3C3C43]">{article.intro}</p>
+          <ScrollReveal direction="down" distance={34} amount={0.12}>
+            <div className="flex items-center gap-2.5">
+              <span className={`px-3 py-0.5 rounded-lg text-[12px] font-semibold text-white ${article.tagColor}`}>
+                {article.tag}
+              </span>
+              <span className="text-[13px] text-[#6B7280]">{article.readTime}</span>
+            </div>
+            <h1 className="mt-3 text-[26px] sm:text-[30px] leading-[1.18] font-bold tracking-[-0.02em] text-[#111827] text-balance">
+              {article.title}
+            </h1>
+            <p className="mt-3 text-[15px] leading-[1.45] text-[#3C3C43]">{article.intro}</p>
 
-          <img
-            src={article.hero}
-            alt={article.heroAlt}
-            className="mt-5 w-full aspect-[16/10] object-cover rounded-2xl border border-[#E5E5EA]"
-          />
+            <img
+              src={article.hero}
+              alt={article.heroAlt}
+              className="mt-5 w-full aspect-[16/10] object-cover rounded-2xl border border-[#E5E5EA]"
+            />
+          </ScrollReveal>
 
-          <section className="mt-7" aria-labelledby="learn-heading">
-            <h2 id="learn-heading" className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              What you&apos;ll learn
-            </h2>
-            <ul className="mt-3.5 space-y-3">
-              {article.learn.map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-[#34C759] shrink-0 mt-px" aria-hidden="true" />
-                  <span className="text-[14px] leading-[1.45] text-[#3C3C43]">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ScrollReveal direction="left" distance={36} amount={0.14}>
+            <section className="mt-7" aria-labelledby="learn-heading">
+              <h2 id="learn-heading" className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                What you&apos;ll learn
+              </h2>
+              <ul className="mt-3.5 space-y-3">
+                {article.learn.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-[#34C759] shrink-0 mt-px" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.45] text-[#3C3C43]">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </ScrollReveal>
 
           {article.video && (
-            <button
-              type="button"
-              className="mt-6 w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] transition-colors flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
-            >
-              <PlayCircle className="w-5 h-5 text-white" aria-hidden="true" />
-              {article.video}
-            </button>
+            <ScrollReveal direction="down" distance={28} amount={0.14}>
+              <button
+                type="button"
+                className="mt-6 w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] transition-colors flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
+              >
+                <PlayCircle className="w-5 h-5 text-white" aria-hidden="true" />
+                {article.video}
+              </button>
+            </ScrollReveal>
           )}
 
           <hr className="mt-8 border-[#E5E5EA]" />
 
           <div className="mt-7 space-y-8">
-            {article.steps.map((step) => {
+            {article.steps.map((step, idx) => {
               const Visual = step.visual ? STEP_VISUALS[step.visual] : null;
               return (
-                <section key={step.title} aria-labelledby={step.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}>
-                  <h2
-                    id={step.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}
-                    className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]"
-                  >
-                    {step.title}
-                  </h2>
-                  <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">{step.body}</p>
-                  {Visual && <Visual />}
-                </section>
+                <ScrollReveal
+                  key={step.title}
+                  direction={idx % 2 === 0 ? 'left' : 'right'}
+                  distance={36}
+                  amount={0.12}
+                  margin="0px 0px 0px 0px"
+                >
+                  <section aria-labelledby={step.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}>
+                    <h2
+                      id={step.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}
+                      className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]"
+                    >
+                      {step.title}
+                    </h2>
+                    <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">{step.body}</p>
+                    {Visual && <Visual />}
+                  </section>
+                </ScrollReveal>
               );
             })}
           </div>

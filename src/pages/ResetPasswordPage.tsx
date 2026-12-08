@@ -3,6 +3,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, Eye, EyeOff, Lock, 
 import { useNavigate, Link } from 'react-router-dom';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { ScrollReveal } from '../components/landing/ScrollMotion';
 
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -50,7 +51,7 @@ export const ResetPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-[#E5E5EA] bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
@@ -68,19 +69,22 @@ export const ResetPasswordPage: React.FC = () => {
       </header>
 
       <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center px-4 py-10">
-        <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#007AFF] shadow-sm">
-            <Lock className="h-6 w-6 text-white" strokeWidth={2.2} aria-hidden="true" />
+        <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px" once>
+          <div className="text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#007AFF] shadow-sm">
+              <Lock className="h-6 w-6 text-white" strokeWidth={2.2} aria-hidden="true" />
+            </div>
+            <h1 className="mt-4 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111827]">
+              Reset password
+            </h1>
+            <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
+              Choose a new password for your Linkos account.
+            </p>
           </div>
-          <h1 className="mt-4 text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111827]">
-            Reset password
-          </h1>
-          <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
-            Choose a new password for your Linkos account.
-          </p>
-        </div>
+        </ScrollReveal>
 
-        <div className="mt-6 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
+        <ScrollReveal direction="down" distance={34} delay={0.07} amount={0.1} margin="0px 0px 0px 0px" once>
+          <div className="mt-6 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
           {error && (
             <div
               role="alert"
@@ -177,6 +181,7 @@ export const ResetPasswordPage: React.FC = () => {
             </Link>
           </p>
         </div>
+        </ScrollReveal>
 
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[12px] text-[#8E8E93]">
           <ShieldCheck className="h-4 w-4 text-[#34C759]" aria-hidden="true" />

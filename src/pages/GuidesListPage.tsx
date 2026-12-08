@@ -6,6 +6,7 @@ import useSWR from 'swr';
 import { loadPublishedGuides, type Guide } from '../lib/guides';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 
 const TAG_COLORS: Record<string, string> = {
   Guide: 'bg-[#007AFF]',
@@ -36,7 +37,8 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
   }, [guides, query, tagFilter]);
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] pb-20 overflow-x-clip">
+      <ScrollProgressBar />
       <SeoHead
         title="Guides & Tutorials | Linkos Resources"
         description="Step-by-step guides and tutorials to create, customize and grow your Linkos business page."
@@ -55,7 +57,7 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
             <span className="text-[#1C1C1E] font-medium">{tagFilter ? 'Business Tips' : 'Guides & Tutorials'}</span>
           </nav>
 
-          <div className="mt-4">
+          <ScrollReveal direction="left" distance={40} amount={0.12} className="mt-4">
             <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
               Learn · Build · Grow
             </p>
@@ -75,7 +77,7 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
                 ? 'Practical tips to get more customers and grow your business online.'
                 : 'Step-by-step guides to create, customize and grow your business page. Pick one and follow along.'}
             </p>
-          </div>
+          </ScrollReveal>
 
           <div className="relative mt-5">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#8E8E93]" aria-hidden="true" />
@@ -111,55 +113,64 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
           </p>
         ) : (
           <ul className="mt-4 grid gap-3 md:grid-cols-2">
-            {filtered.map((g) => (
+            {filtered.map((g, idx) => (
               <li key={g.slug}>
-                <Link
-                  to={`/resources/guides/${g.slug}`}
-                  className="group flex gap-3.5 rounded-2xl border border-[#E5E5EA] bg-white p-3.5 hover:border-[#007AFF]/40 transition-colors"
+                <ScrollReveal
+                  direction={idx % 2 === 0 ? 'left' : 'right'}
+                  distance={34}
+                  delay={(idx % 2) * 0.05}
+                  amount={0.1}
+                  margin="0px 0px 0px 0px"
+                  className="h-full"
                 >
-                  {g.hero_url ? (
-                    <img
-                      src={g.hero_url}
-                      alt=""
-                      aria-hidden="true"
-                      className="w-24 h-24 rounded-xl object-cover shrink-0 border border-[#E5E5EA]"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="w-24 h-24 rounded-xl bg-[#007AFF]/10 flex items-center justify-center shrink-0">
-                      <BookOpen className="w-8 h-8 text-[#007AFF]" aria-hidden="true" />
-                    </span>
-                  )}
-                  <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="flex items-center gap-2 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold text-white ${TAG_COLORS[g.tag] || 'bg-[#007AFF]'}`}>
-                        {g.tag}
+                  <Link
+                    to={`/resources/guides/${g.slug}`}
+                    className="h-full group flex gap-3.5 rounded-2xl border border-[#E5E5EA] bg-white p-3.5 hover:border-[#007AFF]/40 transition-colors"
+                  >
+                    {g.hero_url ? (
+                      <img
+                        src={g.hero_url}
+                        alt=""
+                        aria-hidden="true"
+                        className="w-24 h-24 rounded-xl object-cover shrink-0 border border-[#E5E5EA]"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="w-24 h-24 rounded-xl bg-[#007AFF]/10 flex items-center justify-center shrink-0">
+                        <BookOpen className="w-8 h-8 text-[#007AFF]" aria-hidden="true" />
                       </span>
-                      {g.read_time && (
-                        <span className="inline-flex items-center gap-1 text-[12px] text-[#6B7280] tabular-nums">
-                          <Clock className="w-3 h-3" aria-hidden="true" />
-                          {g.read_time}
+                    )}
+                    <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold text-white ${TAG_COLORS[g.tag] || 'bg-[#007AFF]'}`}>
+                          {g.tag}
+                        </span>
+                        {g.read_time && (
+                          <span className="inline-flex items-center gap-1 text-[12px] text-[#6B7280] tabular-nums">
+                            <Clock className="w-3 h-3" aria-hidden="true" />
+                            {g.read_time}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1.5 block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug text-balance group-hover:text-[#007AFF] transition-colors">
+                        {g.title}
+                      </span>
+                      <span className="mt-1 block text-[13px] leading-[1.45] text-[#6B7280] line-clamp-2">
+                        {g.intro}
+                      </span>
+                      {g.tags.length > 0 && (
+                        <span className="mt-auto pt-1.5 flex items-center gap-1.5 flex-wrap">
+                          {g.tags.slice(0, 3).map((t) => (
+                            <span key={t} className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[11px] font-medium text-[#6B7280]">
+                              #{t}
+                            </span>
+                          ))}
                         </span>
                       )}
                     </span>
-                    <span className="mt-1.5 block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug text-balance group-hover:text-[#007AFF] transition-colors">
-                      {g.title}
-                    </span>
-                    <span className="mt-1 block text-[13px] leading-[1.45] text-[#6B7280] line-clamp-2">
-                      {g.intro}
-                    </span>
-                    {g.tags.length > 0 && (
-                      <span className="mt-auto pt-1.5 flex items-center gap-1.5 flex-wrap">
-                        {g.tags.slice(0, 3).map((t) => (
-                          <span key={t} className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[11px] font-medium text-[#6B7280]">
-                            #{t}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0 self-center" aria-hidden="true" />
-                </Link>
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0 self-center" aria-hidden="true" />
+                  </Link>
+                </ScrollReveal>
               </li>
             ))}
           </ul>

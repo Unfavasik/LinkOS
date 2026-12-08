@@ -17,6 +17,7 @@ import { fetchNeedleHistory, saveNeedleTurn, type NeedleChatTurn } from '../../l
 import { StorageService } from '../../lib/storage';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { LinkosBrand } from '../../components/common/LinkOsLogo';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const QUICK_ACTIONS: { label: string; prompt: string; icon: React.ElementType; color: IosIconColor }[] = [
   { label: 'Change my template', prompt: 'Show me the best available cafe template and apply it to my page.', icon: Palette, color: 'purple' },
@@ -121,7 +122,8 @@ export const NeedleAssistantPage: React.FC = () => {
 
   return (
     <main className="w-full max-w-5xl mx-auto space-y-6">
-      <section className="rounded-2xl border border-[#E5E5EA] bg-white p-6 sm:p-8">
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <section className="rounded-2xl border border-[#E5E5EA] bg-white p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <IosIcon icon={Sparkles} color="purple" size="feature" />
           <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
@@ -191,25 +193,36 @@ export const NeedleAssistantPage: React.FC = () => {
             </div>
           </div>
         ) : null}
-      </section>
+        </section>
+      </ScrollReveal>
 
       <section>
-        <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-          <IosIcon icon={WandSparkles} color="purple" size="compact" />
-          Quick Actions
-        </div>
+        <ScrollReveal direction="left" distance={24} amount={0.1} margin="0px 0px 0px 0px">
+          <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            <IosIcon icon={WandSparkles} color="purple" size="compact" />
+            Quick Actions
+          </div>
+        </ScrollReveal>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK_ACTIONS.map(({ label, prompt: actionPrompt, icon, color }) => (
-            <button
-              type="button"
+          {QUICK_ACTIONS.map(({ label, prompt: actionPrompt, icon, color }, idx) => (
+            <ScrollReveal
               key={label}
-              onClick={() => setPrompt(actionPrompt)}
-              className="group rounded-2xl border border-[#E5E5EA] bg-white p-4 text-left transition hover:border-[#007AFF]/50"
+              direction="down"
+              distance={26}
+              delay={idx * 0.05}
+              amount={0.1}
+              margin="0px 0px 0px 0px"
             >
-              <IosIcon icon={icon} color={color} size="feature" />
-              <div className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{label}</div>
-              <div className="mt-1 text-[13px] leading-[1.45] text-[#6B7280]">Tap to prepare a request</div>
-            </button>
+              <button
+                type="button"
+                onClick={() => setPrompt(actionPrompt)}
+                className="group w-full h-full rounded-2xl border border-[#E5E5EA] bg-white p-4 text-left transition hover:border-[#007AFF]/50"
+              >
+                <IosIcon icon={icon} color={color} size="feature" />
+                <div className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{label}</div>
+                <div className="mt-1 text-[13px] leading-[1.45] text-[#6B7280]">Tap to prepare a request</div>
+              </button>
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -222,33 +235,36 @@ export const NeedleAssistantPage: React.FC = () => {
       )}
 
       {history.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-            <IosIcon icon={History} color="orange" size="compact" />
-            Recent Activity
-          </div>
-          <div className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
-            {history.slice(-6).reverse().map((turn) => (
-              <div key={turn.id} className="px-4 py-3">
-                {turn.role === 'user' ? (
-                  <p className="text-[14px] text-[#1C1C1E] leading-[1.45]">
-                    <span className="mr-2 text-[12px] font-semibold text-[#007AFF]">You</span>
-                    {turn.prompt}
-                  </p>
-                ) : (
-                  <p className="text-[14px] text-[#3C3C43] leading-[1.45]">
-                    <span className="mr-2 text-[12px] font-semibold text-[#248A3D]">Needle</span>
-                    {String(turn.response?.reasoning || 'Task completed.')}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+        <ScrollReveal direction="down" distance={28} amount={0.08} margin="0px 0px 0px 0px">
+          <section>
+            <div className="mb-3 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              <IosIcon icon={History} color="orange" size="compact" />
+              Recent Activity
+            </div>
+            <div className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
+              {history.slice(-6).reverse().map((turn) => (
+                <div key={turn.id} className="px-4 py-3">
+                  {turn.role === 'user' ? (
+                    <p className="text-[14px] text-[#1C1C1E] leading-[1.45]">
+                      <span className="mr-2 text-[12px] font-semibold text-[#007AFF]">You</span>
+                      {turn.prompt}
+                    </p>
+                  ) : (
+                    <p className="text-[14px] text-[#3C3C43] leading-[1.45]">
+                      <span className="mr-2 text-[12px] font-semibold text-[#248A3D]">Needle</span>
+                      {String(turn.response?.reasoning || 'Task completed.')}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
       )}
 
       {response && (
-        <section className="rounded-2xl border border-[#34C759]/35 bg-white p-5">
+        <ScrollReveal direction="down" distance={24} amount={0.05} margin="0px 0px 0px 0px">
+          <section className="rounded-2xl border border-[#34C759]/35 bg-white p-5">
           <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#1C1C1E]">
             <IosIcon icon={CheckCircle2} color="green" size="compact" />
             Task completed
@@ -285,7 +301,8 @@ export const NeedleAssistantPage: React.FC = () => {
           {response.result.reasoning && (
             <p className="mt-4 text-[13px] leading-[1.45] text-[#6B7280]">{response.result.reasoning}</p>
           )}
-        </section>
+          </section>
+        </ScrollReveal>
       )}
 
       <p className="text-center text-[12px] leading-[1.45] text-[#6B7280]">

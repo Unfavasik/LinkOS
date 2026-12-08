@@ -8,6 +8,7 @@ import { SupportRightRail } from '../components/support/SupportRightRail';
 import { SupportFaq } from '../components/support/SupportFaq';
 import { SupportSuccess } from '../components/support/SupportSuccess';
 import { TrackTicket } from '../components/support/TrackTicket';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import type { SupportTicket } from '../lib/supportTickets';
 
 /**
@@ -27,39 +28,54 @@ export const ContactSupportPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip">
+      <ScrollProgressBar />
       <PublicNavbar mobileCentered />
 
       {view === 'success' ? (
-        <SupportSuccess
-          ticket={ticket}
-          onTrack={() => go('track')}
-          onBack={() => go('form')}
-        />
+        <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+          <SupportSuccess
+            ticket={ticket}
+            onTrack={() => go('track')}
+            onBack={() => go('form')}
+          />
+        </ScrollReveal>
       ) : (
         <>
-          {view === 'form' && <SupportHero />}
+          {view === 'form' && (
+            <ScrollReveal direction="down" distance={34} amount={0.12}>
+              <SupportHero />
+            </ScrollReveal>
+          )}
 
           <div className="px-3 sm:px-4 pt-6 pb-24 md:pb-10">
             <main className="max-w-6xl mx-auto">
               {view === 'form' ? (
                 <>
                   <div className="grid md:grid-cols-[250px_minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)_320px] gap-6">
-                    <SupportSidebar variant="form" />
-                    <SupportForm
-                      onSuccess={(t) => {
-                        setTicket(t);
-                        go('success');
-                      }}
-                    />
-                    <div className="md:col-start-2 lg:col-start-3">
+                    <ScrollReveal direction="left" distance={36} amount={0.1}>
+                      <SupportSidebar variant="form" />
+                    </ScrollReveal>
+                    <ScrollReveal direction="down" distance={32} delay={0.05} amount={0.1}>
+                      <SupportForm
+                        onSuccess={(t) => {
+                          setTicket(t);
+                          go('success');
+                        }}
+                      />
+                    </ScrollReveal>
+                    <ScrollReveal direction="right" distance={36} delay={0.1} amount={0.1} className="md:col-start-2 lg:col-start-3">
                       <SupportRightRail />
-                    </div>
+                    </ScrollReveal>
                   </div>
-                  <SupportFaq />
+                  <ScrollReveal direction="down" distance={34} amount={0.1} margin="0px 0px 0px 0px">
+                    <SupportFaq />
+                  </ScrollReveal>
                 </>
               ) : (
-                <TrackTicket ticket={ticket} onBack={() => go('form')} />
+                <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+                  <TrackTicket ticket={ticket} onBack={() => go('form')} />
+                </ScrollReveal>
               )}
             </main>
           </div>

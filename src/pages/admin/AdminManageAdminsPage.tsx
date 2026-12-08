@@ -5,6 +5,7 @@ import { type AdminRecord } from '../../lib/adminAuth';
 import { StorageService } from '../../lib/storage';
 import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, PANEL } from './AdminShared';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 // Only these roles pass the admin_invites_role_check constraint.
 const ROLE_OPTIONS = ['admin', 'support'] as const;
@@ -155,11 +156,12 @@ export const AdminManageAdminsPage: React.FC = () => {
       />
 
       {/* Invite form */}
-      <form
-        onSubmit={handleInvite}
-        className={`${PANEL} p-5 mb-6`}
-        aria-label="Invite admin"
-      >
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <form
+          onSubmit={handleInvite}
+          className={`${PANEL} p-5 mb-6`}
+          aria-label="Invite admin"
+        >
         <div className="flex items-center gap-2.5 mb-3.5">
           <IosIcon icon={UserPlus} color="blue" size="compact" />
           <h2 className="text-[16px] font-semibold text-[#1C1C1E] tracking-[-0.01em]">
@@ -217,7 +219,8 @@ export const AdminManageAdminsPage: React.FC = () => {
           password — Supabase checks the role and sends them straight to the Admin Panel, same as
           the owner. If they have never made an account, they sign up once with the same Gmail.
         </p>
-      </form>
+        </form>
+      </ScrollReveal>
 
       {error && (
         <p className="mb-4 px-4 py-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[13px] text-[#D70015] font-medium">
@@ -233,7 +236,8 @@ export const AdminManageAdminsPage: React.FC = () => {
         <>
           {/* Pending invites */}
           {invites.filter((i) => i.status === 'pending').length > 0 && (
-            <section className="mb-6" aria-label="Pending invites">
+            <ScrollReveal direction="left" distance={28} amount={0.08} margin="0px 0px 0px 0px">
+              <section className="mb-6" aria-label="Pending invites">
               <h2 className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2.5 px-1">
                 Pending Invites
               </h2>
@@ -264,11 +268,13 @@ export const AdminManageAdminsPage: React.FC = () => {
                     ))}
                 </ul>
               </div>
-            </section>
+              </section>
+            </ScrollReveal>
           )}
 
           {/* Admins list */}
-          <section aria-label="Current admins">
+          <ScrollReveal direction="down" distance={30} delay={0.05} amount={0.05} margin="0px 0px 0px 0px">
+            <section aria-label="Current admins">
             <h2 className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2.5 px-1">
               Current Admins ({admins.length})
             </h2>
@@ -335,7 +341,8 @@ export const AdminManageAdminsPage: React.FC = () => {
                 ))}
               </ul>
             </div>
-          </section>
+            </section>
+          </ScrollReveal>
         </>
       )}
     </div>

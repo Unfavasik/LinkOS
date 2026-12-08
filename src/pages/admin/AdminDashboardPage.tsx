@@ -41,6 +41,9 @@ import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
 import { getEffectiveRole } from '../../lib/supportMode';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { HairlineAccent } from '../../components/hairline/HairlineAccent';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 /* ---------- types ---------- */
 
@@ -182,7 +185,7 @@ const StatCard: React.FC<StatCardProps> = ({ icon, iconColor, label, value, delt
       <div className="flex items-center gap-3">
         <IosIcon icon={icon} color={iconColor} size="feature" />
         <div className="min-w-0">
-          <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] truncate">{label}</p>
+          <p className="text-[12px] font-medium text-[#6B7280] truncate">{label}</p>
           <p className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#111827] leading-tight mt-0.5 truncate tabular-nums">
             {value}
           </p>
@@ -204,16 +207,31 @@ const StatCard: React.FC<StatCardProps> = ({ icon, iconColor, label, value, delt
 
 /* ---------- chart data ---------- */
 
-const VIEWS_DATA = [
-  { day: 'Sep 12', views: 2100, clicks: 900 },
-  { day: 'Sep 13', views: 3400, clicks: 1300 },
-  { day: 'Sep 14', views: 3900, clicks: 1500 },
-  { day: 'Sep 15', views: 4600, clicks: 1900 },
-  { day: 'Sep 16', views: 5600, clicks: 2400 },
-  { day: 'Sep 17', views: 7420, clicks: 3180 },
-  { day: 'Sep 18', views: 6900, clicks: 2900 },
-  { day: 'Sep 19', views: 7100, clicks: 3050 },
-];
+const VIEWS_BY_RANGE: Record<'7d' | '30d' | '90d', { day: string; views: number; clicks: number }[]> = {
+  '7d': [
+    { day: 'Sep 12', views: 2100, clicks: 900 },
+    { day: 'Sep 13', views: 3400, clicks: 1300 },
+    { day: 'Sep 14', views: 3900, clicks: 1500 },
+    { day: 'Sep 15', views: 4600, clicks: 1900 },
+    { day: 'Sep 16', views: 5600, clicks: 2400 },
+    { day: 'Sep 17', views: 7420, clicks: 3180 },
+    { day: 'Sep 18', views: 6900, clicks: 2900 },
+    { day: 'Sep 19', views: 7100, clicks: 3050 },
+  ],
+  '30d': [
+    { day: 'Aug 24', views: 14200, clicks: 5400 },
+    { day: 'Aug 29', views: 16800, clicks: 6700 },
+    { day: 'Sep 03', views: 19500, clicks: 7900 },
+    { day: 'Sep 08', views: 22100, clicks: 9100 },
+    { day: 'Sep 13', views: 24900, clicks: 10400 },
+    { day: 'Sep 19', views: 28600, clicks: 12100 },
+  ],
+  '90d': [
+    { day: 'Jul', views: 54000, clicks: 21200 },
+    { day: 'Aug', views: 71400, clicks: 29800 },
+    { day: 'Sep', views: 89200, clicks: 38400 },
+  ],
+};
 
 const PLAN_DATA = [
   { name: 'Free', value: 62, color: '#007AFF' },
@@ -265,7 +283,8 @@ export const AdminDashboardPage: React.FC = () => {
     fetchSupportStats,
     { refreshInterval: 60_000 }
   );
-  const [range, setRange] = useState('Last 7 Days');
+  const [range, setRange] = useState<'7d' | '30d' | '90d'>('7d');
+  const chartData = VIEWS_BY_RANGE[range];
 
   const s = stats ?? DEMO_STATS;
   const sup = supportStats ?? DEMO_SUPPORT_STATS;
@@ -313,109 +332,132 @@ export const AdminDashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1400px]">
       {/* Greeting row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[14px] text-[#6B7280]">{greeting},</p>
-          <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-[1.15]">
-            {adminName}
-          </h1>
-          <p className="text-[14px] text-[#6B7280] mt-1">
-            {role === 'support'
-              ? 'Here are the tickets and accounts you can help with today.'
-              : "Here's what's happening on Linkos today."}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="text-right hidden sm:block">
-            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{today}</p>
-            <p className="text-[13px] text-[#6B7280]">Platform overview</p>
+      <ScrollReveal direction="down" distance={26} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[14px] text-[#6B7280]">{greeting},</p>
+            <h1 className="text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-[1.15]">
+              {adminName}
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-1">
+              {role === 'support'
+                ? 'Here are the tickets and accounts you can help with today.'
+                : "Here's what's happening on Linkos today."}
+            </p>
           </div>
-          {role === 'owner' && (
-            <button
-              type="button"
-              onClick={() => navigate('/admin/businesses')}
-              className="flex items-center gap-2 h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-            >
-              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
-              Add New Business
-            </button>
-          )}
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{today}</p>
+              <p className="text-[13px] text-[#6B7280]">Platform overview</p>
+            </div>
+            {role === 'owner' && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin/businesses')}
+                className="flex items-center gap-2 h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+              >
+                <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+                Add New Business
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Stat cards */}
       {role === 'support' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard icon={LifeBuoy} iconColor="blue" label="Open Inquiries" value={nf.format(sup.totalInquiries)} delta="Live" deltaNote="customer ticket queue" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
-          <StatCard icon={Inbox} iconColor="teal" label="New This Week" value={nf.format(sup.newThisWeek)} delta="+9%" deltaNote="vs last week" color="#30B0C7" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
-          <StatCard icon={MessageSquare} iconColor="green" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="phone or email on file" color="#34C759" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
-          <StatCard icon={Users} iconColor="purple" label="User Lookup" value="Search" delta="Basic view" deltaNote="email-based lookup" color="#AF52DE" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+          <ScrollReveal direction="down" distance={26} delay={0} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={LifeBuoy} iconColor="blue" label="Open Inquiries" value={nf.format(sup.totalInquiries)} delta="Live" deltaNote="customer ticket queue" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={Inbox} iconColor="teal" label="New This Week" value={nf.format(sup.newThisWeek)} delta="+9%" deltaNote="vs last week" color="#30B0C7" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={MessageSquare} iconColor="green" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="phone or email on file" color="#34C759" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.15} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={Users} iconColor="purple" label="User Lookup" value="Search" delta="Basic view" deltaNote="email-based lookup" color="#AF52DE" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+          </ScrollReveal>
         </div>
       ) : (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard icon={Users} iconColor="blue" label="Total Users" value={nf.format(s.totalUsers)} delta="+12%" deltaNote="+1,340 this month" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
-          <StatCard icon={Store} iconColor="purple" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta="+18%" deltaNote="+600 this month" color="#AF52DE" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
-          <StatCard icon={FileText} iconColor="teal" label="Total Pages" value={nf.format(s.totalPages)} delta="+22%" deltaNote="+1,020 this month" color="#30B0C7" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
-          {can.viewRevenue(role) ? (
-            <StatCard icon={CreditCard} iconColor="green" label="Total Revenue" value={inr.format(s.totalRevenue)} delta="+28%" deltaNote="+₹27,400 this month" color="#34C759" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
-          ) : (
-            <StatCard icon={ClipboardList} iconColor="orange" label="Pending Issues" value="View" delta="Queue" deltaNote="orders & bookings" color="#FF9500" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
-          )}
+          <ScrollReveal direction="down" distance={26} delay={0} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={Users} iconColor="blue" label="Total Users" value={nf.format(s.totalUsers)} delta="+12%" deltaNote="+1,340 this month" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={Store} iconColor="purple" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta="+18%" deltaNote="+600 this month" color="#AF52DE" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
+            <StatCard icon={FileText} iconColor="teal" label="Total Pages" value={nf.format(s.totalPages)} delta="+22%" deltaNote="+1,020 this month" color="#30B0C7" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+          </ScrollReveal>
+          <ScrollReveal direction="down" distance={26} delay={0.15} amount={0.1} margin="0px 0px 0px 0px">
+            {can.viewRevenue(role) ? (
+              <StatCard icon={CreditCard} iconColor="green" label="Total Revenue" value={inr.format(s.totalRevenue)} delta="+28%" deltaNote="+₹27,400 this month" color="#34C759" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+            ) : (
+              <StatCard icon={ClipboardList} iconColor="orange" label="Pending Issues" value="View" delta="Queue" deltaNote="orders & bookings" color="#FF9500" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+            )}
+          </ScrollReveal>
         </div>
       )}
 
       {/* Charts row */}
       {role === 'support' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Support quick actions">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Quick Actions</h2>
-            <ul className="mt-4 space-y-2.5">
-              {(
-                [
-                  { icon: Search, color: 'blue' as IosIconColor, title: 'Look up a user', sub: 'Find account by email or name', to: '/admin/users' },
-                  { icon: Inbox, color: 'teal' as IosIconColor, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/inquiries' },
-                  { icon: Store, color: 'purple' as IosIconColor, title: 'Preview a business page', sub: 'Check the public profile', to: '/admin/businesses' },
-                ] as const
-              ).map(({ icon, color, title, sub, to }) => (
-                <li key={title}>
-                  <Link
-                    to={to}
-                    className="flex items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/50 p-3.5 hover:border-[#007AFF]/50 hover:bg-[#F2F2F7] transition-colors"
-                  >
-                    <IosIcon icon={icon} color={color} size="row" />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[14px] font-semibold text-[#1C1C1E]">{title}</span>
-                      <span className="block text-[13px] text-[#6B7280] mt-0.5">{sub}</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Support scope note">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your Access</h2>
-            <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.45]">
-              As a support agent you can manage tickets, look up basic account information, and preview public pages. Billing, analytics, admin management, and system settings are restricted to the owner.
-            </p>
-            <ul className="mt-4 space-y-2">
-              {['Ticket management', 'Basic user lookup', 'Public page preview'].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[13px] font-medium text-[#15803D]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" aria-hidden="true" /> {t}
-                </li>
-              ))}
-              {['Billing & payments', 'Full analytics', 'Role management'].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[13px] text-[#6B7280]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8E8E93]" aria-hidden="true" /> {t} — owner only
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ScrollReveal direction="left" distance={32} amount={0.08} margin="0px 0px 0px 0px">
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Support quick actions">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Quick Actions</h2>
+              <ul className="mt-4 space-y-2.5">
+                {(
+                  [
+                    { icon: Search, color: 'blue' as IosIconColor, title: 'Look up a user', sub: 'Find account by email or name', to: '/admin/users' },
+                    { icon: Inbox, color: 'teal' as IosIconColor, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/inquiries' },
+                    { icon: Store, color: 'purple' as IosIconColor, title: 'Preview a business page', sub: 'Check the public profile', to: '/admin/businesses' },
+                  ] as const
+                ).map(({ icon, color, title, sub, to }) => (
+                  <li key={title}>
+                    <Link
+                      to={to}
+                      className="flex items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/50 p-3.5 hover:border-[#007AFF]/50 hover:bg-[#F2F2F7] transition-colors"
+                    >
+                      <IosIcon icon={icon} color={color} size="row" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[14px] font-semibold text-[#1C1C1E]">{title}</span>
+                        <span className="block text-[13px] text-[#6B7280] mt-0.5">{sub}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </ScrollReveal>
+          <ScrollReveal direction="right" distance={32} delay={0.06} amount={0.08} margin="0px 0px 0px 0px">
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Support scope note">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your Access</h2>
+              <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.45]">
+                As a support agent you can manage tickets, look up basic account information, and preview public pages. Billing, analytics, admin management, and system settings are restricted to the owner.
+              </p>
+              <ul className="mt-4 space-y-2">
+                {['Ticket management', 'Basic user lookup', 'Public page preview'].map((t) => (
+                  <li key={t} className="flex items-center gap-2 text-[13px] font-medium text-[#15803D]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" aria-hidden="true" /> {t}
+                  </li>
+                ))}
+                {['Billing & payments', 'Full analytics', 'Role management'].map((t) => (
+                  <li key={t} className="flex items-center gap-2 text-[13px] text-[#6B7280]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8E8E93]" aria-hidden="true" /> {t} — owner only
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </ScrollReveal>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
           {/* Views & Clicks */}
-          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Views and clicks chart">
+          <ScrollReveal direction="left" distance={34} amount={0.08} margin="0px 0px 0px 0px">
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Views and clicks chart">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Views &amp; Clicks</h2>
@@ -428,20 +470,20 @@ export const AdminDashboardPage: React.FC = () => {
                   </span>
                 </div>
               </div>
-              <select
+              <SegmentedControl
+                label="Chart date range"
                 value={range}
-                onChange={(e) => setRange(e.target.value)}
-                aria-label="Chart date range"
-                className="h-9 px-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+                onChange={(val) => setRange((val as '7d' | '30d' | '90d') || '7d')}
+                size="sm"
               >
-                <option>Last 7 Days</option>
-                <option>Last 30 Days</option>
-                <option>Last 90 Days</option>
-              </select>
+                <SegmentedControlItem value="7d" label="7 Days" />
+                <SegmentedControlItem value="30d" label="30 Days" />
+                <SegmentedControlItem value="90d" label="90 Days" />
+              </SegmentedControl>
             </div>
             <div className="mt-4 h-[240px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={VIEWS_DATA} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
+                <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
                   <defs>
                     <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#007AFF" stopOpacity={0.28} />
@@ -461,41 +503,44 @@ export const AdminDashboardPage: React.FC = () => {
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          </section>
+            </section>
+          </ScrollReveal>
 
           {/* Plan Distribution */}
           {can.viewRevenue(role) && (
-            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Plan distribution chart">
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Plan Distribution</h2>
-              <div className="relative mt-2 h-[210px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={PLAN_DATA} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
-                      {PLAN_DATA.map((p) => (
-                        <Cell key={p.name} fill={p.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value, name) => [`${value}%`, String(name)]}
-                      contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <p className="text-[22px] font-bold text-[#111827] leading-none tabular-nums">12.5K</p>
-                  <p className="text-[12px] text-[#6B7280] mt-1">Users</p>
+            <ScrollReveal direction="right" distance={34} delay={0.07} amount={0.08} margin="0px 0px 0px 0px">
+              <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Plan distribution chart">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Plan Distribution</h2>
+                <div className="relative mt-2 h-[210px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={PLAN_DATA} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
+                        {PLAN_DATA.map((p) => (
+                          <Cell key={p.name} fill={p.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value, name) => [`${value}%`, String(name)]}
+                        contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <p className="text-[22px] font-bold text-[#111827] leading-none tabular-nums">12.5K</p>
+                    <p className="text-[12px] text-[#6B7280] mt-1">Users</p>
+                  </div>
                 </div>
-              </div>
-              <ul className="mt-3 space-y-2.5">
-                {PLAN_DATA.map((p) => (
-                  <li key={p.name} className="flex items-center gap-2.5 text-[14px]">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-                    <span className="text-[#3C3C43] font-medium flex-1">{p.name}</span>
-                    <span className="text-[#1C1C1E] font-semibold tabular-nums">{p.value}%</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+                <ul className="mt-3 space-y-2.5">
+                  {PLAN_DATA.map((p) => (
+                    <li key={p.name} className="flex items-center gap-2.5 text-[14px]">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
+                      <span className="text-[#3C3C43] font-medium flex-1">{p.name}</span>
+                      <span className="text-[#1C1C1E] font-semibold tabular-nums">{p.value}%</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </ScrollReveal>
           )}
         </div>
       )}
@@ -503,7 +548,8 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Table + activity */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
         {/* Recent Businesses */}
-        <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Recent businesses">
+        <ScrollReveal direction="left" distance={34} amount={0.08} margin="0px 0px 0px 0px">
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Recent businesses">
           <div className="flex items-center justify-between">
             <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Businesses</h2>
             <Link to="/admin/businesses" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
@@ -513,13 +559,13 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="text-[12px] uppercase tracking-[0.04em] text-[#6B7280] border-b border-[#E5E5EA]">
-                  <th className="py-2.5 pr-3 font-medium w-10">#</th>
-                  <th className="py-2.5 pr-3 font-medium">Business Name</th>
-                  <th className="py-2.5 pr-3 font-medium">Owner</th>
-                  <th className="py-2.5 pr-3 font-medium">Plan</th>
-                  <th className="py-2.5 pr-3 font-medium">Status</th>
-                  <th className="py-2.5 font-medium">Created</th>
+                <tr className="text-[12px] font-semibold text-[#6B7280] border-b border-[#E5E5EA]">
+                  <th className="py-2.5 pr-3 font-semibold w-10">#</th>
+                  <th className="py-2.5 pr-3 font-semibold">Business Name</th>
+                  <th className="py-2.5 pr-3 font-semibold">Owner</th>
+                  <th className="py-2.5 pr-3 font-semibold">Plan</th>
+                  <th className="py-2.5 pr-3 font-semibold">Status</th>
+                  <th className="py-2.5 font-semibold">Created</th>
                 </tr>
               </thead>
               <tbody>
@@ -547,71 +593,132 @@ export const AdminDashboardPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </section>
+          </section>
+        </ScrollReveal>
 
         {/* Recent Activity */}
-        <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5" aria-label="Recent activity">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
-            <Link to="/admin/analytics" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
-              View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="mt-4 divide-y divide-[#E5E5EA]">
-            {ACTIVITY.map(({ icon, color, title, sub, time }) => (
-              <li key={title} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <IosIcon icon={icon} color={color} size="row" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
-                  <p className="text-[13px] text-[#6B7280] truncate">{sub}</p>
-                </div>
-                <span className="text-[12px] text-[#6B7280] whitespace-nowrap tabular-nums">{time}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ScrollReveal direction="right" distance={34} delay={0.07} amount={0.08} margin="0px 0px 0px 0px">
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Recent activity">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
+              <Link to="/admin/analytics" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
+                View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className="mt-4 divide-y divide-[#E5E5EA]">
+              {ACTIVITY.map(({ icon, color, title, sub, time }) => (
+                <li key={title} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <IosIcon icon={icon} color={color} size="row" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
+                    <p className="text-[13px] text-[#6B7280] truncate">{sub}</p>
+                  </div>
+                  <span className="text-[12px] text-[#6B7280] whitespace-nowrap tabular-nums">{time}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </ScrollReveal>
       </div>
+
+      {/* Interactive Platform Architecture Strip (Hairline) */}
+      {role !== 'support' && (
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Platform systems overview">
+          {[
+            {
+              figure: 'cabinet' as const,
+              title: 'Tenant Workspaces',
+              caption: `${nf.format(s.totalBusinesses)} active business profiles`,
+              to: '/admin/businesses',
+            },
+            {
+              figure: 'plot' as const,
+              title: 'Traffic Telemetry',
+              caption: `${nf.format(s.totalPages)} published pages indexed`,
+              to: '/admin/analytics',
+            },
+            {
+              figure: 'vault' as const,
+              title: 'Access & Security',
+              caption: 'Role-scoped admin permissions active',
+              to: '/admin/manage-admins',
+            },
+          ].map((card, idx) => (
+            <ScrollReveal
+              key={card.title}
+              direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
+              distance={32}
+              delay={idx * 0.06}
+              amount={0.1}
+              margin="0px 0px 0px 0px"
+            >
+              <Link
+                to={card.to}
+                className="group rounded-2xl bg-white border border-[#E5E5EA] hover:border-[#C7C7CC] overflow-hidden transition-colors flex flex-col h-full"
+              >
+                <div className="px-4 pt-3 pb-1 bg-white">
+                  <HairlineAccent
+                    figure={card.figure}
+                    intensity={0.5}
+                    play
+                    surface="white"
+                    showReadout
+                    caption={card.title}
+                    label={card.title}
+                  />
+                </div>
+                <div className="px-4 py-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-[#6B7280] truncate">{card.caption}</span>
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] shrink-0 transition-colors" />
+                </div>
+              </Link>
+            </ScrollReveal>
+          ))}
+        </section>
+      )}
 
       {/* Bottom row */}
       {role !== 'support' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] gap-4">
-          <div className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 flex items-center gap-4">
-            <IosIcon icon={Rocket} color="blue" size="feature" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Help Local Businesses Grow</p>
-              <p className="text-[13px] text-[#6B7280] mt-0.5">More tools. More customers. A stronger local economy.</p>
-            </div>
-            <Link
-              to="/admin/plans"
-              className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors whitespace-nowrap"
-            >
-              View Plans <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-            </Link>
-          </div>
-          {(
-            [
-              { icon: LayoutGrid, color: 'purple' as IosIconColor, title: 'Manage Templates', sub: 'Edit or add new templates', to: '/admin/templates', ownerOnly: false },
-              { icon: BarChart3, color: 'orange' as IosIconColor, title: 'View Reports', sub: 'Detailed analytics', to: '/admin/analytics', ownerOnly: false },
-              { icon: Crown, color: 'orange' as IosIconColor, title: 'Manage Plans', sub: 'Pricing & features', to: '/admin/plans', ownerOnly: true },
-              { icon: Settings, color: 'gray' as IosIconColor, title: 'Site Settings', sub: 'General configuration', to: '/admin/settings', ownerOnly: true },
-            ] as const
-          )
-            .filter((item) => !item.ownerOnly || role === 'owner')
-            .map(({ icon, color, title, sub, to }) => (
+        <ScrollReveal direction="down" distance={30} amount={0.08} margin="0px 0px 0px 0px">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] gap-4">
+            <div className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 flex items-center gap-4">
+              <IosIcon icon={Rocket} color="blue" size="feature" />
+              <div className="flex-1 min-w-0">
+                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Help Local Businesses Grow</p>
+                <p className="text-[13px] text-[#6B7280] mt-0.5">More tools. More customers. A stronger local economy.</p>
+              </div>
               <Link
-                key={title}
-                to={to}
-                className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 flex items-center gap-3 text-left hover:border-[#007AFF]/40 transition-colors"
+                to="/admin/plans"
+                className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors whitespace-nowrap"
               >
-                <IosIcon icon={icon} color={color} size="feature" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-[#1C1C1E] truncate">{title}</span>
-                  <span className="block text-[12px] text-[#6B7280] mt-0.5 truncate">{sub}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+                View Plans <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
               </Link>
-            ))}
-        </div>
+            </div>
+            {(
+              [
+                { icon: LayoutGrid, color: 'purple' as IosIconColor, title: 'Manage Templates', sub: 'Edit or add new templates', to: '/admin/templates', ownerOnly: false },
+                { icon: BarChart3, color: 'orange' as IosIconColor, title: 'View Reports', sub: 'Detailed analytics', to: '/admin/analytics', ownerOnly: false },
+                { icon: Crown, color: 'orange' as IosIconColor, title: 'Manage Plans', sub: 'Pricing & features', to: '/admin/plans', ownerOnly: true },
+                { icon: Settings, color: 'gray' as IosIconColor, title: 'Site Settings', sub: 'General configuration', to: '/admin/settings', ownerOnly: true },
+              ] as const
+            )
+              .filter((item) => !item.ownerOnly || role === 'owner')
+              .map(({ icon, color, title, sub, to }) => (
+                <Link
+                  key={title}
+                  to={to}
+                  className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 flex items-center gap-3 text-left hover:border-[#007AFF]/40 transition-colors"
+                >
+                  <IosIcon icon={icon} color={color} size="feature" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold text-[#1C1C1E] truncate">{title}</span>
+                    <span className="block text-[12px] text-[#6B7280] mt-0.5 truncate">{sub}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+                </Link>
+              ))}
+          </div>
+        </ScrollReveal>
       )}
 
       {!s.live && (

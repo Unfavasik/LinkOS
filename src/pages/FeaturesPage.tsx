@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { Phone as HairlinePhone, Plot as HairlinePlot, Vault as HairlineVault } from '@lucasmarkes/hairline/react';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 
 const HERO_STATS = [
   { value: '50+', label: 'Professional Templates', cls: 'text-[#007AFF]' },
@@ -93,9 +95,8 @@ const EditorCollage = () => (
     </div>
 
     {/* live status */}
-    <div className="absolute -right-4 top-6 z-10 flex items-center gap-1.5 rounded-xl border border-[#34C759]/30 bg-white px-3 py-1.5">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" />
-      <span className="text-[11px] font-semibold text-[#248A3D]">Live</span>
+    <div className="absolute -right-4 top-6 z-10 flex items-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-white px-3 py-1.5">
+      <span className="text-[11px] font-semibold text-[#248A3D]">Published</span>
     </div>
 
     {/* publish button */}
@@ -111,23 +112,20 @@ const EditorCollage = () => (
 
 export default function FeaturesPage() {
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip">
       <PublicNavbar />
+      <ScrollProgressBar />
 
       {/* ── Hero ── */}
       <div className="bg-white border-b border-[#E5E5EA]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="md:grid md:grid-cols-[1.05fr_1fr] md:gap-8 md:items-center pt-10 md:pt-14 pb-10">
-            <div>
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                Features
-              </p>
-              <h1 className="mt-2.5 text-[28px] sm:text-[36px] md:text-[40px] font-bold tracking-[-0.02em] leading-[1.12] text-[#111827] text-balance">
-                Everything You Need<br className="hidden sm:block" /> to{' '}
-                <span className="text-[#007AFF]">Grow Your Business</span>
+            <ScrollReveal direction="left" distance={48}>
+              <h1 className="text-[28px] sm:text-[36px] md:text-[42px] font-bold tracking-[-0.025em] leading-[1.1] text-[#111827] text-balance">
+                Everything you need to run your business online.
               </h1>
-              <p className="mt-4 text-[15px] text-[#3C3C43] leading-[1.45] max-w-lg">
-                Powerful features, simple tools, and modern templates — all in one place. No coding. Just results.
+              <p className="mt-4 text-[15px] text-[#3C3C43] leading-[1.5] max-w-lg">
+                Simple page tools, mobile-first templates, WhatsApp checkout, and visitor analytics in one place—no coding required.
               </p>
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
                 <Link
@@ -147,18 +145,25 @@ export default function FeaturesPage() {
                   Explore Features
                 </button>
               </div>
-            </div>
+            </ScrollReveal>
 
-            <EditorCollage />
+            <ScrollReveal direction="right" distance={48} delay={0.08}>
+              <EditorCollage />
+            </ScrollReveal>
           </div>
 
           {/* stats bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#E5E5EA]">
             {HERO_STATS.map((s, i) => (
-              <div key={s.label} className={`flex flex-col items-center gap-0.5 py-6 px-2 text-center ${i > 0 ? 'sm:border-l border-[#E5E5EA]' : ''}`}>
+              <ScrollReveal
+                key={s.label}
+                delay={i * 0.06}
+                distance={30}
+                className={`flex flex-col items-center gap-0.5 py-6 px-2 text-center ${i > 0 ? 'sm:border-l border-[#E5E5EA]' : ''}`}
+              >
                 <span className={`text-[24px] sm:text-[30px] font-bold tracking-[-0.02em] tabular-nums ${s.cls}`}>{s.value}</span>
                 <span className="text-[12px] sm:text-[13px] text-[#6B7280]">{s.label}</span>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -167,37 +172,91 @@ export default function FeaturesPage() {
       {/* ── All features ── */}
       <section id="all-features" className="scroll-mt-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16">
-          <div className="text-center">
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              Platform tools
-            </p>
-            <h2 className="mt-2 text-[26px] md:text-[30px] font-bold tracking-[-0.02em] leading-[1.18] text-balance text-[#111827]">
-              All the Tools You Need<br />in <span className="text-[#007AFF]">One Platform</span>
-            </h2>
-            <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.45] max-w-xl mx-auto">
-              From managing your business to reaching more customers — Linkos gives you everything to build, launch, and grow online.
-            </p>
+          <ScrollReveal distance={40}>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <h2 className="text-[26px] md:text-[30px] font-bold tracking-[-0.02em] leading-[1.18] text-balance text-[#111827]">
+                  All the tools you need in one platform
+                </h2>
+                <p className="mt-2 text-[15px] text-[#3C3C43] leading-[1.45]">
+                  From managing your catalog to reaching local customers—Linkos keeps every part of your storefront simple.
+                </p>
+              </div>
+              <Link
+                to="/studio"
+                className="shrink-0 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors whitespace-nowrap"
+              >
+                Open Interactive Studio <ChevronRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </ScrollReveal>
+
+          {/* Interactive Hairline Architecture Strip */}
+          <div className="mt-8 grid sm:grid-cols-3 gap-4">
+            {[
+              {
+                title: 'Layered Mobile Pages',
+                desc: 'Glass, menu, booking, and links structured for fast thumb navigation.',
+                Figure: HairlinePhone,
+              },
+              {
+                title: 'Real-Time Analytics',
+                desc: 'Track page views, WhatsApp taps, and QR scans without extra scripts.',
+                Figure: HairlinePlot,
+              },
+              {
+                title: 'Protected Workspace',
+                desc: 'Encrypted sessions, verified ownership, and isolated tenant data.',
+                Figure: HairlineVault,
+              },
+            ].map((item, idx) => {
+              const Fig = item.Figure;
+              return (
+                <ScrollReveal
+                  key={item.title}
+                  direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
+                  delay={idx * 0.07}
+                  distance={44}
+                  className="h-full"
+                >
+                  <div className="h-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
+                    <div className="px-4 pt-4 pb-2 hairline-surface-white bg-white">
+                      <Fig intensity={0.55} play theme="light" label={item.title} className="w-full" />
+                    </div>
+                    <div className="px-4 py-3.5 border-t border-[#E5E5EA]">
+                      <h3 className="text-[15px] font-semibold text-[#1C1C1E]">{item.title}</h3>
+                      <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45]">{item.desc}</p>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              );
+            })}
           </div>
 
           {/* desktop: 4-col cards */}
           <div className="mt-10 hidden md:grid grid-cols-4 gap-4">
-            {FEATURES.map((f) => (
-              <div
+            {FEATURES.map((f, idx) => (
+              <ScrollReveal
                 key={f.name}
-                className="group rounded-2xl border border-[#E5E5EA] bg-white p-5 hover:border-[#C7C7CC] transition-colors"
+                direction={idx % 4 === 0 ? 'left' : idx % 4 === 3 ? 'right' : undefined}
+                delay={(idx % 4) * 0.055}
+                distance={40}
+                className="h-full"
               >
-                <IosIcon icon={f.icon} color={f.color} size="feature" />
-                <h3 className="mt-3.5 font-semibold tracking-[-0.01em] text-[16px] text-[#1C1C1E]">
-                  {f.name}
-                </h3>
-                <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280] min-h-[60px]">{f.text}</p>
-                <Link
-                  to={f.to}
-                  className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
-                >
-                  {f.link} <ChevronRight className="w-4 h-4" />
-                </Link>
-              </div>
+                <div className="h-full group rounded-2xl border border-[#E5E5EA] bg-white p-5 hover:border-[#C7C7CC] transition-colors">
+                  <IosIcon icon={f.icon} color={f.color} size="feature" />
+                  <h3 className="mt-3.5 font-semibold tracking-[-0.01em] text-[16px] text-[#1C1C1E]">
+                    {f.name}
+                  </h3>
+                  <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280] min-h-[60px]">{f.text}</p>
+                  <Link
+                    to={f.to}
+                    className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] transition-colors"
+                  >
+                    {f.link} <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
 
@@ -239,43 +298,45 @@ export default function FeaturesPage() {
 
       {/* ── CTA card ── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-7 md:p-10">
-          <div className="md:flex md:items-center md:gap-10">
-            <div className="text-center md:text-left md:flex-1">
-              <h2 className="text-[26px] md:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">
-                Start Building Your Website Today
-              </h2>
-              <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.45]">
-                Join thousands of businesses already growing with Linkos.
-              </p>
-              <div className="mt-5 flex flex-col sm:flex-row justify-center md:justify-start gap-3">
-                <Link
-                  to="/signup"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-7 h-11 text-[15px] font-semibold text-white transition-colors"
-                >
-                  Get Started Free <ArrowRight className="w-4 h-4 text-white" />
-                </Link>
-                <Link
-                  to="/templates"
-                  className="inline-flex items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-7 h-11 text-[15px] font-medium text-[#1C1C1E] transition-colors"
-                >
-                  View Templates
-                </Link>
+        <ScrollReveal distance={44} amount={0.14} margin="0px 0px 0px 0px">
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-7 md:p-10">
+            <div className="md:flex md:items-center md:gap-10">
+              <div className="text-center md:text-left md:flex-1">
+                <h2 className="text-[26px] md:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">
+                  Start Building Your Website Today
+                </h2>
+                <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.45]">
+                  Join thousands of businesses already growing with Linkos.
+                </p>
+                <div className="mt-5 flex flex-col sm:flex-row justify-center md:justify-start gap-3">
+                  <Link
+                    to="/signup"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-7 h-11 text-[15px] font-semibold text-white transition-colors"
+                  >
+                    Get Started Free <ArrowRight className="w-4 h-4 text-white" />
+                  </Link>
+                  <Link
+                    to="/templates"
+                    className="inline-flex items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-7 h-11 text-[15px] font-medium text-[#1C1C1E] transition-colors"
+                  >
+                    View Templates
+                  </Link>
+                </div>
+              </div>
+              <div className="hidden md:flex flex-col items-center gap-2 shrink-0">
+                <div className="flex -space-x-3" aria-hidden="true">
+                  {TRUSTED_AVATARS.map((p) => (
+                    <img key={p} src={p} alt="" className="w-10 h-10 rounded-full border-2 border-white object-cover" />
+                  ))}
+                </div>
+                <p className="text-[12px] text-[#6B7280] text-center">Trusted by 10,000+<br />business owners</p>
               </div>
             </div>
-            <div className="hidden md:flex flex-col items-center gap-2 shrink-0">
-              <div className="flex -space-x-3" aria-hidden="true">
-                {TRUSTED_AVATARS.map((p) => (
-                  <img key={p} src={p} alt="" className="w-10 h-10 rounded-full border-2 border-white object-cover" />
-                ))}
-              </div>
-              <p className="text-[12px] text-[#6B7280] text-center">Trusted by 10,000+<br />business owners</p>
-            </div>
+            <p className="mt-6 md:hidden flex items-center justify-center gap-1.5 text-[13px] text-[#6B7280]">
+              <Check className="w-4 h-4 text-[#34C759]" /> Join 10,000+ businesses already using Linkos.
+            </p>
           </div>
-          <p className="mt-6 md:hidden flex items-center justify-center gap-1.5 text-[13px] text-[#6B7280]">
-            <Check className="w-4 h-4 text-[#34C759]" /> Join 10,000+ businesses already using Linkos.
-          </p>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* ── Footer ── */}

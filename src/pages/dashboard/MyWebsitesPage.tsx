@@ -2,9 +2,16 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Globe, Plus, Eye, ExternalLink, MoreHorizontal, LayoutTemplate, RefreshCw, Trash2, Pencil } from 'lucide-react';
 import useSWR from 'swr';
+import { Button } from '@astryxdesign/core/Button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl';
 import { fetchMyWebsites, deleteWebsite, setWebsiteStatus, summarize, type WebsiteSummary } from '../../lib/websites';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
 import { IosIcon } from '../../components/common/IosIcon';
+import { HairlineAccent } from '../../components/hairline/HairlineAccent';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const timeAgo = (iso: string) => {
   const diff = Date.now() - new Date(iso).getTime();
@@ -144,27 +151,50 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
 
 export const MyWebsitesPage: React.FC = () => {
   const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites, { fallbackData: [] });
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft'>('all');
+
   const list = (sites ?? []).map(summarize);
+  const liveCount = list.filter((s) => s.status === 'live').length;
+  const draftCount = list.filter((s) => s.status !== 'live').length;
+  const filteredList =
+    statusFilter === 'all'
+      ? list
+      : list.filter((s) => (statusFilter === 'live' ? s.status === 'live' : s.status !== 'live'));
 
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <IosIcon icon={Globe} color="teal" size="feature" />
-          <div>
-            <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">My Websites</h1>
-            <p className="mt-0.5 text-[14px] text-[#6B7280]">All websites you have created from Linkos templates.</p>
+      <ScrollReveal direction="left" distance={34} amount={0.1}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <IosIcon icon={Globe} color="teal" size="feature" />
+            <div>
+              <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">My Websites</h1>
+              <p className="mt-0.5 text-[14px] text-[#6B7280]">All websites you have created from Linkos templates.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {list.length > 0 && (
+              <SegmentedControl
+                label="Filter websites by status"
+                size="sm"
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val as 'all' | 'live' | 'draft')}
+              >
+                <SegmentedControlItem value="all" label={`All (${list.length})`} />
+                <SegmentedControlItem value="live" label={`Live (${liveCount})`} />
+                <SegmentedControlItem value="draft" label={`Draft (${draftCount})`} />
+              </SegmentedControl>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              label="Refresh"
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
+              onClick={() => mutate()}
+            />
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => mutate()}
-          className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]"
-          aria-label="Refresh websites"
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
-      </div>
+      </ScrollReveal>
 
       {isLoading ? (
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -173,11 +203,14 @@ export const MyWebsitesPage: React.FC = () => {
           ))}
         </div>
       ) : list.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-16 text-center px-4">
-          <div className="mx-auto flex justify-center">
-            <IosIcon icon={Globe} color="teal" size="feature" />
-          </div>
-          <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your websites will appear here</h2>
+        <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-12 text-center px-4">
+          <HairlineAccent
+            figure="exploded"
+            surface="white"
+            label="Layered storefront builder"
+            className="mx-auto max-w-[200px]"
+          />
+          <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your websites will appear here</h2>
           <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
             Create your first website using one of our ready-made templates.
           </p>
@@ -197,19 +230,53 @@ export const MyWebsitesPage: React.FC = () => {
             </Link>
           </div>
         </div>
+      ) : filteredList.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-12 text-center px-4">
+          <HairlineAccent
+            figure="exploded"
+            surface="white"
+            label="No matching websites"
+            className="mx-auto max-w-[180px]"
+          />
+          <h2 className="mt-3 text-[16px] font-semibold text-[#1C1C1E]">
+            No {statusFilter} websites right now
+          </h2>
+          <p className="mt-1 text-[14px] text-[#6B7280]">
+            Switch back to view all sites or publish a draft when it is ready.
+          </p>
+          <div className="mt-4 flex justify-center">
+            <Button
+              variant="secondary"
+              size="sm"
+              label="Show all websites"
+              onClick={() => setStatusFilter('all')}
+            />
+          </div>
+        </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {list.map((site) => (
-            <WebsiteCard key={site.id} site={site} onChanged={() => mutate()} />
+          {filteredList.map((site, idx) => (
+            <ScrollReveal
+              key={site.id}
+              direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
+              distance={32}
+              delay={(idx % 3) * 0.05}
+              amount={0.1}
+              margin="0px 0px 0px 0px"
+            >
+              <WebsiteCard site={site} onChanged={() => mutate()} />
+            </ScrollReveal>
           ))}
-          <Link
-            to="/dashboard/websites/new"
-            className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
-          >
-            <IosIcon icon={Plus} color="blue" size="feature" />
-            <span className="text-[15px] font-semibold">Create New Website</span>
-            <span className="text-[13px] text-[#6B7280]">Pick a template and make it yours</span>
-          </Link>
+          <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+            <Link
+              to="/dashboard/websites/new"
+              className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
+            >
+              <IosIcon icon={Plus} color="blue" size="feature" />
+              <span className="text-[15px] font-semibold">Create New Website</span>
+              <span className="text-[13px] text-[#6B7280]">Pick a template and make it yours</span>
+            </Link>
+          </ScrollReveal>
         </div>
       )}
     </div>

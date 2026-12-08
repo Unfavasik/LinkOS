@@ -307,12 +307,41 @@ button, input, textarea, select {
   );
 }
 
+@media (min-width: 1024px) {
+  .ios-glass-video-veil {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(8, 22, 46, 0.58) 0%,
+        rgba(8, 22, 46, 0.38) 46%,
+        rgba(8, 22, 46, 0.14) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(10, 26, 54, 0.20) 0%,
+        rgba(10, 26, 54, 0.08) 45%,
+        rgba(8, 22, 16, 0.42) 100%
+      );
+  }
+}
+
 .ios-glass-hero-text {
-  text-shadow: 0 2px 16px rgba(10, 30, 68, 0.34);
+  text-shadow: 0 2px 16px rgba(10, 30, 68, 0.38);
+}
+
+.ios-glass-showcase {
+  background: rgba(12, 24, 44, 0.36);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 24px;
+  box-shadow:
+    0 20px 44px -16px rgba(8, 18, 36, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .ios-glass-nav {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.74);
   backdrop-filter: blur(22px) saturate(185%);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.76);
@@ -320,13 +349,13 @@ button, input, textarea, select {
 }
 
 .ios-glass-card {
-  background: rgba(255, 255, 255, 0.76);
+  background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(28px) saturate(185%);
   -webkit-backdrop-filter: blur(28px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.90);
   border-radius: 28px;
   box-shadow:
-    0 24px 56px -14px rgba(15, 23, 42, 0.18),
+    0 24px 56px -14px rgba(15, 23, 42, 0.20),
     0 8px 20px -6px rgba(0, 122, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
@@ -367,9 +396,19 @@ button, input, textarea, select {
     inset 0 1px 1px rgba(255, 255, 255, 0.55);
 }
 
+@media (min-width: 1024px) {
+  .ios-glass-segmented--inset {
+    background: rgba(118, 118, 128, 0.12);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(60, 60, 67, 0.06);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+}
+
 .ios-glass-thumb {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.98);
   border-radius: 11px;
   box-shadow:
     0 3px 10px rgba(15, 23, 42, 0.12),
@@ -489,3 +528,35 @@ button, input, textarea, select {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Hairline Isometric Line Figures — Surface Plate Tokens
+   Plates match their host surface exactly so hidden-line occlusion reads crisp.
+   ========================================================================== */
+.hairline-surface-white {
+  --hairline-plate: #ffffff;
+  --hairline-hi: #007aff;
+  --hairline-edge: #1c1c1e;
+  --hairline-mid: #6e6e73;
+  --hairline-lo: #d1d1d6;
+  --hairline-stroke: 0.95;
+}
+
+.hairline-surface-muted {
+  --hairline-plate: #f7f7fa;
+  --hairline-hi: #007aff;
+  --hairline-edge: #1c1c1e;
+  --hairline-mid: #6e6e73;
+  --hairline-lo: #d1d1d6;
+  --hairline-stroke: 0.95;
+}
+
+.hairline-surface-dark {
+  --hairline-plate: #101318;
+  --hairline-hi: #fafafa;
+  --hairline-edge: #a1a1aa;
+  --hairline-mid: #52525b;
+  --hairline-lo: #27272a;
+  --hairline-stroke: 0.9;
+}
+

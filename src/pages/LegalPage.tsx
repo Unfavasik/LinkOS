@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 
 interface PolicySection {
   title: string;
@@ -151,7 +152,8 @@ export const LegalPage: React.FC = () => {
   const active = POLICIES.find((p) => p.id === activeId) ?? POLICIES[0];
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E]">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] overflow-x-clip">
+      <ScrollProgressBar />
       <PublicNavbar />
 
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 pt-5 pb-16">
@@ -165,110 +167,118 @@ export const LegalPage: React.FC = () => {
         </nav>
 
         {/* Hero */}
-        <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
-          <div className="min-w-0">
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Legal &amp; Trust</p>
-            <h1 className="mt-1.5 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">Terms &amp; Policies</h1>
-            <p className="mt-2 max-w-md text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-              Clear guidelines for using Linkos. Please read our policies carefully before creating an account or using our services.
-            </p>
+        <ScrollReveal direction="down" distance={34} amount={0.12}>
+          <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Legal &amp; Trust</p>
+              <h1 className="mt-1.5 text-[28px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">Terms &amp; Policies</h1>
+              <p className="mt-2 max-w-md text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
+                Clear guidelines for using Linkos. Please read our policies carefully before creating an account or using our services.
+              </p>
+            </div>
+            <img
+              src="/images/terms-hero.png"
+              alt="Illustration of a policy document with a protection shield"
+              className="hidden w-36 shrink-0 rounded-2xl border border-[#E5E5EA] sm:block"
+            />
           </div>
-          <img
-            src="/images/terms-hero.png"
-            alt="Illustration of a policy document with a protection shield"
-            className="hidden w-36 shrink-0 rounded-2xl border border-[#E5E5EA] sm:block"
-          />
-        </div>
+        </ScrollReveal>
 
         {/* Commitment card */}
-        <div className="mt-4 flex items-start gap-3.5 rounded-2xl border border-[#E5E5EA] bg-white p-4">
-          <IosIcon icon={Info} color="blue" size="feature" />
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Our Commitment</h2>
-            <p className="mt-1 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-              We believe in transparency, fairness, and a safe platform for everyone. These policies explain your rights, responsibilities, and how we keep Linkos safe and reliable.
-            </p>
+        <ScrollReveal direction="left" distance={34} delay={0.05} amount={0.12}>
+          <div className="mt-4 flex items-start gap-3.5 rounded-2xl border border-[#E5E5EA] bg-white p-4">
+            <IosIcon icon={Info} color="blue" size="feature" />
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Our Commitment</h2>
+              <p className="mt-1 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
+                We believe in transparency, fairness, and a safe platform for everyone. These policies explain your rights, responsibilities, and how we keep Linkos safe and reliable.
+              </p>
+            </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[280px_1fr]">
           {/* Sidebar */}
-          <aside>
-            {/* Mobile: horizontal chips */}
-            <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Policies">
-              {POLICIES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={p.id === activeId}
-                  onClick={() => { setActiveId(p.id); setMobileOpen(true); }}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[14px] font-medium transition-colors ${
-                    p.id === activeId ? 'bg-[#007AFF] text-white font-semibold' : 'border border-[#E5E5EA] bg-white text-[#1C1C1E]'
-                  }`}
-                >
-                  <p.icon className="h-4 w-4" />
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            {/* Desktop: grouped iOS list */}
-            <div className="hidden lg:block rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]" role="tablist" aria-label="Policies">
-              {POLICIES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={p.id === activeId}
-                  onClick={() => setActiveId(p.id)}
-                  className={`flex w-full items-center justify-between px-3.5 py-3 text-[14px] transition-colors ${
-                    p.id === activeId ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold' : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]/70'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-3 min-w-0">
-                    <IosIcon icon={p.icon} color={p.color} size="compact" />
-                    <span className="truncate">{p.label}</span>
-                  </span>
-                  <ChevronRight className={`h-4 w-4 shrink-0 ${p.id === activeId ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
-                </button>
-              ))}
-            </div>
-          </aside>
+          <ScrollReveal direction="left" distance={36} amount={0.1}>
+            <aside>
+              {/* Mobile: horizontal chips */}
+              <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Policies">
+                {POLICIES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={p.id === activeId}
+                    onClick={() => { setActiveId(p.id); setMobileOpen(true); }}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[14px] font-medium transition-colors ${
+                      p.id === activeId ? 'bg-[#007AFF] text-white font-semibold' : 'border border-[#E5E5EA] bg-white text-[#1C1C1E]'
+                    }`}
+                  >
+                    <p.icon className="h-4 w-4" />
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              {/* Desktop: grouped iOS list */}
+              <div className="hidden lg:block rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]" role="tablist" aria-label="Policies">
+                {POLICIES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={p.id === activeId}
+                    onClick={() => setActiveId(p.id)}
+                    className={`flex w-full items-center justify-between px-3.5 py-3 text-[14px] transition-colors ${
+                      p.id === activeId ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold' : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]/70'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <IosIcon icon={p.icon} color={p.color} size="compact" />
+                      <span className="truncate">{p.label}</span>
+                    </span>
+                    <ChevronRight className={`h-4 w-4 shrink-0 ${p.id === activeId ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
+                  </button>
+                ))}
+              </div>
+            </aside>
+          </ScrollReveal>
 
           {/* Content panel */}
-          <section className="rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
-            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">{active.label}</h2>
-            <p className="mt-1 text-[12px] text-[#6B7280]">Last updated: Sep 24, 2026</p>
+          <ScrollReveal key={active.id} direction="right" distance={34} amount={0.08} margin="0px 0px 0px 0px">
+            <section className="rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
+              <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">{active.label}</h2>
+              <p className="mt-1 text-[12px] text-[#6B7280]">Last updated: Sep 24, 2026</p>
 
-            <div className="mt-4 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] p-4">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[#007AFF]" />
-                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Overview</h3>
-              </div>
-              <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">{active.intro}</p>
-            </div>
-
-            <div className="mt-5 space-y-5">
-              {active.sections.map((s) => (
-                <div key={s.title}>
-                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{s.title}</h3>
-                  <p className="mt-1.5 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">{s.body}</p>
+              <div className="mt-4 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] p-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[#007AFF]" />
+                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Overview</h3>
                 </div>
-              ))}
-            </div>
+                <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">{active.intro}</p>
+              </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-3.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
-            >
-              <span className="inline-flex items-center gap-2.5">
-                <FileText className="h-4 w-4 text-[#007AFF]" />
-                Read Full {active.label}
-              </span>
-              <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${mobileOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </section>
+              <div className="mt-5 space-y-5">
+                {active.sections.map((s) => (
+                  <div key={s.title}>
+                    <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{s.title}</h3>
+                    <p className="mt-1.5 text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">{s.body}</p>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                className="mt-6 flex w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-3.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <FileText className="h-4 w-4 text-[#007AFF]" />
+                  Read Full {active.label}
+                </span>
+                <ChevronDown className={`h-4 w-4 text-[#6B7280] transition-transform ${mobileOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </section>
+          </ScrollReveal>
         </div>
       </div>
     </div>

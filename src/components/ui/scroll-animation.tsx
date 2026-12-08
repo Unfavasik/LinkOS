@@ -1,0 +1,114 @@
+import { cn } from '../../lib/utils';
+import {
+  motion,
+  type HTMLMotionProps,
+  type SVGMotionProps,
+  type TargetAndTransition,
+  type Variant,
+  type Variants,
+} from 'motion/react';
+import React, { forwardRef } from 'react';
+
+export type Direction = 'up' | 'down' | 'left' | 'right';
+
+const generateVariants = (
+  direction: Direction,
+  distance = 100
+): { hidden: TargetAndTransition; visible: TargetAndTransition } => {
+  const isHorizontal = direction === 'left' || direction === 'right';
+  const value = direction === 'right' || direction === 'down' ? distance : -distance;
+
+  return {
+    hidden: isHorizontal
+      ? { filter: 'blur(10px)', opacity: 0, x: value }
+      : { filter: 'blur(10px)', opacity: 0, y: value },
+    visible: {
+      filter: 'blur(0px)',
+      opacity: 1,
+      ...(isHorizontal ? { x: 0 } : { y: 0 }),
+      transition: {
+        duration: 0.5,
+        ease: 'easeOut',
+      },
+      transitionEnd: {
+        filter: 'none',
+      },
+    },
+  };
+};
+
+const defaultViewport = { amount: 0.3, margin: '0px 0px -200px 0px' };
+
+type MotionComponentProps = HTMLMotionProps<'div'> & Partial<SVGMotionProps<any>>;
+
+export interface ScrollAnimationProps extends Omit<MotionComponentProps, 'children'> {
+  children: React.ReactNode;
+  className?: string;
+  variants?: {
+    hidden?: Variant;
+    visible?: Variant;
+  };
+  viewport?: {
+    amount?: number | 'some' | 'all';
+    margin?: string;
+    once?: boolean;
+  };
+  delay?: number;
+  direction?: Direction;
+  distance?: number;
+}
+
+const ScrollAnimation = forwardRef<HTMLDivElement, ScrollAnimationProps>(
+  (
+    {
+      children,
+      className,
+      variants,
+      viewport = defaultViewport,
+      delay = 0,
+      direction = 'down',
+      distance = 100,
+      ...rest
+    },
+    ref
+  ) => {
+    const generated = generateVariants(direction, distance);
+    const hiddenVariant: Variant = variants?.hidden ?? generated.hidden;
+    const rawVisible: Variant = variants?.visible ?? generated.visible;
+
+    const visibleVariant: Variant =
+      typeof rawVisible === 'function'
+        ? rawVisible
+        : {
+            ...rawVisible,
+            transition: {
+              ...(rawVisible.transition ?? {}),
+              delay,
+            },
+          };
+
+    const modifiedVariants: Variants = {
+      hidden: hiddenVariant,
+      visible: visibleVariant,
+    };
+
+    return (
+      <motion.div
+        ref={ref}
+        whileInView="visible"
+        initial="hidden"
+        variants={modifiedVariants}
+        viewport={viewport}
+        className={cn(className)}
+        {...rest}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+);
+
+ScrollAnimation.displayName = 'ScrollAnimation';
+
+export { ScrollAnimation };
+export default ScrollAnimation;

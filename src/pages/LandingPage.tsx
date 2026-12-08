@@ -1,323 +1,854 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
+  AlertCircle,
   ArrowRight,
-  Search,
+  Check,
+  ChevronRight,
+  Loader2,
   Play,
   Star,
-  Users,
-  Eye,
-  Globe,
-  UtensilsCrossed,
-  Coffee,
-  Scissors,
-  Car,
-  ShoppingBag,
-  LayoutGrid,
-  UserPlus,
-  Paintbrush,
-  Share2,
-  Heart,
-  BadgeCheck,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Navigation,
-  ChevronRight,
 } from 'lucide-react';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { PublicNavbar } from '../components/common/PublicNavbar';
-import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { MobileTabBar } from '../components/common/MobileTabBar';
+import { SeoHead } from '../components/common/SeoHead';
+import { InteractiveStorefrontPhone } from '../components/landing/InteractiveStorefrontPhone';
+import { TopicCapabilitiesGrid } from '../components/landing/TopicCapabilitiesGrid';
+import {
+  ScrollProgressBar,
+  ScrollReveal,
+  ScrollToTopButton,
+} from '../components/landing/ScrollMotion';
+import { ScrollCountUp } from '../components/ui/scroll-count-up';
+import { StorageService } from '../lib/storage';
 
-const CATEGORIES: { icon: React.ElementType; label: string; color: IosIconColor }[] = [
-  { icon: UtensilsCrossed, label: 'Restaurants', color: 'orange' },
-  { icon: Coffee, label: 'Cafés', color: 'orange' },
-  { icon: Scissors, label: 'Salons', color: 'purple' },
-  { icon: Car, label: 'Car Services', color: 'teal' },
-  { icon: ShoppingBag, label: 'Retail Shops', color: 'blue' },
-  { icon: LayoutGrid, label: 'More', color: 'green' },
-];
+const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const TEMPLATE_CARDS = [
-  { img: '/images/cafe/cover.webp', title: 'Café & Restaurant', count: '12+ Templates', to: '/templates' },
-  { img: '/images/cards/salon.webp', title: 'Salon & Beauty', count: '10+ Templates', to: '/templates' },
-  { img: '/images/cards/car.webp', title: 'Car & Bike Service', count: '8+ Templates', to: '/templates' },
-];
+type TemplateFilter = 'all' | 'food' | 'services' | 'retail';
 
-const STATS: { icon: React.ElementType; color: IosIconColor; top: string; sub: string }[] = [
-  { icon: Users, color: 'blue', top: '10K+', sub: 'Active Businesses' },
-  { icon: Eye, color: 'orange', top: '1M+', sub: 'Monthly Visitors' },
-  { icon: Star, color: 'orange', top: '4.8/5', sub: 'Average Rating' },
-  { icon: Globe, color: 'teal', top: '50+', sub: 'Business Categories' },
-];
+interface FeaturedTemplate {
+  id: string;
+  title: string;
+  categoryLabel: string;
+  filter: Exclude<TemplateFilter, 'all'>;
+  description: string;
+  img: string;
+  detailTo: string;
+  highlights: string;
+}
 
-const STEPS: { n: string; icon: React.ElementType; color: IosIconColor; title: string; description: string }[] = [
+const FEATURED_TEMPLATES: FeaturedTemplate[] = [
   {
-    n: '1',
-    icon: UserPlus,
-    color: 'blue',
-    title: 'Create Account',
-    description: 'Sign up for free and get started in seconds.',
+    id: 'cafe-pro',
+    title: 'Urban Brew Café',
+    categoryLabel: 'Food & Café',
+    filter: 'food',
+    description: 'Photo menu with item pricing, daily specials, WhatsApp ordering, and table QR standee support.',
+    img: '/images/cafe/cover.webp',
+    detailTo: '/templates/detail/cafe-pro',
+    highlights: 'Menu · WhatsApp Orders · Gallery',
   },
   {
-    n: '2',
-    icon: Paintbrush,
-    color: 'purple',
-    title: 'Customize',
-    description: 'Add your business details, photos, menu, and links.',
+    id: 'autocare-pro',
+    title: 'AutoCare Service Centre',
+    categoryLabel: 'Auto & Services',
+    filter: 'services',
+    description: 'Structured service packages, transparent pricing, Google Maps routing, and verified customer reviews.',
+    img: '/images/cards/car.webp',
+    detailTo: '/templates/detail/autocare-pro',
+    highlights: 'Packages · Directions · Reviews',
   },
   {
-    n: '3',
-    icon: Share2,
-    color: 'green',
-    title: 'Share Your Link',
-    description: 'Go live and share your Linkos page with customers.',
+    id: 'godi-royal',
+    title: 'Rofik Godi Centre',
+    categoryLabel: 'Retail & Showroom',
+    filter: 'retail',
+    description: 'High-contrast catalog showcase built for retail showrooms, custom fittings, and direct inquiries.',
+    img: '/images/cards/retail.webp',
+    detailTo: '/templates/detail/godi-royal',
+    highlights: 'Product Grid · Custom Quotes · Hours',
+  },
+  {
+    id: 'salon-studio',
+    title: 'Glow Beauty Studio',
+    categoryLabel: 'Salon & Wellness',
+    filter: 'services',
+    description: 'Treatment menu, stylist gallery, and instant WhatsApp slot requests tailored for local salons.',
+    img: '/images/cards/salon.webp',
+    detailTo: '/templates',
+    highlights: 'Bookings · Lookbook · Pricing',
   },
 ];
 
-const POPULAR_ITEMS = [
-  { img: '/images/cafe/cappuccino.webp', name: 'Cappuccino', price: '₹120' },
-  { img: '/images/cafe/burger.webp', name: 'Classic Burger', price: '₹180' },
-  { img: '/images/cafe/fries.webp', name: 'French Fries', price: '₹99' },
+interface MetricItem {
+  to: number;
+  decimals?: number;
+  useGrouping?: boolean;
+  prefix?: string;
+  suffix?: string;
+  duration?: number;
+  label: string;
+  contextPrefix?: string;
+  contextCount?: number;
+  contextCountSuffix?: string;
+  context: string;
+}
+
+const METRICS: MetricItem[] = [
+  {
+    to: 10400,
+    useGrouping: true,
+    suffix: '+',
+    duration: 2.1,
+    label: 'Active local storefronts',
+    contextPrefix: 'Across ',
+    contextCount: 50,
+    contextCountSuffix: '+',
+    context: ' business categories',
+  },
+  {
+    to: 1.2,
+    decimals: 1,
+    useGrouping: false,
+    suffix: 'M+',
+    duration: 1.85,
+    label: 'Monthly customer visits',
+    context: 'From links, search, and QR scans',
+  },
+  {
+    to: 3.4,
+    decimals: 1,
+    useGrouping: false,
+    suffix: '×',
+    duration: 1.8,
+    label: 'Faster WhatsApp leads',
+    context: 'Compared to static PDF menus',
+  },
+  {
+    to: 5,
+    useGrouping: false,
+    prefix: '< ',
+    suffix: ' min',
+    duration: 1.5,
+    label: 'Time to publish live',
+    context: 'Edit directly from phone or desktop',
+  },
 ];
 
-/* Mini phone mockup showing the Urban Brew Café page */
-const HeroPhone: React.FC = () => (
-  <div className="relative w-[270px] sm:w-[300px] mx-auto">
-    <div className="rounded-[2.4rem] border-[6px] border-[#1C1C1E] bg-[#0B0F14] overflow-hidden ring-1 ring-black/10">
-      <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <div className="flex items-center gap-1.5">
-          <LinkOsLogo size="sm" tone="light" />
-        </div>
-        <div className="flex items-center gap-2 text-zinc-400">
-          <Search className="w-3.5 h-3.5" />
-          <Share2 className="w-3.5 h-3.5" />
-        </div>
-      </div>
-      <div className="relative h-24">
-        <img src="/images/cafe/cover.webp" alt="Urban Brew Café cover" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-black/25" />
-      </div>
-      <div className="px-3.5 -mt-6 relative pb-4">
-        <div className="relative w-14 h-14 rounded-full border-[3px] border-[#0B0F14] overflow-hidden bg-[#141B24]">
-          <img src="/images/cafe/logo.webp" alt="Urban Brew Café logo" className="w-full h-full object-cover" />
-        </div>
-        <p className="mt-1.5 text-[14px] font-bold text-white">Urban Brew Café</p>
-        <p className="mt-0.5 text-[9px] text-zinc-300 flex items-center gap-1">
-          <UtensilsCrossed className="w-2.5 h-2.5" /> Café &amp; Restaurant
-          <span className="text-zinc-600">·</span>
-          <span className="text-[#34C759] font-semibold inline-flex items-center gap-0.5"><BadgeCheck className="w-2.5 h-2.5" /> Verified</span>
-        </p>
-        <p className="mt-0.5 text-[9px] text-zinc-400 flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> Berhampore, West Bengal</p>
-        <p className="mt-1 text-[9px] leading-snug text-zinc-300">Great coffee, delicious food and a cozy ambience. Your everyday escape.</p>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          <span className="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#34C759] text-white text-[8px] font-semibold"><MessageCircle className="w-2.5 h-2.5" /> WhatsApp</span>
-          <span className="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#1A2330] text-white text-[8px] font-semibold"><Phone className="w-2.5 h-2.5" /> Call</span>
-          <span className="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#1A2330] text-white text-[8px] font-semibold"><Navigation className="w-2.5 h-2.5" /> Directions</span>
-        </div>
-        <div className="mt-2.5 flex gap-3 border-b border-white/10 text-[9px] font-semibold">
-          <span className="pb-1 text-white border-b-2 border-[#007AFF]">Menu</span>
-          <span className="pb-1 text-zinc-500">About</span>
-          <span className="pb-1 text-zinc-500">Gallery</span>
-          <span className="pb-1 text-zinc-500">Reviews</span>
-        </div>
-        <div className="mt-2 flex items-center justify-between">
-          <p className="text-[9px] font-bold text-white">Popular Items</p>
-          <p className="text-[8px] font-semibold text-[#5AC8FA]">View All →</p>
-        </div>
-        <div className="mt-1.5 flex gap-1.5">
-          {POPULAR_ITEMS.map((item) => (
-            <div key={item.name} className="flex-1 rounded-lg overflow-hidden bg-[#121924] border border-white/10">
-              <img src={item.img} alt={item.name} className="w-full h-10 object-cover" />
-              <div className="p-1">
-                <p className="text-[7px] font-bold text-white truncate">{item.name}</p>
-                <p className="text-[7px] font-bold text-[#34C759] tabular-nums">{item.price}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  </div>
-);
+const STEPS = [
+  {
+    n: '01',
+    title: 'Pick an industry template',
+    description: 'Choose a layout crafted for cafés, salons, auto workshops, clinics, or retail shops.',
+  },
+  {
+    n: '02',
+    title: 'Add your catalog & WhatsApp',
+    description: 'Swap in your items, photos, pricing, store hours, and Google Maps link with zero code.',
+  },
+  {
+    n: '03',
+    title: 'Publish & share everywhere',
+    description: 'Put your Linkos URL in Instagram, Google Business Profile, and on your counter QR standee.',
+  },
+];
+
+const STORIES = [
+  {
+    outcome: '+68% WhatsApp orders in 30 days',
+    quote: 'We replaced our blurry PDF menu with a Linkos café page and table QR codes. Customers now send exact item orders straight to our counter.',
+    name: 'Arif Khan',
+    role: 'Owner, Urban Brew Café',
+    avatar: '/images/about/team-asik.webp',
+  },
+  {
+    outcome: '2.4× more bookings from Google Maps',
+    quote: 'Clients check our haircut and bridal packages on their phone before messaging. We spend half the time answering basic price questions.',
+    name: 'Priya Das',
+    role: 'Founder, Glow Beauty Studio',
+    avatar: '/images/about/team-nadia.webp',
+  },
+  {
+    outcome: '140+ counter QR scans every week',
+    quote: 'Setting up our detailing packages took ten minutes. Drivers scan our sticker, see full prices, and book a weekend wash in two taps.',
+    name: 'Rohit Saha',
+    role: 'Manager, DriveHub Auto Care',
+    avatar: '/images/about/team-rafid.webp',
+  },
+];
+
+const QUICK_HANDLES = ['urbanbrew', 'glowstudio', 'drivehub'];
 
 export const LandingPage: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans">
-      <PublicNavbar />
+  const navigate = useNavigate();
+  const [handleInput, setHandleInput] = useState('');
+  const [handleState, setHandleState] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
+  const [templateFilter, setTemplateFilter] = useState<TemplateFilter>('all');
 
-      {/* HERO */}
-      <section className="bg-white border-b border-[#E5E5EA]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-              Your business, one link
-            </p>
-            <h1 className="mt-3 text-[28px] sm:text-[36px] md:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#111827] text-balance">
-              Turn Your Business Into a Beautiful{' '}
-              <span className="text-[#007AFF]">Online Page</span>
-            </h1>
-            <p className="mt-4 text-[15px] text-[#3C3C43] max-w-md leading-[1.45] text-pretty">
-              Linkos helps local businesses create a powerful online presence with a single link. No coding. No hassle. Just results.
-            </p>
-            <div className="mt-7 flex flex-col sm:flex-row gap-3 max-w-md">
-              <Link
-                to="/signup"
-                className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold tracking-normal transition-colors"
-              >
-                Create Your Page
-                <ArrowRight className="w-4 h-4 text-white" />
-              </Link>
-              <a
-                href="#how"
-                className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[15px] font-medium tracking-normal text-[#1C1C1E] transition-colors"
-              >
-                <span className="w-6 h-6 rounded-full bg-white border border-[#E5E5EA] flex items-center justify-center">
-                  <Play className="w-2.5 h-2.5 fill-[#1C1C1E] text-[#1C1C1E]" />
-                </span>
-                Watch Demo
-              </a>
-            </div>
-            <div className="mt-7 flex items-center gap-3">
-              <div className="flex -space-x-2.5">
-                {['A', 'R', 'M', 'S'].map((ch, i) => (
-                  <span
-                    key={ch}
-                    className="w-9 h-9 rounded-full border-2 border-white flex items-center justify-center text-[12px] font-semibold text-white"
-                    style={{ background: ['#007AFF', '#30B0C7', '#AF52DE', '#34C759'][i] }}
+  const cleanHandle = handleInput.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+
+  useEffect(() => {
+    if (cleanHandle.length < 3) {
+      setHandleState('idle');
+      return;
+    }
+    let cancelled = false;
+    setHandleState('checking');
+    const timer = window.setTimeout(async () => {
+      try {
+        const isAvailable = await StorageService.checkAccountUsernameAvailability(cleanHandle);
+        if (!cancelled) {
+          setHandleState(isAvailable ? 'available' : 'taken');
+        }
+      } catch {
+        if (!cancelled) {
+          setHandleState('available');
+        }
+      }
+    }, 280);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cleanHandle]);
+
+  const handleClaimSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cleanHandle.length >= 3) {
+      navigate(`/signup?username=${encodeURIComponent(cleanHandle)}`);
+      return;
+    }
+    navigate('/signup');
+  };
+
+  const visibleTemplates = useMemo(() => {
+    if (templateFilter === 'all') return FEATURED_TEMPLATES;
+    return FEATURED_TEMPLATES.filter((t) => t.filter === templateFilter);
+  }, [templateFilter]);
+
+  const featuredLead = visibleTemplates[0];
+  const featuredRest = visibleTemplates.slice(1);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#F7F7FA] text-[#1C1C1E] font-sans pb-20 md:pb-0">
+        <SeoHead
+          title="Linkos — One Fast Business Page for Menus, WhatsApp Orders & QR"
+          description="Build a mobile-first business page in under 5 minutes. Share menus, services, WhatsApp orders, maps, and counter QR codes from one clean link."
+        />
+
+        <PublicNavbar />
+        <ScrollProgressBar />
+
+        <main className="overflow-x-clip">
+          {/* ── 1. HERO SECTION ── */}
+          <section className="bg-white border-b border-[#E5E5EA] overflow-x-clip">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 lg:pt-14 lg:pb-16">
+              <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                {/* Left Proposition + Interactive Handle Claimer */}
+                <div className="lg:col-span-7">
+                  <motion.p
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.42, ease: SMOOTH_EASE }}
+                    className="text-[13px] font-medium text-[#6B7280] flex flex-wrap items-center gap-x-2 gap-y-1"
                   >
-                    {ch}
-                  </span>
+                    <span className="text-[#111827] font-semibold tabular-nums">
+                      <ScrollCountUp to={10400} from={0} useGrouping suffix="+" duration={2.0} delay={0.15} /> local businesses
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>Live in under 5 minutes</span>
+                    <span aria-hidden="true">·</span>
+                    <span>No coding needed</span>
+                  </motion.p>
+
+                  <motion.h1
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.06, ease: SMOOTH_EASE }}
+                    className="mt-4 text-[36px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.06] tracking-[-0.03em] text-[#111827] text-balance max-w-xl"
+                  >
+                    One fast link for your entire business.
+                  </motion.h1>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.12, ease: SMOOTH_EASE }}
+                    className="mt-4 text-[16px] sm:text-[17px] text-[#3C3C43] leading-[1.55] max-w-xl text-pretty"
+                  >
+                    Turn your café, salon, workshop, or retail store into a mobile-first storefront with live menus, direct WhatsApp orders, Google Maps directions, and printable QR standees.
+                  </motion.p>
+
+                  {/* Interactive Handle Claim Bar */}
+                  <motion.form
+                    onSubmit={handleClaimSubmit}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
+                    className="mt-7 max-w-xl"
+                  >
+                    <div className="flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
+                      <label htmlFor="hero-handle" className="flex-1 flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
+                        <span className="text-[14px] font-mono font-medium text-[#6B7280] select-none shrink-0">
+                          linkos.app/
+                        </span>
+                        <input
+                          id="hero-handle"
+                          type="text"
+                          value={handleInput}
+                          onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                          placeholder="yourbusiness"
+                          autoComplete="off"
+                          spellCheck={false}
+                          className="w-full bg-transparent text-[15px] font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+                        />
+                      </label>
+                      <motion.button
+                        type="submit"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                        className="inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
+                      >
+                        Claim Free Link
+                        <ArrowRight className="w-4 h-4 text-white" />
+                      </motion.button>
+                    </div>
+
+                    {/* Live availability readout or quick try suggestions */}
+                    <div className="mt-2.5 min-h-[22px] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                      <AnimatePresence mode="wait">
+                        {handleState === 'checking' ? (
+                          <motion.span
+                            key="checking"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18 }}
+                            className="inline-flex items-center gap-1.5 text-[#6B7280]"
+                          >
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
+                            Checking linkos.app/{cleanHandle}...
+                          </motion.span>
+                        ) : handleState === 'available' ? (
+                          <motion.span
+                            key="available"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18 }}
+                            className="inline-flex items-center gap-1.5 text-[#248A3D] font-medium"
+                          >
+                            <Check className="w-4 h-4" />
+                            linkos.app/{cleanHandle} is available to claim
+                          </motion.span>
+                        ) : handleState === 'taken' ? (
+                          <motion.span
+                            key="taken"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18 }}
+                            className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
+                          >
+                            <AlertCircle className="w-4 h-4" />
+                            linkos.app/{cleanHandle} is already taken — try another name
+                          </motion.span>
+                        ) : (
+                          <motion.div
+                            key="idle"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18 }}
+                            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#6B7280]"
+                          >
+                            <span>Try:</span>
+                            {QUICK_HANDLES.map((sample, idx) => (
+                              <React.Fragment key={sample}>
+                                <button
+                                  type="button"
+                                  onClick={() => setHandleInput(sample)}
+                                  className="font-mono text-[12px] text-[#1C1C1E] hover:text-[#007AFF] underline decoration-[#D1D1D6] underline-offset-2 transition-colors"
+                                >
+                                  {sample}
+                                </button>
+                                {idx < QUICK_HANDLES.length - 1 && <span aria-hidden="true">·</span>}
+                              </React.Fragment>
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </motion.form>
+
+                  {/* Clean Secondary Navigation Actions */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: 0.24, ease: SMOOTH_EASE }}
+                    className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[14px]"
+                  >
+                    <Link
+                      to="/templates"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#111827] hover:text-[#007AFF] transition-colors"
+                    >
+                      Explore 50+ templates
+                      <ChevronRight className="w-4 h-4 text-[#007AFF]" />
+                    </Link>
+                    <a
+                      href="#how-it-works"
+                      className="inline-flex items-center gap-1.5 font-medium text-[#3C3C43] hover:text-[#111827] transition-colors"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current text-[#007AFF]" />
+                      See how it works
+                    </a>
+                    <Link
+                      to="/pricing"
+                      className="font-medium text-[#6B7280] hover:text-[#111827] transition-colors"
+                    >
+                      Free forever plan
+                    </Link>
+                  </motion.div>
+                </div>
+
+                {/* Right Interactive Multi-Industry Live Storefront Preview with 3D ContainerScroll */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.56, delay: 0.14, ease: SMOOTH_EASE }}
+                  className="lg:col-span-5 flex justify-center lg:justify-end"
+                >
+                  <div className="w-full flex justify-center lg:justify-end">
+                    <InteractiveStorefrontPhone />
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+
+            {/* ── 2. EDITORIAL METRICS PROOF STRIP ── */}
+            <div className="border-t border-[#E5E5EA] bg-[#FAFAFC]">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E5E5EA]">
+                {METRICS.map((m, idx) => (
+                  <ScrollReveal
+                    key={m.label}
+                    delay={idx * 0.06}
+                    distance={16}
+                    amount={0.25}
+                    margin="0px 0px -20px 0px"
+                    className={idx === 0 ? 'lg:pr-6' : idx === METRICS.length - 1 ? 'lg:pl-6' : 'lg:px-6'}
+                  >
+                    <p className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] text-[#111827] leading-none tabular-nums">
+                      <ScrollCountUp
+                        from={0}
+                        to={m.to}
+                        decimals={m.decimals ?? 0}
+                        useGrouping={m.useGrouping ?? true}
+                        prefix={m.prefix}
+                        suffix={m.suffix}
+                        duration={m.duration ?? 1.9}
+                        delay={0.22 + idx * 0.1}
+                        amount={0.45}
+                      />
+                    </p>
+                    <p className="mt-2 text-[14px] font-semibold text-[#1C1C1E]">{m.label}</p>
+                    <p className="mt-0.5 text-[13px] text-[#6B7280]">
+                      {m.contextPrefix}
+                      {typeof m.contextCount === 'number' && (
+                        <ScrollCountUp
+                          from={0}
+                          to={m.contextCount}
+                          useGrouping={false}
+                          suffix={m.contextCountSuffix}
+                          duration={1.7}
+                          delay={0.28 + idx * 0.1}
+                          amount={0.45}
+                          className="font-medium text-[#3C3C43]"
+                        />
+                      )}
+                      {m.context}
+                    </p>
+                  </ScrollReveal>
                 ))}
               </div>
-              <p className="text-[13px] text-[#6B7280] leading-[1.45]">
-                <span className="font-semibold text-[#111827] tabular-nums">10K+ businesses</span>
-                <br />
-                already online with Linkos
-              </p>
             </div>
-          </div>
-          <div className="relative flex justify-center md:justify-end">
-            <HeroPhone />
-          </div>
-        </div>
+          </section>
 
-        {/* CATEGORY CHIPS */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-          <div className="rounded-2xl bg-[#F2F2F7] border border-[#E5E5EA] px-3 py-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.label}
-                to="/templates"
-                className="flex flex-col items-center gap-2 py-2.5 rounded-xl bg-white border border-[#E5E5EA] hover:border-[#C7C7CC] transition-colors"
-              >
-                <IosIcon icon={cat.icon} color={cat.color} size="feature" />
-                <span className="text-[13px] font-medium text-[#1C1C1E]">{cat.label}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* TEMPLATES */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Templates</p>
-            <h2 className="mt-1.5 text-[26px] sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.18] text-balance max-w-md text-[#111827]">
-              Ready-to-use templates for every business
-            </h2>
-          </div>
-          <Link
-            to="/templates"
-            className="shrink-0 inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-white border border-[#E5E5EA] text-[#007AFF] text-[14px] font-semibold tracking-normal hover:bg-[#F9F9FB] transition-colors"
-          >
-            View All <ChevronRight className="w-4 h-4 text-[#007AFF]" />
-          </Link>
-        </div>
-        <div className="mt-6 grid sm:grid-cols-3 gap-4">
-          {TEMPLATE_CARDS.map((card) => (
-            <Link
-              key={card.title}
-              to={card.to}
-              className="group rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] transition-colors"
-            >
-              <div className="h-36 overflow-hidden bg-[#F2F2F7]">
-                <img
-                  src={card.img}
-                  alt={`${card.title} template`}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{card.title}</p>
-                  <p className="text-[13px] text-[#6B7280] mt-0.5">{card.count}</p>
+          {/* ── 3. FEATURED TEMPLATES SHOWCASE (INTERACTIVE FILTER + ASYMMETRIC GRID) ── */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
+            <ScrollReveal distance={20}>
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="max-w-xl">
+                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                    Start with a layout built for your industry
+                  </h2>
+                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
+                    Every template comes pre-structured with menus, pricing blocks, WhatsApp CTAs, and Google Maps embeds.
+                  </p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-[#C7C7CC] group-hover:text-[#007AFF] transition-colors" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
 
-      {/* STATS */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-          {STATS.map((stat) => (
-            <div key={stat.sub} className="rounded-2xl bg-white border border-[#E5E5EA] px-4 py-5 flex items-center gap-3.5">
-              <IosIcon icon={stat.icon} color={stat.color} size="feature" />
-              <div>
-                <p className="text-[22px] font-bold tracking-[-0.02em] leading-none text-[#111827] tabular-nums">{stat.top}</p>
-                <p className="mt-1 text-[13px] text-[#6B7280] leading-tight">{stat.sub}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <SegmentedControl
+                    label="Filter featured templates by category"
+                    size="sm"
+                    value={templateFilter}
+                    onChange={(val) => setTemplateFilter(val as TemplateFilter)}
+                  >
+                    <SegmentedControlItem value="all" label="All" />
+                    <SegmentedControlItem value="food" label="Food & Café" />
+                    <SegmentedControlItem value="services" label="Services" />
+                    <SegmentedControlItem value="retail" label="Retail" />
+                  </SegmentedControl>
+
+                  <Link
+                    to="/templates"
+                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
+                  >
+                    All templates
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={templateFilter}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.28, ease: SMOOTH_EASE }}
+                className="mt-7 grid lg:grid-cols-12 gap-5 items-stretch"
+              >
+                {featuredLead && (
+                  <ScrollReveal
+                    direction="left"
+                    distance={60}
+                    className={featuredRest.length > 0 ? 'lg:col-span-7 flex' : 'lg:col-span-12 flex'}
+                  >
+                    <motion.div
+                      whileHover={{ y: -3 }}
+                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                      className="w-full flex"
+                    >
+                      <Link
+                        to={featuredLead.detailTo}
+                        className={`group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col ${
+                          featuredRest.length > 0 ? '' : 'lg:grid lg:grid-cols-12'
+                        }`}
+                      >
+                        <div
+                          className={`relative bg-[#F2F2F7] overflow-hidden ${
+                            featuredRest.length > 0 ? 'aspect-[16/10]' : 'lg:col-span-7 min-h-[260px]'
+                          }`}
+                        >
+                          <img
+                            src={featuredLead.img}
+                            alt={`${featuredLead.title} template preview`}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div
+                          className={`p-6 flex flex-col justify-between flex-1 ${
+                            featuredRest.length > 0 ? '' : 'lg:col-span-5'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-[13px] font-medium text-[#6B7280]">
+                              {featuredLead.categoryLabel} · {featuredLead.highlights}
+                            </p>
+                            <h3 className="mt-1.5 text-[22px] font-bold tracking-[-0.02em] text-[#111827] group-hover:text-[#007AFF] transition-colors">
+                              {featuredLead.title}
+                            </h3>
+                            <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.5]">
+                              {featuredLead.description}
+                            </p>
+                          </div>
+                          <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF]">
+                            Preview template
+                            <ArrowRight className="w-4 h-4" />
+                          </span>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  </ScrollReveal>
+                )}
+
+                {featuredRest.length > 0 && (
+                  <div className="lg:col-span-5 flex flex-col gap-5">
+                    {featuredRest.map((tpl, idx) => (
+                      <ScrollReveal
+                        key={tpl.id}
+                        direction="right"
+                        delay={(idx + 1) * 0.07}
+                        distance={56}
+                        className="flex-1 flex"
+                      >
+                        <motion.div
+                          whileHover={{ y: -3 }}
+                          transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                          className="w-full flex"
+                        >
+                          <Link
+                            to={tpl.detailTo}
+                            className="group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] grid grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)]"
+                          >
+                            <div className="bg-[#F2F2F7] overflow-hidden">
+                              <img
+                                src={tpl.img}
+                                alt={`${tpl.title} template preview`}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="p-4 flex flex-col justify-between min-w-0">
+                              <div>
+                                <p className="text-[12px] font-medium text-[#6B7280] truncate">
+                                  {tpl.categoryLabel} · {tpl.highlights}
+                                </p>
+                                <h3 className="mt-1 text-[16px] font-semibold tracking-[-0.01em] text-[#111827] group-hover:text-[#007AFF] transition-colors truncate">
+                                  {tpl.title}
+                                </h3>
+                                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45] line-clamp-2">
+                                  {tpl.description}
+                                </p>
+                              </div>
+                              <span className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#007AFF]">
+                                Preview <ChevronRight className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                          </Link>
+                        </motion.div>
+                      </ScrollReveal>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </section>
+
+          {/* ── 4. ALL 33 CAPABILITIES ORGANIZED BY TOPIC (AUTO-PLAY LOOP, ZERO DEV CONTROLS) ── */}
+          <TopicCapabilitiesGrid />
+
+          {/* ── 5. HOW IT WORKS IN 3 STEPS ── */}
+          <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16 scroll-mt-16">
+            <ScrollReveal distance={20}>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="max-w-xl">
+                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                    Go live in three straightforward steps
+                  </h2>
+                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
+                    No designer or developer required. Launch from your phone in the time it takes to brew coffee.
+                  </p>
+                </div>
+                <Link
+                  to="/signup"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
+                >
+                  Start building free
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </ScrollReveal>
+
+            <div className="mt-7 grid md:grid-cols-3 gap-5">
+              {STEPS.map((step, idx) => (
+                <ScrollReveal
+                  key={step.n}
+                  direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
+                  delay={idx * 0.08}
+                  distance={48}
+                  className="h-full"
+                >
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                    className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-6 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,box-shadow]"
+                  >
+                    <span className="font-mono text-[13px] font-semibold text-[#007AFF]">{step.n}</span>
+                    <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.55] text-pretty">
+                      {step.description}
+                    </p>
+                  </motion.div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </section>
+
+          {/* ── 6. REAL MERCHANT STORIES ── */}
+          <section className="bg-white border-y border-[#E5E5EA]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
+              <ScrollReveal distance={20}>
+                <div className="max-w-xl">
+                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                    Trusted by neighborhood shops and growing teams
+                  </h2>
+                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
+                    Measurable results from business owners using Linkos for daily orders, bookings, and walk-in scans.
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              <div className="mt-8 grid md:grid-cols-3 gap-5">
+                {STORIES.map((story, idx) => (
+                  <ScrollReveal
+                    key={story.name}
+                    direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
+                    delay={idx * 0.08}
+                    distance={48}
+                    className="h-full"
+                  >
+                    <motion.figure
+                      whileHover={{ y: -3 }}
+                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                      className="h-full rounded-2xl border border-[#E5E5EA] bg-[#FAFAFC] p-6 flex flex-col justify-between hover:border-[#C7C7CC] hover:bg-white hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,background-color,box-shadow]"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E5EA]">
+                          <p className="text-[13px] font-semibold text-[#111827] tabular-nums">
+                            {story.outcome}
+                          </p>
+                          <div className="flex items-center gap-0.5 shrink-0" aria-label="5 out of 5 stars">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star key={s} className="w-3.5 h-3.5 fill-[#FF9500] text-[#FF9500]" />
+                            ))}
+                          </div>
+                        </div>
+                        <blockquote className="mt-4 text-[14px] text-[#3C3C43] leading-[1.55]">
+                          “{story.quote}”
+                        </blockquote>
+                      </div>
+
+                      <figcaption className="mt-6 flex items-center gap-3">
+                        <img
+                          src={story.avatar}
+                          alt={story.name}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-10 h-10 rounded-full object-cover border border-[#E5E5EA]"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[#111827] truncate">{story.name}</p>
+                          <p className="text-[12px] text-[#6B7280] truncate">{story.role}</p>
+                        </div>
+                      </figcaption>
+                    </motion.figure>
+                  </ScrollReveal>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      {/* 3 STEPS */}
-      <section id="how" className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
-        <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">How it works</p>
-        <h2 className="mt-1.5 text-[26px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827]">
-          Get online in 3 simple steps
-        </h2>
-        <p className="mt-1.5 text-[15px] text-[#6B7280] leading-[1.45]">
-          No technical skills needed. Just a few clicks and you&apos;re live.
-        </p>
-
-        <div className="mt-6 grid md:grid-cols-3 gap-4">
-          {STEPS.map((step) => (
-            <div key={step.n} className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
-              <div className="flex items-center justify-between">
-                <IosIcon icon={step.icon} color={step.color} size="feature" />
-                <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] tabular-nums">
-                  Step {step.n}
-                </span>
+          {/* ── 7. FOCUSED CONVERSION BANNER ── */}
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
+            <ScrollReveal distance={44} amount={0.14} margin="0px 0px -10px 0px">
+              <div className="rounded-3xl border border-[#E5E5EA] bg-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
+                <ScrollReveal direction="left" distance={48} amount={0.14} margin="0px 0px 0px 0px" className="max-w-xl">
+                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] text-[#111827] text-balance">
+                    Put your business online before your next customer walks in.
+                  </h2>
+                  <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.5]">
+                    Start on the Free forever plan with no credit card required. Upgrade anytime for custom domains and unlimited catalogs.
+                  </p>
+                </ScrollReveal>
+                <ScrollReveal
+                  direction="right"
+                  distance={48}
+                  delay={0.08}
+                  amount={0.14}
+                  margin="0px 0px 0px 0px"
+                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0"
+                >
+                  <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
+                    <Link
+                      to="/signup"
+                      className="w-full inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap"
+                    >
+                      Create Your Free Page
+                      <ArrowRight className="w-4 h-4 text-white" />
+                    </Link>
+                  </motion.div>
+                  <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
+                    <Link
+                      to="/pricing"
+                      className="w-full inline-flex items-center justify-center px-5 h-12 rounded-xl border border-[#E5E5EA] bg-[#F7F7FA] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[15px] font-medium transition-colors whitespace-nowrap"
+                    >
+                      Compare Plans
+                    </Link>
+                  </motion.div>
+                </ScrollReveal>
               </div>
-              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                {step.title}
-              </h3>
-              <p className="mt-1.5 text-[14px] text-[#3C3C43] leading-[1.45] text-pretty">
-                {step.description}
-              </p>
+            </ScrollReveal>
+          </section>
+        </main>
+
+        {/* ── QUIET EDITORIAL FOOTER ── */}
+        <footer className="border-t border-[#E5E5EA] bg-white overflow-x-clip">
+          <ScrollReveal distance={32} amount={0.1} margin="0px 0px 0px 0px">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-2 md:grid-cols-12 gap-8">
+              <div className="col-span-2 md:col-span-5">
+                <LinkOsLogo size="md" tone="dark" />
+                <p className="mt-3 text-[14px] text-[#6B7280] max-w-xs leading-[1.5]">
+                  Fast, mobile-first storefronts and QR standees for local shops, cafés, salons, and service studios.
+                </p>
+              </div>
+
+              <div className="md:col-span-2">
+                <h3 className="text-[13px] font-semibold text-[#111827]">Product</h3>
+                <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
+                  <li><Link to="/templates" className="hover:text-[#111827] transition-colors">Templates</Link></li>
+                  <li><Link to="/features" className="hover:text-[#111827] transition-colors">Features</Link></li>
+                  <li><Link to="/pricing" className="hover:text-[#111827] transition-colors">Pricing</Link></li>
+                  <li><Link to="/studio" className="hover:text-[#111827] transition-colors">Interactive Studio</Link></li>
+                </ul>
+              </div>
+
+              <div className="md:col-span-2">
+                <h3 className="text-[13px] font-semibold text-[#111827]">Resources</h3>
+                <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
+                  <li><Link to="/resources" className="hover:text-[#111827] transition-colors">Guides</Link></li>
+                  <li><Link to="/help" className="hover:text-[#111827] transition-colors">Help Center</Link></li>
+                  <li><Link to="/about" className="hover:text-[#111827] transition-colors">About</Link></li>
+                  <li><Link to="/help/contact" className="hover:text-[#111827] transition-colors">Contact</Link></li>
+                </ul>
+              </div>
+
+              <div className="md:col-span-3">
+                <h3 className="text-[13px] font-semibold text-[#111827]">Legal &amp; Account</h3>
+                <ul className="mt-3 space-y-2 text-[14px] text-[#6B7280]">
+                  <li><Link to="/legal/privacy" className="hover:text-[#111827] transition-colors">Privacy Policy</Link></li>
+                  <li><Link to="/legal/terms" className="hover:text-[#111827] transition-colors">Terms of Service</Link></li>
+                  <li><Link to="/login" className="hover:text-[#111827] transition-colors">Sign In</Link></li>
+                  <li><Link to="/signup" className="hover:text-[#111827] transition-colors">Create Account</Link></li>
+                </ul>
+              </div>
             </div>
-          ))}
-        </div>
 
-        <Link
-          to="/signup"
-          className="mt-8 w-full inline-flex items-center justify-center gap-2 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold tracking-normal transition-colors"
-        >
-          Create Your Free Page
-          <ArrowRight className="w-4 h-4 text-white" />
-        </Link>
+            <div className="border-t border-[#E5E5EA]">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#6B7280]">
+                <span>© 2026 Linkos. All rights reserved.</span>
+                <span>Local businesses, stronger together.</span>
+              </div>
+            </div>
+          </ScrollReveal>
+        </footer>
 
-        <p className="mt-6 text-center text-[13px] text-[#6B7280] flex items-center justify-center gap-1.5">
-          Local Businesses. Stronger Together.
-          <Heart className="w-3.5 h-3.5 text-[#FF3B30] fill-[#FF3B30]" />
-        </p>
-      </section>
-    </div>
+        <ScrollToTopButton />
+        <MobileTabBar active="Home" />
+      </div>
+    </MotionConfig>
   );
 };

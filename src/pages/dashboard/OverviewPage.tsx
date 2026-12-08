@@ -15,13 +15,16 @@ import {
   Share2,
   UserPen,
 } from 'lucide-react';
+import useSWR from 'swr';
+import { Button } from '@astryxdesign/core/Button';
 import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
 import { buildPagesFromProfile } from './pagesData';
-import useSWR from 'swr';
 import { fetchMyWebsites, summarize } from '../../lib/websites';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { HairlineAccent } from '../../components/hairline/HairlineAccent';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export const OverviewPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null; setProfile: (p: Profile | null) => void }>();
@@ -69,138 +72,200 @@ export const OverviewPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5 max-w-2xl">
-      {/* Welcome card */}
-      <section className="rounded-2xl bg-white border border-[#E5E5EA] p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5">
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={`${ownerName} profile photo`}
-                className="w-14 h-14 rounded-full object-cover border border-[#E5E5EA] shrink-0"
-              />
-            ) : (
-              <img
-                src="/images/default-avatar.png"
-                alt="Default avatar"
-                className="w-14 h-14 rounded-full object-cover border border-[#E5E5EA] shrink-0"
-              />
-            )}
-            <div>
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Workspace overview</p>
-              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-tight text-[#111827] flex items-center gap-2">
-                {ownerName}
+    <div className="max-w-6xl space-y-5">
+      {/* Top workspace header */}
+      <ScrollReveal direction="down" distance={28} amount={0.1}>
+        <section className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <img
+              src={profile?.avatar_url || '/images/default-avatar.png'}
+              alt={`${ownerName} profile photo`}
+              className="w-14 h-14 rounded-full object-cover border border-[#E5E5EA] shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] leading-tight text-[#111827] truncate">
+                  {ownerName}
+                </h1>
                 <span className="w-4 h-4 rounded-full bg-[#007AFF] flex items-center justify-center shrink-0" aria-label="Verified">
                   <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-none stroke-white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.5 5 9l4.5-6" /></svg>
                 </span>
-                <Link
-                  to="/dashboard/profile"
-                  aria-label="Edit profile"
-                  className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                >
-                  <UserPen className="w-4 h-4" />
-                </Link>
-              </h1>
-              <p className="text-[13px] text-[#6B7280]">{ownerEmail}</p>
+                {isPro && (
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#D97706] shrink-0">
+                    <Crown className="w-3.5 h-3.5" /> {profile?.plan === 'business' ? 'Business' : 'Pro'}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
+                {ownerEmail} · <span className="font-mono text-[#007AFF]">linkos.app/{profile?.username || 'page'}</span>
+              </p>
             </div>
           </div>
-          {isPro && (
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#D97706] shrink-0">
-              <Crown className="w-4 h-4" /> {profile?.plan === 'business' ? 'Business Plan' : 'Pro Plan'}
-            </span>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {profile && (
+              <Button
+                label="Share Page"
+                icon={<Share2 className="w-4 h-4" />}
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsShareOpen(true)}
+              />
+            )}
+            <Link
+              to="/dashboard/profile"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap"
+            >
+              <UserPen className="w-3.5 h-3.5" />
+              Edit Profile
+            </Link>
+            <Link
+              to="/dashboard/websites/new"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 text-white" />
+              Create Website
+            </Link>
+          </div>
+        </section>
+      </ScrollReveal>
+
+      {/* Main 2-column desktop workspace */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,360px)] gap-5 items-start">
+        {/* Left Primary Column */}
+        <div className="space-y-5 min-w-0">
+          {/* Stats row */}
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Workspace metrics">
+            {stats.map(({ icon, value, label, color }, idx) => (
+              <ScrollReveal key={label} direction="down" distance={28} delay={idx * 0.05} amount={0.12}>
+                <div className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col gap-2">
+                  <IosIcon icon={icon} color={color} size="row" />
+                  <span className="text-[22px] font-bold leading-none text-[#111827] tabular-nums">{value}</span>
+                  <span className="text-[12px] font-medium text-[#6B7280] leading-tight">{label}</span>
+                </div>
+              </ScrollReveal>
+            ))}
+          </section>
+
+          {/* My Websites */}
+          <ScrollReveal direction="left" distance={34} amount={0.12}>
+            <MyWebsitesSection />
+          </ScrollReveal>
+
+          {/* Quick Actions */}
+          <ScrollReveal direction="left" distance={34} amount={0.1} margin="0px 0px 0px 0px">
+            <section>
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Quick Actions</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {quickActions.map(({ icon, label, to, color }) => (
+                  <Link
+                    key={label}
+                    to={to}
+                    className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
+                  >
+                    <IosIcon icon={icon} color={color} size="feature" />
+                    <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </ScrollReveal>
+        </div>
+
+        {/* Right Interactive Rail (Hairline + Upgrade) */}
+        <div className="space-y-5">
+          {/* Interactive Page Architecture */}
+          <ScrollReveal direction="right" distance={36} amount={0.12}>
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+              <div className="px-4 pt-4 pb-2 bg-white">
+                <HairlineAccent
+                  figure="phone"
+                  intensity={0.55}
+                  play
+                  surface="white"
+                  showReadout
+                  caption="Mobile page stack"
+                  label="Interactive layers of your mobile business page"
+                />
+              </div>
+              <div className="p-4 border-t border-[#E5E5EA]">
+                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Your live storefront layers
+                </p>
+                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45]">
+                  Profile header, product catalog, WhatsApp actions, and counter QR stay synced in real time.
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <Link
+                    to="/dashboard/editor"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+                  >
+                    Open Editor
+                    <ArrowRight className="w-3.5 h-3.5 text-white" />
+                  </Link>
+                  <Link
+                    to="/dashboard/qr"
+                    className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors"
+                  >
+                    QR Standee
+                  </Link>
+                </div>
+              </div>
+            </section>
+          </ScrollReveal>
+
+          {/* Explore Templates with Hairline Riffle */}
+          <ScrollReveal direction="right" distance={36} delay={0.06} amount={0.12}>
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+              <div className="px-4 pt-3 pb-1 bg-white">
+                <HairlineAccent
+                  figure="riffle"
+                  intensity={0.55}
+                  play
+                  surface="white"
+                  showReadout
+                  caption="50+ industry templates"
+                  label="Interactive card tray of Linkos templates"
+                />
+              </div>
+              <div className="p-4 border-t border-[#E5E5EA] flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Explore Templates</p>
+                  <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">Switch layouts without losing data.</p>
+                </div>
+                <Link
+                  to="/dashboard/templates"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-3.5 h-9 text-[13px] font-semibold text-[#1C1C1E] transition-colors"
+                >
+                  Browse <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </section>
+          </ScrollReveal>
+
+          {/* Upgrade banner */}
+          {!isPro && (
+            <ScrollReveal direction="right" distance={34} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
+              <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <IosIcon icon={Crown} color="orange" size="feature" />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Upgrade to Pro</p>
+                    <p className="text-[12px] text-[#6B7280] leading-[1.4]">Custom domain, analytics &amp; unlimited items.</p>
+                  </div>
+                </div>
+                <Link
+                  to="/dashboard/settings"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-white px-3.5 h-9 text-[13px] font-semibold shrink-0 transition-colors"
+                >
+                  Upgrade
+                </Link>
+              </section>
+            </ScrollReveal>
           )}
         </div>
-        <p className="mt-3.5 text-[14px] text-[#3C3C43] leading-[1.45]">
-          Manage your business pages, track performance and grow faster with Linkos.
-        </p>
-      </section>
+      </div>
 
-      {/* Stats row */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {stats.map(({ icon, value, label, color }) => (
-          <div key={label} className="rounded-2xl bg-white border border-[#E5E5EA] p-3.5 flex flex-col items-center text-center gap-2">
-            <IosIcon icon={icon} color={color} size="row" />
-            <span className="text-[18px] font-bold leading-none text-[#111827] tabular-nums">{value}</span>
-            <span className="text-[12px] font-medium text-[#6B7280] leading-tight">{label}</span>
-          </div>
-        ))}
-      </section>
-
-      {/* Create Website — primary action */}
-      <Link
-        to="/dashboard/websites/new"
-        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors"
-      >
-        <Plus className="w-5 h-5 text-white" />
-        Create Website
-      </Link>
-
-      {/* My Websites */}
-      <MyWebsitesSection />
-
-      {/* Upgrade banner */}
-      {!isPro && (
-        <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <IosIcon icon={Crown} color="orange" size="feature" />
-            <div>
-              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Upgrade to Pro</p>
-              <p className="text-[13px] text-[#6B7280] leading-[1.45]">Get advanced analytics, custom domain, more templates and more.</p>
-            </div>
-          </div>
-          <Link
-            to="/dashboard/settings"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-white px-4 py-2 text-[14px] font-semibold shrink-0 transition-colors"
-          >
-            Upgrade <ArrowRight className="w-4 h-4 text-white" />
-          </Link>
-        </section>
-      )}
-
-      {/* Quick Actions */}
-      <section>
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {quickActions.map(({ icon, label, to, color }) => (
-            <Link
-              key={label}
-              to={to}
-              className="rounded-2xl bg-white border border-[#E5E5EA] p-3.5 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
-            >
-              <IosIcon icon={icon} color={color} size="feature" />
-              <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Explore Templates */}
-      <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex items-center justify-between gap-4 overflow-hidden">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <IosIcon icon={LayoutTemplate} color="purple" size="row" />
-            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Explore Templates</p>
-          </div>
-          <p className="mt-2 text-[13px] text-[#6B7280] leading-[1.45]">Choose from 50+ professional templates for your business.</p>
-          <Link
-            to="/dashboard/templates"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white transition-colors"
-          >
-            Browse <ArrowRight className="w-4 h-4 text-white" />
-          </Link>
-        </div>
-        <div className="hidden sm:flex items-center gap-2 shrink-0 -rotate-3">
-          <img src="/images/cafe/cover.webp" alt="" className="w-16 h-20 rounded-xl object-cover border border-[#E5E5EA]" />
-          <img src="/images/cards/salon.webp" alt="" className="w-16 h-20 rounded-xl object-cover border border-[#E5E5EA] rotate-6 translate-y-2" />
-        </div>
-      </section>
-
-      {profile && (
-        <button type="button" onClick={() => setIsShareOpen(true)} className="sr-only">
-          <Share2 /> Share page
-        </button>
-      )}
       {profile && (
         <ShareModal profile={profile} isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} />
       )}
@@ -222,9 +287,14 @@ const MyWebsitesSection: React.FC = () => {
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 text-center">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-6 text-center flex flex-col items-center">
+          <div className="w-40 mb-2">
+            <HairlineAccent figure="exploded" intensity={0.5} play surface="white" label="Create your first website" />
+          </div>
           <p className="text-[15px] font-semibold text-[#1C1C1E]">Your websites will appear here</p>
-          <p className="mt-1 text-[14px] text-[#6B7280]">Create your first website using one of our ready-made templates.</p>
+          <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm">
+            Create your first website using one of our ready-made templates.
+          </p>
           <div className="mt-4 flex items-center justify-center gap-2.5">
             <Link
               to="/dashboard/websites/new"

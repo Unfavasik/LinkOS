@@ -19,6 +19,7 @@ import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳', label: 'India' },
@@ -147,42 +148,43 @@ const EditProfileForm: React.FC<{
 
   return (
     <div className="max-w-md mx-auto pb-24 lg:pb-8">
-      <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 sm:p-7 text-[#1C1C1E]">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-1">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            aria-label="Go back"
-            className="lg:hidden p-1.5 -ml-1.5 text-[#3C3C43] hover:text-[#111827]"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <IosIcon icon={User} color="gray" size="row" />
-          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#111827]">Edit Your Profile</h1>
+      {/* Success toast */}
+      {saved && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#1C1C1E] border border-white/10 text-white text-[14px] font-semibold shadow-2xl animate-[toast-in_0.25s_ease-out]"
+        >
+          <span className="w-5 h-5 rounded-full bg-[#34C759] flex items-center justify-center shrink-0">
+            <Check className="w-3 h-3 text-white" strokeWidth="3" />
+          </span>
+          User profile updated
         </div>
-        <p className="text-[14px] leading-[1.45] text-[#6B7280] mt-1">
-          Keep your information up to date so customers trust your business.
-        </p>
+      )}
 
-        {error && (
-          <div className="mt-4 p-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-[#FF3B30] text-[13px] font-medium">
-            {error}
+      <ScrollReveal direction="down" distance={32} amount={0.05} margin="0px 0px 0px 0px">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 sm:p-7 text-[#1C1C1E]">
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-1">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="lg:hidden p-1.5 -ml-1.5 text-[#3C3C43] hover:text-[#111827]"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <IosIcon icon={User} color="gray" size="row" />
+            <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[#111827]">Edit Your Profile</h1>
           </div>
-        )}
+          <p className="text-[14px] leading-[1.45] text-[#6B7280] mt-1">
+            Keep your information up to date so customers trust your business.
+          </p>
 
-        {/* Success toast */}
-        {saved && (
-          <div
-            role="status"
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#1C1C1E] border border-white/10 text-white text-[14px] font-semibold shadow-2xl animate-[toast-in_0.25s_ease-out]"
-          >
-            <span className="w-5 h-5 rounded-full bg-[#34C759] flex items-center justify-center shrink-0">
-              <Check className="w-3 h-3 text-white" strokeWidth="3" />
-            </span>
-            User profile updated
-          </div>
-        )}
+          {error && (
+            <div className="mt-4 p-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-[#FF3B30] text-[13px] font-medium">
+              {error}
+            </div>
+          )}
 
         {/* Profile photo */}
         <div className="mt-6 flex items-center gap-4">
@@ -419,7 +421,8 @@ const EditProfileForm: React.FC<{
             )}
           </button>
         </form>
-      </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 };

@@ -28,8 +28,10 @@ import {
   ShieldCheck,
   Megaphone,
   ChevronRight,
+  Layers,
 } from 'lucide-react';
 import useSWR from 'swr';
+import { Button } from '@astryxdesign/core/Button';
 import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { StorageService } from '../../lib/storage';
@@ -40,6 +42,7 @@ import { useIsAdmin } from '../../lib/adminAuth';
 
 import { loadPublishedAnnouncements, type Announcement } from '../../lib/announcements';
 import { useUserNotifications } from '../../lib/userNotifications';
+import ScrollAnimation from '../ui/scroll-animation';
 
 export const DashboardLayout: React.FC = () => {
   const location = useLocation();
@@ -116,6 +119,7 @@ export const DashboardLayout: React.FC = () => {
     { label: 'QR Code', path: '/dashboard/qr', icon: QrIcon, color: 'teal' },
     { label: 'Edit Profile', path: '/dashboard/profile', icon: UserCog, color: 'gray' },
     { label: 'Needle Assistant', path: '/dashboard/assistant', icon: Sparkles, color: 'purple' },
+    { label: 'Interactive Studio', path: '/studio', icon: Layers, color: 'indigo' },
     { label: 'Announcements', path: '/announcements', icon: Megaphone, color: 'orange' },
     { label: 'Settings', path: '/dashboard/settings', icon: Settings, color: 'gray' },
   ];
@@ -142,7 +146,7 @@ export const DashboardLayout: React.FC = () => {
     >
       <div className="flex items-center gap-2 mb-1.5">
         <IosIcon icon={Megaphone} color="orange" size="compact" />
-        <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Announcement</span>
+        <span className="text-[12px] font-semibold text-[#6B7280]">Announcement</span>
       </div>
       <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug line-clamp-2">
         {latestAnnouncement.title}
@@ -207,15 +211,15 @@ export const DashboardLayout: React.FC = () => {
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              title="Copy Page Link"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] transition-colors"
-            >
-              {copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4 text-[#6B7280]" />}
-              <span>{copied ? 'Copied' : 'Copy Link'}</span>
-            </button>
+            <div className="hidden sm:inline-flex">
+              <Button
+                label={copied ? 'Copied' : 'Copy Link'}
+                icon={copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4" />}
+                variant="secondary"
+                size="sm"
+                onClick={handleCopyLink}
+              />
+            </div>
 
             <Link
               to="/dashboard/templates"
@@ -442,8 +446,19 @@ export const DashboardLayout: React.FC = () => {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 pb-16 lg:pb-0">
-          <Outlet context={{ profile, setProfile }} />
+        <main className="flex-1 min-w-0 pb-16 lg:pb-0 overflow-x-clip">
+          {isEditorRoute ? (
+            <Outlet context={{ profile, setProfile }} />
+          ) : (
+            <ScrollAnimation
+              key={location.pathname}
+              direction="down"
+              distance={22}
+              viewport={{ once: true, amount: 0.01, margin: '0px 0px 0px 0px' }}
+            >
+              <Outlet context={{ profile, setProfile }} />
+            </ScrollAnimation>
+          )}
         </main>
       </div>
 
@@ -490,20 +505,18 @@ export const DashboardLayout: React.FC = () => {
               You will need to sign in again to manage your pages and websites.
             </p>
             <div className="flex gap-2 mt-4">
-              <button
-                type="button"
+              <Button
+                label="Cancel"
+                variant="secondary"
+                width="100%"
                 onClick={() => setConfirmLogout(false)}
-                className="flex-1 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[14px] font-medium text-[#1C1C1E] transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
+              />
+              <Button
+                label="Sign Out"
+                variant="destructive"
+                width="100%"
                 onClick={handleLogout}
-                className="flex-1 py-2.5 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[14px] font-semibold text-white transition-colors"
-              >
-                Sign Out
-              </button>
+              />
             </div>
           </div>
         </div>

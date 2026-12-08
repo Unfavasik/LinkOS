@@ -25,6 +25,7 @@ import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { buildPagesFromProfile } from './pagesData';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 const CHART_POINTS = [180, 320, 420, 640, 780, 1248, 1080, 1420];
 const CHART_DAYS = ['Sep 13', 'Sep 14', 'Sep 15', 'Sep 16', 'Sep 17', 'Sep 18', 'Sep 19'];
@@ -150,61 +151,66 @@ export const PageDetailPage: React.FC = () => {
       </nav>
 
       {/* Page summary card */}
-      <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex items-center gap-4">
-        {page.cover?.trim() ? (
-          <img src={page.cover.trim()} alt={`${page.name} cover`} className="w-20 h-20 rounded-xl object-cover border border-[#E5E5EA] shrink-0" />
-        ) : (
-          <div className="w-20 h-20 rounded-xl bg-[#007AFF]/10 border border-[#E5E5EA] shrink-0 flex items-center justify-center text-[15px] font-bold text-[#007AFF]">
-            {page.name.charAt(0)}
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-[-0.01em] truncate text-[#1C1C1E]">{page.name}</p>
-          <p className="text-[13px] text-[#6B7280]">{page.category}</p>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="mt-1 text-[13px] text-[#007AFF] font-medium inline-flex items-center gap-1.5 hover:underline"
-          >
-            {page.link}
-            {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-          <div className="mt-3 flex items-center gap-2">
-            <a
-              href={`/${page.link.replace('linkos.in/', '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 h-9 text-[13px] font-semibold text-white transition-colors"
-            >
-              View Page <ExternalLink className="w-3.5 h-3.5 text-white" />
-            </a>
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex items-center gap-4">
+          {page.cover?.trim() ? (
+            <img src={page.cover.trim()} alt={`${page.name} cover`} className="w-20 h-20 rounded-xl object-cover border border-[#E5E5EA] shrink-0" />
+          ) : (
+            <div className="w-20 h-20 rounded-xl bg-[#007AFF]/10 border border-[#E5E5EA] shrink-0 flex items-center justify-center text-[15px] font-bold text-[#007AFF]">
+              {page.name.charAt(0)}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-semibold tracking-[-0.01em] truncate text-[#1C1C1E]">{page.name}</p>
+            <p className="text-[13px] text-[#6B7280]">{page.category}</p>
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-3.5 h-9 text-[13px] font-medium text-[#1C1C1E] transition-colors"
+              className="mt-1 text-[13px] text-[#007AFF] font-medium inline-flex items-center gap-1.5 hover:underline"
             >
-              <Share2 className="w-3.5 h-3.5" /> Share
+              {page.link}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
+            <div className="mt-3 flex items-center gap-2">
+              <a
+                href={`/${page.link.replace('linkos.in/', '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 h-9 text-[13px] font-semibold text-white transition-colors"
+              >
+                View Page <ExternalLink className="w-3.5 h-3.5 text-white" />
+              </a>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-3.5 h-9 text-[13px] font-medium text-[#1C1C1E] transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* Action grid */}
-      <section className="grid grid-cols-4 gap-2.5">
-        {actions.map(({ icon, color, label, to }) => (
-          <Link
-            key={label}
-            to={to}
-            className="rounded-2xl bg-white border border-[#E5E5EA] p-3 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
-          >
-            <IosIcon icon={icon} color={color} size="row" />
-            <span className="text-[12px] font-medium text-[#1C1C1E]">{label}</span>
-          </Link>
-        ))}
-      </section>
+      <ScrollReveal direction="left" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
+        <section className="grid grid-cols-4 gap-2.5">
+          {actions.map(({ icon, color, label, to }) => (
+            <Link
+              key={label}
+              to={to}
+              className="rounded-2xl bg-white border border-[#E5E5EA] p-3 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
+            >
+              <IosIcon icon={icon} color={color} size="row" />
+              <span className="text-[12px] font-medium text-[#1C1C1E]">{label}</span>
+            </Link>
+          ))}
+        </section>
+      </ScrollReveal>
 
       {/* Performance */}
-      <section>
+      <ScrollReveal direction="down" distance={30} delay={0.08} amount={0.08} margin="0px 0px 0px 0px">
+        <section>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Performance</h2>
           <button
@@ -258,47 +264,52 @@ export const PageDetailPage: React.FC = () => {
             ))}
           </div>
         </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* Top Referrers */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Top Referrers</h2>
-          <Link to="/dashboard/analytics" className="text-[13px] font-semibold text-[#007AFF]">View All</Link>
-        </div>
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-4 space-y-3">
-          {REFERRERS.map(({ icon, iconColor, label, pct, barColor }) => (
-            <div key={label} className="flex items-center gap-3">
-              <IosIcon icon={icon} color={iconColor} size="compact" />
-              <span className="text-[13px] font-medium text-[#1C1C1E] w-24 shrink-0">{label}</span>
-              <span className="text-[13px] font-semibold text-[#111827] w-9 text-right shrink-0 tabular-nums">{pct}%</span>
-              <div className="flex-1 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
-                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+      <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Top Referrers</h2>
+            <Link to="/dashboard/analytics" className="text-[13px] font-semibold text-[#007AFF]">View All</Link>
+          </div>
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-4 space-y-3">
+            {REFERRERS.map(({ icon, iconColor, label, pct, barColor }) => (
+              <div key={label} className="flex items-center gap-3">
+                <IosIcon icon={icon} color={iconColor} size="compact" />
+                <span className="text-[13px] font-medium text-[#1C1C1E] w-24 shrink-0">{label}</span>
+                <span className="text-[13px] font-semibold text-[#111827] w-9 text-right shrink-0 tabular-nums">{pct}%</span>
+                <div className="flex-1 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
+                  <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </ScrollReveal>
 
       {/* Recent Activity */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
-          <Link to="/dashboard/analytics" className="text-[13px] font-semibold text-[#007AFF]">View All</Link>
-        </div>
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] divide-y divide-[#E5E5EA]">
-          {ACTIVITY.map(({ icon, color, title, sub, time }) => (
-            <div key={title} className="flex items-center gap-3 p-3.5">
-              <IosIcon icon={icon} color={color} size="row" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
-                <p className="text-[12px] text-[#6B7280] truncate">{sub}</p>
+      <ScrollReveal direction="right" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
+            <Link to="/dashboard/analytics" className="text-[13px] font-semibold text-[#007AFF]">View All</Link>
+          </div>
+          <div className="rounded-2xl bg-white border border-[#E5E5EA] divide-y divide-[#E5E5EA]">
+            {ACTIVITY.map(({ icon, color, title, sub, time }) => (
+              <div key={title} className="flex items-center gap-3 p-3.5">
+                <IosIcon icon={icon} color={color} size="row" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
+                  <p className="text-[12px] text-[#6B7280] truncate">{sub}</p>
+                </div>
+                <span className="text-[12px] text-[#8E8E93] shrink-0 tabular-nums">{time}</span>
               </div>
-              <span className="text-[12px] text-[#8E8E93] shrink-0 tabular-nums">{time}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </ScrollReveal>
     </div>
   );
 };
