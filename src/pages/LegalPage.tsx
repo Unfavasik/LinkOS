@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -480,10 +480,10 @@ const BANNER_CLASS_BY_COLOR: Partial<Record<IosIconColor, string>> = {
 };
 
 export const LegalPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
 
-  const initialPolicyId = useMemo(() => {
+  const resolvePolicyParam = useCallback(() => {
     const param = searchParams.get('policy') || searchParams.get('tab');
     if (param && POLICIES.some((p) => p.id === param)) return param;
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -493,50 +493,78 @@ export const LegalPage: React.FC = () => {
     return POLICIES[0].id;
   }, [searchParams]);
 
-  const [activeId, setActiveId] = useState<string>(initialPolicyId);
+  const [activeId, setActiveId] = useState<string>(() => resolvePolicyParam());
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const mobileRailRef = useRef<HTMLDivElement>(null);
+  const railTrackRef = useRef<HTMLDivElement>(null);
+  const railThumbRef = useRef<HTMLDivElement>(null);
+  const railRafRef = useRef<number | null>(null);
   const mobileTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [railScrollState, setRailScrollState] = useState({
-    canLeft: false,
-    canRight: true,
-    progress: 0,
-    thumbRatio: 0.35,
-  });
+  const [railEdges, setRailEdges] = useState({ canLeft: false, canRight: true });
 
+  // Zero-re-render GPU update for scroll progress thumb; only flips React state when edge arrows appear/disappear
   const syncMobileRailScroll = useCallback(() => {
-    const el = mobileRailRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const left = el.scrollLeft;
-    const ratio = el.scrollWidth > 0 ? Math.min(1, el.clientWidth / el.scrollWidth) : 1;
-    setRailScrollState({
-      canLeft: left > 6,
-      canRight: maxScroll - left > 6,
-      progress: maxScroll > 0 ? Math.min(1, Math.max(0, left / maxScroll)) : 0,
-      thumbRatio: Math.max(0.22, ratio),
+    if (railRafRef.current !== null) return;
+    railRafRef.current = window.requestAnimationFrame(() => {
+      railRafRef.current = null;
+      const el = mobileRailRef.current;
+      if (!el) return;
+
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const left = el.scrollLeft;
+      const nextCanLeft = left > 6;
+      const nextCanRight = maxScroll - left > 6;
+
+      setRailEdges((prev) =>
+        prev.canLeft === nextCanLeft && prev.canRight === nextCanRight
+          ? prev
+          : { canLeft: nextCanLeft, canRight: nextCanRight }
+      );
+
+      const thumb = railThumbRef.current;
+      const track = railTrackRef.current;
+      if (thumb && track) {
+        const ratio = el.scrollWidth > 0 ? Math.max(0.22, Math.min(1, el.clientWidth / el.scrollWidth)) : 1;
+        const progress = maxScroll > 0 ? Math.min(1, Math.max(0, left / maxScroll)) : 0;
+        const trackWidth = track.clientWidth;
+        const thumbWidth = Math.max(24, trackWidth * ratio);
+        const travel = Math.max(0, trackWidth - thumbWidth);
+        thumb.style.width = `${thumbWidth}px`;
+        thumb.style.transform = `translate3d(${progress * travel}px, 0, 0)`;
+      }
     });
   }, []);
 
   useEffect(() => {
     syncMobileRailScroll();
-    window.addEventListener('resize', syncMobileRailScroll);
-    return () => window.removeEventListener('resize', syncMobileRailScroll);
+    window.addEventListener('resize', syncMobileRailScroll, { passive: true });
+    return () => {
+      window.removeEventListener('resize', syncMobileRailScroll);
+      if (railRafRef.current !== null) {
+        window.cancelAnimationFrame(railRafRef.current);
+      }
+    };
   }, [syncMobileRailScroll]);
 
-  // Auto-center the active policy pill inside the mobile rail whenever the policy changes
+  // Smoothly center the active policy tab horizontally WITHOUT triggering vertical page scroll jitter
   useEffect(() => {
+    const rail = mobileRailRef.current;
     const btn = mobileTabRefs.current[activeId];
-    if (btn && mobileRailRef.current) {
-      btn.scrollIntoView({
+    if (rail && btn) {
+      const targetLeft = Math.max(
+        0,
+        Math.min(
+          rail.scrollWidth - rail.clientWidth,
+          btn.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2
+        )
+      );
+      rail.scrollTo({
+        left: targetLeft,
         behavior: shouldReduceMotion ? 'auto' : 'smooth',
-        inline: 'center',
-        block: 'nearest',
       });
-      window.setTimeout(syncMobileRailScroll, 320);
     }
-  }, [activeId, shouldReduceMotion, syncMobileRailScroll]);
+  }, [activeId, shouldReduceMotion]);
 
   const scrollMobileRailBy = (delta: number) => {
     const el = mobileRailRef.current;
@@ -547,14 +575,14 @@ export const LegalPage: React.FC = () => {
     });
   };
 
-  // Keep active policy synced when user navigates via footer links (?policy=privacy vs ?policy=terms)
+  // Sync only when external navigation changes the query string (e.g. clicking Privacy Policy in Footer)
   useEffect(() => {
     const param = searchParams.get('policy') || searchParams.get('tab');
-    if (param && POLICIES.some((p) => p.id === param) && param !== activeId) {
+    if (param && POLICIES.some((p) => p.id === param)) {
       setActiveId(param);
       setSearchQuery('');
     }
-  }, [searchParams, activeId]);
+  }, [searchParams]);
 
   const activeIndex = Math.max(
     0,
@@ -564,11 +592,17 @@ export const LegalPage: React.FC = () => {
   const prevPolicy = activeIndex > 0 ? POLICIES[activeIndex - 1] : null;
   const nextPolicy = activeIndex < POLICIES.length - 1 ? POLICIES[activeIndex + 1] : null;
 
-  const handleSelectPolicy = (id: string) => {
+  const handleSelectPolicy = useCallback((id: string) => {
     setActiveId(id);
     setSearchQuery('');
-    setSearchParams({ policy: id }, { replace: true });
-  };
+    // Update URL silently without triggering a full React Router reconciliation cycle
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('policy', id);
+      url.hash = '';
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
+  }, []);
 
   const handleCopyUrl = (sectionId?: string) => {
     if (typeof window === 'undefined') return;
@@ -749,9 +783,9 @@ export const LegalPage: React.FC = () => {
           MAIN LEGAL READING WORKSPACE (Sticky Directory + Editorial Document)
          ══════════════════════════════════════════════════════════════════ */}
       <main className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-7 lg:py-12">
-        {/* Sticky Mobile Frosted Policy Switcher Dock with Rich Horizontal Scroll Affordances */}
+        {/* Sticky Mobile Frosted Policy Switcher Dock — 120fps Zero-Jank Scroll */}
         <div className="lg:hidden sticky top-[66px] z-30 -mx-4 px-4 py-2.5 mb-5">
-          {/* Header cue row: active policy counter + animated swipe hint */}
+          {/* Header cue row: active policy counter + lightweight swipe hint */}
           <div className="mb-1.5 px-1 flex items-center justify-between gap-2 text-[11.5px]">
             <span className="font-semibold text-[#3C3C43] tabular-nums">
               Policies{' '}
@@ -760,21 +794,14 @@ export const LegalPage: React.FC = () => {
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#007AFF]">
-              <motion.span
-                aria-hidden="true"
-                animate={shouldReduceMotion ? undefined : { x: [-2.5, 2.5, -2.5] }}
-                transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut' }}
-                className="inline-flex items-center"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-              </motion.span>
+              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Swipe left &amp; right</span>
             </span>
           </div>
 
           {/* Rail with clickable Left / Right edge fade scroll buttons */}
           <div className="ios-glass-popover relative rounded-2xl p-1.5 overflow-hidden">
-            {railScrollState.canLeft && (
+            {railEdges.canLeft && (
               <div
                 className="pointer-events-none absolute inset-y-0 left-0 z-20 flex items-center pl-1.5 pr-7"
                 style={{
@@ -798,7 +825,7 @@ export const LegalPage: React.FC = () => {
               onScroll={syncMobileRailScroll}
               role="tablist"
               aria-label="Select policy document"
-              className="flex items-center gap-1 overflow-x-auto scroll-smooth px-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-1 overflow-x-auto px-0.5 touch-pan-x [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {POLICIES.map((p) => {
                 const isSelected = p.id === active.id && !isSearching;
@@ -812,30 +839,24 @@ export const LegalPage: React.FC = () => {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => handleSelectPolicy(p.id)}
-                    className={`relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                      isSelected ? 'text-white' : 'text-[#3C3C43] hover:text-[#111827]'
+                    className={`relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out active:scale-[0.97] ${
+                      isSelected
+                        ? 'ios-glass-active-pill text-white'
+                        : 'text-[#3C3C43] hover:text-[#111827] hover:bg-white/55'
                     }`}
                   >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="legal-mobile-tab"
-                        transition={shouldReduceMotion ? { duration: 0.1 } : SPRING_SNAPPY}
-                        className="ios-glass-active-pill absolute inset-0 rounded-xl"
-                        aria-hidden="true"
-                      />
-                    )}
                     {isSelected ? (
-                      <p.icon className="relative z-10 w-3.5 h-3.5 text-white" strokeWidth={2.2} />
+                      <p.icon className="w-3.5 h-3.5 text-white shrink-0" strokeWidth={2.2} />
                     ) : (
-                      <IosIcon icon={p.icon} color={p.color} size="micro" className="relative z-10" />
+                      <IosIcon icon={p.icon} color={p.color} size="micro" />
                     )}
-                    <span className="relative z-10">{p.shortLabel}</span>
+                    <span>{p.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
 
-            {railScrollState.canRight && (
+            {railEdges.canRight && (
               <div
                 className="pointer-events-none absolute inset-y-0 right-0 z-20 flex items-center pl-7 pr-1.5"
                 style={{
@@ -855,15 +876,16 @@ export const LegalPage: React.FC = () => {
             )}
           </div>
 
-          {/* Live Horizontal Scroll Progress Track */}
+          {/* Live GPU-Driven Horizontal Scroll Progress Track (Zero React Re-renders) */}
           <div className="mt-2 px-3" aria-hidden="true">
-            <div className="relative h-1 w-full rounded-full bg-[#1C1C1E]/10 overflow-hidden">
+            <div
+              ref={railTrackRef}
+              className="relative h-1 w-full rounded-full bg-[#1C1C1E]/10 overflow-hidden"
+            >
               <div
-                className="absolute top-0 bottom-0 rounded-full bg-[#007AFF] transition-[left] duration-150 ease-out"
-                style={{
-                  width: `${Math.round(railScrollState.thumbRatio * 100)}%`,
-                  left: `${Math.round(railScrollState.progress * (1 - railScrollState.thumbRatio) * 100)}%`,
-                }}
+                ref={railThumbRef}
+                className="absolute top-0 bottom-0 left-0 rounded-full bg-[#007AFF] will-change-transform"
+                style={{ width: '35%', transform: 'translate3d(0px, 0, 0)' }}
               />
             </div>
           </div>
@@ -1015,17 +1037,16 @@ export const LegalPage: React.FC = () => {
             </div>
           </aside>
 
-          {/* ── Main Reading Canvas OR Live Search Results ── */}
+          {/* ── Main Reading Canvas OR Live Search Results (Permanently Mounted Glass Shell for Instant 60fps Swaps) ── */}
           <div className="lg:col-span-8 xl:col-span-9 min-w-0">
-            <AnimatePresence mode="wait">
+            <div className="ios-glass-stage-shell rounded-[28px] overflow-hidden">
               {isSearching ? (
                 <motion.div
                   key="search-results"
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-                  className="ios-glass-stage-shell rounded-[28px] p-6 sm:p-8"
+                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                  className="p-6 sm:p-8"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#1C1C1E]/8">
                     <div>
@@ -1103,11 +1124,10 @@ export const LegalPage: React.FC = () => {
               ) : (
                 <motion.article
                   key={active.id}
-                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: SMOOTH_EASE }}
-                  className="ios-glass-stage-shell rounded-[28px] overflow-hidden"
+                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                  className="will-change-[opacity,transform]"
                 >
                   {/* Policy-Tinted Frosted Keynote Document Banner */}
                   <div
@@ -1324,7 +1344,7 @@ export const LegalPage: React.FC = () => {
                   </div>
                 </motion.article>
               )}
-            </AnimatePresence>
+            </div>
 
             {/* Mobile Support Footer Card */}
             <ScrollReveal distance={18} className="mt-6 lg:hidden">

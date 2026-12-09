@@ -13,10 +13,6 @@ import {
   ShoppingBag,
   Star,
 } from 'lucide-react';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@astryxdesign/core/SegmentedControl';
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
@@ -544,41 +540,60 @@ export const LandingPage: React.FC = () => {
             </div>
           </section>
 
-          {/* ── 3. FEATURED TEMPLATES SHOWCASE (LUMINOUS BLUE GRADIENT BAND) ── */}
-          <section className="ios-landing-blue-gradient overflow-x-clip">
+          {/* ── 3. FEATURED TEMPLATES SHOWCASE ── */}
+          <section className="overflow-x-clip">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
               <ScrollReveal distance={20}>
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                   <div className="max-w-xl">
-                    <p className="text-[12.5px] font-semibold tracking-tight text-sky-200">
+                    <p className="text-[12.5px] font-semibold tracking-tight text-[#007AFF]">
                       Industry Templates · Ready in Minutes
                     </p>
-                    <h2 className="mt-1.5 text-[28px] sm:text-[36px] font-bold tracking-[-0.028em] leading-[1.12] text-white text-balance">
+                    <h2 className="mt-1.5 text-[28px] sm:text-[36px] font-bold tracking-[-0.028em] leading-[1.12] text-[#111827] text-balance">
                       Start with a layout built for your industry
                     </h2>
-                    <p className="mt-2.5 text-[15px] text-white/85 leading-[1.55]">
+                    <p className="mt-2.5 text-[15px] text-[#6B7280] leading-[1.55]">
                       Every template comes pre-structured with menus, pricing blocks, WhatsApp CTAs, and Google Maps embeds.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="rounded-xl bg-white/92 backdrop-blur-md p-0.5 shadow-sm">
-                      <SegmentedControl
-                        label="Filter featured templates by category"
-                        size="sm"
-                        value={templateFilter}
-                        onChange={(val) => setTemplateFilter(val as TemplateFilter)}
-                      >
-                        <SegmentedControlItem value="all" label="All" />
-                        <SegmentedControlItem value="food" label="Food & Café" />
-                        <SegmentedControlItem value="services" label="Services" />
-                        <SegmentedControlItem value="retail" label="Retail" />
-                      </SegmentedControl>
+                    <div
+                      role="tablist"
+                      aria-label="Filter featured templates by category"
+                      className="ios-glass-segmented inline-flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar"
+                    >
+                      {(
+                        [
+                          { value: 'all', label: 'All' },
+                          { value: 'food', label: 'Food & Café' },
+                          { value: 'services', label: 'Services' },
+                          { value: 'retail', label: 'Retail' },
+                        ] as const
+                      ).map((tab) => {
+                        const isActive = templateFilter === tab.value;
+                        return (
+                          <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            onClick={() => setTemplateFilter(tab.value)}
+                            className={`px-3.5 py-1.5 text-[13px] rounded-[10px] whitespace-nowrap shrink-0 transition-[background-color,color,box-shadow] duration-150 ${
+                              isActive
+                                ? 'ios-glass-thumb text-[#111827] font-semibold'
+                                : 'text-[#6B7280] hover:text-[#111827] font-medium'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     <Link
                       to="/templates"
-                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-white hover:text-sky-100 whitespace-nowrap transition-colors"
+                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
                     >
                       All templates
                       <ChevronRight className="w-4 h-4" />
