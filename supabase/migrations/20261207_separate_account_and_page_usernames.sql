@@ -28,6 +28,11 @@ security definer
 set search_path = public
 as $$
 begin
+  -- The auth trigger runs without a JWT, while the existing user_profiles
+  -- guard intentionally requires auth.uid(). Set the new user's subject only
+  -- for this transaction so the guard can validate the insert normally.
+  perform set_config('request.jwt.claim.sub', new.id::text, true);
+
   insert into public.user_profiles (user_id, username, email, display_name, role)
   values (
     new.id::text,
