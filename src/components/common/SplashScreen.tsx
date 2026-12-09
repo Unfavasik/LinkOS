@@ -161,35 +161,19 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
   );
 };
 
-const APP_ROUTE_PREFIXES = [
-  '/',
-  '/about',
-  '/pricing',
-  '/features',
-  '/templates',
-  '/resources',
-  '/legal',
-  '/help',
-  '/announcements',
-  '/admin',
-  '/login',
-  '/signup',
-  '/reset-password',
-  '/onboarding',
-  '/dashboard',
-];
-
 function isLinkosAppRoute(pathname: string): boolean {
-  if (pathname === '/') return true;
-  return APP_ROUTE_PREFIXES.some((prefix) => prefix !== '/' && pathname.startsWith(prefix));
+  // The splash is an entry animation, not a page-level loading state. Showing
+  // it on dashboard/auth routes makes direct navigation and full-page captures
+  // look like the app is still loading even after the route is ready.
+  return pathname === '/';
 }
 
 export const SPLASH_BG_VIDEO = '/assets/aistudio/motionsites-background-1ed54127_db250406.mp4';
 export const SPLASH_BG_POSTER = '/assets/aistudio/splash-poster.webp';
 
 /**
- * Full-screen iOS Splash Screen playing the slow 4-phase Linkos Animated Reveal over the motion video backdrop.
- * Skips merchant public storefront routes so visitor business pages load immediately.
+ * Full-screen iOS Splash Screen for the home entry route only. Protected and
+ * public content routes render immediately without a blocking overlay.
  */
 export const SplashScreen: React.FC = () => {
   const { pathname } = useLocation();
