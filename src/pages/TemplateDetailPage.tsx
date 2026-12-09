@@ -25,6 +25,7 @@ import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Profile } from '../types';
+import { hasAuthenticatedTemplateUser, templateLoginPath } from '../lib/templateAuth';
 
 const CATEGORY_COVERS: Record<string, string> = {
   'Food & Cafe': '/images/cafe/cover.webp',
@@ -156,7 +157,13 @@ export const TemplateDetailPage: React.FC = () => {
             <div className="mt-5 flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setWizardOpen(true)}
+                onClick={async () => {
+                  if (!(await hasAuthenticatedTemplateUser())) {
+                    navigate(templateLoginPath(template.id));
+                    return;
+                  }
+                  setWizardOpen(true);
+                }}
                 className="flex-1 h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors"
               >
                 Use This Template

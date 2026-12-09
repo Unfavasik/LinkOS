@@ -175,6 +175,11 @@ function friendlyLoginError(err: unknown): string {
   return 'Failed to sign in. Please check your email and password.';
 }
 
+function safePostAuthPath(value: string | null, fallback: string): string {
+  if (value && value.startsWith('/') && !value.startsWith('//')) return value;
+  return fallback;
+}
+
 /** Authentic 51×31px Apple iOS spring toggle switch */
 const IosSpringSwitch: React.FC<{
   checked: boolean;
@@ -337,7 +342,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
           setStage('verifying');
           const admin = await verifyAdmin(data.user.email || cleanEmail, data.user.id);
-          navigate(admin ? '/admin' : '/dashboard');
+          navigate(safePostAuthPath(searchParams.get('redirect'), admin ? '/admin' : '/dashboard'));
           return;
         }
 
@@ -450,7 +455,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         });
         const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
         if (adminRoute) {
-          navigate('/admin');
+          navigate(safePostAuthPath(searchParams.get('redirect'), '/admin'));
           return;
         }
         setSignupStep(2);
