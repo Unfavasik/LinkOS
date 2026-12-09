@@ -176,8 +176,8 @@ export const TopicCapabilitiesGrid: React.FC = () => {
           className="scroll-mt-24 py-14 lg:py-20 border-t border-[#1C1C1E]/8"
         >
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Editorial Story + 3 Focused Modes */}
-            <ScrollReveal distance={26} className="lg:col-span-5 order-2 lg:order-1">
+            {/* Editorial Story + 3 Focused Modes (Top on Mobile, Left on Desktop) */}
+            <ScrollReveal distance={26} className="lg:col-span-5 order-1">
               <p className="font-mono text-[12px] font-semibold text-[#007AFF] tabular-nums">
                 01 · Storefront Studio
               </p>
@@ -253,8 +253,8 @@ export const TopicCapabilitiesGrid: React.FC = () => {
               </div>
             </ScrollReveal>
 
-            {/* Interactive iOS Glass Stage */}
-            <ScrollReveal distance={26} delay={0.06} className="lg:col-span-7 order-1 lg:order-2">
+            {/* Interactive iOS Glass Stage (Below Story on Mobile, Right on Desktop) */}
+            <ScrollReveal distance={26} delay={0.06} className="lg:col-span-7 order-2">
               <div className="ios-glass-stage-shell rounded-[28px] overflow-hidden flex flex-col">
                 <div className="px-5 sm:px-6 py-3.5 border-b border-white/85 bg-white/70 flex items-center justify-between gap-3 text-[12px]">
                   <span className="font-semibold text-[#1C1C1E] truncate">
@@ -417,8 +417,8 @@ export const TopicCapabilitiesGrid: React.FC = () => {
           className="scroll-mt-24 py-14 lg:py-20 border-t border-[#1C1C1E]/8"
         >
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Interactive iOS Glass Stage (Left on Desktop, First on Mobile) */}
-            <ScrollReveal distance={26} className="lg:col-span-7 order-1">
+            {/* Interactive iOS Glass Stage (Below Story on Mobile, Left on Desktop) */}
+            <ScrollReveal distance={26} className="lg:col-span-7 order-2 lg:order-1">
               <div className="ios-glass-stage-shell rounded-[28px] overflow-hidden flex flex-col">
                 <div className="px-5 sm:px-6 py-3.5 border-b border-white/85 bg-white/70 flex items-center justify-between gap-3 text-[12px]">
                   <span className="font-semibold text-[#1C1C1E] truncate">
@@ -469,8 +469,8 @@ export const TopicCapabilitiesGrid: React.FC = () => {
               </div>
             </ScrollReveal>
 
-            {/* Editorial Story + 3 Focused Modes (Right on Desktop) */}
-            <ScrollReveal distance={26} delay={0.06} className="lg:col-span-5 order-2">
+            {/* Editorial Story + 3 Focused Modes (Top on Mobile, Right on Desktop) */}
+            <ScrollReveal distance={26} delay={0.06} className="lg:col-span-5 order-1 lg:order-2">
               <p className="font-mono text-[12px] font-semibold text-[#007AFF] tabular-nums">
                 03 · Workspace & Cloud
               </p>

@@ -334,7 +334,7 @@ export const LandingPage: React.FC = () => {
                           placeholder="yourbusiness"
                           autoComplete="off"
                           spellCheck={false}
-                          className="w-full bg-transparent text-[15px] font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+                          className="w-full bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
                         />
                       </label>
                       <motion.button
@@ -528,52 +528,58 @@ export const LandingPage: React.FC = () => {
             </div>
           </section>
 
-          {/* ── 3. FEATURED TEMPLATES SHOWCASE (INTERACTIVE FILTER + ASYMMETRIC GRID) ── */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
-            <ScrollReveal distance={20}>
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div className="max-w-xl">
-                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
-                    Start with a layout built for your industry
-                  </h2>
-                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
-                    Every template comes pre-structured with menus, pricing blocks, WhatsApp CTAs, and Google Maps embeds.
-                  </p>
+          {/* ── 3. FEATURED TEMPLATES SHOWCASE (LUMINOUS BLUE GRADIENT BAND) ── */}
+          <section className="ios-landing-blue-gradient overflow-x-clip">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
+              <ScrollReveal distance={20}>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+                  <div className="max-w-xl">
+                    <p className="text-[12.5px] font-semibold tracking-tight text-sky-200">
+                      Industry Templates · Ready in Minutes
+                    </p>
+                    <h2 className="mt-1.5 text-[28px] sm:text-[36px] font-bold tracking-[-0.028em] leading-[1.12] text-white text-balance">
+                      Start with a layout built for your industry
+                    </h2>
+                    <p className="mt-2.5 text-[15px] text-white/85 leading-[1.55]">
+                      Every template comes pre-structured with menus, pricing blocks, WhatsApp CTAs, and Google Maps embeds.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="rounded-xl bg-white/92 backdrop-blur-md p-0.5 shadow-sm">
+                      <SegmentedControl
+                        label="Filter featured templates by category"
+                        size="sm"
+                        value={templateFilter}
+                        onChange={(val) => setTemplateFilter(val as TemplateFilter)}
+                      >
+                        <SegmentedControlItem value="all" label="All" />
+                        <SegmentedControlItem value="food" label="Food & Café" />
+                        <SegmentedControlItem value="services" label="Services" />
+                        <SegmentedControlItem value="retail" label="Retail" />
+                      </SegmentedControl>
+                    </div>
+
+                    <Link
+                      to="/templates"
+                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-white hover:text-sky-100 whitespace-nowrap transition-colors"
+                    >
+                      All templates
+                      <ChevronRight className="w-4 h-4" />
+                    </Link>
+                  </div>
                 </div>
+              </ScrollReveal>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <SegmentedControl
-                    label="Filter featured templates by category"
-                    size="sm"
-                    value={templateFilter}
-                    onChange={(val) => setTemplateFilter(val as TemplateFilter)}
-                  >
-                    <SegmentedControlItem value="all" label="All" />
-                    <SegmentedControlItem value="food" label="Food & Café" />
-                    <SegmentedControlItem value="services" label="Services" />
-                    <SegmentedControlItem value="retail" label="Retail" />
-                  </SegmentedControl>
-
-                  <Link
-                    to="/templates"
-                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
-                  >
-                    All templates
-                    <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={templateFilter}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28, ease: SMOOTH_EASE }}
-                className="mt-7 grid lg:grid-cols-12 gap-5 items-stretch"
-              >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={templateFilter}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.28, ease: SMOOTH_EASE }}
+                  className="mt-8 grid lg:grid-cols-12 gap-5 items-stretch"
+                >
                 {featuredLead && (
                   <ScrollReveal
                     direction="left"
@@ -676,6 +682,7 @@ export const LandingPage: React.FC = () => {
                 )}
               </motion.div>
             </AnimatePresence>
+            </div>
           </section>
 
           {/* ── 4. ALL 33 CAPABILITIES ORGANIZED BY TOPIC (AUTO-PLAY LOOP, ZERO DEV CONTROLS) ── */}

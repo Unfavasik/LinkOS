@@ -1016,6 +1016,52 @@ button, input, textarea, select {
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
 }
 
+/* Subtle Apple iOS Classic Glass document header tints for LegalPage */
+.ios-legal-banner--blue {
+  background-image: linear-gradient(135deg, rgba(219, 237, 255, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(235, 245, 255, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--green {
+  background-image: linear-gradient(135deg, rgba(218, 247, 230, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(234, 252, 242, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--teal {
+  background-image: linear-gradient(135deg, rgba(214, 244, 252, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(232, 249, 255, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--red {
+  background-image: linear-gradient(135deg, rgba(255, 228, 230, 0.68) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(255, 241, 242, 0.76) 100%) !important;
+}
+
+.ios-legal-banner--purple {
+  background-image: linear-gradient(135deg, rgba(237, 229, 255, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(244, 239, 255, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--indigo {
+  background-image: linear-gradient(135deg, rgba(226, 232, 255, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(238, 242, 255, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--orange {
+  background-image: linear-gradient(135deg, rgba(255, 238, 214, 0.72) 0%, rgba(255, 255, 255, 0.88) 62%, rgba(255, 247, 234, 0.78) 100%) !important;
+}
+
+.ios-legal-banner--gray {
+  background-image: linear-gradient(135deg, rgba(229, 233, 240, 0.72) 0%, rgba(255, 255, 255, 0.90) 62%, rgba(241, 245, 249, 0.78) 100%) !important;
+}
+
+/* Luminous Apple iOS Blue Gradient Band (Landing Page Section 3 Showcase) */
+.ios-landing-blue-gradient {
+  position: relative;
+  background-color: #0A3D8F;
+  background-image:
+    radial-gradient(62% 70% at 14% 12%, rgba(96, 195, 255, 0.42) 0%, transparent 62%),
+    radial-gradient(54% 66% at 88% 82%, rgba(56, 189, 248, 0.34) 0%, transparent 64%),
+    linear-gradient(135deg, #062254 0%, #0A46A8 44%, #007AFF 82%, #299BFF 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+
 
 
 

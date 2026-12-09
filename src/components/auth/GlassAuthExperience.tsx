@@ -1331,11 +1331,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                       />
                       <p className="text-[13px] leading-[1.4] text-[#6E6E73]">
                         I agree to the{' '}
-                        <Link to="/legal" className="font-medium text-[#007AFF] hover:underline">
+                        <Link to="/legal?policy=terms" className="font-medium text-[#007AFF] hover:underline">
                           Terms
                         </Link>{' '}
                         and{' '}
-                        <Link to="/legal" className="font-medium text-[#007AFF] hover:underline">
+                        <Link to="/legal?policy=privacy" className="font-medium text-[#007AFF] hover:underline">
                           Privacy Policy
                         </Link>
                         .
@@ -1438,11 +1438,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                 aria-label="Legal and help"
                 className="ios-glass-hero-text mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-white/85"
               >
-                <Link to="/legal" className="transition-colors hover:text-white">
+                <Link to="/legal?policy=terms" className="transition-colors hover:text-white">
                   Terms of Service
                 </Link>
                 <span aria-hidden="true">·</span>
-                <Link to="/legal" className="transition-colors hover:text-white">
+                <Link to="/legal?policy=privacy" className="transition-colors hover:text-white">
                   Privacy Policy
                 </Link>
                 <span aria-hidden="true">·</span>

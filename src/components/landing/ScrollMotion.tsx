@@ -91,11 +91,11 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
   delay = 0,
-  distance = 44,
-  amount = 0.16,
-  margin = '0px 0px -36px 0px',
+  distance = 36,
+  amount = 0.06,
+  margin = '0px 0px 40px 0px',
   direction,
-  once = false,
+  once = true,
 }) => {
   const scrollDir = useScrollDirection();
   const resolvedDirection: Direction = direction ?? scrollDir;
