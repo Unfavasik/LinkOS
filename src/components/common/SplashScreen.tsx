@@ -194,7 +194,9 @@ export const SplashScreen: React.FC = () => {
     // of every route load prevents protected pages and screenshots from being
     // covered by a stale full-screen loading layer.
     window.sessionStorage.setItem('linkos-splash-seen', '1');
-    const exitTimer = window.setTimeout(() => setPhase('exiting'), 1800);
+    // The logo's last glow phase finishes at about 4 seconds. Keep the home
+    // route covered until the animation is actually complete.
+    const exitTimer = window.setTimeout(() => setPhase('exiting'), 4150);
     return () => window.clearTimeout(exitTimer);
   }, [phase]);
 
@@ -209,7 +211,6 @@ export const SplashScreen: React.FC = () => {
   return (
     <div
       role="presentation"
-      onClick={() => setPhase('exiting')}
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#02040A] px-6 transition-[opacity,transform] duration-[650ms] ease-out ${
         phase === 'exiting' ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
       }`}
