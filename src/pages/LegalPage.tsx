@@ -824,7 +824,11 @@ export const LegalPage: React.FC = () => {
                         aria-hidden="true"
                       />
                     )}
-                    <p.icon className="relative z-10 w-3.5 h-3.5" />
+                    {isSelected ? (
+                      <p.icon className="relative z-10 w-3.5 h-3.5 text-white" strokeWidth={2.2} />
+                    ) : (
+                      <IosIcon icon={p.icon} color={p.color} size="micro" className="relative z-10" />
+                    )}
                     <span className="relative z-10">{p.shortLabel}</span>
                   </button>
                 );

@@ -53,10 +53,21 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
               <motion.span
                 whileTap={{ scale: 0.88 }}
                 transition={SPRING_TAB}
-                className="inline-flex flex-col items-center gap-1"
+                className="inline-flex flex-col items-center gap-0.5"
               >
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.8} />
-                <span>{label}</span>
+                <span
+                  className={`inline-flex items-center justify-center w-9 h-7 rounded-full transition-colors ${
+                    isActive ? 'bg-[#007AFF]/12' : 'bg-transparent'
+                  }`}
+                >
+                  <Icon
+                    className="w-[20px] h-[20px]"
+                    strokeWidth={isActive ? 2.25 : 1.85}
+                    fill={isActive ? 'currentColor' : 'none'}
+                    fillOpacity={isActive ? 0.18 : 0}
+                  />
+                </span>
+                <span className={isActive ? 'font-semibold' : ''}>{label}</span>
               </motion.span>
             </Link>
           );

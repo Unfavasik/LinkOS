@@ -6,8 +6,11 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  LayoutTemplate,
   Loader2,
   Play,
+  QrCode,
+  ShoppingBag,
   Star,
 } from 'lucide-react';
 import {
@@ -17,6 +20,7 @@ import {
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
+import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { InteractiveStorefrontPhone } from '../components/landing/InteractiveStorefrontPhone';
 import { TopicCapabilitiesGrid } from '../components/landing/TopicCapabilitiesGrid';
 import {
@@ -148,19 +152,31 @@ const METRICS: MetricItem[] = [
   },
 ];
 
-const STEPS = [
+const STEPS: {
+  n: string;
+  icon: React.ElementType;
+  color: IosIconColor;
+  title: string;
+  description: string;
+}[] = [
   {
     n: '01',
+    icon: LayoutTemplate,
+    color: 'blue',
     title: 'Pick an industry template',
     description: 'Choose a layout crafted for cafés, salons, auto workshops, clinics, or retail shops.',
   },
   {
     n: '02',
+    icon: ShoppingBag,
+    color: 'green',
     title: 'Add your catalog & WhatsApp',
     description: 'Swap in your items, photos, pricing, store hours, and Google Maps link with zero code.',
   },
   {
     n: '03',
+    icon: QrCode,
+    color: 'indigo',
     title: 'Publish & share everywhere',
     description: 'Put your Linkos URL in Instagram, Google Business Profile, and on your counter QR standee.',
   },
@@ -725,8 +741,13 @@ export const LandingPage: React.FC = () => {
                       transition={{ duration: 0.22, ease: SMOOTH_EASE }}
                       className="h-full p-6"
                     >
-                      <span className="font-mono text-[13px] font-semibold text-[#007AFF]">{step.n}</span>
-                      <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
+                      <div className="flex items-center justify-between gap-3">
+                        <IosIcon icon={step.icon} color={step.color} size="row" />
+                        <span className="font-mono text-[12px] font-semibold text-[#8E8E93] tabular-nums">
+                          {step.n}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
                         {step.title}
                       </h3>
                       <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.55] text-pretty">

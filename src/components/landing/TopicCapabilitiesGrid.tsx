@@ -86,18 +86,21 @@ const WORKSPACE_MODES: ShowcaseMode[] = [
 const COMMERCE_SUBFEATURES = [
   {
     icon: Filter,
+    color: 'blue' as const,
     title: 'Smart Category Filters',
     description:
       'Help diners and salon clients narrow veg/non-veg items, treatments, or price tiers in a single tap.',
   },
   {
     icon: Globe,
+    color: 'indigo' as const,
     title: 'Custom Domains & SSL',
     description:
       'Connect your own .com or .in domain with fast edge delivery and automatic HTTPS certificates.',
   },
   {
     icon: MapPin,
+    color: 'green' as const,
     title: 'Local SEO & Google Maps',
     description:
       'Structured business hours, verified reviews, and one-tap directions built to rank locally.',
@@ -393,9 +396,11 @@ export const TopicCapabilitiesGrid: React.FC = () => {
 
           {/* Crisp 3-Column Supporting Editorial Strip (Linear/Stripe style — zero card bloat) */}
           <div className="mt-10 pt-8 border-t border-[#1C1C1E]/8 grid sm:grid-cols-3 gap-6 lg:gap-8">
-            {COMMERCE_SUBFEATURES.map(({ icon: Icon, title, description }) => (
+            {COMMERCE_SUBFEATURES.map(({ icon, color, title, description }) => (
               <div key={title} className="flex items-start gap-3">
-                <Icon className="w-4 h-4 text-[#007AFF] mt-1 shrink-0" />
+                <div className="mt-0.5 shrink-0">
+                  <IosIcon icon={icon} color={color} size="compact" />
+                </div>
                 <div>
                   <h4 className="text-[14.5px] font-semibold tracking-[-0.012em] text-[#111827]">
                     {title}

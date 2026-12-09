@@ -10,7 +10,7 @@ export type IosIconColor =
   | 'red'
   | 'gray';
 
-export type IosIconSize = 'compact' | 'row' | 'feature';
+export type IosIconSize = 'micro' | 'compact' | 'row' | 'feature';
 
 interface IosIconProps {
   icon: React.ElementType;
@@ -32,17 +32,19 @@ const COLOR_CLASS: Record<IosIconColor, string> = {
 };
 
 const SIZE_CLASS: Record<IosIconSize, string> = {
+  micro: 'ios-icon-tile--micro',
   compact: 'ios-icon-tile--compact',
   row: '',
   feature: 'ios-icon-tile--feature',
 };
 
 /**
- * Native Apple iOS Squircle Icon container.
- * Wraps a pure white Lucide SVG glyph inside a semantic iOS system color tile:
- *  - compact: 26x26, radius 6px (toolbars, dropdown menus)
- *  - row:     32x32, radius 8px (standard list rows, sidebars, settings)
- *  - feature: 38x38, radius 10px (feature cards, builder widgets)
+ * Native Apple iOS Classic Glass Squircle Icon container.
+ * Wraps a crisp white SF-style SVG glyph inside a glossy multi-stop iOS system tile:
+ *  - micro:   20x20, radius 6px   (inline chips, mobile policy tabs)
+ *  - compact: 26x26, radius 7.5px (toolbars, dropdown menus, dense lists)
+ *  - row:     32x32, radius 9px   (standard list rows, sidebars, settings)
+ *  - feature: 40x40, radius 11px  (feature cards, legal headers, builder widgets)
  */
 export const IosIcon: React.FC<IosIconProps> = ({
   icon: Icon,
@@ -58,7 +60,7 @@ export const IosIcon: React.FC<IosIconProps> = ({
       aria-label={label}
       role={label ? 'img' : undefined}
     >
-      <Icon strokeWidth={2} aria-hidden="true" />
+      <Icon strokeWidth={2.15} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" />
     </span>
   );
 };
