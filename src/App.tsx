@@ -65,6 +65,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
 import { SplashScreen } from './components/common/SplashScreen';
+import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
 
 /**
@@ -131,11 +132,18 @@ function HelpSlugRedirect() {
 const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const useGlobalGlass = isPlatformGlassRoute(pathname);
+  const handleAppRefresh = async () => {
+    // Match Rofik-Godi: refresh the auth token first, then reload the current
+    // route so every page starts with fresh data without changing its URL.
+    try { await supabase?.auth.getSession(); } catch { /* page reload remains the fallback */ }
+    window.location.reload();
+  };
 
   return (
     <div className={`ios-app relative min-h-screen ${useGlobalGlass ? 'ios-glass-theme' : ''}`}>
       {useGlobalGlass && <IosGlassBackdrop />}
       <div className="relative z-10 min-h-screen">{children}</div>
+      <PullToRefresh onRefresh={handleAppRefresh} />
     </div>
   );
 };
