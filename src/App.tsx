@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { mutate as mutateSWR } from 'swr';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { LandingPage } from './pages/LandingPage';
@@ -133,10 +134,15 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const useGlobalGlass = isPlatformGlassRoute(pathname);
   const handleAppRefresh = async () => {
-    // Match Rofik-Godi: refresh the auth token first, then reload the current
-    // route so every page starts with fresh data without changing its URL.
-    try { await supabase?.auth.getSession(); } catch { /* page reload remains the fallback */ }
-    window.location.reload();
+    // Keep the current React tree mounted. A hard reload would remount `/` and
+    // replay the full-screen entry splash, which is not an in-app refresh.
+    const tasks: Array<Promise<unknown>> = [mutateSWR(() => true)];
+    if (supabase) tasks.push(supabase.auth.getSession());
+    await Promise.race([
+      Promise.allSettled(tasks),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 4500)),
+    ]);
+    window.dispatchEvent(new Event('linkos:app-refresh'));
   };
 
   return (
