@@ -14,15 +14,10 @@ alter table public.user_profiles
   add constraint user_profiles_username_format
   check (username is null or username ~ '^[a-z0-9-]{4,30}$');
 
-alter table public.profiles
-  drop constraint if exists profiles_username_format;
-alter table public.profiles
-  add constraint profiles_username_format
-  check (username is null or username ~ '^[a-z0-9-]{4,30}$');
-
-create unique index if not exists profiles_username_lower_uidx
-  on public.profiles (lower(username))
-  where username is not null;
+-- Do not add a new page-username constraint or unique index here. Existing
+-- installations contain legacy short and duplicate page usernames; changing
+-- those public URLs during account migration would be data-destructive. Page
+-- username availability continues to be checked by its existing RPC.
 
 -- Persist the chosen username even when email confirmation means the client
 -- does not receive a session immediately after sign-up.
