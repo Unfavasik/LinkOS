@@ -65,7 +65,7 @@ import { NeedleAssistantPage } from './pages/dashboard/NeedleAssistantPage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
-import { SplashScreen } from './components/common/SplashScreen';
+import { SPLASH_SKIP_ONCE_KEY, SplashScreen } from './components/common/SplashScreen';
 import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
 
@@ -134,15 +134,17 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const useGlobalGlass = isPlatformGlassRoute(pathname);
   const handleAppRefresh = async () => {
-    // Keep the current React tree mounted. A hard reload would remount `/` and
-    // replay the full-screen entry splash, which is not an in-app refresh.
+    // Revalidate mounted SWR resources before the real reload. The one-shot
+    // flag lets every StorageService/Supabase page fetch fresh data without
+    // replaying the full-screen entry splash after the reload.
     const tasks: Array<Promise<unknown>> = [mutateSWR(() => true)];
     if (supabase) tasks.push(supabase.auth.getSession());
     await Promise.race([
       Promise.allSettled(tasks),
       new Promise<void>((resolve) => window.setTimeout(resolve, 4500)),
     ]);
-    window.dispatchEvent(new Event('linkos:app-refresh'));
+    window.sessionStorage.setItem(SPLASH_SKIP_ONCE_KEY, '1');
+    window.location.reload();
   };
 
   return (

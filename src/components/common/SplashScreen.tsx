@@ -170,6 +170,7 @@ function isLinkosAppRoute(pathname: string): boolean {
 
 export const SPLASH_BG_VIDEO = '/assets/aistudio/motionsites-background-1ed54127_db250406.mp4';
 export const SPLASH_BG_POSTER = '/assets/aistudio/splash-poster.webp';
+export const SPLASH_SKIP_ONCE_KEY = 'linkos-splash-skip-once';
 
 /**
  * Full-screen iOS Splash Screen for the home entry route only. Protected and
@@ -177,9 +178,11 @@ export const SPLASH_BG_POSTER = '/assets/aistudio/splash-poster.webp';
  */
 export const SplashScreen: React.FC = () => {
   const { pathname } = useLocation();
+  const skipOnce = typeof window !== 'undefined'
+    && window.sessionStorage.getItem(SPLASH_SKIP_ONCE_KEY) === '1';
   const shouldShow = typeof window === 'undefined'
     ? true
-    : window.sessionStorage.getItem('linkos-splash-seen') !== '1';
+    : !skipOnce && window.sessionStorage.getItem('linkos-splash-seen') !== '1';
   const [phase, setPhase] = useState<'visible' | 'exiting' | 'done'>(() => {
     if (!isLinkosAppRoute(pathname) || !shouldShow) return 'done';
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -189,6 +192,7 @@ export const SplashScreen: React.FC = () => {
   });
 
   useEffect(() => {
+    if (skipOnce) window.sessionStorage.removeItem(SPLASH_SKIP_ONCE_KEY);
     if (phase !== 'visible') return;
     // Show the branded boot animation once per browser session. Keeping it out
     // of every route load prevents protected pages and screenshots from being
@@ -198,7 +202,7 @@ export const SplashScreen: React.FC = () => {
     // route covered until the animation is actually complete.
     const exitTimer = window.setTimeout(() => setPhase('exiting'), 4150);
     return () => window.clearTimeout(exitTimer);
-  }, [phase]);
+  }, [phase, skipOnce]);
 
   useEffect(() => {
     if (phase !== 'exiting') return;
