@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { LandingPage } from './pages/LandingPage';
@@ -86,31 +87,24 @@ const AuthSynchronizer: React.FC = () => {
   React.useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    // Check existing session on load
-    supabase.auth.getSession().then(({ data }) => {
-      if (data?.session?.user) {
-        const u = data.session.user;
-        const email = u.email || 'ayatulsekh3037@gmail.com';
-        StorageService.setActiveUser({
-          id: u.id,
-          email,
-        });
-        void verifyAdmin(email, u.id);
+    const syncSession = (session: Session | null) => {
+      const user = session?.user;
+      if (!user) {
+        StorageService.setActiveUser(null);
+        return;
       }
-    });
+      const email = user.email || '';
+      StorageService.setActiveUser({ id: user.id, email });
+      // Do not block auth restoration on an admin lookup.
+      window.setTimeout(() => void verifyAdmin(email, user.id), 0);
+    };
+
+    // Restore the persisted Supabase session before protected layouts run.
+    void supabase.auth.getSession().then(({ data }) => syncSession(data.session));
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        const u = session.user;
-        const email = u.email || 'ayatulsekh3037@gmail.com';
-        StorageService.setActiveUser({
-          id: u.id,
-          email,
-        });
-        // Supabase warns against starting another auth-backed request inline
-        // inside onAuthStateChange. Defer the role lookup to the next turn.
-        window.setTimeout(() => void verifyAdmin(email, u.id), 0);
-      }
+      if (event === 'SIGNED_OUT') syncSession(null);
+      else if (session?.user) syncSession(session);
     });
 
     return () => {

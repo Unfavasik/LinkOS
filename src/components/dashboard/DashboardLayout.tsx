@@ -35,6 +35,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { StorageService } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
 import { Profile } from '../../types';
 import { ShareModal } from '../profile/ShareModal';
 import { SuspendedAccountPage } from '../../pages/SuspendedAccountPage';
@@ -65,9 +66,22 @@ export const DashboardLayout: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
     async function load() {
-      const activeUser = StorageService.getActiveUser();
+      // Supabase restores its persisted session asynchronously. On a hard
+      // refresh the local mirror may not have been written yet, so wait for
+      // the authoritative session before deciding that the user is signed out.
+      let activeUser = StorageService.getActiveUser();
+      if (!activeUser && supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.user) {
+          activeUser = {
+            id: data.session.user.id,
+            email: data.session.user.email || '',
+          };
+          StorageService.setActiveUser(activeUser);
+        }
+      }
       if (!activeUser) {
-        navigate('/login');
+        if (isMounted) navigate('/login');
         return;
       }
       const p = await StorageService.getCurrentUserProfile();

@@ -193,8 +193,11 @@ export const SPLASH_BG_POSTER = '/assets/aistudio/splash-poster.webp';
  */
 export const SplashScreen: React.FC = () => {
   const { pathname } = useLocation();
+  const shouldShow = typeof window === 'undefined'
+    ? true
+    : window.sessionStorage.getItem('linkos-splash-seen') !== '1';
   const [phase, setPhase] = useState<'visible' | 'exiting' | 'done'>(() => {
-    if (!isLinkosAppRoute(pathname)) return 'done';
+    if (!isLinkosAppRoute(pathname) || !shouldShow) return 'done';
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       return 'done';
     }
@@ -203,8 +206,11 @@ export const SplashScreen: React.FC = () => {
 
   useEffect(() => {
     if (phase !== 'visible') return;
-    // Allow all 4 slow motion phases (dot drop → staggered letters → liquid wave slice → micro-glow) to complete and breathe (~4.15s)
-    const exitTimer = window.setTimeout(() => setPhase('exiting'), 4150);
+    // Show the branded boot animation once per browser session. Keeping it out
+    // of every route load prevents protected pages and screenshots from being
+    // covered by a stale full-screen loading layer.
+    window.sessionStorage.setItem('linkos-splash-seen', '1');
+    const exitTimer = window.setTimeout(() => setPhase('exiting'), 1800);
     return () => window.clearTimeout(exitTimer);
   }, [phase]);
 
