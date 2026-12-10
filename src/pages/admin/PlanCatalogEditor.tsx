@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
-import { ChevronDown, ChevronUp, Save } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { DEFAULT_PLAN_CATALOG, fetchAllPlans, type PlanCatalogEntry } from '../../lib/plans';
 import { PANEL } from './AdminShared';
@@ -14,11 +14,18 @@ export const PlanCatalogEditor: React.FC = () => {
   const [drafts, setDrafts] = useState<Record<string, PlanCatalogEntry>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [featureRemoveMode, setFeatureRemoveMode] = useState(false);
+  const [selectedFeatureIndices, setSelectedFeatureIndices] = useState<number[]>([]);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     setDrafts(Object.fromEntries(plans.map((plan) => [plan.id, { ...plan, features: [...plan.features] }])));
   }, [plans]);
+
+  useEffect(() => {
+    setFeatureRemoveMode(false);
+    setSelectedFeatureIndices([]);
+  }, [selectedId]);
 
   const updateDraft = (plan: PlanCatalogEntry, patch: Partial<PlanCatalogEntry>) => {
     setDrafts((current) => ({ ...current, [plan.id]: { ...(current[plan.id] || plan), ...patch } }));
@@ -39,7 +46,7 @@ export const PlanCatalogEditor: React.FC = () => {
       website_limit: draft.website_limit,
       product_limit: draft.product_limit,
       data_limit_mb: draft.storage_limit_mb,
-      features: draft.features,
+      features: draft.features.map((feature) => feature.trim()).filter(Boolean),
       is_active: draft.is_active,
       sort_order: draft.sort_order,
       updated_at: new Date().toISOString(),
@@ -102,7 +109,54 @@ export const PlanCatalogEditor: React.FC = () => {
               <label><span className={fieldLabelClass}>Website limit (blank = unlimited)</span><input className={inputClass} type="number" min="0" value={draft.website_limit ?? ''} onChange={(event) => updateDraft(plan, { website_limit: event.target.value === '' ? null : Number(event.target.value) })} /></label>
               <label><span className={fieldLabelClass}>Product/catalog limit (blank = unlimited)</span><input className={inputClass} type="number" min="0" value={draft.product_limit ?? ''} onChange={(event) => updateDraft(plan, { product_limit: event.target.value === '' ? null : Number(event.target.value) })} /></label>
               <label><span className={fieldLabelClass}>Storage limit (MB, blank = unlimited)</span><input className={inputClass} type="number" min="0" value={draft.storage_limit_mb ?? ''} onChange={(event) => updateDraft(plan, { storage_limit_mb: event.target.value === '' ? null : Number(event.target.value) })} /></label>
-              <label className="sm:col-span-2"><span className={fieldLabelClass}>Features (one per line)</span><textarea className={`${inputClass} min-h-28 resize-y`} value={draft.features.join('\n')} onChange={(event) => updateDraft(plan, { features: event.target.value.split('\n').map((feature) => feature.trim()).filter(Boolean) })} /></label>
+              <div className="sm:col-span-2">
+                <span className={fieldLabelClass}>Features</span>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => updateDraft(plan, { features: [...draft.features, ''] })}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#007AFF] px-3 py-1.5 text-[12px] font-medium text-[#007AFF] hover:bg-[#F2F8FF]"
+                  ><Plus className="h-3.5 w-3.5" />Add feature</button>
+                  <button
+                    type="button"
+                    aria-pressed={featureRemoveMode}
+                    onClick={() => { setFeatureRemoveMode((current) => !current); setSelectedFeatureIndices([]); }}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[12px] font-medium ${featureRemoveMode ? 'border-[#D92D20] bg-[#FEF2F2] text-[#B91C1C]' : 'border-[#D1D1D6] text-[#4B5563] hover:bg-[#F9FAFB]'}`}
+                  ><Trash2 className="h-3.5 w-3.5" />{featureRemoveMode ? 'Exit remove mode' : 'Remove mode'}</button>
+                  {featureRemoveMode && selectedFeatureIndices.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateDraft(plan, { features: draft.features.filter((_, index) => !selectedFeatureIndices.includes(index)) });
+                        setSelectedFeatureIndices([]);
+                      }}
+                      className="rounded-lg bg-[#D92D20] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#B91C1C]"
+                    >Remove selected ({selectedFeatureIndices.length})</button>
+                  )}
+                </div>
+                <div className="space-y-2" role="group" aria-label={`${draft.name} features`}>
+                  {draft.features.map((feature, index) => (
+                    <div key={`${plan.id}-feature-${index}`} className="flex items-center gap-2">
+                      {featureRemoveMode && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select feature ${feature || index + 1} for removal`}
+                          checked={selectedFeatureIndices.includes(index)}
+                          onChange={(event) => setSelectedFeatureIndices((current) => event.target.checked ? [...current, index] : current.filter((selected) => selected !== index))}
+                        />
+                      )}
+                      <input
+                        className={inputClass}
+                        aria-label={`Feature ${index + 1}`}
+                        placeholder="Enter a feature"
+                        value={feature}
+                        onChange={(event) => updateDraft(plan, { features: draft.features.map((current, featureIndex) => featureIndex === index ? event.target.value : current) })}
+                      />
+                    </div>
+                  ))}
+                  {draft.features.length === 0 && <p className="text-[12px] text-[#6B7280]">No features yet. Select Add feature to create one.</p>}
+                </div>
+              </div>
               <label className="sm:col-span-2 flex items-center gap-2 text-[13px] text-[#3C3C43]"><input type="checkbox" checked={draft.is_active} onChange={(event) => updateDraft(plan, { is_active: event.target.checked })} />Active on public pricing</label>
             </section>
             <button type="button" onClick={() => savePlan(draft)} disabled={savingId === plan.id} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:opacity-50"><Save className="h-4 w-4" />{savingId === plan.id ? 'Saving…' : 'Save plan'}</button>
