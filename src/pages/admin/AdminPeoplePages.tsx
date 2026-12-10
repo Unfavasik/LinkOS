@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { ShieldCheck, ShieldOff, Store, Users as UsersIcon, ExternalLink } from 'lucide-react';
+import { ArrowLeft, BarChart3, Eye, ExternalLink, Globe2, Mail, Moon, Phone, ShieldCheck, ShieldOff, Store, Users as UsersIcon } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
@@ -46,8 +46,10 @@ interface UserAccountRow {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  phone: string | null;
   role: string | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 interface WebsiteRow {
@@ -60,6 +62,26 @@ interface WebsiteRow {
   content: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
+}
+
+interface UserDetailData {
+  account: UserAccountRow;
+  profile: {
+    business_name: string | null;
+    username: string | null;
+    phone: string | null;
+    email: string | null;
+    theme_mode: 'light' | 'dark' | null;
+    plan: string | null;
+    is_published: boolean | null;
+    updated_at: string | null;
+  } | null;
+  websites: Array<Pick<WebsiteRow, 'id' | 'name' | 'slug' | 'status' | 'template_id' | 'created_at' | 'updated_at'> & { views: number }>;
+  websiteCount: number;
+  liveWebsiteCount: number;
+  draftWebsiteCount: number;
+  totalViews: number;
+  lastActivityAt: string | null;
 }
 
 const PROFILE_COLS =
@@ -80,11 +102,45 @@ async function fetchUserAccounts(): Promise<UserAccountRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data, error } = await supabase
     .from('user_profiles')
-    .select('user_id, email, username, display_name, avatar_url, role, created_at')
+    .select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at')
     .order('created_at', { ascending: false })
     .limit(500);
   if (error) throw error;
   return (data ?? []) as UserAccountRow[];
+}
+
+async function fetchUserDetail(userId: string): Promise<UserDetailData> {
+  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured');
+  const [{ data: account, error: accountError }, { data: profile, error: profileError }, { data: websites, error: websitesError }] = await Promise.all([
+    supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at').eq('user_id', userId).maybeSingle(),
+    supabase.from('profiles').select('business_name, username, phone, email, theme_mode, plan, is_published, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('websites').select('id, name, slug, status, template_id, created_at, updated_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(100),
+  ]);
+  if (accountError) throw accountError;
+  if (profileError) throw profileError;
+  if (websitesError) throw websitesError;
+  if (!account) throw new Error('User account was not found.');
+  const websiteIds = (websites ?? []).map((site) => String(site.id));
+  const { data: events, error: eventsError } = websiteIds.length
+    ? await supabase.from('analytics_events').select('profile_id, event_type, created_at').in('profile_id', websiteIds).limit(10000)
+    : { data: [], error: null };
+  if (eventsError) throw eventsError;
+  const viewEvents = (events ?? []).filter((event) => event.event_type === 'page_view');
+  const detailWebsites = (websites ?? []).map((site) => ({
+    ...site,
+    views: viewEvents.filter((event) => event.profile_id === site.id).length,
+  }));
+  const latestEvent = [...(events ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  return {
+    account: account as UserAccountRow,
+    profile: (profile ?? null) as UserDetailData['profile'],
+    websites: detailWebsites,
+    websiteCount: detailWebsites.length,
+    liveWebsiteCount: detailWebsites.filter((site) => site.status === 'live').length,
+    draftWebsiteCount: detailWebsites.filter((site) => site.status === 'draft').length,
+    totalViews: viewEvents.length,
+    lastActivityAt: latestEvent?.created_at ?? null,
+  };
 }
 
 async function fetchWebsites(): Promise<WebsiteRow[]> {
@@ -117,10 +173,87 @@ async function fetchAdmins(): Promise<AdminRow[]> {
   return (data ?? []) as AdminRow[];
 }
 
+const UserMetric: React.FC<{ icon: React.ElementType; label: string; value: string; tone: string }> = ({ icon: Icon, label, value, tone }) => (
+  <div className={`${PANEL} p-3.5 text-center`}>
+    <span className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-white ${tone}`}><Icon className="h-[18px] w-[18px]" /></span>
+    <p className="mt-2 text-base font-bold text-[#1C1C1E] tabular-nums">{value}</p>
+    <p className="mt-0.5 text-[11px] font-medium text-[#6B7280]">{label}</p>
+  </div>
+);
+
+const UserDetailRow: React.FC<{ icon: React.ElementType; label: string; value: string; tone?: string }> = ({ icon: Icon, label, value, tone = 'bg-[#007AFF]' }) => (
+  <div className="flex items-center gap-3 border-t border-[#E5E5EA] py-3 first:border-t-0">
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ${tone}`}><Icon className="h-[17px] w-[17px]" /></span>
+    <span className="w-28 shrink-0 text-[12px] font-medium text-[#6B7280]">{label}</span>
+    <span className="min-w-0 break-words text-[13px] font-semibold text-[#1C1C1E]">{value || 'Not available'}</span>
+  </div>
+);
+
+const AdminUserDetail: React.FC<{ userId: string; onBack: () => void }> = ({ userId, onBack }) => {
+  const { data, error } = useSWR(`admin-user-detail:${userId}`, () => fetchUserDetail(userId));
+  if (error) {
+    return <div><button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF]"><ArrowLeft className="h-4 w-4" /> Back to users</button><div className={`${PANEL} p-10 text-center`}><ErrorState message={error.message} /></div></div>;
+  }
+  if (!data) return <div><button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF]"><ArrowLeft className="h-4 w-4" /> Back to users</button><div className={`${PANEL} p-4`}><LoadingRows rows={5} /></div></div>;
+  const account = data.account;
+  const displayName = account.display_name || account.username || 'LinkOS user';
+  const avatar = account.avatar_url;
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[14px] font-semibold text-[#007AFF] ring-1 ring-[#E5E5EA]"><ArrowLeft className="h-4 w-4" /> Back to users</button>
+        <Badge tone={account.role === 'user' ? 'slate' : 'purple'}>{account.role || 'user'}</Badge>
+      </div>
+      <section className={`${PANEL} overflow-hidden`}>
+        <div className="h-16 bg-gradient-to-r from-[#5856D6] via-[#007AFF] to-[#5AC8FA]" />
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <div className="relative -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007AFF] text-2xl font-bold text-white ring-4 ring-white">
+            <span>{initials(displayName)}</span>
+            {avatar && <img src={avatar} alt={`${displayName} avatar`} className="absolute inset-0 h-full w-full object-cover" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[22px] font-bold tracking-[-0.02em] text-[#1C1C1E]">{displayName}</h1>
+            <p className="mt-1 truncate text-[13px] text-[#6B7280]">{account.username ? `@${account.username}` : 'No username set'}</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#6B7280]">
+              <span className="inline-flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {account.email || 'No email'}</span>
+              <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {account.phone || data.profile?.phone || 'No phone'}</span>
+            </div>
+          </div>
+          <Badge tone="green">Active</Badge>
+        </div>
+      </section>
+
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <UserMetric icon={Globe2} label="Websites" value={data.websiteCount.toLocaleString('en-IN')} tone="bg-[#5856D6]" />
+        <UserMetric icon={Eye} label="Total views" value={data.totalViews.toLocaleString('en-IN')} tone="bg-[#007AFF]" />
+        <UserMetric icon={Moon} label="Night mode" value={data.profile?.theme_mode === 'dark' ? 'On' : 'Off'} tone="bg-[#1C1C1E]" />
+        <UserMetric icon={BarChart3} label="Live / draft" value={`${data.liveWebsiteCount} / ${data.draftWebsiteCount}`} tone="bg-[#34C759]" />
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+        <section className={`${PANEL} p-4`}>
+          <h2 className="mb-2 text-[16px] font-bold text-[#1C1C1E]">User details</h2>
+          <UserDetailRow icon={UsersIcon} label="Display name" value={displayName} />
+          <UserDetailRow icon={Mail} label="Gmail" value={account.email || data.profile?.email || ''} tone="bg-[#5856D6]" />
+          <UserDetailRow icon={Phone} label="Phone number" value={account.phone || data.profile?.phone || ''} tone="bg-[#34C759]" />
+          <UserDetailRow icon={ShieldCheck} label="Plan" value={data.profile?.plan || 'Free'} tone="bg-[#FF9500]" />
+          <UserDetailRow icon={Globe2} label="Joined" value={fmtDate(account.created_at)} tone="bg-[#AF52DE]" />
+          {data.lastActivityAt && <UserDetailRow icon={BarChart3} label="Last activity" value={fmtDate(data.lastActivityAt)} tone="bg-[#30B0C7]" />}
+        </section>
+        <section className={`${PANEL} overflow-hidden`}>
+          <div className="border-b border-[#E5E5EA] p-4"><h2 className="text-[16px] font-bold text-[#1C1C1E]">Websites created</h2><p className="mt-0.5 text-[12px] text-[#6B7280]">All LinkOS websites owned by this user.</p></div>
+          {data.websites.length === 0 ? <p className="p-8 text-center text-[13px] text-[#6B7280]">No websites created yet.</p> : <div className="divide-y divide-[#E5E5EA]">{data.websites.map((site) => <div key={site.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5"><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-[#1C1C1E]">{site.name || 'Untitled website'}</p><p className="truncate text-[11px] text-[#6B7280]">/{site.slug} · {site.status === 'live' ? 'Live' : 'Draft'} · {fmtDate(site.updated_at)}</p></div><span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#007AFF]"><Eye className="h-3.5 w-3.5" /> {site.views.toLocaleString('en-IN')} views</span></div>)}</div>}
+        </section>
+      </div>
+    </div>
+  );
+};
+
 export const AdminUsersPage: React.FC = () => {
   const { data: accounts, error, mutate } = useSWR('admin-users', fetchUserAccounts, { refreshInterval: 60_000 });
   const { data: admins } = useSWR<AdminRow[]>('admin-admins', fetchAdmins, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     const list = accounts ?? [];
@@ -136,6 +269,8 @@ export const AdminUsersPage: React.FC = () => {
   }, [accounts, q]);
 
   const newThisMonth = (accounts ?? []).filter((p) => p.created_at >= monthStart).length;
+
+  if (selectedUserId) return <AdminUserDetail userId={selectedUserId} onBack={() => setSelectedUserId(null)} />;
 
   return (
     <div>
@@ -180,7 +315,7 @@ export const AdminUsersPage: React.FC = () => {
           <EmptyState title="No users found" sub={q ? 'Try a different search.' : 'No signups yet.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
+            <table className="w-full min-w-[740px]">
               <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
@@ -189,6 +324,7 @@ export const AdminUsersPage: React.FC = () => {
                   <th className={TH}>Plan</th>
                   <th className={TH}>Status</th>
                   <th className={TH}>Joined</th>
+                  <th className={TH}>Profile</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E5EA]">
@@ -197,8 +333,9 @@ export const AdminUsersPage: React.FC = () => {
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-full bg-[#007AFF]/12 text-[#007AFF] text-[12px] font-semibold flex items-center justify-center shrink-0">
+                        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007AFF]/12 text-[12px] font-semibold text-[#007AFF]">
                           {initials(r.display_name || r.email)}
+                          {r.avatar_url && <img src={r.avatar_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                         </span>
                         <span className="font-semibold text-[#1C1C1E]">{r.display_name || r.username || '—'}</span>
                       </div>
@@ -207,6 +344,15 @@ export const AdminUsersPage: React.FC = () => {
                     <td className={TD}><Badge tone={r.role === 'user' ? 'slate' : 'purple'}>{r.role || 'user'}</Badge></td>
                     <td className={TD}><Badge tone="green">Active</Badge></td>
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
+                    <td className={TD}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUserId(r.user_id)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#007AFF]/10 px-3 py-1 text-[12px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/18"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> View
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
