@@ -235,11 +235,10 @@ export default function PricingPage() {
                   {yearly && p.discount_percent > 0 && (
                     <p className="text-[12px] font-medium text-[#15803D]">Save {p.discount_percent}% with yearly billing</p>
                   )}
-                  <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#F3F4F6] px-2.5 py-1.5 text-[12px] font-medium text-[#374151]">
-                    <Globe className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-                    {limitLabel(p.website_limit, 'website')}
-                  </p>
                   <ul className="mt-4 space-y-2 flex-1">
+                    <li className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
+                      <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{limitLabel(p.website_limit, 'website')}</span>
+                    </li>
                     {p.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
                         <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{f}</span>
