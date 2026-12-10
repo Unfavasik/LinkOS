@@ -65,6 +65,8 @@ import { NeedleAssistantPage } from './pages/dashboard/NeedleAssistantPage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
+import useSWR from 'swr';
+import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
 import { SPLASH_SKIP_ONCE_KEY, SplashScreen } from './components/common/SplashScreen';
 import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
@@ -156,6 +158,43 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+const MAINTENANCE_EXEMPT_PATHS = ['/admin', '/login', '/signup', '/reset-password'];
+
+const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
+  const { data: settings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
+    revalidateOnFocus: true,
+    refreshInterval: 60_000,
+  });
+  const [isAdmin, setIsAdmin] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!settings?.maintenance_mode || pathname.startsWith('/admin')) return;
+    let alive = true;
+    const checkAdmin = async () => {
+      if (!supabase) {
+        if (alive) setIsAdmin(false);
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      const admin = user ? await verifyAdmin(user.email, user.id) : null;
+      if (alive) setIsAdmin(Boolean(admin));
+    };
+    void checkAdmin();
+    return () => {
+      alive = false;
+    };
+  }, [pathname, settings?.maintenance_mode]);
+
+  const isExempt = MAINTENANCE_EXEMPT_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+
+  if (!settings?.maintenance_mode || isExempt || isAdmin) return <>{children}</>;
+  return <MaintenancePage message={settings?.maintenance_message} />;
+};
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -164,6 +203,7 @@ export default function App() {
           <SplashScreen />
           <ScrollToTop />
           <AuthSynchronizer />
+          <MaintenanceGate>
           <Routes>
           {/* Public Landing & Marketing */}
           <Route path="/" element={<LandingPage />} />
@@ -245,6 +285,7 @@ export default function App() {
           {/* Catch all fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </MaintenanceGate>
         </AppShell>
       </BrowserRouter>
     </MotionConfig>

@@ -9,13 +9,14 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, ShieldCheck } from 'lucide-react';
+import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, ShieldCheck, Power, Loader2 } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD, fmtDate } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { DEFAULT_MAINTENANCE_MESSAGE, type MaintenanceSettings } from '../../lib/maintenance';
 
 /* ---------- Analytics ---------- */
 
@@ -227,9 +228,49 @@ async function fetchInvites(): Promise<AdminInvite[]> {
   return (data ?? []) as AdminInvite[];
 }
 
+async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { id: 'global', maintenance_mode: false, maintenance_message: DEFAULT_MAINTENANCE_MESSAGE, updated_at: null };
+  }
+  const { data, error } = await supabase
+    .from('system_settings')
+    .select('id, maintenance_mode, maintenance_message, updated_at')
+    .eq('id', 'global')
+    .maybeSingle();
+  if (error) throw error;
+  return (data ?? {
+    id: 'global',
+    maintenance_mode: false,
+    maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+    updated_at: null,
+  }) as MaintenanceSettings;
+}
+
 export const AdminSettingsPage: React.FC = () => {
   const { data: accounts, error } = useSWR('admin-accounts', fetchAdminAccounts);
   const { data: invites } = useSWR<AdminInvite[]>('admin-invites', fetchInvites);
+  const { data: maintenance, error: maintenanceError, mutate: refreshMaintenance } = useSWR<MaintenanceSettings>(
+    'system-maintenance',
+    fetchMaintenanceSettings,
+  );
+  const [maintenanceBusy, setMaintenanceBusy] = useState(false);
+
+  const toggleMaintenance = async () => {
+    if (!supabase || !maintenance) return;
+    setMaintenanceBusy(true);
+    try {
+      const { error: updateError } = await supabase
+        .from('system_settings')
+        .update({ maintenance_mode: !maintenance.maintenance_mode, updated_at: new Date().toISOString() })
+        .eq('id', 'global');
+      if (updateError) throw updateError;
+      await refreshMaintenance();
+    } catch (updateError) {
+      console.log('[v0] maintenance mode update failed:', updateError);
+    } finally {
+      setMaintenanceBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -259,6 +300,37 @@ export const AdminSettingsPage: React.FC = () => {
           </ScrollReveal>
         ))}
       </div>
+
+      <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+          <div className="flex items-start gap-3">
+            <IosIcon icon={Power} color={maintenance?.maintenance_mode ? 'red' : 'green'} size="feature" />
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Maintenance mode</h2>
+                <Badge tone={maintenance?.maintenance_mode ? 'red' : 'green'}>
+                  {maintenance?.maintenance_mode ? 'Active' : 'Off'}
+                </Badge>
+              </div>
+              <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] max-w-xl">
+                When active, user-facing pages show a maintenance screen. The admin panel remains available to authorized staff.
+              </p>
+              {maintenanceError && <p className="mt-1 text-[12px] text-[#FF3B30]">Could not load the current status.</p>}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void toggleMaintenance()}
+            disabled={!maintenance || maintenanceBusy || Boolean(maintenanceError)}
+            className={`inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl text-[13px] font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+              maintenance?.maintenance_mode ? 'bg-[#FF3B30] hover:bg-[#D70015]' : 'bg-[#34C759] hover:bg-[#248A3D]'
+            }`}
+          >
+            {maintenanceBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+            {maintenance?.maintenance_mode ? 'Turn off' : 'Turn on'}
+          </button>
+        </div>
+      </ScrollReveal>
 
       <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
         <div className={`${PANEL} p-4 mb-5 grid sm:grid-cols-[180px_1fr] gap-4 items-center`}>
