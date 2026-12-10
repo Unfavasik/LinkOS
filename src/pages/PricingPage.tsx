@@ -95,6 +95,7 @@ export default function PricingPage() {
     };
     const summarizedFeatures = new Set([
       'Everything in Starter',
+      '1 website',
       '1 business page',
       'Up to 5 products/services',
       'Unlimited products & services',

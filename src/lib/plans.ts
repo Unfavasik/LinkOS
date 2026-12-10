@@ -22,7 +22,7 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalogEntry[] = [
     id: 'free', name: 'Free', tagline: 'Get started with the basics',
     monthly_price: 0, monthly_discount_percent: 0, yearly_price: 0, discount_percent: 0,
     website_limit: 1, product_limit: 5, storage_limit_mb: 100,
-    features: ['Linkos branding', 'Basic templates', 'Standard support'],
+    features: ['1 website', 'Linkos branding', 'Basic templates', 'Up to 5 products/services', 'Standard support'],
     is_active: true, sort_order: 0,
   },
   {
