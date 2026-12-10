@@ -80,16 +80,18 @@ const DEMO_STATS: AdminStats = {
 async function fetchStats(): Promise<AdminStats> {
   if (!isSupabaseConfigured || !supabase) return DEMO_STATS;
   try {
-    const [profilesRes, ordersRes] = await Promise.all([
-      supabase.from('profiles').select('id, is_published', { count: 'exact' }),
+    const [profilesRes, accountsRes, websitesRes, ordersRes] = await Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('user_profiles').select('user_id', { count: 'exact', head: true }),
+      supabase.from('websites').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('total_amount'),
     ]);
     const totalBusinesses = profilesRes.count ?? 0;
-    const totalPages = (profilesRes.data ?? []).filter((p) => p.is_published).length + totalBusinesses;
+    const totalUsers = accountsRes.count ?? 0;
+    const totalPages = websitesRes.count ?? 0;
     const totalRevenue = (ordersRes.data ?? []).reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
-    if (totalBusinesses === 0) return DEMO_STATS;
     return {
-      totalUsers: totalBusinesses * 3 + 972,
+      totalUsers,
       totalBusinesses,
       totalPages,
       totalRevenue,

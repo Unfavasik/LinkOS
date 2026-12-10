@@ -32,6 +32,7 @@ export const OverviewPage: React.FC = () => {
   const [liveStats, setLiveStats] = useState<{ views: string; clicks: string } | null>(null);
 
   const pages = buildPagesFromProfile(profile);
+  const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
 
   useEffect(() => {
     let mounted = true;
@@ -58,7 +59,7 @@ export const OverviewPage: React.FC = () => {
   const isPro = profile?.plan === 'pro' || profile?.plan === 'business';
 
   const stats: { icon: React.ElementType; value: string; label: string; color: IosIconColor }[] = [
-    { icon: FileText, value: String(pages.length), label: 'Pages', color: 'blue' },
+    { icon: FileText, value: String(websites.length), label: 'Pages', color: 'blue' },
     { icon: Eye, value: liveStats?.views ?? pages[0]?.views ?? '0', label: 'Total Views', color: 'orange' },
     { icon: Link2, value: liveStats?.clicks ?? pages[0]?.clicks ?? '0', label: 'Link Clicks', color: 'purple' },
     { icon: TrendingUp, value: liveStats ? liveStats.views : '—', label: 'This Month', color: 'green' },

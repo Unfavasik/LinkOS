@@ -289,7 +289,12 @@ export const StorageService = {
       const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
       const match = profiles.find((p) => p.user_id === user.id || (user.username && p.username === user.username));
-      if (match) return match;
+      if (match) {
+        if (isSupabaseConfigured && supabase && match.user_id === user.id) {
+          await this.saveProfile(match);
+        }
+        return match;
+      }
 
       const isDemoUser = user.id === 'user_anant_1' || user.username === 'anant';
       if (isDemoUser) return DEMO_PROFILE;
@@ -323,6 +328,12 @@ export const StorageService = {
       };
       profiles.push(defaultProfile);
       localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+      // A Supabase-authenticated user must also have a server-side profile.
+      // Keeping this local-only made new accounts disappear from admin lists
+      // until they happened to save the profile manually.
+      if (isSupabaseConfigured && supabase) {
+        await this.saveProfile(defaultProfile);
+      }
       return defaultProfile;
     } catch {
       return user.username === 'anant' ? DEMO_PROFILE : null;

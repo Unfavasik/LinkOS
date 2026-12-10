@@ -40,6 +40,28 @@ export interface ProfileRow {
   avatar_url: string | null;
 }
 
+interface UserAccountRow {
+  user_id: string;
+  email: string | null;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  role: string | null;
+  created_at: string;
+}
+
+interface WebsiteRow {
+  id: string;
+  owner_id: string;
+  template_id: string;
+  name: string;
+  slug: string;
+  status: 'draft' | 'live';
+  content: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
 const PROFILE_COLS =
   'id, business_name, username, email, category, city, plan, verified, is_published, is_suspended, created_at, updated_at, logo_url, avatar_url';
 
@@ -52,6 +74,28 @@ async function fetchProfiles(): Promise<ProfileRow[]> {
     .limit(300);
   if (error) throw error;
   return (data ?? []) as ProfileRow[];
+}
+
+async function fetchUserAccounts(): Promise<UserAccountRow[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('user_id, email, username, display_name, avatar_url, role, created_at')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []) as UserAccountRow[];
+}
+
+async function fetchWebsites(): Promise<WebsiteRow[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from('websites')
+    .select('id, owner_id, template_id, name, slug, status, content, created_at, updated_at')
+    .order('updated_at', { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []) as WebsiteRow[];
 }
 
 const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
@@ -74,24 +118,24 @@ async function fetchAdmins(): Promise<AdminRow[]> {
 }
 
 export const AdminUsersPage: React.FC = () => {
-  const { data: profiles, error, mutate } = useSWR('admin-users', fetchProfiles, { refreshInterval: 60_000 });
+  const { data: accounts, error, mutate } = useSWR('admin-users', fetchUserAccounts, { refreshInterval: 60_000 });
   const { data: admins } = useSWR<AdminRow[]>('admin-admins', fetchAdmins, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
 
   const rows = useMemo(() => {
-    const list = profiles ?? [];
+    const list = accounts ?? [];
     const needle = q.trim().toLowerCase();
     return needle
       ? list.filter(
           (r) =>
-            r.business_name?.toLowerCase().includes(needle) ||
+            r.display_name?.toLowerCase().includes(needle) ||
             r.email?.toLowerCase().includes(needle) ||
             r.username?.toLowerCase().includes(needle)
         )
       : list;
-  }, [profiles, q]);
+  }, [accounts, q]);
 
-  const newThisMonth = (profiles ?? []).filter((p) => p.created_at >= monthStart).length;
+  const newThisMonth = (accounts ?? []).filter((p) => p.created_at >= monthStart).length;
 
   return (
     <div>
@@ -103,7 +147,7 @@ export const AdminUsersPage: React.FC = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5">
         {([
-          { label: 'Total Users', value: profiles?.length ?? 0, icon: UsersIcon, color: 'blue' as IosIconColor },
+          { label: 'Total Users', value: accounts?.length ?? 0, icon: UsersIcon, color: 'blue' as IosIconColor },
           { label: 'New This Month', value: newThisMonth, icon: ShieldCheck, color: 'green' as IosIconColor },
           { label: 'Admins', value: admins?.length ?? 0, icon: ShieldOff, color: 'purple' as IosIconColor },
         ] as const).map(({ label, value, icon, color }, idx) => (
@@ -130,7 +174,7 @@ export const AdminUsersPage: React.FC = () => {
         <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
-        ) : !profiles ? (
+        ) : !accounts ? (
           <LoadingRows rows={6} />
         ) : rows.length === 0 ? (
           <EmptyState title="No users found" sub={q ? 'Try a different search.' : 'No signups yet.'} />
@@ -149,29 +193,19 @@ export const AdminUsersPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#E5E5EA]">
                 {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                  <tr key={r.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors">
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2.5">
                         <span className="w-8 h-8 rounded-full bg-[#007AFF]/12 text-[#007AFF] text-[12px] font-semibold flex items-center justify-center shrink-0">
-                          {initials(r.business_name || r.email)}
+                          {initials(r.display_name || r.email)}
                         </span>
-                        <span className="font-semibold text-[#1C1C1E]">{r.business_name || '—'}</span>
+                        <span className="font-semibold text-[#1C1C1E]">{r.display_name || r.username || '—'}</span>
                       </div>
                     </td>
                     <td className={`${TD} text-[#6B7280]`}>{r.email || '—'}</td>
-                    <td className={TD}>
-                      <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
-                    </td>
-                    <td className={TD}>
-                      {r.is_suspended ? (
-                        <Badge tone="red">Suspended</Badge>
-                      ) : r.is_published ? (
-                        <Badge tone="green">Active</Badge>
-                      ) : (
-                        <Badge tone="slate">Draft</Badge>
-                      )}
-                    </td>
+                    <td className={TD}><Badge tone={r.role === 'user' ? 'slate' : 'purple'}>{r.role || 'user'}</Badge></td>
+                    <td className={TD}><Badge tone="green">Active</Badge></td>
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
                   </tr>
                 ))}
@@ -318,84 +352,85 @@ export const AdminBusinessesPage: React.FC = () => {
 /* ---------- Pages ---------- */
 
 export const AdminPagesPage: React.FC = () => {
-  const { data: profiles, error } = useSWR('admin-pages', fetchProfiles, { refreshInterval: 60_000 });
+  const { data: websites, error } = useSWR('admin-pages', fetchWebsites, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
 
   const rows = useMemo(() => {
-    const list = profiles ?? [];
+    const list = websites ?? [];
     const needle = q.trim().toLowerCase();
     return needle
-      ? list.filter((r) => r.business_name?.toLowerCase().includes(needle) || r.username?.toLowerCase().includes(needle))
+      ? list.filter((site) => {
+          const ownerEmail = typeof site.content?.email === 'string' ? site.content.email : '';
+          return [site.name, site.slug, ownerEmail].some((value) => value.toLowerCase().includes(needle));
+        })
       : list;
-  }, [profiles, q]);
+  }, [websites, q]);
 
-  const published = (profiles ?? []).filter((p) => p.is_published).length;
+  const published = (websites ?? []).filter((site) => site.status === 'live').length;
 
   return (
     <div>
       <PageHeader
         title="Pages"
-        subtitle={`${published ?? 0} of ${profiles?.length ?? 0} pages are published live.`}
-        actions={<SearchInput value={q} onChange={setQ} label="Search pages" placeholder="Search page, username..." />}
+        subtitle={`${published} of ${websites?.length ?? 0} websites are published live.`}
+        actions={<SearchInput value={q} onChange={setQ} label="Search pages" placeholder="Search website, slug..." />}
       />
 
       <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
         <div className={`${PANEL} overflow-hidden`}>
         {error ? (
           <ErrorState />
-        ) : !profiles ? (
+        ) : !websites ? (
           <LoadingRows rows={6} />
         ) : rows.length === 0 ? (
-          <EmptyState title="No pages found" sub={q ? 'Try a different search.' : 'No pages created yet.'} />
+          <EmptyState title="No websites found" sub={q ? 'Try a different search.' : 'User-created websites will appear here.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px]">
+            <table className="w-full min-w-[760px]">
               <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
                 <tr>
                   <th className={TH}>#</th>
-                  <th className={TH}>Page</th>
-                  <th className={TH}>Username</th>
-                  <th className={TH}>Plan</th>
+                  <th className={TH}>Website</th>
+                  <th className={TH}>Owner</th>
                   <th className={TH}>Status</th>
+                  <th className={TH}>Created</th>
                   <th className={TH}>Updated</th>
                   <th className={TH}>View</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E5EA]">
-                {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
-                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{r.business_name || '—'}</td>
-                    <td className={`${TD} text-[#3C3C43]`}>/{r.username || '—'}</td>
-                    <td className={TD}>
-                      <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
-                    </td>
-                    <td className={TD}>
-                      {r.is_suspended ? (
-                        <Badge tone="red">Suspended</Badge>
-                      ) : r.is_published ? (
-                        <Badge tone="green">Published</Badge>
-                      ) : (
-                        <Badge tone="slate">Draft</Badge>
-                      )}
-                    </td>
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.updated_at || r.created_at)}</td>
-                    <td className={TD}>
-                      {r.username ? (
-                        <a
-                          href={`/${r.username}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#007AFF] hover:underline text-[13px] font-semibold"
-                        >
-                          Open <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((site, i) => {
+                  const ownerEmail = typeof site.content?.email === 'string' ? site.content.email : null;
+                  return (
+                    <tr key={site.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                      <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
+                      <td className={`${TD} font-semibold text-[#1C1C1E]`}>
+                        <p>{site.name || 'Untitled website'}</p>
+                        <p className="text-[12px] font-normal text-[#6B7280]">/{site.slug}</p>
+                      </td>
+                      <td className={`${TD} text-[#6B7280]`}>{ownerEmail || site.owner_id.slice(0, 8)}</td>
+                      <td className={TD}>
+                        {site.status === 'live' ? <Badge tone="green">Live</Badge> : <Badge tone="slate">Draft</Badge>}
+                      </td>
+                      <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(site.created_at)}</td>
+                      <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(site.updated_at)}</td>
+                      <td className={TD}>
+                        {site.status === 'live' ? (
+                          <a
+                            href={`/site/${site.slug}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[#007AFF] hover:underline text-[13px] font-semibold"
+                          >
+                            Open <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="text-[13px] text-[#8E8E93]">Draft</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
