@@ -133,10 +133,20 @@ export const AdminSupportTicketsPage: React.FC = () => {
           </div>
 
           <div className="mt-4 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] p-4">
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
-              <User className="w-3.5 h-3.5 text-[#8E8E93]" aria-hidden="true" />
-              <span className="font-semibold text-[#1C1C1E]">{selected.name}</span>
-              <span>· {selected.email}</span>
+            <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#6B7280]">
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-[#E5E5EA] text-[#007AFF] flex items-center justify-center shrink-0">
+                {selected.avatar_url?.trim() ? (
+                  <img src={selected.avatar_url.trim()} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-4 h-4" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-[#1C1C1E] truncate">{selected.name || 'Unknown user'}</p>
+                <p className="text-[12px] text-[#6B7280] truncate">
+                  {selected.username ? `@${selected.username} · ` : ''}{selected.email}
+                </p>
+              </div>
               <span className="ml-auto text-[12px]">{fmtDate(selected.created_at)}</span>
             </div>
             <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43] whitespace-pre-wrap">
@@ -238,7 +248,13 @@ export const AdminSupportTicketsPage: React.FC = () => {
                   onClick={() => setSelectedId(t.ticket_id)}
                   className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-[#F9F9FB] transition-colors"
                 >
-                  <IosIcon icon={LifeBuoy} color="blue" size="row" />
+                  <div className="w-9 h-9 rounded-full overflow-hidden bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0">
+                    {t.avatar_url?.trim() ? (
+                      <img src={t.avatar_url.trim()} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <IosIcon icon={LifeBuoy} color="blue" size="compact" />
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-semibold text-[#1C1C1E] tracking-[-0.01em] truncate">
                       {t.subject}
@@ -249,7 +265,7 @@ export const AdminSupportTicketsPage: React.FC = () => {
                       )}
                     </p>
                     <p className="text-[13px] text-[#6B7280] truncate">
-                      {t.name} · {t.ticket_id} · {t.category} · {fmtDate(t.created_at)}
+                      {t.name}{t.username ? ` · @${t.username}` : ''} · {t.ticket_id} · {t.category} · {fmtDate(t.created_at)}
                     </p>
                   </div>
                   {t.priority === 'urgent' || t.priority === 'high' ? (

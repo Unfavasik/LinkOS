@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User, X } from 'lucide-react';
 import { submitSupportTicket, type SupportTicket } from '../../lib/supportTickets';
 import { StorageService } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
 import { IosIcon } from '../common/IosIcon';
 
 // Values must match the support_tickets.category check constraint in the DB.
@@ -23,8 +24,11 @@ const inputCls =
  * success / track views can use it.
  */
 export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void }> = ({ onSuccess }) => {
-  const [name, setName] = useState(() => StorageService.getActiveUser()?.business_name || '');
-  const [email, setEmail] = useState(() => StorageService.getActiveUser()?.email || '');
+  const [account, setAccount] = useState(() => StorageService.getActiveUser());
+  const [name, setName] = useState(() => account?.business_name || '');
+  const [email, setEmail] = useState(() => account?.email || '');
+  const [username, setUsername] = useState(() => account?.username || '');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [category, setCategory] = useState('');
   const [relatedTemplate, setRelatedTemplate] = useState('');
   const [message, setMessage] = useState('');
@@ -32,6 +36,55 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const isSignedIn = Boolean(account?.id && account?.email);
+
+  useEffect(() => {
+    let alive = true;
+    const restoreAccount = async () => {
+      let next = StorageService.getActiveUser();
+      if (!next && supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.user) {
+          next = { id: data.session.user.id, email: data.session.user.email || '' };
+          StorageService.setActiveUser(next);
+        }
+      }
+      if (alive) setAccount(next);
+    };
+    void restoreAccount();
+
+    const subscription = supabase?.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        StorageService.setActiveUser(null);
+        setAccount(null);
+        return;
+      }
+      const next = { id: session.user.id, email: session.user.email || '' };
+      StorageService.setActiveUser(next);
+      setAccount(next);
+    }).data.subscription;
+
+    return () => {
+      alive = false;
+      subscription?.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!account) return;
+    let alive = true;
+    void StorageService.getCurrentUserProfile().then((profile) => {
+      if (!alive || !profile) return;
+      setName(profile.business_name || account.business_name || '');
+      setEmail(profile.email || account.email || '');
+      setUsername(profile.username || account.username || '');
+      setAvatarUrl(profile.avatar_url || '');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [account]);
 
   const canSubmit = name.trim() !== '' && email.trim() !== '' && category !== '' && message.trim() !== '';
 
@@ -62,7 +115,15 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
       ]
         .filter(Boolean)
         .join('\n\n');
-      const ticket = await submitSupportTicket({ category, subject: SUBJECTS.find((s) => s.value === category)?.label || category, message: fullMessage, email: email.trim() });
+      const ticket = await submitSupportTicket({
+        category,
+        subject: SUBJECTS.find((s) => s.value === category)?.label || category,
+        message: fullMessage,
+        email: email.trim(),
+        name: name.trim(),
+        username: username.trim() || null,
+        avatar_url: avatarUrl.trim() || null,
+      });
       onSuccess(ticket);
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch {
@@ -85,26 +146,39 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
       </div>
 
       <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <div>
-            <label htmlFor="sup-name" className="text-[13px] font-medium text-[#1C1C1E]">
-              Your Name <span className="text-[#FF3B30]">*</span>
-            </label>
-            <div className="relative">
-              <User className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-              <input id="sup-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" className={`${inputCls} pl-9 md:pl-3.5`} />
+        {isSignedIn ? (
+          <div className="flex items-center gap-3 rounded-xl border border-[#007AFF]/20 bg-[#007AFF]/[0.05] px-3.5 py-3">
+            <div className="w-11 h-11 rounded-full overflow-hidden bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center shrink-0">
+              {avatarUrl.trim() ? <img src={avatarUrl.trim()} alt="" className="w-full h-full object-cover" /> : <User className="w-5 h-5" aria-hidden="true" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{name || email}</p>
+              <p className="text-[12px] text-[#6B7280] truncate">{username ? `@${username} · ` : ''}{email}</p>
+              <p className="text-[11px] text-[#007AFF] mt-0.5">Using your LinkOS account</p>
             </div>
           </div>
-          <div>
-            <label htmlFor="sup-email" className="text-[13px] font-medium text-[#1C1C1E]">
-              Your Email <span className="text-[#FF3B30]">*</span>
-            </label>
-            <div className="relative">
-              <Mail className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-              <input id="sup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className={`${inputCls} pl-9 md:pl-3.5`} />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div>
+              <label htmlFor="sup-name" className="text-[13px] font-medium text-[#1C1C1E]">
+                Your Name <span className="text-[#FF3B30]">*</span>
+              </label>
+              <div className="relative">
+                <User className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input id="sup-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" className={`${inputCls} pl-9 md:pl-3.5`} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="sup-email" className="text-[13px] font-medium text-[#1C1C1E]">
+                Your Email <span className="text-[#FF3B30]">*</span>
+              </label>
+              <div className="relative">
+                <Mail className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input id="sup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className={`${inputCls} pl-9 md:pl-3.5`} />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>

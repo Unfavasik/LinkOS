@@ -36,6 +36,8 @@ export interface SupportTicket {
   user_id: string | null;
   name: string;
   email: string;
+  username?: string | null;
+  avatar_url?: string | null;
   category: string;
   subject: string;
   message: string;
@@ -119,6 +121,9 @@ export async function submitSupportTicket(input: {
   subject: string;
   message: string;
   email: string;
+  name?: string;
+  username?: string | null;
+  avatar_url?: string | null;
 }): Promise<SupportTicket> {
   const user = StorageService.getActiveUser();
   const now = new Date().toISOString();
@@ -128,8 +133,10 @@ export async function submitSupportTicket(input: {
     id: crypto.randomUUID(),
     ticket_id: makeTicketId(),
     user_id: userId,
-    name: user?.business_name || 'Guest user',
+    name: input.name?.trim() || user?.business_name || 'Guest user',
     email: input.email,
+    username: input.username || user?.username || null,
+    avatar_url: input.avatar_url || null,
     category: input.category,
     subject: input.subject,
     message: input.message,
@@ -175,6 +182,28 @@ export async function fetchAllTickets(): Promise<SupportTicket[]> {
         .limit(200);
       if (!error && data) {
         remote = (data as TicketRow[]).map(rowToTicket);
+        const userIds = [...new Set(remote.map((ticket) => ticket.user_id).filter((id): id is string => Boolean(id)))];
+        if (userIds.length > 0) {
+          const { data: userRows } = await supabase
+            .from('user_profiles')
+            .select('user_id, username, display_name, avatar_url')
+            .in('user_id', userIds);
+          const identityByUserId = new Map(
+            ((userRows ?? []) as Array<{ user_id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null }>)
+              .map((row) => [row.user_id, row]),
+          );
+          remote = remote.map((ticket) => {
+            const identity = ticket.user_id ? identityByUserId.get(ticket.user_id) : undefined;
+            return identity
+              ? {
+                  ...ticket,
+                  name: identity.display_name || ticket.name,
+                  username: identity.username || null,
+                  avatar_url: identity.avatar_url || null,
+                }
+              : ticket;
+          });
+        }
       } else if (error) {
         console.warn('[v0] support_tickets fetch failed:', error.message);
       }
