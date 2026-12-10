@@ -314,7 +314,7 @@ const WebsiteOverview: React.FC<{
   const { data } = useSWR(['website-analytics', siteId], () => StorageService.getAnalyticsSummary(siteId));
   const cards: { label: string; value: number; icon: React.ElementType; color: IosIconColor }[] = [
     { label: 'Total Visitors', value: data?.unique_visitors ?? 0, icon: Globe, color: 'teal' },
-    { label: 'Page Views', value: data?.total_views ?? 0, icon: Eye, color: 'blue' },
+    { label: 'Website Views', value: data?.total_views ?? 0, icon: Eye, color: 'blue' },
     { label: 'WhatsApp Clicks', value: data?.whatsapp_clicks ?? 0, icon: Share2, color: 'green' },
     { label: 'Call Clicks', value: data?.call_clicks ?? 0, icon: BarChart3, color: 'orange' },
   ];

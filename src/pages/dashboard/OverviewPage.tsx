@@ -20,37 +20,44 @@ import { Button } from '@astryxdesign/core/Button';
 import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
-import { buildPagesFromProfile } from './pagesData';
 import { fetchMyWebsites, summarize } from '../../lib/websites';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
+const formatMetric = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value));
+
 export const OverviewPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null; setProfile: (p: Profile | null) => void }>();
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [liveStats, setLiveStats] = useState<{ views: string; clicks: string } | null>(null);
+  const [liveStats, setLiveStats] = useState<{ views: number; clicks: number; monthViews: number } | null>(null);
 
-  const pages = buildPagesFromProfile(profile);
   const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
 
   useEffect(() => {
     let mounted = true;
-    if (!profile) {
+    if (!profile || websites.length === 0) {
       setLiveStats(null);
       return;
     }
-    StorageService.getAnalytics(profile.id)
-      .then((a) => {
+    Promise.all(websites.map((site) => StorageService.getAnalytics(site.id)))
+      .then((summaries) => {
         if (!mounted) return;
-        const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
-        setLiveStats({ views: fmt(a.totalViews), clicks: fmt(a.linkClicks) });
+        const monthStart = new Date();
+        monthStart.setDate(1);
+        monthStart.setHours(0, 0, 0, 0);
+        const allEvents = summaries.flatMap((summary) => summary.events);
+        setLiveStats({
+          views: summaries.reduce((total, summary) => total + summary.totalViews, 0),
+          clicks: summaries.reduce((total, summary) => total + summary.linkClicks, 0),
+          monthViews: allEvents.filter((event) => event.event_type === 'page_view' && new Date(event.created_at) >= monthStart).length,
+        });
       })
-      .catch(() => {});
+      .catch(() => setLiveStats({ views: 0, clicks: 0, monthViews: 0 }));
     return () => {
       mounted = false;
     };
-  }, [profile]);
+  }, [profile?.id, websites]);
 
   const ownerName = profile?.business_name
     ? profile.business_name.split(' ').slice(0, 2).join(' ')
@@ -59,14 +66,14 @@ export const OverviewPage: React.FC = () => {
   const isPro = profile?.plan === 'pro' || profile?.plan === 'business';
 
   const stats: { icon: React.ElementType; value: string; label: string; color: IosIconColor }[] = [
-    { icon: FileText, value: String(websites.length), label: 'Pages', color: 'blue' },
-    { icon: Eye, value: liveStats?.views ?? pages[0]?.views ?? '0', label: 'Total Views', color: 'orange' },
-    { icon: Link2, value: liveStats?.clicks ?? pages[0]?.clicks ?? '0', label: 'Link Clicks', color: 'purple' },
-    { icon: TrendingUp, value: liveStats ? liveStats.views : '—', label: 'This Month', color: 'green' },
+    { icon: FileText, value: String(websites.length), label: 'Websites', color: 'blue' },
+    { icon: Eye, value: formatMetric(liveStats?.views ?? 0), label: 'Total Views', color: 'orange' },
+    { icon: Link2, value: formatMetric(liveStats?.clicks ?? 0), label: 'Link Clicks', color: 'purple' },
+    { icon: TrendingUp, value: formatMetric(liveStats?.monthViews ?? 0), label: 'This Month', color: 'green' },
   ];
 
   const quickActions: { icon: React.ElementType; label: string; to: string; color: IosIconColor }[] = [
-    { icon: Plus, label: 'New Page', to: '/dashboard/websites/new', color: 'blue' },
+    { icon: Plus, label: 'New Website', to: '/dashboard/websites/new', color: 'blue' },
     { icon: LayoutTemplate, label: 'Templates', to: '/dashboard/templates', color: 'purple' },
     { icon: BarChart3, label: 'Analytics', to: '/dashboard/analytics', color: 'orange' },
     { icon: QrCode, label: 'My QR Code', to: '/dashboard/qr', color: 'teal' },
@@ -98,7 +105,7 @@ export const OverviewPage: React.FC = () => {
                 )}
               </div>
               <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                {ownerEmail} · <span className="font-mono text-[#007AFF]">linkos.app/{profile?.username || 'page'}</span>
+                {ownerEmail} · <span className="font-mono text-[#007AFF]">{websites.length} website{websites.length === 1 ? '' : 's'}</span>
               </p>
             </div>
           </div>
@@ -106,7 +113,7 @@ export const OverviewPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {profile && (
               <Button
-                label="Share Page"
+                label="Share Profile"
                 icon={<Share2 className="w-4 h-4" />}
                 variant="secondary"
                 size="sm"
@@ -175,7 +182,7 @@ export const OverviewPage: React.FC = () => {
 
         {/* Right Interactive Rail (Hairline + Upgrade) */}
         <div className="space-y-5">
-          {/* Interactive Page Architecture */}
+          {/* Interactive Website Architecture */}
           <ScrollReveal direction="right" distance={36} amount={0.12}>
             <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
               <div className="px-4 pt-4 pb-2 bg-white">
@@ -185,8 +192,8 @@ export const OverviewPage: React.FC = () => {
                   play
                   surface="white"
                   showReadout
-                  caption="Mobile page stack"
-                  label="Interactive layers of your mobile business page"
+                  caption="Mobile website stack"
+                  label="Interactive layers of your mobile business website"
                 />
               </div>
               <div className="p-4 border-t border-[#E5E5EA]">
