@@ -7,6 +7,7 @@ interface TemplatePreviewProps {
   businessName: string;
   category?: string;
   className?: string;
+  showBranding?: boolean;
 }
 
 type MiniProps = {
@@ -354,11 +355,23 @@ const MINIS: Record<string, React.FC<MiniProps>> = {
   ),
 };
 
+const DARK_MINI_LAYOUTS = new Set([
+  'cafe',
+  'godi',
+  'terminal',
+  'aurora',
+  'velvet',
+  'darkroom',
+  'dusk',
+  'forest',
+]);
+
 export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   template,
   businessName,
   category,
   className,
+  showBranding = true,
 }) => {
   const palette = THEME_PALETTES[template.theme] ?? THEME_PALETTES.neutral;
   const accent = template.accent_color;
@@ -367,6 +380,11 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   const font = FONT_STACKS[template.font_family] ?? FONT_STACKS.inter;
 
   const Mini = MINIS[template.layout] ?? MINIS.classic;
+  const isDarkSurface =
+    DARK_MINI_LAYOUTS.has(template.layout) ||
+    template.theme === 'dark' ||
+    template.theme === 'midnight' ||
+    template.theme === 'charcoal';
 
   return (
     <div
@@ -382,6 +400,17 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
         name={businessName}
         category={category}
       />
+      {showBranding && (
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 px-2 py-1.5 text-center text-[7px] font-medium tracking-tight border-t ${
+            isDarkSurface
+              ? 'bg-black/55 border-white/10 text-white/70'
+              : 'bg-white/80 border-black/10 text-zinc-600'
+          }`}
+        >
+          Powered by <span className="font-extrabold tracking-tight">Linkos</span>
+        </div>
+      )}
     </div>
   );
 };

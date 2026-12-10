@@ -1,4 +1,4 @@
-import { Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
+import { PlanTier, Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CUSTOMERS, DEMO_ORDERS } from '../data/demoData';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { ensureWebp } from './imageConvert';
@@ -141,6 +141,23 @@ export const StorageService = {
     } catch {
       // ignore local sync failure
     }
+  },
+
+  async updateUserPlan(plan: string): Promise<PlanTier> {
+    const normalized = normalizePlanTier(plan);
+    this.setUserPlan(normalized);
+    const user = this.getActiveUser();
+    if (isSupabaseConfigured && supabase && user?.id) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({ plan: normalized, updated_at: new Date().toISOString() })
+          .eq('user_id', user.id);
+      } catch (err) {
+        console.warn('Supabase plan update failed, local plan updated:', err);
+      }
+    }
+    return normalized;
   },
 
   loginDemoUser(): Profile {
@@ -538,16 +555,30 @@ export const StorageService = {
 
   if (isSupabaseConfigured && supabase) {
   try {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
   .from('profiles')
   .upsert(sanitized)
   .select()
   .single();
+  if (error && /show_branding/i.test(error.message || '')) {
+  const { show_branding: _omitBranding, ...withoutBranding } = sanitized;
+  const retry = await supabase
+  .from('profiles')
+  .upsert(withoutBranding)
+  .select()
+  .single();
+  data = retry.data;
+  error = retry.error;
+  }
   if (!error && data) {
-  this.saveProfileLocal(data as Profile);
+  const mergedSaved: Profile = {
+  ...(data as Profile),
+  show_branding: sanitized.show_branding,
+  };
+  this.saveProfileLocal(mergedSaved);
   // Mirror the user-facing fields into public.user_profiles.
-  await this.saveUserProfile(data as Profile);
-  return data as Profile;
+  await this.saveUserProfile(mergedSaved);
+  return mergedSaved;
   }
   } catch (err) {
   console.warn('Supabase saveProfile error, saving locally:', err);

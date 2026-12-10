@@ -7,7 +7,7 @@ import { BusinessInfoCard } from './BusinessInfoCard';
 import { ActionRow, QueueSection, ShareCard, SiteFooter, OwnerBadge } from './TemplateSite';
 import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { LinkosBrand } from '../common/LinkOsLogo';
-import { usePlanEntitlements } from '../../lib/planLimits';
+import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -1140,7 +1140,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
         {/* Footer */}
         <footer className="mt-6 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-[11px] text-zinc-500">
           <OwnerBadge profile={profile} />
-          {!entitlements.canRemoveBranding && (
+          {shouldShowLinkosBranding(profile, entitlements) && (
             <div className="flex items-center justify-between w-full">
               <span className="inline-flex items-center gap-1">
                 Powered by <LinkosBrand tone="light" />
@@ -1586,7 +1586,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
 
         <footer className="mt-2 pb-6 pt-4 border-t border-slate-200 dark:border-white/10 flex flex-col items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <OwnerBadge profile={profile} />
-          {!entitlements.canRemoveBranding && (
+          {shouldShowLinkosBranding(profile, entitlements) && (
             <div className="flex items-center justify-between w-full">
               <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
                 <span className="text-slate-500 dark:text-slate-400">Powered by</span> <LinkosBrand />
@@ -2001,7 +2001,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
         {/* ── Footer ── */}
         <footer className="mt-4 pb-24 pt-5 border-t border-white/10 flex flex-col items-center gap-2 text-center">
           <OwnerBadge profile={profile} />
-          {!entitlements.canRemoveBranding && (
+          {shouldShowLinkosBranding(profile, entitlements) && (
             <>
               <a href="/" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/70 transition-colors group">
                 <span>Powered by</span>

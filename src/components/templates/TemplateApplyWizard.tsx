@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
@@ -25,14 +26,16 @@ import {
   Star,
   MapPin,
   GripVertical,
-  Pencil,
   Mail,
   Sparkles,
   MessageCircle,
   Upload,
   Briefcase,
-  FileText,
   Lock,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  Globe,
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Profile, Product, Review } from '../../types';
@@ -40,12 +43,12 @@ import { StorageService } from '../../lib/storage';
 import { createWebsiteFromContent, fetchMyWebsites, type WebsiteRecord } from '../../lib/websites';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 import { PageTemplate, TEMPLATE_CATEGORIES } from '../../data/templates';
-import { TemplatePreview } from './TemplatePreview';
 import { GoogleMapEmbed, buildMapQuery, isValidMapsLink } from '../common/GoogleMapEmbed';
-import { Toggle, TipBox, StarRating, StarInput, SOCIAL_PLATFORMS, BrandIcon, SERVICE_ICONS } from './WizardUI';
+import { Toggle, TipBox, StarInput, SOCIAL_PLATFORMS, BrandIcon, SERVICE_ICONS } from './WizardUI';
 import { PlanLimitError, nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
 import { isProTemplate } from '../../lib/templateService';
 import { PlanFeatureLock, PlanLimitBanner } from '../common/PlanUpgradeGate';
+import { LinkosBrand } from '../common/LinkOsLogo';
 
 interface TemplateApplyWizardProps {
   template: PageTemplate;
@@ -147,11 +150,9 @@ const STEPS = [
 ];
 
 const inputCls =
-  'w-full px-3 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-colors';
+  'w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D1D1D6] bg-white text-[15px] sm:text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20 focus:border-[#007AFF] transition-all';
 
-const labelCls = 'block text-[11px] font-bold text-zinc-700 mb-1.5';
-
-const fieldHintCls = 'text-[11px] text-zinc-400';
+const labelCls = 'block text-[13px] font-semibold text-[#1C1C1E] mb-1.5';
 
 const todayLabel = () =>
   new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -184,6 +185,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const [createdSite, setCreatedSite] = useState<WebsiteRecord | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  const stepButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const isCafe = template.layout === 'cafe';
 
@@ -194,6 +197,28 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const [username, setUsername] = useState(initialSlug || existingProfile?.username || '');
   const [usernameTouched, setUsernameTouched] = useState(Boolean(existingProfile));
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
+  const [showLinkosBranding, setShowLinkosBranding] = useState<boolean>(
+    existingProfile?.show_branding !== false
+  );
+
+  // Scroll wizard content cleanly to top & keep active step pill visible when switching steps
+  useEffect(() => {
+    bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    stepButtonRefs.current[step]?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [step]);
+
+  // Lock background page scroll while wizard is open
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   // ---- Step 1: Photos & Bio ----
   const [avatarUrl, setAvatarUrl] = useState(existingProfile?.avatar_url || (isCafe ? '/images/cafe/logo.webp' : ''));
@@ -481,6 +506,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         button_style: template.button_style,
         font_family: template.font_family,
         template_id: template.id,
+        show_branding: entitlements.canRemoveBranding ? showLinkosBranding : true,
         queue_enabled: entitlements.canUseBookingAndWhatsappCta
           ? (template.queue_type ? true : existingProfile?.queue_enabled)
           : false,
@@ -633,18 +659,25 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const enabledSocials = socials.filter((s) => s.enabled && s.url.trim());
   const atProductLimit = productLimit !== null && productDrafts.length >= productLimit;
 
+  const progressPct = Math.round(((step + 1) / STEPS.length) * 100);
+  const activeStepMeta = STEPS[step];
+
   if (isLockedPremium || atWebsiteLimit) {
-    return (
-      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5"
+        onClick={onClose}
+      >
         <div
-          className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-5 sm:p-6 relative"
+          className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-lg p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] relative"
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-3 sm:hidden" />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 p-2 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F2F2F7] text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#E5E5EA] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -666,214 +699,297 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
             currentPlan={entitlements.planId}
           />
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   /* Success screen */
   if (publishedProfile) {
-    return (
-      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-6 sm:p-8 text-center">
-          <div className="w-14 h-14 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center mx-auto">
-            <Check className="w-7 h-7 text-emerald-600" />
+    const liveHref =
+      websiteMode && createdSite ? `/site/${createdSite.slug}` : `/${publishedProfile.username}`;
+    return createPortal(
+      <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
+        <div className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-4 sm:hidden" />
+          <div className="w-14 h-14 rounded-full bg-[#34C759]/12 border border-[#34C759]/25 flex items-center justify-center mx-auto">
+            <Check className="w-7 h-7 text-[#34C759]" strokeWidth={2.5} />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-zinc-900">Your website is live</h2>
-          <p className="mt-1 text-xs text-zinc-500">
-            {template.name} template applied to <span className="font-semibold text-zinc-800">{publishedProfile.business_name}</span>.
+          <h2 className="mt-4 text-[20px] font-bold tracking-[-0.02em] text-[#1C1C1E]">
+            Your website is live
+          </h2>
+          <p className="mt-1 text-[13px] text-[#6B7280]">
+            {template.name} applied to{' '}
+            <span className="font-semibold text-[#1C1C1E]">{publishedProfile.business_name}</span>.
           </p>
 
-          <div className="mt-5 p-3 rounded-xl bg-zinc-50 border border-zinc-200 flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-zinc-800 truncate">{liveUrl}</span>
+          <div className="mt-5 p-2.5 pl-3.5 rounded-2xl bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-between gap-2">
+            <span className="text-[12px] font-mono text-[#1C1C1E] truncate">{liveUrl}</span>
             <button
               type="button"
               onClick={handleCopyUrl}
-              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F8F9FB] shadow-2xs transition-colors"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
 
-          <div className="mt-4 p-4 rounded-2xl border border-zinc-200 bg-gradient-to-b from-zinc-50 to-white flex flex-col items-center">
+          <div className="mt-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F8F9FB] flex flex-col items-center">
             {qrDataUrl?.trim() ? (
-              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="w-36 h-36 object-contain" />
+              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
             ) : (
-              <div className="w-36 h-36 bg-zinc-100 animate-pulse rounded-lg flex items-center justify-center">
-                <QrIcon className="w-8 h-8 text-zinc-300" />
+              <div className="w-36 h-36 bg-[#E5E5EA] animate-pulse rounded-xl flex items-center justify-center">
+                <QrIcon className="w-8 h-8 text-[#8E8E93]" />
               </div>
             )}
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mt-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] mt-2.5">
               Scan to open your page
             </p>
             <button
               type="button"
               onClick={handleDownloadQr}
               disabled={!qrDataUrl}
-              className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+              className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#1C1C1E] hover:bg-black disabled:opacity-50 text-white text-[13px] font-semibold transition-colors"
             >
               <Download className="w-4 h-4" />
               Download QR Code
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
             >
               <LayoutDashboard className="w-4 h-4" />
               Dashboard
             </button>
             <a
-              href={`/${publishedProfile.username}`}
+              href={liveHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-bold text-zinc-800 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
               Live Page
             </a>
           </div>
-          <p className="mt-3 text-[10px] text-zinc-400">
-            Full admin access is now in your dashboard — edit content, products, QR and analytics anytime.
+          <p className="mt-3 text-[11px] text-[#8E8E93]">
+            Edit content, products, branding, and QR codes anytime from your dashboard.
           </p>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   /* Main wizard */
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5"
+      onClick={onClose}
+    >
       <UploadProgressBar
         {...up}
         tone="light"
-        className="fixed bottom-4 left-1/2 z-[60] w-64 -translate-x-1/2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-xl"
+        className="fixed bottom-4 left-1/2 z-[140] w-64 -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 p-3 shadow-xl"
       />
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[94vh] overflow-hidden flex flex-col">
+      <div
+        className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-2xl h-[94dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Mobile sheet handle */}
+        <div className="pt-2.5 pb-0.5 flex justify-center sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-[#D1D1D6]" />
+        </div>
+
         {/* Header */}
-        <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-zinc-100 flex items-start justify-between gap-4 shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-zinc-900">Set up your website</h2>
-              {template.is_pro && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-bold">
-                  <Crown className="w-3 h-3" />
-                  Premium
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
-              {template.name} template — fill in your details, we build the page for you.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="hidden sm:block text-right">
-              <span className="text-[11px] font-bold text-zinc-700">{step + 1} / {STEPS.length}</span>
-              <div className="flex gap-1 mt-1.5">
-                {STEPS.map((s) => (
-                  <span
-                    key={s.id}
-                    className={`h-1 w-5 rounded-full transition-colors ${s.id <= step ? 'bg-blue-600' : 'bg-zinc-200'}`}
-                  />
-                ))}
+        <div className="px-5 sm:px-7 pt-3.5 sm:pt-5 pb-3.5 border-b border-[#E5E5EA] shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center flex-wrap gap-2">
+                <h2 className="text-[19px] sm:text-[21px] font-bold tracking-[-0.02em] text-[#1C1C1E]">
+                  Set up your website
+                </h2>
+                {template.is_pro && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B45309]">
+                    <Crown className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    Premium
+                  </span>
+                )}
               </div>
+              <p className="text-[12px] sm:text-[13px] text-[#6B7280] mt-0.5 truncate">
+                {template.name} · {template.category}
+              </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close setup"
-              className="p-2 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+              className="w-9 h-9 rounded-full bg-[#F2F2F7] text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#E5E5EA] flex items-center justify-center shrink-0 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Step progress summary + smooth bar */}
+          <div className="mt-3.5">
+            <div className="flex items-center justify-between text-[12px] mb-1.5">
+              <span className="font-semibold text-[#1C1C1E]">
+                Step {step + 1} of {STEPS.length}{' '}
+                <span className="text-[#8E8E93] font-normal">· {activeStepMeta.label}</span>
+              </span>
+              <span className="font-semibold text-[#007AFF] tabular-nums">{progressPct}%</span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-[#E5E5EA] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#007AFF] transition-all duration-300 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Step tabs */}
-        <div className="px-5 sm:px-7 py-3 border-b border-zinc-100 flex gap-2 overflow-x-auto [scrollbar-width:none] shrink-0">
-          {STEPS.map((s) => {
-            const Icon = s.icon;
-            const active = step === s.id;
-            const done = step > s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => !publishing && setStep(s.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold transition-colors ${
-                  active
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-white text-zinc-700 border border-zinc-200 hover:border-zinc-300'
-                }`}
-              >
-                {done ? <Check className="w-3 h-3" /> : <Icon className="w-3.5 h-3.5" />}
-                {s.label}
-              </button>
-            );
-          })}
+        {/* Clean scrollable step tabs with smooth edge padding */}
+        <div className="relative bg-[#F8F9FB] border-b border-[#E5E5EA] shrink-0">
+          <div className="px-5 sm:px-7 py-2.5 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-px-5">
+            {STEPS.map((s) => {
+              const Icon = s.icon;
+              const active = step === s.id;
+              const done = step > s.id;
+              return (
+                <button
+                  key={s.id}
+                  ref={(el) => {
+                    stepButtonRefs.current[s.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => !publishing && setStep(s.id)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-[12px] font-semibold transition-all ${
+                    active
+                      ? 'bg-[#007AFF] text-white shadow-sm'
+                      : done
+                      ? 'bg-white text-[#1C1C1E] border border-[#34C759]/40'
+                      : 'bg-white text-[#6B7280] border border-[#E5E5EA] hover:border-[#D1D1D6] hover:text-[#1C1C1E]'
+                  }`}
+                >
+                  {done ? (
+                    <span className="w-4 h-4 rounded-full bg-[#34C759]/15 text-[#34C759] flex items-center justify-center">
+                      <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <Icon className="w-3.5 h-3.5" />
+                  )}
+                  <span>{s.label}</span>
+                </button>
+              );
+            })}
+            <span className="w-3 shrink-0" aria-hidden="true" />
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#F8F9FB] to-transparent"
+          />
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-5 sm:p-7">
+        <div ref={bodyScrollRef} className="flex-1 overflow-y-auto overscroll-contain">
+          <div className="px-5 sm:px-7 py-5 sm:py-6">
             {step === 0 && (
-              <div className="space-y-5">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Store className="w-4 h-4 text-zinc-700" /></span>
-                    <label className="text-sm font-bold text-zinc-900" htmlFor="biz-name">Business name <span className="text-red-500">*</span></label>
-                    <span className="ml-auto text-[11px] text-zinc-400">This will be shown on your page</span>
+              <div className="space-y-4">
+                {/* Group 1: Business Identity */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#F8F9FB] border border-[#E5E5EA] space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0">
+                      <Store className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h3 className="text-[15px] font-bold text-[#1C1C1E] leading-tight">
+                        Business Details
+                      </h3>
+                      <p className="text-[12px] text-[#6B7280]">
+                        Core information displayed on your live website
+                      </p>
+                    </div>
                   </div>
-                  <input
-                    id="biz-name"
-                    type="text"
-                    value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Sharma Electronics"
-                    className={inputCls}
-                    autoFocus
-                  />
+
+                  <div>
+                    <label className={labelCls} htmlFor="biz-name">
+                      Business name <span className="text-[#FF3B30]">*</span>
+                    </label>
+                    <input
+                      id="biz-name"
+                      type="text"
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      placeholder="e.g. Sharma Electronics"
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelCls} htmlFor="cat">
+                      Business category <span className="text-[#FF3B30]">*</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="cat"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        className={`${inputCls} appearance-none pr-10`}
+                      >
+                        {TEMPLATE_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-[#8E8E93] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[13px] font-semibold text-[#1C1C1E]" htmlFor="tagline">
+                        Short tagline / about
+                      </label>
+                      <span className="text-[11px] font-medium text-[#8E8E93] tabular-nums">
+                        {description.length}/120
+                      </span>
+                    </div>
+                    <textarea
+                      id="tagline"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value.slice(0, 120))}
+                      placeholder="e.g. Great coffee, delicious food and a cozy ambience."
+                      rows={3}
+                      className={`${inputCls} min-h-[84px] resize-none`}
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Package className="w-4 h-4 text-zinc-700" /></span>
-                    <label className="text-sm font-bold text-zinc-900" htmlFor="cat">Business category <span className="text-red-500">*</span></label>
-                    <span className="ml-auto text-[11px] text-zinc-400">Choose the category that fits best</span>
+                {/* Group 2: Website Address */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#F8F9FB] border border-[#E5E5EA] space-y-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#34C759]/12 text-[#34C759] flex items-center justify-center shrink-0">
+                      <Globe className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <label className="block text-[15px] font-bold text-[#1C1C1E] leading-tight" htmlFor="page-addr">
+                        Your page address <span className="text-[#FF3B30]">*</span>
+                      </label>
+                      <p className="text-[12px] text-[#6B7280]">
+                        Unique link customers open to view your site
+                      </p>
+                    </div>
                   </div>
-                  <select id="cat" value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
-                    {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
 
-                <div>
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-zinc-700" /></span>
-                    <label className="text-sm font-bold text-zinc-900" htmlFor="tagline">Short tagline / about</label>
-                    <span className="ml-auto text-[11px] text-zinc-400">One or two lines about your business</span>
-                  </div>
-                  <textarea
-                    id="tagline"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value.slice(0, 120))}
-                    placeholder="e.g. Great coffee, delicious food and a cozy ambience."
-                    rows={3}
-                    className={inputCls}
-                  />
-                  <p className="mt-1 text-right text-[10px] text-zinc-400">{description.length}/120</p>
-                </div>
-
-                <div>
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <span className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0"><Share2 className="w-4 h-4 text-zinc-700" /></span>
-                    <label className="text-sm font-bold text-zinc-900" htmlFor="page-addr">Your page address <span className="text-red-500">*</span></label>
-                    <span className="ml-auto text-[11px] text-zinc-400">Choose a unique URL for your page</span>
-                  </div>
-                  <div className="flex items-center rounded-xl border border-zinc-200 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-zinc-900/10 focus-within:border-zinc-400 transition-colors">
-                    <span className="px-3 py-2.5 text-sm text-zinc-600 bg-zinc-50 border-r border-zinc-200 shrink-0">linkos.app/</span>
+                  <div className="flex items-center rounded-xl border border-[#D1D1D6] overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#007AFF]/20 focus-within:border-[#007AFF] transition-all">
+                    <span className="px-3.5 h-11 inline-flex items-center text-[13px] font-mono text-[#6B7280] bg-[#F2F2F7] border-r border-[#E5E5EA] shrink-0">
+                      {websiteMode ? 'linkos.app/site/' : 'linkos.app/'}
+                    </span>
                     <input
                       id="page-addr"
                       type="text"
@@ -883,25 +999,130 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                         setUsername(slugify(e.target.value));
                       }}
                       placeholder="your-business"
-                      className="flex-1 px-3 py-2.5 text-sm focus:outline-none"
+                      className="flex-1 min-w-0 px-3 h-11 text-[15px] sm:text-[14px] text-[#1C1C1E] bg-white focus:outline-none"
                     />
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between">
-                    {usernameStatus === 'free' && (
-                      <p className="text-[11px] text-emerald-600 font-bold inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" /> Available</p>
-                    )}
-                    {usernameStatus === 'taken' && (
-                      <p className="text-[11px] text-red-600 font-bold">This address is taken</p>
-                    )}
-                    {usernameStatus === 'checking' && (
-                      <p className="text-[11px] text-zinc-400">Checking availability...</p>
-                    )}
-                    <span className="text-[11px] text-zinc-400">Only letters, numbers and hyphens</span>
+
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <div className="min-h-[18px]">
+                      {usernameStatus === 'free' && (
+                        <p className="text-[#34C759] font-semibold inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Available
+                        </p>
+                      )}
+                      {usernameStatus === 'taken' && (
+                        <p className="text-[#FF3B30] font-semibold">This address is taken</p>
+                      )}
+                      {usernameStatus === 'checking' && (
+                        <p className="text-[#8E8E93] inline-flex items-center gap-1.5">
+                          <Loader2 className="w-3 h-3 animate-spin" /> Checking...
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-[#8E8E93]">Letters, numbers &amp; hyphens</span>
                   </div>
                 </div>
 
-                <TipBox icon={<Sparkles className="w-4 h-4" />} title="Don't worry!">
-                  You can always change these details later from your dashboard.
+                {/* Group 3: Linkos Branding Visibility (Pro Show/Hide Control) */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#F8F9FB] border border-[#E5E5EA] space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                          entitlements.canRemoveBranding
+                            ? 'bg-[#FF9500]/12 text-[#FF9500]'
+                            : 'bg-[#E5E5EA] text-[#6B7280]'
+                        }`}
+                      >
+                        {showLinkosBranding || !entitlements.canRemoveBranding ? (
+                          <Eye className="w-4 h-4" />
+                        ) : (
+                          <EyeOff className="w-4 h-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-[15px] font-bold text-[#1C1C1E] leading-tight">
+                            Show Linkos branding
+                          </p>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B45309]">
+                            <Crown className="w-3 h-3 text-[#F59E0B]" />
+                            {entitlements.canRemoveBranding ? 'Pro control' : 'Pro'}
+                          </span>
+                        </div>
+                        <p className="text-[12px] text-[#6B7280] mt-0.5 leading-snug">
+                          {!entitlements.canRemoveBranding
+                            ? '“Powered by Linkos” is shown at the bottom. Upgrade to Pro to hide it.'
+                            : showLinkosBranding
+                            ? '“Powered by Linkos” will be shown at the bottom of your template.'
+                            : '“Powered by Linkos” will be hidden from the bottom of your template.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {entitlements.canRemoveBranding ? (
+                      <div
+                        role="group"
+                        aria-label="Show or hide Linkos branding"
+                        className="inline-flex rounded-xl bg-[#E5E5EA]/80 p-0.5 shrink-0"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setShowLinkosBranding(true)}
+                          className={`px-3 h-8 rounded-[10px] text-[12px] font-semibold transition-all ${
+                            showLinkosBranding
+                              ? 'bg-white text-[#1C1C1E] shadow-2xs'
+                              : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                          }`}
+                        >
+                          Show
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowLinkosBranding(false)}
+                          className={`px-3 h-8 rounded-[10px] text-[12px] font-semibold transition-all ${
+                            !showLinkosBranding
+                              ? 'bg-white text-[#1C1C1E] shadow-2xs'
+                              : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                          }`}
+                        >
+                          Hide
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          navigate('/pricing');
+                        }}
+                        className="shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#007AFF] hover:bg-[#F2F2F7] transition-colors"
+                      >
+                        <Lock className="w-3 h-3" />
+                        Pro
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Live footer branding preview */}
+                  <div className="rounded-xl bg-white border border-[#E5E5EA] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[#8E8E93]">Template footer</span>
+                    {!entitlements.canRemoveBranding || showLinkosBranding ? (
+                      <span className="inline-flex items-center gap-1.5 text-[12px] text-[#4B5563]">
+                        <span>Powered by</span>
+                        <LinkosBrand tone="dark" className="h-[1.05em]" />
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#34C759]">
+                        <Check className="w-3.5 h-3.5" />
+                        Hidden on website
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <TipBox icon={<Sparkles className="w-4 h-4" />} title="Editable anytime">
+                  You can update your business details, products, or Linkos branding setting anytime from your dashboard.
                 </TipBox>
               </div>
             )}
@@ -1512,9 +1733,6 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
-                          <button type="button" aria-label={`Edit ${service.name || 'service'}`} onClick={() => updateService(i, {})} className="p-2 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 transition-colors">
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
                           <button
                             type="button"
                             aria-label={`Delete ${service.name || 'service'}`}
@@ -1713,17 +1931,17 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         </div>
 
         {publishError && (
-          <div role="alert" className="mx-5 sm:mx-7 mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
+          <div role="alert" className="mx-5 sm:mx-7 mb-3 rounded-2xl border border-[#FF3B30]/25 bg-[#FF3B30]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#D70015]">
             {publishError}
           </div>
         )}
 
         {/* Footer */}
-        <div className="px-5 sm:px-7 py-4 border-t border-zinc-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 sm:px-7 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#E5E5EA] flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={() => (step === 0 ? onClose() : setStep(step - 1))}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-bold text-zinc-800 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 h-11 rounded-xl border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             {step === 0 ? 'Cancel' : 'Back'}
@@ -1733,7 +1951,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
               type="button"
               onClick={() => setStep(step + 1)}
               disabled={!canProceed()}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold disabled:opacity-50 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-6 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] text-white text-[14px] font-semibold shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
             >
               Continue
               <ArrowRight className="w-4 h-4" />
@@ -1743,14 +1961,15 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
               type="button"
               onClick={handlePublish}
               disabled={publishing}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold disabled:opacity-50 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-6 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] text-white text-[14px] font-semibold shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
             >
               {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
-              {publishing ? 'Publishing...' : 'Finish & Create Page'}
+              {publishing ? 'Publishing...' : 'Publish Website'}
             </button>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

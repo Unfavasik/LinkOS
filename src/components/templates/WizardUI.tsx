@@ -25,9 +25,9 @@ import {
 /* ---------------- Toggle switch ---------------- */
 
 const TOGGLE_COLORS = {
-  blue: 'bg-blue-600',
-  green: 'bg-emerald-500',
-  red: 'bg-red-500',
+  blue: 'bg-[#007AFF]',
+  green: 'bg-[#34C759]',
+  red: 'bg-[#FF3B30]',
 } as const;
 
 export const Toggle: React.FC<{
@@ -35,17 +35,23 @@ export const Toggle: React.FC<{
   onChange: (v: boolean) => void;
   color?: keyof typeof TOGGLE_COLORS;
   label?: string;
-}> = ({ checked, onChange, color = 'blue', label }) => (
+  disabled?: boolean;
+}> = ({ checked, onChange, color = 'blue', label, disabled = false }) => (
   <button
     type="button"
     role="switch"
     aria-checked={checked}
     aria-label={label}
-    onClick={() => onChange(!checked)}
-    className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${checked ? TOGGLE_COLORS[color] : 'bg-zinc-300'}`}
+    disabled={disabled}
+    onClick={() => !disabled && onChange(!checked)}
+    className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
+      checked ? TOGGLE_COLORS[color] : 'bg-[#D1D1D6]'
+    } ${disabled ? 'opacity-55 cursor-not-allowed' : 'cursor-pointer'}`}
   >
     <span
-      className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : ''}`}
+      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`}
     />
   </button>
 );
@@ -58,11 +64,15 @@ export const TipBox: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ icon, title, children, className }) => (
-  <div className={`p-3.5 rounded-xl bg-blue-50/80 border border-blue-100 flex gap-3 ${className || ''}`}>
-    <span className="text-blue-600 shrink-0 mt-0.5">{icon}</span>
+  <div
+    className={`p-3.5 rounded-2xl bg-[#007AFF]/[0.06] border border-[#007AFF]/15 flex items-start gap-3 ${className || ''}`}
+  >
+    <span className="w-7 h-7 rounded-lg bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0 mt-0.5">
+      {icon}
+    </span>
     <div className="min-w-0">
-      <p className="text-xs font-bold text-blue-900">{title}</p>
-      <p className="text-[11px] text-blue-700/90 leading-relaxed mt-0.5">{children}</p>
+      <p className="text-[13px] font-semibold text-[#1C1C1E]">{title}</p>
+      <p className="text-[12px] text-[#4B5563] leading-relaxed mt-0.5">{children}</p>
     </div>
   </div>
 );

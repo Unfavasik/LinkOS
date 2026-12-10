@@ -1,6 +1,7 @@
 import useSWR from 'swr';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans, type PlanCatalogEntry } from './plans';
 import type { PlanTier, Profile, Product } from '../types';
+export type { PlanTier };
 
 export type PlanFeatureKey =
   | 'premium_templates'
@@ -209,6 +210,19 @@ export function nextUpgradeTier(current: PlanTier): PlanTier | null {
 }
 
 /**
+ * Determines whether the "Powered by Linkos" footer should be displayed.
+ * Shown by default on all templates & websites; Pro/eligible plans can hide it
+ * by setting `profile.show_branding = false`.
+ */
+export function shouldShowLinkosBranding(
+  profile: Pick<Profile, 'show_branding'> | null | undefined,
+  entitlements: Pick<PlanEntitlements, 'canRemoveBranding'>,
+): boolean {
+  if (!entitlements.canRemoveBranding) return true;
+  return profile?.show_branding !== false;
+}
+
+/**
  * Strip fields that the user's plan is not allowed to configure or publish.
  * Used both when persisting profiles/websites and when rendering public pages.
  */
@@ -255,6 +269,10 @@ export function sanitizeProfileForPlan(
     next.button_style = baseline.button_style;
     next.font_family = baseline.font_family;
     next.theme_mode = baseline.theme_mode || 'light';
+  }
+
+  if (!ent.canRemoveBranding) {
+    next.show_branding = true;
   }
 
   return next;

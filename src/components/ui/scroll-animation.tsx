@@ -32,6 +32,7 @@ const generateVariants = (
       },
       transitionEnd: {
         filter: 'none',
+        transform: 'none',
       },
     },
   };

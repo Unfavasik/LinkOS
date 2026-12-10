@@ -58,6 +58,9 @@ export function toUserProfilesRow(profile: Profile): UserProfileRow {
   if (profile.facebook) social.facebook = profile.facebook;
   if (profile.twitter) social.twitter = profile.twitter;
   if (profile.whatsapp) social.whatsapp = profile.whatsapp;
+  if (typeof profile.show_branding === 'boolean') {
+    social._show_branding = profile.show_branding ? 'true' : 'false';
+  }
   if (Array.isArray(profile.social_links)) {
     for (const link of profile.social_links) {
       if (link.enabled !== false && link.url && !social[link.platform]) {
@@ -108,6 +111,11 @@ export function applyUserProfilesRow(profile: Profile, row: UserProfileRow): Pro
   if (social.facebook) merged.facebook = social.facebook;
   if (social.twitter) merged.twitter = social.twitter;
   if (social.whatsapp) merged.whatsapp = social.whatsapp;
+  if (social._show_branding === 'false') {
+    merged.show_branding = false;
+  } else if (social._show_branding === 'true') {
+    merged.show_branding = true;
+  }
 
   return merged;
 }

@@ -14,6 +14,8 @@ import {
   ArrowRight,
   Trash2,
   Clock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { StorageService } from '../../lib/storage';
@@ -23,7 +25,7 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { LinkosBrand } from '../../components/common/LinkOsLogo';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanLimitError, shouldShowLinkosBranding, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import {
   DELETION_GRACE_DAYS,
@@ -49,6 +51,26 @@ export const SettingsPage: React.FC = () => {
   const [customDomain, setCustomDomain] = useState('anantseatcovers.in');
   const [domainNotice, setDomainNotice] = useState<string | null>(null);
   const [deletionReq, setDeletionReq] = useState<AccountDeletionRequest | null>(null);
+  const [brandingSaving, setBrandingSaving] = useState(false);
+  const [brandingSaved, setBrandingSaved] = useState(false);
+
+  const isBrandingShown = shouldShowLinkosBranding(profile, entitlements);
+
+  const handleToggleBranding = async (nextShow: boolean) => {
+    if (!profile || !entitlements.canRemoveBranding || brandingSaving) return;
+    setBrandingSaving(true);
+    try {
+      const updated = await StorageService.saveProfile({
+        ...profile,
+        show_branding: nextShow,
+      });
+      setProfile(updated);
+      setBrandingSaved(true);
+      setTimeout(() => setBrandingSaved(false), 2000);
+    } finally {
+      setBrandingSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (profile?.username) {
@@ -156,7 +178,7 @@ export const SettingsPage: React.FC = () => {
                 {entitlements.productLimit === null
                   ? 'Unlimited products & services'
                   : `Up to ${entitlements.productLimit} products/services`}{' '}
-                · {entitlements.canRemoveBranding ? 'Linkos branding removed' : 'Linkos branding active'}
+                · {isBrandingShown ? 'Linkos branding shown' : 'Linkos branding hidden'}
               </p>
             </div>
           </div>
@@ -167,6 +189,87 @@ export const SettingsPage: React.FC = () => {
             {entitlements.planId === 'pro' ? 'View Plans' : 'Upgrade Plan'}
             <ArrowRight className="w-4 h-4 text-white" />
           </Link>
+        </div>
+      </ScrollReveal>
+
+      {/* 0.5 Linkos Branding Visibility */}
+      <ScrollReveal direction="down" distance={24} amount={0.1}>
+        <div className="bg-white p-6 rounded-2xl border border-[#E5E5EA] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <IosIcon
+                icon={isBrandingShown ? Eye : EyeOff}
+                color={entitlements.canRemoveBranding ? 'orange' : 'gray'}
+                size="row"
+              />
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                    Show Linkos Branding
+                  </h2>
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FF9500]">
+                    <Crown className="w-3.5 h-3.5" />
+                    Pro control
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#6B7280] mt-0.5">
+                  {!entitlements.canRemoveBranding
+                    ? '“Powered by Linkos” is shown at the bottom of your templates. Upgrade to Pro to hide it.'
+                    : isBrandingShown
+                    ? '“Powered by Linkos” is currently shown at the bottom of your website.'
+                    : '“Powered by Linkos” is currently hidden on your website.'}
+                </p>
+              </div>
+            </div>
+
+            {entitlements.canRemoveBranding ? (
+              <div className="flex items-center gap-3 shrink-0">
+                {brandingSaved && (
+                  <span className="text-[12px] font-semibold text-[#34C759] inline-flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> Saved
+                  </span>
+                )}
+                <div
+                  role="group"
+                  aria-label="Show or hide Linkos branding"
+                  className="inline-flex rounded-xl bg-[#F2F2F7] p-1 border border-[#E5E5EA]"
+                >
+                  <button
+                    type="button"
+                    disabled={brandingSaving}
+                    onClick={() => handleToggleBranding(true)}
+                    className={`px-3.5 h-9 rounded-lg text-[13px] font-semibold transition-all ${
+                      isBrandingShown
+                        ? 'bg-white text-[#1C1C1E] shadow-xs'
+                        : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                    }`}
+                  >
+                    Show
+                  </button>
+                  <button
+                    type="button"
+                    disabled={brandingSaving}
+                    onClick={() => handleToggleBranding(false)}
+                    className={`px-3.5 h-9 rounded-lg text-[13px] font-semibold transition-all ${
+                      !isBrandingShown
+                        ? 'bg-white text-[#1C1C1E] shadow-xs'
+                        : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                    }`}
+                  >
+                    Hide
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <Link
+                to="/pricing"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#007AFF] transition-colors"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                Upgrade to Hide
+              </Link>
+            )}
+          </div>
         </div>
       </ScrollReveal>
 

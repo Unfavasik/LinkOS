@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -36,6 +36,7 @@ import { LinkOsLogo } from './LinkOsLogo';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
+import { normalizePlanTier, type PlanTier } from '../../lib/planLimits';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -163,7 +164,27 @@ const SectionGroup: React.FC<{
 
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
   const admin = useIsAdmin();
-  const loggedIn = Boolean(StorageService.getActiveUser());
+  const activeUser = StorageService.getActiveUser();
+  const loggedIn = Boolean(activeUser);
+  const [activePlan, setActivePlan] = useState<PlanTier>(() =>
+    normalizePlanTier(activeUser?.plan),
+  );
+
+  useEffect(() => {
+    if (!open || !loggedIn) return;
+    let alive = true;
+    setActivePlan(normalizePlanTier(StorageService.getActiveUser()?.plan));
+    StorageService.getCurrentUserProfile()
+      .then((profile) => {
+        if (alive && profile?.plan) {
+          setActivePlan(normalizePlanTier(profile.plan));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, loggedIn]);
 
   useEffect(() => {
     if (!open) return;
@@ -271,7 +292,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
                   </nav>
                 )}
 
-                {/* Go Pro card */}
+                {/* Plan status / upgrade card — hides "Go Pro" pitch when user already has Pro */}
                 <motion.div
                   initial={{ opacity: 0, x: 18 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -282,14 +303,42 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
                     onClick={onClose}
                     className="group flex items-center gap-3.5 w-full rounded-2xl bg-white/74 border border-white/88 px-4 py-3.5 text-left hover:bg-white/90 transition-colors"
                   >
-                    <IosIcon icon={Crown} color="orange" size="feature" />
+                    <IosIcon
+                      icon={Crown}
+                      color={loggedIn && activePlan === 'pro' ? 'green' : 'orange'}
+                      size="feature"
+                    />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                        Go Pro
-                      </span>
-                      <span className="block text-[13px] leading-snug text-[#6B7280]">
-                        Unlock custom domains and unlimited catalogs.
-                      </span>
+                      {loggedIn && activePlan === 'pro' ? (
+                        <>
+                          <span className="flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                            <span>Pro Plan</span>
+                            <span className="text-[12px] font-semibold text-[#15803D]">· Active</span>
+                          </span>
+                          <span className="block text-[13px] leading-snug text-[#6B7280]">
+                            All Pro features are unlocked. Tap to manage plan.
+                          </span>
+                        </>
+                      ) : loggedIn && activePlan === 'starter' ? (
+                        <>
+                          <span className="flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                            <span>Starter Plan</span>
+                            <span className="text-[12px] font-semibold text-[#007AFF]">· Active</span>
+                          </span>
+                          <span className="block text-[13px] leading-snug text-[#6B7280]">
+                            Manage plan or upgrade to Pro anytime.
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                            Go Pro
+                          </span>
+                          <span className="block text-[13px] leading-snug text-[#6B7280]">
+                            Unlock custom domains and unlimited catalogs.
+                          </span>
+                        </>
+                      )}
                     </span>
                     <ChevronRight
                       className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-all shrink-0"

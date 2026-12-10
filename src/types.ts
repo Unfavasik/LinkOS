@@ -54,6 +54,7 @@ export interface Profile {
   template_id?: string;
   layout?: string;
   whatsapp_enabled?: boolean;
+  show_branding?: boolean;
   plan: PlanTier;
   verified?: boolean;
   is_suspended?: boolean;

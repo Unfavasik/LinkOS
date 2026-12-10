@@ -700,97 +700,89 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — Unified Apple iOS Glass 5-Tab Bar (matches Public MobileTabBar) */}
+      {/* Mobile Bottom Navigation Bar — Apple iOS Floating Glass Dock */}
       <nav
         hidden={isEditorRoute}
         aria-label="Dashboard primary"
-        className="ios-glass-tabbar lg:hidden fixed bottom-0 inset-x-0 z-40"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <div className="max-w-2xl mx-auto grid grid-cols-5">
-          {bottomTabs.map((item) => {
-            const active = !mobileMenuOpen && isActive(item);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                aria-current={active ? 'page' : undefined}
-                className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
-                  active ? 'text-[#007AFF]' : 'text-[#8E8E93] hover:text-[#1C1C1E]'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="dashboard-tab-active-bar"
-                    transition={SPRING_TAB}
-                    aria-hidden="true"
-                    className="absolute top-0 left-3 right-3 h-[2px] rounded-full bg-[#007AFF]"
-                  />
-                )}
-                <motion.span
-                  whileTap={{ scale: 0.88 }}
-                  transition={SPRING_TAB}
-                  className="inline-flex flex-col items-center gap-0.5"
+        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[28px] p-1.5">
+          <div className="grid grid-cols-5 items-center gap-0.5">
+            {bottomTabs.map((item) => {
+              const active = !mobileMenuOpen && isActive(item);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                    active ? 'text-[#007AFF]' : 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                  }`}
                 >
-                  <span
-                    className={`inline-flex items-center justify-center w-9 h-7 rounded-full transition-colors ${
-                      active ? 'bg-[#007AFF]/12' : 'bg-transparent'
-                    }`}
+                  {active && (
+                    <motion.span
+                      layoutId="dashboard-dock-active-pill"
+                      transition={SPRING_TAB}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] border border-[#007AFF]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                    />
+                  )}
+                  <motion.span
+                    animate={{ y: active ? -1 : 0, scale: active ? 1.04 : 1 }}
+                    whileTap={{ scale: 0.88 }}
+                    transition={SPRING_TAB}
+                    className="relative z-10 inline-flex flex-col items-center gap-0.5"
                   >
                     <Icon
-                      className="w-[20px] h-[20px]"
-                      strokeWidth={active ? 2.25 : 1.85}
+                      className="w-[21px] h-[21px]"
+                      strokeWidth={active ? 2.2 : 1.8}
                       fill={active ? 'currentColor' : 'none'}
                       fillOpacity={active ? 0.16 : 0}
                     />
-                  </span>
-                  <span className={`whitespace-nowrap ${active ? 'font-semibold' : ''}`}>
-                    {item.label}
-                  </span>
-                </motion.span>
-              </Link>
-            );
-          })}
+                    <span className={`whitespace-nowrap leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+                      {item.label}
+                    </span>
+                  </motion.span>
+                </Link>
+              );
+            })}
 
-          {/* 5th Tab: More (opens the full organized Dashboard Menu Drawer) */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            className={`relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium tracking-normal transition-colors ${
-              isMoreActive ? 'text-[#007AFF]' : 'text-[#8E8E93] hover:text-[#1C1C1E]'
-            }`}
-          >
-            {isMoreActive && (
-              <motion.span
-                layoutId="dashboard-tab-active-bar"
-                transition={SPRING_TAB}
-                aria-hidden="true"
-                className="absolute top-0 left-3 right-3 h-[2px] rounded-full bg-[#007AFF]"
-              />
-            )}
-            <motion.span
-              whileTap={{ scale: 0.88 }}
-              transition={SPRING_TAB}
-              className="inline-flex flex-col items-center gap-0.5"
+            {/* 5th Tab: Menu (opens the full organized Dashboard Menu Drawer) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                isMoreActive ? 'text-[#007AFF]' : 'text-[#6E6E73] hover:text-[#1C1C1E]'
+              }`}
             >
-              <span
-                className={`inline-flex items-center justify-center w-9 h-7 rounded-full transition-colors ${
-                  isMoreActive ? 'bg-[#007AFF]/12' : 'bg-transparent'
-                }`}
+              {isMoreActive && (
+                <motion.span
+                  layoutId="dashboard-dock-active-pill"
+                  transition={SPRING_TAB}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] border border-[#007AFF]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                />
+              )}
+              <motion.span
+                animate={{ y: isMoreActive ? -1 : 0, scale: isMoreActive ? 1.04 : 1 }}
+                whileTap={{ scale: 0.88 }}
+                transition={SPRING_TAB}
+                className="relative z-10 inline-flex flex-col items-center gap-0.5"
               >
                 <LayoutGrid
-                  className="w-[20px] h-[20px]"
-                  strokeWidth={isMoreActive ? 2.25 : 1.85}
+                  className="w-[21px] h-[21px]"
+                  strokeWidth={isMoreActive ? 2.2 : 1.8}
                   fill={isMoreActive ? 'currentColor' : 'none'}
                   fillOpacity={isMoreActive ? 0.16 : 0}
                 />
-              </span>
-              <span className={`whitespace-nowrap ${isMoreActive ? 'font-semibold' : ''}`}>
-                Menu
-              </span>
-            </motion.span>
-          </button>
+                <span className={`whitespace-nowrap leading-none ${isMoreActive ? 'font-semibold' : 'font-medium'}`}>
+                  Menu
+                </span>
+              </motion.span>
+            </button>
+          </div>
         </div>
       </nav>
 

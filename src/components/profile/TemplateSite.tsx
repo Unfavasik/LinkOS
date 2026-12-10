@@ -22,7 +22,7 @@ import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { QueueWidget } from './QueueWidget';
 import { LinkosBrand } from '../common/LinkOsLogo';
-import { usePlanEntitlements } from '../../lib/planLimits';
+import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 import {
   TerminalLayout, EditorialLayout, StorybookLayout, AuroraLayout, SwissLayout,
   VelvetLayout, BonfireLayout, DarkroomLayout, GraphiteLayout, BentoLayout,
@@ -169,20 +169,20 @@ export function OwnerBadge({ profile }: { profile: Profile }) {
 
 export function SiteFooter({ profile }: { profile?: Profile }) {
   const { entitlements } = usePlanEntitlements(profile?.plan);
-  const showLinkosBranding = !entitlements.canRemoveBranding;
+  const showLinkosBranding = shouldShowLinkosBranding(profile, entitlements);
   if (!profile && !showLinkosBranding) return null;
 
   return (
     <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,#F4F4F5)]">
       {profile && (
         <div className={`${showLinkosBranding ? 'mb-4' : ''} flex flex-col items-center gap-1 px-4`}>
-          <p className="text-[11px] font-semibold text-[var(--lk-text,#18181B)]">
+          <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)]">
             Owner: {profile.business_name}
           </p>
           {profile.email && (
             <a
               href={`mailto:${profile.email}`}
-              className="text-[11px] text-zinc-500 hover:text-zinc-800 hover:underline transition-colors"
+              className="text-[11px] opacity-70 hover:opacity-100 hover:underline transition-opacity"
             >
               {profile.email}
             </a>
@@ -193,12 +193,12 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
         <>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 transition-colors group"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
           >
             <span>Powered by</span>
-            <LinkosBrand tone="dark" className="h-[1.15em]" />
+            <LinkosBrand tone="current" className="h-[1.15em]" />
           </Link>
-          <p className="text-[10px] text-zinc-400 mt-1">Create your free mobile business page in 3 minutes</p>
+          <p className="text-[10px] opacity-55 mt-1">Create your free mobile business page in 3 minutes</p>
         </>
       )}
     </footer>

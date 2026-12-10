@@ -1,16 +1,19 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import useSWR from 'swr';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
   Check, X, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
-  Star, Headphones, IndianRupee,
+  Star, Headphones, IndianRupee, CheckCircle2,
 } from 'lucide-react';
 import { PhoneMockup } from './AboutPage';
 import { StorageService } from '../lib/storage';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans } from '../lib/plans';
+import { normalizePlanTier, type PlanTier } from '../lib/planLimits';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
@@ -81,7 +84,57 @@ export default function PricingPage() {
   const [yearly, setYearly] = useState(false);
   const [searchParams] = useSearchParams();
   const [purchased, setPurchased] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [isSignedIn, setIsSignedIn] = useState(() => Boolean(StorageService.getActiveUser()));
+  const [currentPlan, setCurrentPlan] = useState<PlanTier | null>(() => {
+    const u = StorageService.getActiveUser();
+    return u ? normalizePlanTier(u.plan) : null;
+  });
+  const [confirmCancelPlan, setConfirmCancelPlan] = useState<{ id: string; name: string } | null>(null);
+  const [updatingPlan, setUpdatingPlan] = useState(false);
+
   const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('public-plan-catalog', fetchPublicPlans);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      let user = StorageService.getActiveUser();
+      if (!user && isSupabaseConfigured && supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.user) {
+            user = {
+              id: data.session.user.id,
+              email: data.session.user.email || '',
+            };
+            StorageService.setActiveUser(user);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (!alive) return;
+      if (!user) {
+        setIsSignedIn(false);
+        setCurrentPlan(null);
+        return;
+      }
+      setIsSignedIn(true);
+      setCurrentPlan(normalizePlanTier(user.plan));
+      try {
+        const profile = await StorageService.getCurrentUserProfile();
+        if (alive && profile) {
+          setCurrentPlan(normalizePlanTier(profile.plan));
+        }
+      } catch {
+        // keep cached active plan
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const comparisonRows = useMemo(() => {
     const featuresFor = (plan: typeof plans[number]) => {
       const features = new Set(plan.features);
@@ -112,10 +165,32 @@ export default function PricingPage() {
     ];
   }, [plans]);
 
-  const handleChoosePlan = (planId: string) => {
-    if (planId === 'free') return;
-    StorageService.setUserPlan(planId);
-    setPurchased(planId);
+  const handleChoosePlan = async (planId: string) => {
+    if (planId === 'free' || updatingPlan) return;
+    setUpdatingPlan(true);
+    setStatusNotice(null);
+    try {
+      const next = await StorageService.updateUserPlan(planId);
+      setCurrentPlan(next);
+      setPurchased(next);
+    } finally {
+      setUpdatingPlan(false);
+    }
+  };
+
+  const handleConfirmCancelPlan = async () => {
+    if (!confirmCancelPlan || updatingPlan) return;
+    setUpdatingPlan(true);
+    try {
+      const cancelledName = confirmCancelPlan.name;
+      const next = await StorageService.updateUserPlan('free');
+      setCurrentPlan(next);
+      setPurchased(null);
+      setConfirmCancelPlan(null);
+      setStatusNotice(`Your ${cancelledName} plan has been cancelled. Your account is now on the Free plan.`);
+    } finally {
+      setUpdatingPlan(false);
+    }
   };
 
   return (
@@ -272,9 +347,25 @@ export default function PricingPage() {
           </div>
         )}
 
+        {statusNotice && (
+          <div className="mb-6 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3" role="status">
+            <IosIcon icon={Check} color="gray" size="compact" />
+            <p className="flex-1 text-[14px] font-medium text-[#1C1C1E]">{statusNotice}</p>
+            <button
+              type="button"
+              onClick={() => setStatusNotice(null)}
+              aria-label="Dismiss notice"
+              className="p-1 text-[#8E8E93] hover:text-[#1C1C1E]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 items-stretch" aria-label="Pricing plans">
           {plans.map((p, idx) => {
             const isPro = p.id === 'pro';
+            const isCurrentPlan = Boolean(isSignedIn && currentPlan === p.id);
             const activeDiscount = yearly ? p.discount_percent : p.monthly_discount_percent;
             const displayedPrice = yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100));
             const listPrice = yearly ? p.monthly_price * 12 : p.monthly_price;
@@ -291,7 +382,9 @@ export default function PricingPage() {
                 className={`h-full relative rounded-2xl transition-colors ${
                   isPro
                     ? 'ios-pro-featured-card'
-                    : 'border border-[#E5E5EA] bg-white hover:border-[#C7C7CC]'
+                    : isCurrentPlan
+                      ? 'border-2 border-[#34C759]/60 bg-white'
+                      : 'border border-[#E5E5EA] bg-white hover:border-[#C7C7CC]'
                 }`}
               >
                 {isPro && (
@@ -332,7 +425,18 @@ export default function PricingPage() {
 
                 <div className={`h-full flex flex-col ${isPro ? 'p-6 pt-5' : 'p-5'}`}>
                   <div className="mb-3 flex min-h-6 items-center justify-between gap-2 pr-16">
-                    {isPro ? (
+                    {isCurrentPlan ? (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-[#15803D]">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+                        <span>Active Plan</span>
+                        {isPro && (
+                          <>
+                            <span aria-hidden="true" className="text-[#15803D]/40">·</span>
+                            <span className="font-semibold tracking-[0.04em] text-[#007AFF] normal-case">Most Popular</span>
+                          </>
+                        )}
+                      </span>
+                    ) : isPro ? (
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-[#007AFF]">
                         <Sparkles className="h-3.5 w-3.5 text-[#007AFF]" aria-hidden="true" />
                         <span>Most Popular</span>
@@ -421,34 +525,69 @@ export default function PricingPage() {
                   </ul>
 
                   <div className="mt-6">
-                    {p.id === 'free' ? (
-                      <Link
-                        to="/signup"
-                        className="ios-free-cta-btn group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all"
-                      >
-                        <span>Get Started</span>
-                        <ArrowRight className="w-4 h-4 text-[#475569] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                      </Link>
+                    {isCurrentPlan ? (
+                      p.id === 'free' ? (
+                        <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 border border-[#34C759]/35 bg-[#34C759]/10 text-[14px] font-semibold text-[#15803D]">
+                          <CheckCircle2 className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
+                          <span>Current Plan · Active</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={updatingPlan}
+                          onClick={() => setConfirmCancelPlan({ id: p.id, name: p.name })}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 border border-[#FF3B30]/35 bg-[#FF3B30]/[0.07] hover:bg-[#FF3B30]/[0.14] text-[14px] font-semibold text-[#D92D20] transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <X className="w-4 h-4 text-[#D92D20]" aria-hidden="true" />
+                          <span>Cancel</span>
+                        </button>
+                      )
+                    ) : p.id === 'free' ? (
+                      isSignedIn ? (
+                        <button
+                          type="button"
+                          disabled={updatingPlan}
+                          onClick={() => {
+                            const activeMeta = plans.find((item) => item.id === currentPlan);
+                            setConfirmCancelPlan({
+                              id: currentPlan || 'pro',
+                              name: activeMeta?.name || 'Paid',
+                            });
+                          }}
+                          className="ios-free-cta-btn group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all cursor-pointer"
+                        >
+                          <span>Switch to Free</span>
+                        </button>
+                      ) : (
+                        <Link
+                          to="/signup"
+                          className="ios-free-cta-btn group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all"
+                        >
+                          <span>Get Started</span>
+                          <ArrowRight className="w-4 h-4 text-[#475569] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                        </Link>
+                      )
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleChoosePlan(p.id)}
-                        className={`group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all ${
-                          purchased === p.id
-                            ? 'bg-[#34C759] text-white'
-                            : isPro
-                              ? 'ios-pro-cta-btn inspira-shimmer-btn text-white'
-                              : 'ios-starter-cta-btn text-white'
+                        disabled={updatingPlan}
+                        onClick={() => void handleChoosePlan(p.id)}
+                        className={`group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all cursor-pointer disabled:opacity-60 ${
+                          isPro
+                            ? 'ios-pro-cta-btn inspira-shimmer-btn text-white'
+                            : 'ios-starter-cta-btn text-white'
                         }`}
                       >
-                        <span>{purchased === p.id ? 'Purchased — Active' : `Start ${p.name}`}</span>
-                        {purchased !== p.id && (
-                          <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                        )}
+                        <span>{`Start ${p.name}`}</span>
+                        <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                       </button>
                     )}
                     <p className="mt-2.5 text-center text-[11.5px] font-medium text-[#64748B]">
-                      Instant upgrade · Cancel anytime
+                      {isCurrentPlan && p.id !== 'free'
+                        ? 'Active on your account · Cancel anytime'
+                        : isCurrentPlan
+                          ? 'Active on your account · Upgrade anytime'
+                          : 'Instant upgrade · Cancel anytime'}
                     </p>
                   </div>
                 </div>
@@ -638,6 +777,60 @@ export default function PricingPage() {
 
       <Footer />
       <MobileTabBar active="Pricing" />
+
+      {confirmCancelPlan &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Cancel ${confirmCancelPlan.name} plan`}
+            className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#0B1B36]/55 backdrop-blur-sm"
+            onClick={() => !updatingPlan && setConfirmCancelPlan(null)}
+          >
+            <div
+              className="ios-modal-solid w-full sm:max-w-sm bg-white border border-[#E5E5EA] rounded-t-3xl sm:rounded-2xl p-6 pb-8 sm:pb-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <IosIcon icon={Ban} color="red" size="feature" />
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancelPlan(null)}
+                  aria-label="Close"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <h2 className="mt-4 text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                Cancel {confirmCancelPlan.name} Plan?
+              </h2>
+              <p className="mt-1.5 text-[14px] leading-[1.5] text-[#6B7280]">
+                Your account will move back to the Free plan. You can upgrade again anytime without losing your saved content.
+              </p>
+              <div className="mt-5 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  disabled={updatingPlan}
+                  onClick={() => void handleConfirmCancelPlan()}
+                  className="w-full h-11 rounded-xl bg-[#FF3B30] hover:bg-[#E02E24] text-white text-[14px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {updatingPlan ? 'Cancelling...' : `Yes, Cancel ${confirmCancelPlan.name} Plan`}
+                </button>
+                <button
+                  type="button"
+                  disabled={updatingPlan}
+                  onClick={() => setConfirmCancelPlan(null)}
+                  className="w-full h-11 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[14px] font-semibold transition-colors cursor-pointer"
+                >
+                  Keep {confirmCancelPlan.name} Plan
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useOutletContext, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -14,6 +15,7 @@ import {
   Rocket,
   Heart,
   Bookmark,
+  ArrowRight,
 } from 'lucide-react';
 import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
@@ -63,6 +65,20 @@ export const TemplatesPage: React.FC = () => {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selected]);
 
   const savedIds = useMemo(() => new Set(savedRows.map((row) => row.template_id)), [savedRows]);
 
@@ -327,59 +343,58 @@ export const TemplatesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Apply wizard */}
-      {wizardTemplate && (
-        <TemplateApplyWizard
-          template={wizardTemplate}
-          existingProfile={profile}
-          websiteMode
-          onClose={() => setWizardTemplate(null)}
-          onWebsitePublished={(site) => {
-            setWizardTemplate(null);
-            navigate(`/dashboard/websites/${site.id}`);
-          }}
-          onPublished={() => setWizardTemplate(null)}
-        />
-      )}
+      {/* Apply wizard (portaled so it sits cleanly above navbar & bottom tab bar) */}
+      {wizardTemplate &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <TemplateApplyWizard
+            template={wizardTemplate}
+            existingProfile={profile}
+            websiteMode
+            onClose={() => setWizardTemplate(null)}
+            onWebsitePublished={(site) => {
+              setWizardTemplate(null);
+              navigate(`/dashboard/websites/${site.id}`);
+            }}
+            onPublished={() => setWizardTemplate(null)}
+          />,
+          document.body,
+        )}
 
-      {/* Preview & Apply Modal */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setSelected(null)}
-        >
+      {/* Preview & Apply Modal (portaled full-viewport, crisp solid white, sticky actions) */}
+      {selected &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="bg-white rounded-2xl shadow-2xl border border-[#E5E5EA] w-full max-w-2xl max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.name} template preview`}
+            className="fixed inset-0 z-[120] bg-[#0B1B36]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5"
+            onClick={() => setSelected(null)}
           >
-            <div className="grid sm:grid-cols-[220px_1fr] gap-0">
-              {/* Phone preview */}
-              <div className="p-5 bg-[#F2F2F7] flex justify-center border-b sm:border-b-0 sm:border-r border-[#E5E5EA]">
-                <div className="w-40 rounded-[1.4rem] border-[6px] border-[#1C1C1E] overflow-hidden shadow-xl bg-[#1C1C1E]">
-                  <TemplatePreview
-                    template={selected}
-                    businessName={businessName}
-                    category={pageCategory}
-                  />
+            <div
+              className="ios-modal-solid bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#E5E5EA] w-full sm:max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Mobile Top Bar (sticky so title & close button are always reachable) */}
+              <div className="sm:hidden shrink-0 border-b border-[#E5E5EA] bg-white">
+                <div className="flex justify-center pt-2.5 pb-1" aria-hidden="true">
+                  <span className="w-10 h-1 rounded-full bg-[#D1D5DB]" />
                 </div>
-              </div>
-
-              {/* Details */}
-              <div className="p-5 flex flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
+                <div className="flex items-center justify-between gap-3 px-5 pb-3.5 pt-1">
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                      <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#111827] truncate">
                         {selected.name}
                       </h2>
                       {selected.is_pro && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
+                        <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
                           <Crown className="w-3 h-3" />
                           Premium
                         </span>
                       )}
                     </div>
-                    <p className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
+                    <p className="text-[12px] text-[#6B7280] tabular-nums truncate mt-0.5">
                       {selected.category} template · {selected.popularity}% popularity
                     </p>
                   </div>
@@ -387,111 +402,172 @@ export const TemplatesPage: React.FC = () => {
                     type="button"
                     onClick={() => setSelected(null)}
                     aria-label="Close preview"
-                    className="p-1.5 rounded-lg text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7]"
+                    className="shrink-0 w-9 h-9 rounded-full bg-[#F2F2F7] text-[#3C3C43] hover:text-[#111827] flex items-center justify-center transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+              </div>
 
-                <p className="text-[14px] text-[#3C3C43] leading-[1.45] mt-3">{selected.description}</p>
-
-                {/* Style specs */}
-                <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
-                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                      <IosIcon icon={Palette} color="purple" size="compact" />
-                      Colors
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-2.5">
-                      <span
-                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
-                        style={{ background: THEME_PALETTES[selected.theme].bg }}
-                        title="Page background"
+              {/* Scrollable Middle Content */}
+              <div className="flex-1 overflow-y-auto bg-white">
+                <div className="grid sm:grid-cols-[224px_1fr] gap-0 min-h-full">
+                  {/* Phone preview */}
+                  <div className="px-5 py-5 bg-[#F4F6FA] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[#E5E5EA]">
+                    <div className="w-40 sm:w-44 rounded-[1.45rem] border-[6px] border-[#1C1C1E] overflow-hidden shadow-xl bg-[#1C1C1E]">
+                      <TemplatePreview
+                        template={selected}
+                        businessName={businessName}
+                        category={pageCategory}
                       />
-                      <span
-                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
-                        style={{ background: THEME_PALETTES[selected.theme].surface }}
-                        title="Card surface"
-                      />
-                      <span
-                        className="w-5 h-5 rounded-md border border-[#E5E5EA]"
-                        style={{ background: selected.accent_color }}
-                        title="Accent color"
-                      />
-                      <span className="text-[12px] text-[#6B7280] font-medium capitalize ml-1">
-                        {selected.theme}
-                      </span>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
-                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                      <IosIcon icon={Type} color="indigo" size="compact" />
-                      Typography
+                  {/* Details */}
+                  <div className="p-5 flex flex-col bg-white">
+                    {/* Desktop Title & Close */}
+                    <div className="hidden sm:flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                            {selected.name}
+                          </h2>
+                          {selected.is_pro && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
+                              <Crown className="w-3 h-3" />
+                              Premium
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[13px] text-[#6B7280] mt-0.5 tabular-nums">
+                          {selected.category} template · {selected.popularity}% popularity
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(null)}
+                        aria-label="Close preview"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
-                    <p
-                      className="text-[14px] font-semibold text-[#1C1C1E] mt-2 truncate"
-                      style={{ fontFamily: FONT_STACKS[selected.font_family] }}
-                    >
-                      {businessName}
+
+                    <p className="text-[14px] text-[#3C3C43] leading-[1.5] sm:mt-3">
+                      {selected.description}
                     </p>
-                    <p className="text-[12px] text-[#6B7280] capitalize">{selected.font_family}</p>
-                  </div>
 
-                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
-                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                      <IosIcon icon={Shapes} color="blue" size="compact" />
-                      Buttons
-                    </div>
-                    <div
-                      className="mt-2 inline-block px-3 py-1 bg-[#1C1C1E] text-white text-[12px] font-medium capitalize"
-                      style={{
-                        borderRadius: selected.button_style === 'pill' ? '9999px' : selected.button_style === 'sharp' ? '4px' : '10px',
-                      }}
-                    >
-                      {selected.button_style}
-                    </div>
-                  </div>
+                    {/* Style specs */}
+                    <div className="mt-4 grid grid-cols-2 gap-2.5">
+                      <div className="p-3 rounded-xl bg-[#F4F6FA] border border-[#E5E5EA]">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                          <IosIcon icon={Palette} color="purple" size="compact" />
+                          Colors
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-2.5">
+                          <span
+                            className="w-5 h-5 rounded-md border border-[#D1D5DB]"
+                            style={{ background: THEME_PALETTES[selected.theme].bg }}
+                            title="Page background"
+                          />
+                          <span
+                            className="w-5 h-5 rounded-md border border-[#D1D5DB]"
+                            style={{ background: THEME_PALETTES[selected.theme].surface }}
+                            title="Card surface"
+                          />
+                          <span
+                            className="w-5 h-5 rounded-md border border-[#D1D5DB]"
+                            style={{ background: selected.accent_color }}
+                            title="Accent color"
+                          />
+                          <span className="text-[12px] text-[#6B7280] font-medium capitalize ml-1 truncate">
+                            {selected.theme}
+                          </span>
+                        </div>
+                      </div>
 
-                  <div className="p-3 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA]">
-                    <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-                      <IosIcon icon={Sparkles} color="purple" size="compact" />
-                      Layout
+                      <div className="p-3 rounded-xl bg-[#F4F6FA] border border-[#E5E5EA]">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                          <IosIcon icon={Type} color="indigo" size="compact" />
+                          Typography
+                        </div>
+                        <p
+                          className="text-[14px] font-semibold text-[#1C1C1E] mt-2 truncate"
+                          style={{ fontFamily: FONT_STACKS[selected.font_family] }}
+                        >
+                          {businessName}
+                        </p>
+                        <p className="text-[12px] text-[#6B7280] capitalize">{selected.font_family}</p>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[#F4F6FA] border border-[#E5E5EA]">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                          <IosIcon icon={Shapes} color="blue" size="compact" />
+                          Buttons
+                        </div>
+                        <div
+                          className="mt-2 inline-block px-3 py-1 bg-[#1C1C1E] text-white text-[12px] font-medium capitalize"
+                          style={{
+                            borderRadius:
+                              selected.button_style === 'pill'
+                                ? '9999px'
+                                : selected.button_style === 'sharp'
+                                ? '4px'
+                                : '10px',
+                          }}
+                        >
+                          {selected.button_style}
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[#F4F6FA] border border-[#E5E5EA]">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                          <IosIcon icon={Sparkles} color="purple" size="compact" />
+                          Layout
+                        </div>
+                        <p className="text-[14px] font-semibold text-[#1C1C1E] mt-2 capitalize">
+                          {selected.layout}
+                        </p>
+                        <p className="text-[12px] text-[#6B7280]">
+                          {selected.layout === 'banner' || selected.layout === 'bold'
+                            ? 'Accent header band'
+                            : 'Clean header'}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-[14px] font-semibold text-[#1C1C1E] mt-2 capitalize">{selected.layout}</p>
-                    <p className="text-[12px] text-[#6B7280]">
-                      {selected.layout === 'banner' || selected.layout === 'bold' ? 'Accent header band' : 'Clean header'}
-                    </p>
                   </div>
                 </div>
+              </div>
 
-                {/* Actions */}
-                <div className="mt-5 flex flex-col sm:flex-row gap-2 sm:mt-auto pt-4">
-                  <button
-                    type="button"
-                    onClick={() => handleLaunchTemplate(selected)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-                  >
-                    <Rocket className="w-4 h-4 text-white" />
+              {/* Sticky Bottom Action Bar — always visible, full-height primary CTA */}
+              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 px-5 pt-3.5 pb-5 sm:py-4 border-t border-[#E5E5EA] bg-white">
+                <button
+                  type="button"
+                  onClick={() => handleLaunchTemplate(selected)}
+                  className="ios-pro-cta-btn w-full sm:w-auto sm:flex-1 shrink-0 min-h-[48px] h-12 px-5 rounded-2xl inline-flex items-center justify-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white whitespace-nowrap active:scale-[0.99] transition-transform cursor-pointer"
+                >
+                  <Rocket className="w-4 h-4 text-white shrink-0" />
+                  <span className="truncate">
                     {isProTemplate(selected) && !entitlements.canUsePremiumTemplates
                       ? 'Unlock Premium Template'
                       : atWebsiteLimit
                       ? 'Upgrade Plan to Add Website'
                       : 'Create Website with This Template'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    className="px-4 h-10 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#3C3C43] transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-white/90 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="w-full sm:w-auto shrink-0 min-h-[44px] h-11 sm:h-12 px-5 rounded-2xl border border-[#E5E5EA] bg-[#F7F8FA] hover:bg-[#ECEEF2] text-[14px] font-semibold text-[#4B5563] hover:text-[#111827] transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {paywall && (
         <ProPaywallModal
