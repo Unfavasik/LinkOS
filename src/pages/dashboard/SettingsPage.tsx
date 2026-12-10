@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import {
   Settings,
   Database,
@@ -9,6 +9,9 @@ import {
   AlertCircle,
   Save,
   RotateCcw,
+  Crown,
+  Lock,
+  ArrowRight,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { StorageService } from '../../lib/storage';
@@ -18,21 +21,25 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { LinkosBrand } from '../../components/common/LinkOsLogo';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 
 export const SettingsPage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
     profile: Profile | null;
     setProfile: (p: Profile) => void;
   }>();
+  const { entitlements } = usePlanEntitlements(profile?.plan);
 
   const [username, setUsername] = useState(profile?.username || '');
   const [checking, setChecking] = useState(false);
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Custom domain preview
   const [customDomain, setCustomDomain] = useState('anantseatcovers.in');
-  const [domainNotice, setDomainNotice] = useState(false);
+  const [domainNotice, setDomainNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.username) {
@@ -41,8 +48,10 @@ export const SettingsPage: React.FC = () => {
   }, [profile?.username]);
 
   const handleCheckAvailability = async (val: string) => {
+    if (!entitlements.canUseCustomDomain) return;
     const clean = val.toLowerCase().replace(/[^a-z0-9_]/g, '');
     setUsername(clean);
+    setSaveError(null);
     if (clean === profile?.username) {
       setIsAvailable(true);
       return;
@@ -58,11 +67,20 @@ export const SettingsPage: React.FC = () => {
   };
 
   const handleSaveUsername = async () => {
-    if (!profile || !username || isAvailable === false) return;
-    const updated = await StorageService.saveProfile({ ...profile, username });
-    setProfile(updated);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 2500);
+    if (!profile || !username || isAvailable === false || !entitlements.canUseCustomDomain) return;
+    setSaveError(null);
+    try {
+      const updated = await StorageService.saveProfile({ ...profile, username });
+      setProfile(updated);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 2500);
+    } catch (err) {
+      setSaveError(
+        err instanceof PlanLimitError
+          ? err.message
+          : 'Could not update your page URL. Please try again.'
+      );
+    }
   };
 
   const handleResetDemo = () => {
@@ -87,37 +105,96 @@ export const SettingsPage: React.FC = () => {
               Account &amp; Page Settings
             </h1>
             <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Manage your public username, custom domain routing, and data storage configurations.
+              Manage your active plan limits, public username, custom domain routing, and data storage.
             </p>
           </div>
+        </div>
+      </ScrollReveal>
+
+      {/* 0. Active Plan & Quotas */}
+      <ScrollReveal direction="down" distance={28} amount={0.1}>
+        <div className="bg-white p-6 rounded-2xl border border-[#E5E5EA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <IosIcon icon={Crown} color={entitlements.planId === 'pro' ? 'orange' : 'blue'} size="row" />
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Active Subscription
+              </p>
+              <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                <LinkosBrand /> {entitlements.planName} Plan
+              </h2>
+              <p className="mt-1 text-[13px] text-[#6B7280]">
+                {entitlements.websiteLimit === null
+                  ? 'Unlimited websites'
+                  : `Up to ${entitlements.websiteLimit} ${entitlements.websiteLimit === 1 ? 'website' : 'websites'}`}{' '}
+                ·{' '}
+                {entitlements.productLimit === null
+                  ? 'Unlimited products & services'
+                  : `Up to ${entitlements.productLimit} products/services`}{' '}
+                · {entitlements.canRemoveBranding ? 'Linkos branding removed' : 'Linkos branding active'}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/pricing"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+          >
+            {entitlements.planId === 'pro' ? 'View Plans' : 'Upgrade Plan'}
+            <ArrowRight className="w-4 h-4 text-white" />
+          </Link>
         </div>
       </ScrollReveal>
 
       {/* 1. Username & URL settings */}
       <ScrollReveal direction="left" distance={34} amount={0.12}>
         <div className="bg-white p-6 rounded-2xl border border-[#E5E5EA] space-y-4">
-          <div className="flex items-center gap-3">
-            <IosIcon icon={AtSign} color="blue" size="row" />
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                Public Page URL
-              </h2>
-              <p className="text-[13px] text-[#6B7280]">
-                Changing your username immediately moves your link. Update printed QR codes accordingly.
-              </p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <IosIcon icon={AtSign} color="blue" size="row" />
+              <div>
+                <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Public Page URL
+                </h2>
+                <p className="text-[13px] text-[#6B7280]">
+                  Changing your username immediately moves your link. Update printed QR codes accordingly.
+                </p>
+              </div>
             </div>
+            {!entitlements.canUseCustomDomain && (
+              <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FF9500] shrink-0">
+                <Lock className="w-3.5 h-3.5" />
+                Starter+
+              </span>
+            )}
           </div>
 
+          {!entitlements.canUseCustomDomain && (
+            <PlanLimitBanner
+              compact
+              title="Custom linkos.app URL requires Starter"
+              description="Upgrade to Starter or Pro to claim and customize your linkos.app/yourname address."
+              currentPlan={entitlements.planId}
+              requiredPlan="starter"
+            />
+          )}
+
           <div className="max-w-md">
-            <div className="flex rounded-xl border border-[#E5E5EA] overflow-hidden focus-within:ring-2 focus-within:ring-[#007AFF]/25 focus-within:border-[#007AFF] bg-white">
+            <div
+              className={`flex rounded-xl border border-[#E5E5EA] overflow-hidden bg-white ${
+                entitlements.canUseCustomDomain
+                  ? 'focus-within:ring-2 focus-within:ring-[#007AFF]/25 focus-within:border-[#007AFF]'
+                  : 'opacity-70 bg-[#F2F2F7]'
+              }`}
+            >
               <span className="inline-flex items-center px-3.5 bg-[#F2F2F7] text-[#6B7280] text-[13px] font-mono border-r border-[#E5E5EA]">
                 linkos.app/
               </span>
               <input
                 type="text"
                 value={username}
+                disabled={!entitlements.canUseCustomDomain}
                 onChange={(e) => handleCheckAvailability(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 text-[14px] font-medium text-[#1C1C1E] outline-hidden bg-white"
+                className="flex-1 px-3.5 py-2.5 text-[14px] font-medium text-[#1C1C1E] outline-hidden bg-transparent disabled:cursor-not-allowed"
               />
             </div>
 
@@ -144,13 +221,22 @@ export const SettingsPage: React.FC = () => {
               )}
             </div>
 
+            {saveError && (
+              <p className="mt-2 text-[13px] font-medium text-[#FF3B30]">{saveError}</p>
+            )}
+
             <div className="mt-3">
               <Button
                 variant="primary"
                 size="md"
                 label="Update URL"
                 icon={<Save className="w-4 h-4" />}
-                isDisabled={checking || isAvailable === false || username === profile?.username}
+                isDisabled={
+                  !entitlements.canUseCustomDomain ||
+                  checking ||
+                  isAvailable === false ||
+                  username === profile?.username
+                }
                 onClick={handleSaveUsername}
               />
             </div>
@@ -180,13 +266,24 @@ export const SettingsPage: React.FC = () => {
               </span>
             </div>
 
+            {!entitlements.canUseExternalDomain && (
+              <PlanLimitBanner
+                compact
+                title="External custom domains require Pro"
+                description="Upgrade to the Pro plan to connect your own .com, .in, or .store domain."
+                currentPlan={entitlements.planId}
+                requiredPlan="pro"
+              />
+            )}
+
             <div className="max-w-md space-y-3">
               <input
                 type="text"
                 value={customDomain}
+                disabled={!entitlements.canUseExternalDomain}
                 onChange={(e) => setCustomDomain(e.target.value)}
                 placeholder="yourbusiness.com"
-                className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white disabled:bg-[#F2F2F7] disabled:opacity-70 disabled:cursor-not-allowed"
               />
 
               <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] text-[13px] space-y-1.5">
@@ -204,15 +301,20 @@ export const SettingsPage: React.FC = () => {
                 size="md"
                 label="Connect Custom Domain"
                 icon={<Globe className="w-4 h-4" />}
+                isDisabled={!entitlements.canUseExternalDomain}
                 onClick={() => {
-                  setDomainNotice(true);
-                  setTimeout(() => setDomainNotice(false), 3500);
+                  setDomainNotice(
+                    entitlements.canUseExternalDomain
+                      ? `DNS verification queued for ${customDomain.trim() || 'your domain'}.`
+                      : 'Custom domains are available on the Linkos Pro plan.'
+                  );
+                  setTimeout(() => setDomainNotice(null), 3500);
                 }}
               />
 
               {domainNotice && (
                 <p className="text-[13px] font-medium text-[#007AFF]">
-                  Custom domains are available on the Linkos Pro plan.
+                  {domainNotice}
                 </p>
               )}
             </div>

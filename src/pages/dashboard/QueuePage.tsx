@@ -4,6 +4,8 @@ import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { usePlanEntitlements } from '../../lib/planLimits';
+import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
 
 const statusStyles: Record<QueueEntry['status'], string> = {
   waiting: 'text-[#FF9500]',
@@ -15,6 +17,7 @@ export const QueuePage: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [tick, setTick] = useState(0);
+  const { entitlements } = usePlanEntitlements(profile?.plan);
 
   useEffect(() => {
     let mounted = true;
@@ -51,18 +54,43 @@ export const QueuePage: React.FC = () => {
   );
 
   const handleServeNext = () => {
-    if (!profile) return;
+    if (!profile || !entitlements.canUseBookingAndWhatsappCta) return;
     StorageService.serveNextInQueue(profile.id);
     setEntries(StorageService.getQueueEntries(profile.id));
   };
 
   const handleStatus = (entryId: string, status: QueueEntry['status']) => {
-    if (!profile) return;
+    if (!profile || !entitlements.canUseBookingAndWhatsappCta) return;
     StorageService.updateQueueEntry(profile.id, entryId, status);
     setEntries(StorageService.getQueueEntries(profile.id));
   };
 
   if (!profile) return null;
+
+  if (!entitlements.canUseBookingAndWhatsappCta) {
+    return (
+      <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full space-y-5">
+        <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex items-center gap-3.5">
+          <IosIcon icon={Ticket} color="green" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Live Queue &amp; Booking
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Manage walk-in tokens and online customer bookings directly from your page.
+            </p>
+          </div>
+        </div>
+        <PlanFeatureLock
+          title="Unlock Live Queue & Online Booking"
+          description="Online booking, live queue tokens, and automated WhatsApp CTAs are included on the Pro plan."
+          requiredPlan="pro"
+          currentPlan={entitlements.planId}
+          highlights={['Live Walk-In Tokens', 'Estimated Wait Time', 'WhatsApp Booking CTAs', 'One-Tap Serve Controls']}
+        />
+      </div>
+    );
+  }
 
   const queueOn = profile.queue_enabled && (profile.services?.length || 0) > 0;
 

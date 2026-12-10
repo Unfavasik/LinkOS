@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Globe, Plus, Eye, ExternalLink, MoreHorizontal, LayoutTemplate, RefreshCw, Trash2, Pencil } from 'lucide-react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Globe, Plus, Eye, ExternalLink, MoreHorizontal, LayoutTemplate, RefreshCw, Trash2, Pencil, Lock } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import {
@@ -12,6 +12,9 @@ import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewMo
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { usePlanEntitlements, nextUpgradeTier, planDisplayName } from '../../lib/planLimits';
+import type { Profile } from '../../types';
 
 const timeAgo = (iso: string) => {
   const diff = Date.now() - new Date(iso).getTime();
@@ -150,12 +153,17 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
 };
 
 export const MyWebsitesPage: React.FC = () => {
+  const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
+  const { entitlements } = usePlanEntitlements(outletCtx?.profile?.plan);
   const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites, { fallbackData: [] });
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft'>('all');
 
   const list = (sites ?? []).map(summarize);
   const liveCount = list.filter((s) => s.status === 'live').length;
   const draftCount = list.filter((s) => s.status !== 'live').length;
+  const atWebsiteLimit =
+    entitlements.websiteLimit !== null && list.length >= entitlements.websiteLimit;
+  const upgradeTarget = nextUpgradeTier(entitlements.planId) || 'pro';
   const filteredList =
     statusFilter === 'all'
       ? list
@@ -169,7 +177,11 @@ export const MyWebsitesPage: React.FC = () => {
             <IosIcon icon={Globe} color="teal" size="feature" />
             <div>
               <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">My Websites</h1>
-              <p className="mt-0.5 text-[14px] text-[#6B7280]">All websites you have created from Linkos templates.</p>
+              <p className="mt-0.5 text-[14px] text-[#6B7280] tabular-nums">
+                {entitlements.websiteLimit === null
+                  ? `${list.length} website${list.length === 1 ? '' : 's'} · Unlimited on ${entitlements.planName} plan`
+                  : `${list.length} of ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'} used on ${entitlements.planName} plan`}
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -195,6 +207,18 @@ export const MyWebsitesPage: React.FC = () => {
           </div>
         </div>
       </ScrollReveal>
+
+      {atWebsiteLimit && (
+        <div className="mt-4">
+          <PlanLimitBanner
+            title="Website limit reached"
+            usageText={`${list.length} / ${entitlements.websiteLimit} websites`}
+            description={`Your ${entitlements.planName} plan supports up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Delete an existing site or upgrade to ${planDisplayName(upgradeTarget)} to create more.`}
+            currentPlan={entitlements.planId}
+            requiredPlan={upgradeTarget}
+          />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -268,14 +292,27 @@ export const MyWebsitesPage: React.FC = () => {
             </ScrollReveal>
           ))}
           <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px">
-            <Link
-              to="/dashboard/websites/new"
-              className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
-            >
-              <IosIcon icon={Plus} color="blue" size="feature" />
-              <span className="text-[15px] font-semibold">Create New Website</span>
-              <span className="text-[13px] text-[#6B7280]">Pick a template and make it yours</span>
-            </Link>
+            {atWebsiteLimit ? (
+              <Link
+                to="/pricing"
+                className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 bg-[#FFFBF2] px-5 text-center text-[#1C1C1E] hover:border-[#FF9500] transition-colors"
+              >
+                <IosIcon icon={Lock} color="orange" size="feature" />
+                <span className="text-[15px] font-semibold">Website Limit Reached</span>
+                <span className="text-[13px] text-[#6B7280] max-w-[220px] leading-[1.45]">
+                  Upgrade to {planDisplayName(upgradeTarget)} to create more websites.
+                </span>
+              </Link>
+            ) : (
+              <Link
+                to="/dashboard/websites/new"
+                className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
+              >
+                <IosIcon icon={Plus} color="blue" size="feature" />
+                <span className="text-[15px] font-semibold">Create New Website</span>
+                <span className="text-[13px] text-[#6B7280]">Pick a template and make it yours</span>
+              </Link>
+            )}
           </ScrollReveal>
         </div>
       )}

@@ -22,6 +22,8 @@ import { Profile, AnalyticsSummary } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { usePlanEntitlements } from '../../lib/planLimits';
+import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
 
 const RANGE_CONFIG: Record<
   '7d' | '30d' | 'all',
@@ -70,18 +72,44 @@ const RANGE_CONFIG: Record<
 
 export const AnalyticsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
+  const { entitlements } = usePlanEntitlements(profile?.plan);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'all'>('30d');
 
   useEffect(() => {
     async function load() {
-      if (profile?.id) {
+      if (profile?.id && entitlements.canUseAnalytics) {
         const s = await StorageService.getAnalyticsSummary(profile.id);
         setSummary(s);
       }
     }
     load();
-  }, [profile?.id]);
+  }, [profile?.id, entitlements.canUseAnalytics]);
+
+  if (!entitlements.canUseAnalytics) {
+    return (
+      <div className="space-y-5 max-w-4xl">
+        <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex items-center gap-3.5">
+          <IosIcon icon={BarChart3} color="orange" size="feature" />
+          <div>
+            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              Traffic &amp; Lead Analytics
+            </h1>
+            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              Track page views, QR scans, calls, and WhatsApp inquiries.
+            </p>
+          </div>
+        </div>
+        <PlanFeatureLock
+          title="Unlock Traffic & Lead Analytics"
+          description="Basic analytics is included starting on the Starter plan so you can see visitor trends, QR scans, and customer action clicks."
+          requiredPlan="starter"
+          currentPlan={entitlements.planId}
+          highlights={['Page Views & Unique Visitors', 'QR Scan Tracking', 'Channel Breakdown', 'Device Insights']}
+        />
+      </div>
+    );
+  }
 
   const activeRange = RANGE_CONFIG[timeRange];
   const scale = (base: number) => Math.max(1, Math.round(base * activeRange.factor));

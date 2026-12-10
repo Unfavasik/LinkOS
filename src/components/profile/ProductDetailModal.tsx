@@ -2,6 +2,7 @@ import React from 'react';
 import { X, MessageCircle, Phone, Sparkles } from 'lucide-react';
 import { Product, Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { usePlanEntitlements } from '../../lib/planLimits';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -14,7 +15,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   profile,
   onClose,
 }) => {
+  const { entitlements } = usePlanEntitlements(profile.plan);
   if (!product) return null;
+  const canWhatsApp = Boolean(entitlements.canUseBookingAndWhatsappCta && profile.whatsapp);
 
   const handleWhatsAppEnquiry = () => {
     StorageService.recordAnalyticsEvent(profile.id, 'product_click', {
@@ -123,23 +126,27 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Actions Footer */}
         <div className="p-4 bg-zinc-50 border-t border-zinc-100 flex gap-2.5">
-          <button
-            type="button"
-            onClick={handleCall}
-            className="flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-800 text-xs font-semibold transition-colors"
-          >
-            <Phone className="w-4 h-4" />
-            <span>Call</span>
-          </button>
+          {profile.phone && (
+            <button
+              type="button"
+              onClick={handleCall}
+              className={`${canWhatsApp ? '' : 'flex-1'} flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-800 text-xs font-semibold transition-colors`}
+            >
+              <Phone className="w-4 h-4" />
+              <span>Call</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={handleWhatsAppEnquiry}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors shadow-xs"
-          >
-            <MessageCircle className="w-4 h-4 text-emerald-400" />
-            <span>Enquire on WhatsApp</span>
-          </button>
+          {canWhatsApp && (
+            <button
+              type="button"
+              onClick={handleWhatsAppEnquiry}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors shadow-xs"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-400" />
+              <span>Enquire on WhatsApp</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

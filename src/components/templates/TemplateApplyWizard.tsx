@@ -32,15 +32,20 @@ import {
   Upload,
   Briefcase,
   FileText,
+  Lock,
 } from 'lucide-react';
+import useSWR from 'swr';
 import { Profile, Product, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
-import { createWebsiteFromContent, type WebsiteRecord } from '../../lib/websites';
+import { createWebsiteFromContent, fetchMyWebsites, type WebsiteRecord } from '../../lib/websites';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 import { PageTemplate, TEMPLATE_CATEGORIES } from '../../data/templates';
 import { TemplatePreview } from './TemplatePreview';
 import { GoogleMapEmbed, buildMapQuery, isValidMapsLink } from '../common/GoogleMapEmbed';
 import { Toggle, TipBox, StarRating, StarInput, SOCIAL_PLATFORMS, BrandIcon, SERVICE_ICONS } from './WizardUI';
+import { PlanLimitError, nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
+import { isProTemplate } from '../../lib/templateService';
+import { PlanFeatureLock, PlanLimitBanner } from '../common/PlanUpgradeGate';
 
 interface TemplateApplyWizardProps {
   template: PageTemplate;
@@ -161,6 +166,17 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   initialSlug,
 }) => {
   const navigate = useNavigate();
+  const { entitlements } = usePlanEntitlements(
+    existingProfile?.plan || StorageService.getActiveUser()?.plan
+  );
+  const { data: myWebsites = [] } = useSWR(websiteMode ? 'my-websites' : null, fetchMyWebsites);
+  const atWebsiteLimit =
+    websiteMode &&
+    entitlements.websiteLimit !== null &&
+    myWebsites.length >= entitlements.websiteLimit;
+  const isLockedPremium = isProTemplate(template) && !entitlements.canUsePremiumTemplates;
+  const productLimit = entitlements.productLimit;
+
   const [step, setStep] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -398,7 +414,12 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           available: true,
         };
       }).filter((p) => p.name);
-      if (imported.length) setProductDrafts((d) => [...d.filter((p) => p.name.trim()), ...imported]);
+      if (imported.length) {
+        setProductDrafts((d) => {
+          const combined = [...d.filter((p) => p.name.trim()), ...imported];
+          return productLimit !== null ? combined.slice(0, productLimit) : combined;
+        });
+      }
       e.target.value = '';
     };
     reader.readAsText(file);
@@ -423,49 +444,59 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         category,
         description: description.trim(),
         phone: phone.trim(),
-        whatsapp: (whatsapp || phone).replace(/[^0-9+]/g, ''),
+        whatsapp: entitlements.canUseBookingAndWhatsappCta ? (whatsapp || phone).replace(/[^0-9+]/g, '') : '',
         email: email.trim(),
         website: flatSocial('website') || website.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        state: stateName.trim(),
+        address: entitlements.canUseContactLocation ? address.trim() : '',
+        city: entitlements.canUseContactLocation ? city.trim() : '',
+        state: entitlements.canUseContactLocation ? stateName.trim() : '',
         country: existingProfile?.country || 'India',
-        pin_code: pinCode.trim() || undefined,
-        google_maps_url: mapsUrl.trim(),
-        quick_actions: quickActions,
+        pin_code: entitlements.canUseContactLocation ? (pinCode.trim() || undefined) : undefined,
+        google_maps_url: entitlements.canUseContactLocation ? mapsUrl.trim() : '',
+        quick_actions: quickActions.filter((action) => {
+          if (action === 'WhatsApp' && !entitlements.canUseBookingAndWhatsappCta) return false;
+          if (action === 'Directions' && !entitlements.canUseContactLocation) return false;
+          return true;
+        }),
         avatar_url: avatarUrl.trim() || existingProfile?.avatar_url,
         cover_url: coverUrl.trim() || existingProfile?.cover_url,
         bio: bio.trim() || description.trim(),
         stats: existingProfile?.stats,
-        business_hours: existingProfile?.business_hours,
-        gallery,
+        business_hours: entitlements.canUseContactLocation ? existingProfile?.business_hours : [],
+        gallery: entitlements.canUsePhotoGallery ? gallery : [],
         service_tags: services.filter((s) => s.enabled && s.name.trim()).map((s) => s.name.trim()),
         service_details: services.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), description: s.description.trim(), icon: s.icon, enabled: s.enabled })),
-        reviews: reviews
-          .filter((r) => r.author_name.trim() && r.text.trim())
-          .map((r, i) => ({ id: `rev_${Date.now()}_${i}`, author_name: r.author_name.trim(), rating: r.rating, text: r.text.trim(), date: r.date }) as Review),
-        social_links: socials.filter((s) => s.enabled && s.url.trim()),
-        instagram: flatSocial('instagram') || existingProfile?.instagram,
-        facebook: flatSocial('facebook') || existingProfile?.facebook,
-        youtube: flatSocial('youtube') || existingProfile?.youtube,
-        twitter: flatSocial('twitter') || existingProfile?.twitter,
+        reviews: entitlements.canUseReviews
+          ? reviews
+              .filter((r) => r.author_name.trim() && r.text.trim())
+              .map((r, i) => ({ id: `rev_${Date.now()}_${i}`, author_name: r.author_name.trim(), rating: r.rating, text: r.text.trim(), date: r.date }) as Review)
+          : [],
+        social_links: entitlements.canUseSocialLinks ? socials.filter((s) => s.enabled && s.url.trim()) : [],
+        instagram: entitlements.canUseSocialLinks ? (flatSocial('instagram') || existingProfile?.instagram) : '',
+        facebook: entitlements.canUseSocialLinks ? (flatSocial('facebook') || existingProfile?.facebook) : '',
+        youtube: entitlements.canUseSocialLinks ? (flatSocial('youtube') || existingProfile?.youtube) : '',
+        twitter: entitlements.canUseSocialLinks ? (flatSocial('twitter') || existingProfile?.twitter) : '',
         theme: template.theme,
         accent_color: template.accent_color,
         button_style: template.button_style,
         font_family: template.font_family,
         template_id: template.id,
-        queue_enabled: template.queue_type ? true : existingProfile?.queue_enabled,
+        queue_enabled: entitlements.canUseBookingAndWhatsappCta
+          ? (template.queue_type ? true : existingProfile?.queue_enabled)
+          : false,
         services: template.services?.length ? template.services : existingProfile?.services,
         updated_at: now,
       };
+
+      const validDraftsRaw = productDrafts.filter((p) => p.name.trim().length >= 2);
+      const validDrafts = productLimit !== null ? validDraftsRaw.slice(0, productLimit) : validDraftsRaw;
 
       // Create Website flow: store the wizard content as a NEW user-owned
       // website. My Page stays untouched; the template library is never
       // modified. Website content, including products, is saved in the
       // Supabase websites row as one complete snapshot.
       if (websiteMode) {
-        const websiteProducts = productDrafts
-          .filter((p) => p.name.trim().length >= 2)
+        const websiteProducts = validDrafts
           .map((draft, i) => {
             const price = Number(draft.price) || 0;
             const offer = Number(draft.offerPrice) || 0;
@@ -480,7 +511,10 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
               available: draft.available,
               featured: false,
               sort_order: 100 + i,
-              discount_pct: draft.offerOn && offer > 0 && offer < price ? Math.round((1 - offer / price) * 100) : undefined,
+              discount_pct:
+                entitlements.canUseDiscounts && draft.offerOn && offer > 0 && offer < price
+                  ? Math.round((1 - offer / price) * 100)
+                  : undefined,
             };
           });
         const websiteContent = { ...profile, products: websiteProducts } as Profile;
@@ -502,7 +536,6 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
       const saved = await StorageService.saveProfile(profile);
 
-      const validDrafts = productDrafts.filter((p) => p.name.trim().length >= 2);
       for (let i = 0; i < validDrafts.length; i++) {
         const draft = validDrafts[i];
         const price = Number(draft.price) || 0;
@@ -519,7 +552,10 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           available: draft.available,
           featured: i === 0,
           sort_order: i,
-          discount_pct: draft.offerOn && offer > 0 && offer < price ? Math.round((1 - offer / price) * 100) : undefined,
+          discount_pct:
+            entitlements.canUseDiscounts && draft.offerOn && offer > 0 && offer < price
+              ? Math.round((1 - offer / price) * 100)
+              : undefined,
           created_at: now,
           updated_at: now,
         };
@@ -537,8 +573,12 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
       onPublished(saved);
     } catch (err) {
       console.error('Publish failed:', err);
-      if (websiteMode) {
+      if (err instanceof PlanLimitError) {
+        setPublishError(err.message);
+      } else if (websiteMode) {
         setPublishError('Website could not be saved to Supabase. Please check your connection and try again.');
+      } else {
+        setPublishError('Could not publish your page. Please try again.');
       }
     } finally {
       setPublishing(false);
@@ -591,6 +631,44 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   const visibleProducts = productFilter === 'All' ? productDrafts : productDrafts.filter((p) => p.category === productFilter);
   const enabledSocials = socials.filter((s) => s.enabled && s.url.trim());
+  const atProductLimit = productLimit !== null && productDrafts.length >= productLimit;
+
+  if (isLockedPremium || atWebsiteLimit) {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+        <div
+          className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-5 sm:p-6 relative"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-4 right-4 p-2 rounded-lg text-zinc-400 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <PlanFeatureLock
+            compact
+            title={
+              isLockedPremium
+                ? `Unlock "${template.name}" Premium Template`
+                : `Website Limit Reached (${myWebsites.length}/${entitlements.websiteLimit})`
+            }
+            description={
+              isLockedPremium
+                ? 'Premium templates are included starting on the Starter plan. Upgrade to unlock all industry designs.'
+                : `Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} ${
+                    entitlements.websiteLimit === 1 ? 'website' : 'websites'
+                  }. Upgrade your plan to launch additional websites.`
+            }
+            requiredPlan={isLockedPremium ? 'starter' : nextUpgradeTier(entitlements.planId) || 'pro'}
+            currentPlan={entitlements.planId}
+          />
+        </div>
+      </div>
+    );
+  }
 
   /* Success screen */
   if (publishedProfile) {
@@ -906,38 +984,52 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                       <p className="text-sm font-bold text-zinc-900">Gallery photos (Optional)</p>
                       <p className="text-[11px] text-zinc-500 mt-0.5">Upload more photos to showcase your business. You can reorder them later.</p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[11px] font-bold text-zinc-500">{gallery.length}/20</span>
-                      <button
-                        type="button"
-                        onClick={() => galleryInputRef.current?.click()}
-                        disabled={uploadingImage || gallery.length >= 20}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-50 text-[11px] font-bold text-zinc-700 transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add Photos
-                      </button>
-                    </div>
+                    {entitlements.canUsePhotoGallery && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] font-bold text-zinc-500">{gallery.length}/20</span>
+                        <button
+                          type="button"
+                          onClick={() => galleryInputRef.current?.click()}
+                          disabled={uploadingImage || gallery.length >= 20}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-50 text-[11px] font-bold text-zinc-700 transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Photos
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {gallery.length > 0 && (
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                      {gallery.map((src, i) => (
-                        src?.trim() ? (
-                          <div key={`${src}-${i}`} className="relative aspect-square rounded-lg overflow-hidden border border-zinc-200">
-                            <img src={src.trim()} alt={`Gallery photo ${i + 1}`} className="w-full h-full object-cover" />
-                            <button
-                              type="button"
-                              onClick={() => setGallery((g) => g.filter((_, gi) => gi !== i))}
-                              aria-label={`Remove gallery photo ${i + 1}`}
-                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 text-zinc-700 flex items-center justify-center shadow"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ) : null
-                      ))}
-                    </div>
+                  {!entitlements.canUsePhotoGallery ? (
+                    <PlanLimitBanner
+                      compact
+                      title="Photo gallery requires Starter"
+                      description="Upgrade to Starter or Pro to showcase up to 20 business photos on your storefront."
+                      currentPlan={entitlements.planId}
+                      requiredPlan="starter"
+                    />
+                  ) : (
+                    <>
+                      {gallery.length > 0 && (
+                        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                          {gallery.map((src, i) => (
+                            src?.trim() ? (
+                              <div key={`${src}-${i}`} className="relative aspect-square rounded-lg overflow-hidden border border-zinc-200">
+                                <img src={src.trim()} alt={`Gallery photo ${i + 1}`} className="w-full h-full object-cover" />
+                                <button
+                                  type="button"
+                                  onClick={() => setGallery((g) => g.filter((_, gi) => gi !== i))}
+                                  aria-label={`Remove gallery photo ${i + 1}`}
+                                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 text-zinc-700 flex items-center justify-center shadow"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ) : null
+                          ))}
+                        </div>
+                      )}
+                      <input ref={galleryInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleGalleryUpload} />
+                    </>
                   )}
-                  <input ref={galleryInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleGalleryUpload} />
                 </div>
 
                 <div>
@@ -987,16 +1079,32 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" className={inputCls} />
                   </div>
 
-                  <div className="p-3.5 rounded-xl border border-zinc-200">
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <span className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><MessageCircle className="w-4 h-4 text-emerald-600" /></span>
-                      <div>
-                        <p className="text-xs font-bold text-zinc-900">WhatsApp number</p>
-                        <p className="text-[10px] text-zinc-400">Leave empty if same as phone</p>
+                  <div className={`p-3.5 rounded-xl border border-zinc-200 ${!entitlements.canUseBookingAndWhatsappCta ? 'opacity-65 bg-zinc-50' : ''}`}>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><MessageCircle className="w-4 h-4 text-emerald-600" /></span>
+                        <div>
+                          <p className="text-xs font-bold text-zinc-900">WhatsApp number</p>
+                          <p className="text-[10px] text-zinc-400">
+                            {entitlements.canUseBookingAndWhatsappCta ? 'Leave empty if same as phone' : 'WhatsApp CTAs require Pro plan'}
+                          </p>
+                        </div>
                       </div>
+                      {!entitlements.canUseBookingAndWhatsappCta && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 shrink-0">
+                          <Lock className="w-3 h-3" /> Pro
+                        </span>
+                      )}
                     </div>
-                    <input type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+91 98765 43210" className={inputCls} />
-                    {!whatsapp.trim() && phone.trim() && (
+                    <input
+                      type="tel"
+                      value={entitlements.canUseBookingAndWhatsappCta ? whatsapp : ''}
+                      disabled={!entitlements.canUseBookingAndWhatsappCta}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className={`${inputCls} disabled:cursor-not-allowed disabled:bg-zinc-100`}
+                    />
+                    {entitlements.canUseBookingAndWhatsappCta && !whatsapp.trim() && phone.trim() && (
                       <p className="mt-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-100 text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
                         <Check className="w-3.5 h-3.5" /> Same as phone number
                       </p>
@@ -1026,6 +1134,15 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   </div>
                 </div>
 
+                {!entitlements.canUseContactLocation ? (
+                  <PlanLimitBanner
+                    compact
+                    title="Shop address & Google Maps location require Starter"
+                    description="Upgrade to Starter or Pro to display your full shop address, map embed, and one-tap directions."
+                    currentPlan={entitlements.planId}
+                    requiredPlan="starter"
+                  />
+                ) : (
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2.5">
@@ -1102,24 +1219,35 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
 
                 <div>
                   <p className="text-xs font-bold text-zinc-900">Quick action buttons <span className="font-normal text-zinc-400">(Show on your page)</span></p>
                   <p className="text-[11px] text-zinc-500 mt-0.5 mb-2">Choose which buttons to display at the top of your page.</p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {QUICK_ACTIONS.map((action) => {
-                      const on = quickActions.includes(action);
+                      const locked =
+                        (action === 'WhatsApp' && !entitlements.canUseBookingAndWhatsappCta) ||
+                        (action === 'Directions' && !entitlements.canUseContactLocation);
+                      const on = !locked && quickActions.includes(action);
                       return (
                         <button
                           key={action}
                           type="button"
                           role="checkbox"
                           aria-checked={on}
-                          onClick={() => setQuickActions((qa) => (on ? qa.filter((a) => a !== action) : [...qa, action]))}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors ${on ? 'border-zinc-300 bg-white text-zinc-900' : 'border-zinc-200 bg-zinc-50 text-zinc-400'}`}
+                          disabled={locked}
+                          onClick={() => !locked && setQuickActions((qa) => (on ? qa.filter((a) => a !== action) : [...qa, action]))}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors ${
+                            locked
+                              ? 'border-zinc-200 bg-zinc-50 text-zinc-400 opacity-65 cursor-not-allowed'
+                              : on
+                              ? 'border-zinc-300 bg-white text-zinc-900'
+                              : 'border-zinc-200 bg-zinc-50 text-zinc-400'
+                          }`}
                         >
                           <span className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${on ? 'bg-blue-600' : 'border border-zinc-300 bg-white'}`}>
-                            {on && <Check className="w-3 h-3 text-white" />}
+                            {locked ? <Lock className="w-2.5 h-2.5 text-zinc-400" /> : on && <Check className="w-3 h-3 text-white" />}
                           </span>
                           {action}
                         </button>
@@ -1220,18 +1348,25 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                               />
                             </div>
                             <div>
-                              <label className="block text-[9px] font-bold text-zinc-400 mb-0.5">Offer Price (₹)</label>
+                              <label className="block text-[9px] font-bold text-zinc-400 mb-0.5">
+                                Offer Price (₹) {!entitlements.canUseDiscounts && '· Pro'}
+                              </label>
                               <div className="flex items-center gap-1.5">
                                 <input
                                   type="number" min="0" inputMode="numeric"
-                                  value={draft.offerPrice}
-                                  onChange={(e) => updateDraft(i, { offerPrice: e.target.value })}
-                                  placeholder="—"
+                                  value={entitlements.canUseDiscounts ? draft.offerPrice : ''}
+                                  onChange={(e) => entitlements.canUseDiscounts && updateDraft(i, { offerPrice: e.target.value })}
+                                  placeholder={entitlements.canUseDiscounts ? '—' : 'Pro'}
                                   aria-label="Offer price"
-                                  disabled={!draft.offerOn}
+                                  disabled={!entitlements.canUseDiscounts || !draft.offerOn}
                                   className="w-20 px-2.5 py-2 rounded-lg border border-zinc-200 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-900/10 disabled:bg-zinc-50 disabled:text-zinc-300"
                                 />
-                                <Toggle checked={draft.offerOn} onChange={(v) => updateDraft(i, { offerOn: v })} color="red" label="Offer price on" />
+                                <Toggle
+                                  checked={entitlements.canUseDiscounts && draft.offerOn}
+                                  onChange={(v) => entitlements.canUseDiscounts && updateDraft(i, { offerOn: v })}
+                                  color="red"
+                                  label="Offer price on"
+                                />
                               </div>
                             </div>
                             <button
@@ -1275,17 +1410,28 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setProductDrafts((d) => [...d, { name: '', price: '', offerPrice: '', offerOn: false, category: productFilter === 'All' ? productCategories[0] || '' : productFilter, description: '', image: '', available: true }])}
-                  className="w-full py-5 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 transition-colors flex flex-col items-center gap-0.5"
-                >
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700">
-                    <span className="w-5 h-5 rounded-full border-2 border-blue-500 text-blue-600 flex items-center justify-center"><Plus className="w-3 h-3" /></span>
-                    Add New Product
-                  </span>
-                  <span className="text-[11px] text-blue-500/80">Upload image, add details and make your menu look amazing.</span>
-                </button>
+                {atProductLimit ? (
+                  <PlanLimitBanner
+                    compact
+                    title={`Product limit reached (${productDrafts.length}/${productLimit})`}
+                    description={`Your ${entitlements.planName} plan includes up to ${productLimit} products/services. Upgrade to Starter or Pro for unlimited items.`}
+                    currentPlan={entitlements.planId}
+                    requiredPlan="starter"
+                    usageText={`${productDrafts.length} / ${productLimit}`}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setProductDrafts((d) => [...d, { name: '', price: '', offerPrice: '', offerOn: false, category: productFilter === 'All' ? productCategories[0] || '' : productFilter, description: '', image: '', available: true }])}
+                    className="w-full py-5 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 transition-colors flex flex-col items-center gap-0.5"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700">
+                      <span className="w-5 h-5 rounded-full border-2 border-blue-500 text-blue-600 flex items-center justify-center"><Plus className="w-3 h-3" /></span>
+                      Add New Product {productLimit !== null ? `(${productDrafts.length}/${productLimit})` : ''}
+                    </span>
+                    <span className="text-[11px] text-blue-500/80">Upload image, add details and make your menu look amazing.</span>
+                  </button>
+                )}
 
                 <div className="grid sm:grid-cols-3 gap-2.5">
                   {[
@@ -1404,6 +1550,16 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   <p className="text-[11px] text-zinc-500 mt-0.5">Add some customer reviews or testimonials. These will build trust and show on your page.</p>
                 </div>
 
+                {!entitlements.canUseReviews ? (
+                  <PlanFeatureLock
+                    compact
+                    title="Customer Reviews Require Pro"
+                    description="Upgrade to the Pro plan to display verified customer reviews and testimonials on your storefront."
+                    requiredPlan="pro"
+                    currentPlan={entitlements.planId}
+                  />
+                ) : (
+                <>
                 <div className="grid grid-cols-2 rounded-xl bg-zinc-100 p-1 gap-1">
                   {(['add', 'import'] as const).map((mode) => (
                     <button
@@ -1486,6 +1642,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     </div>
                   </>
                 )}
+                </>
+                )}
               </div>
             )}
 
@@ -1496,6 +1654,16 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   <p className="text-[11px] text-zinc-500 mt-0.5">Add your social media profiles so customers can connect with you.</p>
                 </div>
 
+                {!entitlements.canUseSocialLinks ? (
+                  <PlanFeatureLock
+                    compact
+                    title="Social Media Links Require Pro"
+                    description="Upgrade to the Pro plan to connect Instagram, Facebook, YouTube, and other social channels."
+                    requiredPlan="pro"
+                    currentPlan={entitlements.planId}
+                  />
+                ) : (
+                <>
                 <TipBox icon={<Share2 className="w-4 h-4" />} title="More ways to connect">
                   Show your social media links on your page with attractive icons.
                 </TipBox>
@@ -1537,6 +1705,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     <p className="py-3 text-center text-[11px] text-zinc-400">Enable a platform above to see it here.</p>
                   )}
                 </div>
+                </>
+                )}
               </div>
             )}
           </div>

@@ -7,6 +7,7 @@ import { BusinessInfoCard } from './BusinessInfoCard';
 import { ActionRow, QueueSection, ShareCard, SiteFooter, OwnerBadge } from './TemplateSite';
 import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { LinkosBrand } from '../common/LinkOsLogo';
+import { usePlanEntitlements } from '../../lib/planLimits';
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -831,28 +832,37 @@ function parseOpenNow(hours: { days: string; hours: string }[]): boolean {
 }
 
 export function CafeProLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
+  const { entitlements } = usePlanEntitlements(profile.plan);
   const cover = profile.cover_url || CAFE_DEFAULTS.cover;
   const avatar = profile.avatar_url || profile.logo_url || CAFE_DEFAULTS.avatar;
   const bio = profile.bio || profile.description;
   const stats = profile.stats || { rating: 4.8, customers: '1K+', years: '3+' };
-  const hours = profile.business_hours?.length ? profile.business_hours : CAFE_DEFAULTS.hours;
-  const gallery = profile.gallery?.length ? profile.gallery : CAFE_DEFAULTS.gallery;
+  const hours = entitlements.canUseContactLocation
+    ? (profile.business_hours?.length ? profile.business_hours : CAFE_DEFAULTS.hours)
+    : [];
+  const gallery = entitlements.canUsePhotoGallery
+    ? (profile.gallery?.length ? profile.gallery : CAFE_DEFAULTS.gallery)
+    : [];
   const serviceTags = profile.service_tags?.length
     ? profile.service_tags
     : profile.services?.length
       ? profile.services.map((s) => s.name)
       : CAFE_DEFAULTS.serviceTags;
-  const openNow = parseOpenNow(hours);
+  const openNow = hours.length ? parseOpenNow(hours) : true;
   const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
-  const wa = profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, '');
-  const igHandle = profile.instagram?.replace(/^@/, '').split('/').pop() || '';
+  const wa = entitlements.canUseBookingAndWhatsappCta
+    ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
+    : '';
+  const igHandle = entitlements.canUseSocialLinks
+    ? (profile.instagram?.replace(/^@/, '').split('/').pop() || '')
+    : '';
 
   const tabs = [
     { id: 'menu', label: 'Menu' },
     { id: 'about', label: 'About' },
     { id: 'services', label: 'Services' },
-    { id: 'gallery', label: 'Gallery' },
-    { id: 'reviews', label: 'Reviews' },
+    ...(entitlements.canUsePhotoGallery ? [{ id: 'gallery', label: 'Gallery' }] : []),
+    ...(entitlements.canUseReviews ? [{ id: 'reviews', label: 'Reviews' }] : []),
     { id: 'contact', label: 'Contact' },
   ];
 
@@ -1130,12 +1140,14 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
         {/* Footer */}
         <footer className="mt-6 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-[11px] text-zinc-500">
           <OwnerBadge profile={profile} />
-          <div className="flex items-center justify-between w-full">
-            <span className="inline-flex items-center gap-1">
-              Powered by <LinkosBrand tone="light" />
-            </span>
-            <a href="/templates" className="font-semibold text-sky-400 hover:text-sky-300">Create your own page →</a>
-          </div>
+          {!entitlements.canRemoveBranding && (
+            <div className="flex items-center justify-between w-full">
+              <span className="inline-flex items-center gap-1">
+                Powered by <LinkosBrand tone="light" />
+              </span>
+              <a href="/templates" className="font-semibold text-sky-400 hover:text-sky-300">Create your own page →</a>
+            </div>
+          )}
         </footer>
       </div>
     </div>
@@ -1172,16 +1184,27 @@ const GARAGE_DEFAULTS = {
 };
 
 export function GarageProLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
+  const { entitlements } = usePlanEntitlements(profile.plan);
   const cover = profile.cover_url || GARAGE_DEFAULTS.cover;
   const avatar = profile.avatar_url || profile.logo_url || GARAGE_DEFAULTS.avatar;
   const stats = profile.stats || { rating: 4.8, customers: '3K+', years: '8+' };
-  const hours = profile.business_hours?.length ? profile.business_hours : GARAGE_DEFAULTS.hours;
-  const gallery = profile.gallery?.length ? profile.gallery : GARAGE_DEFAULTS.gallery;
-  const openNow = parseOpenNow(hours);
+  const hours = entitlements.canUseContactLocation
+    ? (profile.business_hours?.length ? profile.business_hours : GARAGE_DEFAULTS.hours)
+    : [];
+  const gallery = entitlements.canUsePhotoGallery
+    ? (profile.gallery?.length ? profile.gallery : GARAGE_DEFAULTS.gallery)
+    : [];
+  const openNow = hours.length ? parseOpenNow(hours) : true;
   const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
-  const wa = profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, '');
-  const igHandle = profile.instagram?.replace(/^@/, '').split('/').pop() || '';
-  const shownReviews = reviews.length ? reviews : GARAGE_DEFAULTS.defaultReviews;
+  const wa = entitlements.canUseBookingAndWhatsappCta
+    ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
+    : '';
+  const igHandle = entitlements.canUseSocialLinks
+    ? (profile.instagram?.replace(/^@/, '').split('/').pop() || '')
+    : '';
+  const shownReviews = entitlements.canUseReviews
+    ? (reviews.length ? reviews : GARAGE_DEFAULTS.defaultReviews)
+    : [];
 
   const svcOnly = products.filter((p) => p.category === 'Services');
   const serviceCards = ((svcOnly.length ? svcOnly : products).length ? (svcOnly.length ? svcOnly : products) : GARAGE_DEFAULTS.defaultServices.map((s, i) => ({
@@ -1563,12 +1586,14 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
 
         <footer className="mt-2 pb-6 pt-4 border-t border-slate-200 dark:border-white/10 flex flex-col items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <OwnerBadge profile={profile} />
-          <div className="flex items-center justify-between w-full">
-            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
-              <span className="text-slate-500 dark:text-slate-400">Powered by</span> <LinkosBrand />
-            </span>
-            <a href="/templates" className="font-semibold text-blue-600 hover:text-blue-500">Create your own page →</a>
-          </div>
+          {!entitlements.canRemoveBranding && (
+            <div className="flex items-center justify-between w-full">
+              <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                <span className="text-slate-500 dark:text-slate-400">Powered by</span> <LinkosBrand />
+              </span>
+              <a href="/templates" className="font-semibold text-blue-600 hover:text-blue-500">Create your own page →</a>
+            </div>
+          )}
         </footer>
       </div>
     </div>
@@ -1609,13 +1634,20 @@ const GODI_DEFAULTS = {
 };
 
 export function GodiProLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
+  const { entitlements } = usePlanEntitlements(profile.plan);
   const cover = profile.cover_url || GODI_DEFAULTS.cover;
   const avatar = profile.avatar_url || profile.logo_url || GODI_DEFAULTS.avatar;
   const stats = profile.stats || { rating: 4.8, customers: '2K+', years: '8+' };
-  const gallery = profile.gallery?.length ? profile.gallery : GODI_DEFAULTS.productImages;
+  const gallery = entitlements.canUsePhotoGallery
+    ? (profile.gallery?.length ? profile.gallery : GODI_DEFAULTS.productImages)
+    : [];
   const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
-  const wa = profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, '');
-  const shownReviews = reviews.length ? reviews : GODI_DEFAULTS.defaultReviews;
+  const wa = entitlements.canUseBookingAndWhatsappCta
+    ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
+    : '';
+  const shownReviews = entitlements.canUseReviews
+    ? (reviews.length ? reviews : GODI_DEFAULTS.defaultReviews)
+    : [];
 
   const productCards = (products.length ? products : GODI_DEFAULTS.defaultProducts.map((s, i) => ({
     id: `gd-prod-${i}`,
@@ -1969,12 +2001,16 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
         {/* ── Footer ── */}
         <footer className="mt-4 pb-24 pt-5 border-t border-white/10 flex flex-col items-center gap-2 text-center">
           <OwnerBadge profile={profile} />
-          <a href="/" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/70 transition-colors group">
-            <span>Powered by</span>
-            <LinkosBrand tone="light" className="h-[1.15em]" />
-          </a>
-          <p className="text-[10px] text-white/40">Create your free mobile business page in 3 minutes</p>
-          <a href="/templates" className="text-[11px] font-semibold text-[#E8C87A] hover:underline">Create your own page →</a>
+          {!entitlements.canRemoveBranding && (
+            <>
+              <a href="/" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/70 transition-colors group">
+                <span>Powered by</span>
+                <LinkosBrand tone="light" className="h-[1.15em]" />
+              </a>
+              <p className="text-[10px] text-white/40">Create your free mobile business page in 3 minutes</p>
+              <a href="/templates" className="text-[11px] font-semibold text-[#E8C87A] hover:underline">Create your own page →</a>
+            </>
+          )}
         </footer>
       </div>
 

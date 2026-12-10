@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ExternalLink, Eye, Globe, LayoutTemplate, Loader2, Settings,
-  Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check,
+  Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock,
 } from 'lucide-react';
 import useSWR from 'swr';
 import {
@@ -13,6 +13,9 @@ import { StorageService } from '../../lib/storage';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import type { Profile } from '../../types';
 
 const SECTIONS: { id: 'overview' | 'content' | 'design' | 'analytics' | 'seo' | 'settings'; label: string; icon: React.ElementType; color: IosIconColor }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutTemplate, color: 'blue' },
@@ -28,12 +31,17 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 export const WebsiteManagePage: React.FC = () => {
   const { websiteId = '' } = useParams<{ websiteId: string }>();
   const navigate = useNavigate();
+  const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
+  const { entitlements } = usePlanEntitlements(
+    outletCtx?.profile?.plan || StorageService.getActiveUser()?.plan
+  );
   const [section, setSection] = useState<SectionId>('overview');
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const { data: site, mutate } = useSWR(['website', websiteId], () => fetchWebsite(websiteId));
@@ -73,13 +81,27 @@ export const WebsiteManagePage: React.FC = () => {
 
   const saveSettings = async () => {
     setSavingSettings(true);
-    await updateWebsite(site.id, {
-      name: name.trim() || site.name,
-      slug: slug.trim() || site.slug,
-    });
-    setSavingSettings(false);
-    mutate();
+    setSettingsError(null);
+    try {
+      await updateWebsite(site.id, {
+        name: name.trim() || site.name,
+        slug: entitlements.canUseCustomDomain ? (slug.trim() || site.slug) : site.slug,
+      });
+      mutate();
+    } catch (err) {
+      setSettingsError(
+        err instanceof PlanLimitError
+          ? err.message
+          : 'Could not save website settings. Please try again.'
+      );
+    } finally {
+      setSavingSettings(false);
+    }
   };
+
+  const isSectionLocked = (id: SectionId) =>
+    (id === 'analytics' && !entitlements.canUseAnalytics) ||
+    (id === 'design' && !entitlements.canUseAdvancedCustomization);
 
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
@@ -162,45 +184,52 @@ export const WebsiteManagePage: React.FC = () => {
       {/* Section nav */}
       <ScrollReveal direction="left" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setSection(s.id)}
-            className={`shrink-0 inline-flex items-center gap-2 px-3.5 h-10 rounded-xl text-[14px] font-medium transition-colors ${
-              section === s.id
-                ? 'bg-[#007AFF] text-white font-semibold'
-                : 'border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]'
-            }`}
-          >
-            {section === s.id ? (
-              <s.icon className="w-4 h-4 text-white" />
-            ) : (
-              <IosIcon icon={s.icon} color={s.color} size="compact" />
-            )}
-            {s.label}
-          </button>
-        ))}
+        {SECTIONS.map((s) => {
+          const locked = isSectionLocked(s.id);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSection(s.id)}
+              className={`shrink-0 inline-flex items-center gap-2 px-3.5 h-10 rounded-xl text-[14px] font-medium transition-colors ${
+                section === s.id
+                  ? 'bg-[#007AFF] text-white font-semibold'
+                  : 'border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]'
+              }`}
+            >
+              {section === s.id ? (
+                <s.icon className="w-4 h-4 text-white" />
+              ) : (
+                <IosIcon icon={s.icon} color={s.color} size="compact" />
+              )}
+              {s.label}
+              {locked && (
+                <Lock
+                  className={`w-3.5 h-3.5 ${section === s.id ? 'text-white/85' : 'text-[#8E8E93]'}`}
+                  aria-label="Locked on current plan"
+                />
+              )}
+            </button>
+          );
+        })}
         </div>
       </ScrollReveal>
 
       {/* Overview */}
       {section === 'overview' && <WebsiteOverview siteId={site.id} onOpenAnalytics={() => setSection('analytics')} onOpenSettings={() => setSection('settings')} />}
 
-      {/* Content / Design → editor */}
-      {(section === 'content' || section === 'design') && (
+      {/* Content → editor */}
+      {section === 'content' && (
         <ScrollReveal key={section} direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
           <div className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
             <div className="flex justify-center mb-3">
-              <IosIcon icon={section === 'content' ? FileText : Palette} color={section === 'content' ? 'blue' : 'purple'} size="feature" />
+              <IosIcon icon={FileText} color="blue" size="feature" />
             </div>
             <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              {section === 'content' ? 'Edit your website content' : 'Customize appearance'}
+              Edit your website content
             </p>
             <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
-              {section === 'content'
-                ? 'Business name, hero, about, services, products, gallery, contact and hours.'
-                : 'Theme, colors, fonts and button styles — with a live preview.'}
+              Business name, hero, about, services, products, gallery, contact and hours.
             </p>
             <Link
               to={`/dashboard/websites/${site.id}/edit`}
@@ -213,8 +242,58 @@ export const WebsiteManagePage: React.FC = () => {
         </ScrollReveal>
       )}
 
+      {/* Design → editor or Pro lock */}
+      {section === 'design' && (
+        <ScrollReveal key={section} direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
+          <div className="mt-4">
+            {entitlements.canUseAdvancedCustomization ? (
+              <div className="rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+                <div className="flex justify-center mb-3">
+                  <IosIcon icon={Palette} color="purple" size="feature" />
+                </div>
+                <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Customize appearance
+                </p>
+                <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
+                  Theme, colors, fonts and button styles — with a live preview.
+                </p>
+                <Link
+                  to={`/dashboard/websites/${site.id}/edit`}
+                  className="mt-4 inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
+                >
+                  <Palette className="w-4 h-4 text-white" />
+                  Open Editor
+                </Link>
+              </div>
+            ) : (
+              <PlanFeatureLock
+                title="Unlock Advanced Appearance Customization"
+                description="Custom color palettes, light/dark modes, button shapes, and typography controls are included on the Pro plan."
+                requiredPlan="pro"
+                currentPlan={entitlements.planId}
+                highlights={['Light & Dark Mode', 'Custom Brand Colors', 'Button Styles', 'Typography Presets']}
+              />
+            )}
+          </div>
+        </ScrollReveal>
+      )}
+
       {/* Analytics */}
-      {section === 'analytics' && <WebsiteAnalytics websiteId={site.id} />}
+      {section === 'analytics' && (
+        entitlements.canUseAnalytics ? (
+          <WebsiteAnalytics websiteId={site.id} />
+        ) : (
+          <div className="mt-4">
+            <PlanFeatureLock
+              title="Unlock Website Analytics"
+              description="Upgrade to Starter or Pro to track website views, unique visitors, WhatsApp clicks, and product interest."
+              requiredPlan="starter"
+              currentPlan={entitlements.planId}
+              highlights={['Total Views', 'Unique Visitors', 'WhatsApp & Call Clicks', 'Product Clicks']}
+            />
+          </div>
+        )
+      )}
 
       {/* SEO */}
       {section === 'seo' && (
@@ -254,18 +333,41 @@ export const WebsiteManagePage: React.FC = () => {
               onChange={(e) => setName(e.target.value)}
               className="mt-1.5 w-full h-11 rounded-xl border border-[#E5E5EA] px-3.5 text-[14px] text-[#1C1C1E] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40 focus:border-[#007AFF]"
             />
-            <label htmlFor="ws-slug" className="mt-3 block text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
-              URL Slug
-            </label>
-            <div className="mt-1.5 flex items-center h-11 rounded-xl border border-[#E5E5EA] px-3.5">
+            <div className="mt-3 flex items-center justify-between">
+              <label htmlFor="ws-slug" className="block text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
+                URL Slug
+              </label>
+              {!entitlements.canUseCustomDomain && (
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FF9500]">
+                  <Lock className="w-3 h-3" />
+                  Starter+ required
+                </span>
+              )}
+            </div>
+            <div className={`mt-1.5 flex items-center h-11 rounded-xl border border-[#E5E5EA] px-3.5 ${!entitlements.canUseCustomDomain ? 'bg-[#F2F2F7] opacity-75' : ''}`}>
               <span className="font-mono text-[13px] text-[#8E8E93]">linkos.app/</span>
               <input
                 id="ws-slug"
                 value={slug}
+                disabled={!entitlements.canUseCustomDomain}
                 onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                className="flex-1 font-mono text-[14px] text-[#1C1C1E] focus:outline-none"
+                className="flex-1 font-mono text-[14px] text-[#1C1C1E] focus:outline-none bg-transparent disabled:cursor-not-allowed"
               />
             </div>
+            {!entitlements.canUseCustomDomain && (
+              <div className="mt-3">
+                <PlanLimitBanner
+                  compact
+                  title="Custom URL slugs require Starter"
+                  description="Upgrade to Starter or Pro to edit your linkos.app/yourname address."
+                  currentPlan={entitlements.planId}
+                  requiredPlan="starter"
+                />
+              </div>
+            )}
+            {settingsError && (
+              <p className="mt-3 text-[13px] font-medium text-[#FF3B30]">{settingsError}</p>
+            )}
             <button
               type="button"
               onClick={saveSettings}

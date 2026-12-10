@@ -4,6 +4,15 @@ import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './
 import { ensureWebp } from './imageConvert';
 import { toUserProfilesRow, applyUserProfilesRow, type UserProfileRow } from './userProfiles';
 import { clearAdminCache } from './adminCache';
+import {
+  getLivePlanEntitlements,
+  normalizePlanTier,
+  PlanLimitError,
+  sanitizeProductForPlan,
+  sanitizeProfileForPlan,
+} from './planLimits';
+import { getTemplateById } from '../data/templates';
+import { fetchTemplateOverrides, isProTemplate, mergeTemplate } from './templateService';
 
 const STORAGE_KEYS = {
   PROFILES: 'linkos_profiles_v1',
@@ -110,8 +119,28 @@ export const StorageService = {
   },
 
   setUserPlan(plan: string) {
+    const normalized = normalizePlanTier(plan);
     const user = this.getActiveUser();
-    if (user) this.setActiveUser({ ...user, plan });
+    if (user) this.setActiveUser({ ...user, plan: normalized });
+    try {
+      const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+      if (profilesStr && user) {
+        const profiles: Profile[] = JSON.parse(profilesStr);
+        let changed = false;
+        const updated = profiles.map((p) => {
+          if (p.user_id === user.id || (user.username && p.username === user.username)) {
+            changed = true;
+            return { ...p, plan: normalized };
+          }
+          return p;
+        });
+        if (changed) {
+          localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(updated));
+        }
+      }
+    } catch {
+      // ignore local sync failure
+    }
   },
 
   loginDemoUser(): Profile {
@@ -275,6 +304,12 @@ export const StorageService = {
           // Signup record is the source of truth for identity fields.
           if (!merged.email && user.email) merged.email = user.email;
           if (!merged.business_name && user.business_name) merged.business_name = user.business_name;
+          // Keep active user's plan aligned with the authoritative database plan.
+          const remotePlan = normalizePlanTier(merged.plan);
+          merged.plan = remotePlan;
+          if (user.plan !== remotePlan) {
+            this.setActiveUser({ ...user, plan: remotePlan });
+          }
           // Overlay the user_profiles row (avatar, role, location, social links).
           const userRow = await this.getUserUserProfile(user.id);
           if (userRow) return applyUserProfilesRow(merged, userRow);
@@ -443,13 +478,48 @@ export const StorageService = {
   },
 
   async saveProfile(profile: Profile): Promise<Profile> {
-  profile.updated_at = new Date().toISOString();
-  
+  const existing = await this.getCurrentUserProfile().catch(() => null);
+  const authoritativePlan = normalizePlanTier(existing?.plan || this.getActiveUser()?.plan || profile.plan);
+  const entitlements = await getLivePlanEntitlements(authoritativePlan);
+
+  if (profile.template_id && profile.template_id !== existing?.template_id) {
+    const baseTpl = getTemplateById(profile.template_id);
+    if (baseTpl) {
+      const overrides = await fetchTemplateOverrides().catch(
+        (): Awaited<ReturnType<typeof fetchTemplateOverrides>> => ({}),
+      );
+      const mergedTpl = mergeTemplate(baseTpl, overrides[baseTpl.id]);
+      if (isProTemplate(mergedTpl) && !entitlements.canUsePremiumTemplates) {
+        throw new PlanLimitError(
+          `The ${mergedTpl.name} template requires the Starter or Pro plan.`,
+          'PREMIUM_TEMPLATE',
+          'starter',
+        );
+      }
+    }
+  }
+
+  // Only allow URL username changes if plan permits custom domain handles (or on initial setup)
+  if (
+    existing?.username &&
+    profile.username &&
+    profile.username.toLowerCase() !== existing.username.toLowerCase() &&
+    !entitlements.canUseCustomDomain
+  ) {
+    profile = { ...profile, username: existing.username };
+  }
+
+  // When switching templates, allow the template's own design tokens; otherwise enforce advanced customization lock
+  const designBaseline =
+    existing && existing.template_id === profile.template_id ? existing : null;
+  const sanitized = sanitizeProfileForPlan(profile, entitlements, designBaseline);
+  sanitized.updated_at = new Date().toISOString();
+
   if (isSupabaseConfigured && supabase) {
   try {
   const { data, error } = await supabase
   .from('profiles')
-  .upsert(profile)
+  .upsert(sanitized)
   .select()
   .single();
   if (!error && data) {
@@ -462,13 +532,13 @@ export const StorageService = {
   console.warn('Supabase saveProfile error, saving locally:', err);
   }
   }
-  
-  this.saveProfileLocal(profile);
+
+  this.saveProfileLocal(sanitized);
   if (isSupabaseConfigured && supabase) {
   // Local save succeeded but the profiles table failed — still sync user_profiles.
-  await this.saveUserProfile(profile);
+  await this.saveUserProfile(sanitized);
   }
-  return profile;
+  return sanitized;
   },
 
   // Best-effort sync into public.user_profiles. Failures never block the save.
@@ -619,13 +689,35 @@ export const StorageService = {
   },
 
   async saveProduct(product: Product): Promise<Product> {
-    product.updated_at = new Date().toISOString();
+    const currentProfile = await this.getCurrentUserProfile().catch(() => null);
+    const entitlements = await getLivePlanEntitlements(
+      currentProfile?.plan || this.getActiveUser()?.plan || 'free',
+    );
+    const existingProducts = await this.getProducts(product.profile_id);
+    const isEditing = existingProducts.some((p) => p.id === product.id);
+
+    if (
+      !isEditing &&
+      entitlements.productLimit !== null &&
+      existingProducts.length >= entitlements.productLimit
+    ) {
+      throw new PlanLimitError(
+        `Your ${entitlements.planName} plan allows up to ${entitlements.productLimit} products. Upgrade to Starter for unlimited products.`,
+        'PRODUCT_LIMIT',
+        'starter',
+      );
+    }
+
+    const sanitized = sanitizeProductForPlan(
+      { ...product, updated_at: new Date().toISOString() },
+      entitlements,
+    );
 
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase
           .from('products')
-          .upsert(product)
+          .upsert(sanitized)
           .select()
           .single();
         if (!error && data) {
@@ -637,8 +729,8 @@ export const StorageService = {
       }
     }
 
-    this.saveProductLocal(product);
-    return product;
+    this.saveProductLocal(sanitized);
+    return sanitized;
   },
 
   saveProductLocal(product: Product) {

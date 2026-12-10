@@ -1,7 +1,15 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { getTemplateById, type PageTemplate } from '../data/templates';
 import { StorageService } from './storage';
-import type { Profile } from '../types';
+import { fetchTemplateOverrides, isProTemplate, mergeTemplate } from './templateService';
+import {
+  getLivePlanEntitlements,
+  nextUpgradeTier,
+  PlanLimitError,
+  sanitizeProductForPlan,
+  sanitizeProfileForPlan,
+} from './planLimits';
+import type { Product, Profile } from '../types';
 
 export interface WebsiteRecord {
   id: string;
@@ -176,6 +184,60 @@ export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecor
   return toRecord(data);
 }
 
+async function assertCanCreateWebsite(templateId: string) {
+  const profile = await StorageService.getCurrentUserProfile().catch(() => null);
+  const entitlements = await getLivePlanEntitlements(
+    profile?.plan || StorageService.getActiveUser()?.plan || 'free',
+  );
+  const existingSites = await fetchMyWebsites();
+  if (
+    entitlements.websiteLimit !== null &&
+    existingSites.length >= entitlements.websiteLimit
+  ) {
+    const upgradeTo = nextUpgradeTier(entitlements.planId) || 'pro';
+    throw new PlanLimitError(
+      `Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Upgrade to ${upgradeTo === 'starter' ? 'Starter' : 'Pro'} to create more.`,
+      'WEBSITE_LIMIT',
+      upgradeTo,
+    );
+  }
+
+  const baseTpl = getTemplateById(templateId);
+  if (baseTpl) {
+    const overrides = await fetchTemplateOverrides().catch(
+      (): Awaited<ReturnType<typeof fetchTemplateOverrides>> => ({}),
+    );
+    const mergedTpl = mergeTemplate(baseTpl, overrides[baseTpl.id]);
+    if (isProTemplate(mergedTpl) && !entitlements.canUsePremiumTemplates) {
+      throw new PlanLimitError(
+        `${mergedTpl.name} is a Premium template. Upgrade to Starter or Pro to use it.`,
+        'PREMIUM_TEMPLATE',
+        'starter',
+      );
+    }
+  }
+
+  return { profile, entitlements };
+}
+
+function sanitizeWebsiteSnapshot(
+  content: Profile,
+  entitlements: Awaited<ReturnType<typeof getLivePlanEntitlements>>,
+  baseline?: Profile | null,
+): Profile {
+  const cleaned = sanitizeProfileForPlan(content, entitlements, baseline) as Profile & {
+    products?: Product[];
+  };
+  if (Array.isArray(cleaned.products)) {
+    const limited =
+      entitlements.productLimit !== null
+        ? cleaned.products.slice(0, entitlements.productLimit)
+        : cleaned.products;
+    cleaned.products = limited.map((p) => sanitizeProductForPlan(p, entitlements));
+  }
+  return cleaned;
+}
+
 /** Create a user-owned website from fully-customized wizard content.
  *  Used by the apply wizard's Create Website flow: the wizard collects all
  *  content (prefilled from the user's My Page) and we store it as this
@@ -189,10 +251,19 @@ export async function createWebsiteFromContent(
   const uid = await currentUserId();
   const tpl = getTemplateById(templateId);
   if (!uid || !tpl || !supabase) return null;
+  const { entitlements } = await assertCanCreateWebsite(templateId);
+  const sanitizedContent = sanitizeWebsiteSnapshot(content, entitlements);
   const slug = await uniqueSlug(preferredSlug?.trim() || name || tpl.name);
   const { data, error } = await supabase
     .from('websites')
-    .insert({ owner_id: uid, template_id: tpl.id, name: name.trim() || tpl.name, slug, status: 'live', content })
+    .insert({
+      owner_id: uid,
+      template_id: tpl.id,
+      name: name.trim() || tpl.name,
+      slug,
+      status: 'live',
+      content: sanitizedContent,
+    })
     .select('*')
     .maybeSingle();
   if (error || !data) {
@@ -209,11 +280,12 @@ export async function createWebsiteFromTemplate(
   const uid = await currentUserId();
   const tpl = getTemplateById(templateId);
   if (!uid || !tpl || !isSupabaseConfigured || !supabase) return null;
+  const { profile, entitlements } = await assertCanCreateWebsite(templateId);
   const slug = await uniqueSlug(name || tpl.name);
   // Prefill content from the user's My Page profile so the new website
   // starts with the same business data the My Page editor shows.
-  const profile = await StorageService.getCurrentUserProfile();
-  const content = templateContentSnapshot(tpl, name || tpl.name, profile);
+  const rawContent = templateContentSnapshot(tpl, name || tpl.name, profile);
+  const content = sanitizeWebsiteSnapshot(rawContent, entitlements);
   const { data, error } = await supabase
     .from('websites')
     .insert({ owner_id: uid, template_id: tpl.id, name: name || tpl.name, slug, status: 'draft', content })
@@ -231,9 +303,38 @@ export async function updateWebsite(
   patch: Partial<Pick<WebsiteRecord, 'name' | 'slug' | 'status' | 'content'>>,
 ): Promise<WebsiteRecord | null> {
   if (!isSupabaseConfigured || !supabase || !(await currentUserId())) return null;
+  const [existing, profile] = await Promise.all([
+    fetchWebsite(id),
+    StorageService.getCurrentUserProfile().catch(() => null),
+  ]);
+  const entitlements = await getLivePlanEntitlements(
+    profile?.plan || StorageService.getActiveUser()?.plan || 'free',
+  );
+
+  const safePatch = { ...patch };
+  if (
+    safePatch.slug &&
+    existing?.slug &&
+    safePatch.slug.trim().toLowerCase() !== existing.slug.trim().toLowerCase() &&
+    !entitlements.canUseCustomDomain
+  ) {
+    throw new PlanLimitError(
+      'Customizing your website URL requires the Starter or Pro plan.',
+      'FEATURE_LOCKED',
+      'starter',
+    );
+  }
+  if (safePatch.content) {
+    safePatch.content = sanitizeWebsiteSnapshot(
+      safePatch.content,
+      entitlements,
+      existing?.content ?? null,
+    );
+  }
+
   const { data, error } = await supabase
     .from('websites')
-    .update({ ...patch, updated_at: new Date().toISOString() })
+    .update({ ...safePatch, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select('*')
     .maybeSingle();

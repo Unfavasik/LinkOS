@@ -22,6 +22,7 @@ import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { QueueWidget } from './QueueWidget';
 import { LinkosBrand } from '../common/LinkOsLogo';
+import { usePlanEntitlements } from '../../lib/planLimits';
 import {
   TerminalLayout, EditorialLayout, StorybookLayout, AuroraLayout, SwissLayout,
   VelvetLayout, BonfireLayout, DarkroomLayout, GraphiteLayout, BentoLayout,
@@ -57,10 +58,18 @@ function track(profile: Profile, event: Parameters<typeof StorageService.recordA
 }
 
 export function ActionRow({ profile, shape }: { profile: Profile; shape: Profile['button_style'] }) {
+  const { entitlements } = usePlanEntitlements(profile.plan);
   const radius = shape === 'pill' ? '9999px' : shape === 'sharp' ? '6px' : '14px';
+  const showWhatsApp = Boolean(profile.whatsapp && entitlements.canUseBookingAndWhatsappCta);
+  const showCall = Boolean(profile.phone);
+  const showDirections = entitlements.canUseContactLocation;
+  const visibleCount = [showWhatsApp, showCall, showDirections].filter(Boolean).length;
+  if (visibleCount === 0) return null;
+  const gridClass = visibleCount === 1 ? 'grid-cols-1' : visibleCount === 2 ? 'grid-cols-2' : 'grid-cols-3';
+
   return (
-    <div className="grid grid-cols-3 gap-2.5">
-      {profile.whatsapp && (
+    <div className={`grid ${gridClass} gap-2.5`}>
+      {showWhatsApp && (
         <a
           href={whatsappHref(profile)}
           target="_blank"
@@ -73,7 +82,7 @@ export function ActionRow({ profile, shape }: { profile: Profile; shape: Profile
           WhatsApp
         </a>
       )}
-      {profile.phone && (
+      {showCall && (
         <a
           href={telHref(profile)}
           onClick={() => track(profile, 'call_click', 'action_row')}
@@ -84,17 +93,19 @@ export function ActionRow({ profile, shape }: { profile: Profile; shape: Profile
           Call
         </a>
       )}
-      <a
-        href={mapsHref(profile)}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => track(profile, 'directions_click', 'action_row')}
-        className="flex items-center justify-center gap-2 py-3 bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] text-[var(--lk-text,#27272A)] text-xs font-bold hover:opacity-85 active:scale-[0.98] transition-all"
-        style={{ borderRadius: radius }}
-      >
-        <Navigation className="w-4 h-4" />
-        Directions
-      </a>
+      {showDirections && (
+        <a
+          href={mapsHref(profile)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track(profile, 'directions_click', 'action_row')}
+          className="flex items-center justify-center gap-2 py-3 bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] text-[var(--lk-text,#27272A)] text-xs font-bold hover:opacity-85 active:scale-[0.98] transition-all"
+          style={{ borderRadius: radius }}
+        >
+          <Navigation className="w-4 h-4" />
+          Directions
+        </a>
+      )}
     </div>
   );
 }
@@ -112,7 +123,8 @@ function SectionTitle({ children, count }: { children: React.ReactNode; count?: 
 }
 
 export function QueueSection({ profile }: { profile: Profile }) {
-  if (!profile.queue_enabled || !profile.services?.length) return null;
+  const { entitlements } = usePlanEntitlements(profile.plan);
+  if (!entitlements.canUseBookingAndWhatsappCta || !profile.queue_enabled || !profile.services?.length) return null;
   const template = getTemplateById(profile.template_id);
   return (
     <div className="max-w-md mx-auto w-full px-4 py-2">
@@ -156,10 +168,14 @@ export function OwnerBadge({ profile }: { profile: Profile }) {
 }
 
 export function SiteFooter({ profile }: { profile?: Profile }) {
+  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const showLinkosBranding = !entitlements.canRemoveBranding;
+  if (!profile && !showLinkosBranding) return null;
+
   return (
     <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,#F4F4F5)]">
       {profile && (
-        <div className="mb-4 flex flex-col items-center gap-1 px-4">
+        <div className={`${showLinkosBranding ? 'mb-4' : ''} flex flex-col items-center gap-1 px-4`}>
           <p className="text-[11px] font-semibold text-[var(--lk-text,#18181B)]">
             Owner: {profile.business_name}
           </p>
@@ -173,14 +189,18 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
           )}
         </div>
       )}
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 transition-colors group"
-      >
-        <span>Powered by</span>
-        <LinkosBrand tone="dark" className="h-[1.15em]" />
-      </Link>
-      <p className="text-[10px] text-zinc-400 mt-1">Create your free mobile business page in 3 minutes</p>
+      {showLinkosBranding && (
+        <>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 transition-colors group"
+          >
+            <span>Powered by</span>
+            <LinkosBrand tone="dark" className="h-[1.15em]" />
+          </Link>
+          <p className="text-[10px] text-zinc-400 mt-1">Create your free mobile business page in 3 minutes</p>
+        </>
+      )}
     </footer>
   );
 }

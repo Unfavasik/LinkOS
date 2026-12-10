@@ -10,6 +10,7 @@ import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_REVIEWS } from '../data/demoData';
 import { Profile, Product } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath } from '../lib/templateAuth';
+import { usePlanEntitlements } from '../lib/planLimits';
 
 const CAFE_PRODUCTS: Product[] = [
   {
@@ -129,18 +130,18 @@ export const TemplatePreviewPage: React.FC = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [existingProfile, setExistingProfile] = useState<Profile | null>(null);
+  const { entitlements } = usePlanEntitlements(
+    existingProfile?.plan || StorageService.getActiveUser()?.plan
+  );
 
   const handleUseTemplate = async () => {
     if (!(await hasAuthenticatedTemplateUser())) {
       navigate(templateLoginPath(template?.id || templateId || ''));
       return;
     }
-    if (template && isProTemplate(template)) {
-      const plan = StorageService.getActiveUser()?.plan || 'free';
-      if (plan === 'free') {
-        setPaywallOpen(true);
-        return;
-      }
+    if (template && isProTemplate(template) && !entitlements.canUsePremiumTemplates) {
+      setPaywallOpen(true);
+      return;
     }
     setWizardOpen(true);
   };

@@ -153,12 +153,101 @@ export default function PricingPage() {
             </ScrollReveal>
 
             {/* Billing period tabs */}
-            <ScrollReveal distance={24} delay={0.1} className="mt-8 flex justify-center">
-              <div role="tablist" aria-label="Billing period" className="inline-flex rounded-xl border border-[#D1D5DB] bg-white p-1 shadow-sm">
-                <button type="button" role="tab" aria-selected={!yearly} onClick={() => setYearly(false)} className={`min-w-28 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${!yearly ? 'bg-[#111827] text-white shadow-sm' : 'text-[#4B5563] hover:bg-[#F3F4F6]'}`}>Monthly</button>
-                <button type="button" role="tab" aria-selected={yearly} onClick={() => setYearly(true)} className={`min-w-28 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${yearly ? 'bg-[#111827] text-white shadow-sm' : 'text-[#4B5563] hover:bg-[#F3F4F6]'}`}>Yearly</button>
-              </div>
-            </ScrollReveal>
+            {(() => {
+              const maxYearlyDiscount = plans.reduce(
+                (max, plan) => (plan.monthly_price > 0 ? Math.max(max, plan.discount_percent || 0) : max),
+                0
+              );
+              const maxMonthlyDiscount = plans.reduce(
+                (max, plan) => (plan.monthly_price > 0 ? Math.max(max, plan.monthly_discount_percent || 0) : max),
+                0
+              );
+              return (
+                <ScrollReveal distance={20} delay={0.08} className="mt-8 flex flex-col items-center">
+                  <div
+                    role="tablist"
+                    aria-label="Billing period"
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight' || e.key === 'End') {
+                        e.preventDefault();
+                        setYearly(true);
+                      } else if (e.key === 'ArrowLeft' || e.key === 'Home') {
+                        e.preventDefault();
+                        setYearly(false);
+                      }
+                    }}
+                    className="ios-glass-pillar-rail w-full max-w-[348px] rounded-full p-1.5"
+                  >
+                    <div className="relative grid grid-cols-2 items-center">
+                      {/* Smooth GPU-gliding glossy iOS blue active pill */}
+                      <span
+                        aria-hidden="true"
+                        className="ios-glass-active-pill pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform"
+                        style={{
+                          transform: yearly ? 'translate3d(100%, 0, 0)' : 'translate3d(0%, 0, 0)',
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={!yearly}
+                        tabIndex={!yearly ? 0 : -1}
+                        onClick={() => setYearly(false)}
+                        className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 ${
+                          !yearly
+                            ? 'text-white'
+                            : 'text-[#3C3C43] hover:text-[#111827]'
+                        }`}
+                      >
+                        <span>Monthly</span>
+                        {maxMonthlyDiscount > 0 && (
+                          <span
+                            className={`text-[12px] font-semibold tabular-nums transition-colors duration-200 ${
+                              !yearly ? 'text-white/90' : 'text-[#15803D]'
+                            }`}
+                          >
+                            · -{maxMonthlyDiscount}%
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={yearly}
+                        tabIndex={yearly ? 0 : -1}
+                        onClick={() => setYearly(true)}
+                        className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 ${
+                          yearly
+                            ? 'text-white'
+                            : 'text-[#3C3C43] hover:text-[#111827]'
+                        }`}
+                      >
+                        <span>Yearly</span>
+                        {maxYearlyDiscount > 0 && (
+                          <span
+                            className={`text-[12px] font-semibold tabular-nums transition-colors duration-200 ${
+                              yearly ? 'text-white/90' : 'text-[#007AFF]'
+                            }`}
+                          >
+                            · Save {maxYearlyDiscount}%
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {maxYearlyDiscount > 0 && (
+                    <p className="mt-2.5 text-center text-[12.5px] font-medium text-[#6B7280] tabular-nums">
+                      {yearly
+                        ? `Annual billing active · Saving up to ${maxYearlyDiscount}% on paid plans`
+                        : `Flexible month-to-month · Switch to yearly to save up to ${maxYearlyDiscount}%`}
+                    </p>
+                  )}
+                </ScrollReveal>
+              );
+            })()}
           </div>
         </div>
       </div>
@@ -203,10 +292,37 @@ export default function PricingPage() {
                 }`}
               >
                 {p.id === 'pro' && <BorderBeam duration={7} />}
+                {activeDiscount > 0 ? (
+                  <div
+                    aria-label={`${activeDiscount}% discount`}
+                    className="pointer-events-none absolute top-0 right-0 z-20 h-[112px] w-[112px] overflow-hidden"
+                  >
+                    <div className="absolute top-[25px] -right-[36px] flex h-[26px] w-[148px] rotate-45 items-center justify-center border-y border-white/25 bg-gradient-to-r from-[#FF3B30] via-[#FF2D55] to-[#E11D48] text-center shadow-[0_4px_12px_rgba(255,45,85,0.28)]">
+                      <span className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-white tabular-nums leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]">
+                        {activeDiscount}% OFF
+                      </span>
+                    </div>
+                  </div>
+                ) : !yearly && p.monthly_price > 0 && p.discount_percent > 0 ? (
+                  <div className="absolute top-0 right-0 z-20 h-[116px] w-[116px] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setYearly(true)}
+                      aria-label={`Switch to yearly billing to save ${p.discount_percent}%`}
+                      className="absolute top-[23px] -right-[37px] flex h-[32px] w-[152px] rotate-45 cursor-pointer flex-col items-center justify-center border-y border-white/30 bg-gradient-to-r from-[#007AFF] via-[#2B8CFF] to-[#0062CC] text-center shadow-[0_4px_12px_rgba(0,122,255,0.26)] transition-opacity hover:opacity-95 focus-visible:outline-none"
+                    >
+                      <span className="text-[10px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.18)]">
+                        {p.discount_percent}% OFF
+                      </span>
+                      <span className="mt-0.5 text-[7.5px] font-bold uppercase tracking-[0.14em] text-white/90 leading-none">
+                        Yearly
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
                 <div className="h-full flex flex-col p-5">
-                  <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
+                  <div className="mb-2 flex min-h-6 items-center justify-between gap-2 pr-14">
                     {p.id === 'pro' ? <span className="text-[11px] font-semibold tracking-wide text-[#007AFF]">Most Popular</span> : <span aria-hidden="true" />}
-                    {activeDiscount > 0 && <span className="inline-flex items-center rounded-md bg-red-500 px-2 py-1 text-[10px] font-extrabold tracking-wide text-white">-{activeDiscount}%</span>}
                   </div>
                   <IosIcon icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown} color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'} size="feature" />
                   <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">

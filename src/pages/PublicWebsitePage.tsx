@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import { fetchLiveWebsiteBySlug } from '../lib/websites';
@@ -9,6 +9,11 @@ import { ShareModal } from '../components/profile/ShareModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../lib/theme';
 import { DEMO_REVIEWS } from '../data/demoData';
+import {
+  sanitizeProductForPlan,
+  sanitizeProfileForPlan,
+  usePlanEntitlements,
+} from '../lib/planLimits';
 import type { Profile, Product, LinkItem, Review } from '../types';
 
 /** Public renderer for user-created websites (websites table, /site/:slug).
@@ -24,16 +29,57 @@ export const PublicWebsitePage: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
+  const { entitlements } = usePlanEntitlements(profile?.plan);
+
+  const effectiveProfile = useMemo<Profile | null>(() => {
+    if (!profile) return null;
+    const cleaned = sanitizeProfileForPlan(profile, entitlements);
+    if (!entitlements.canUseBookingAndWhatsappCta) {
+      cleaned.whatsapp = '';
+    }
+    if (!entitlements.canUseContactLocation) {
+      cleaned.address = '';
+    }
+    return cleaned;
+  }, [profile, entitlements]);
+
+  const effectiveProducts = useMemo<Product[]>(() => {
+    const capped =
+      entitlements.productLimit !== null
+        ? products.slice(0, entitlements.productLimit)
+        : products;
+    return capped.map((p) => sanitizeProductForPlan(p, entitlements));
+  }, [products, entitlements]);
+
+  const effectiveLinks = useMemo<LinkItem[]>(
+    () => (entitlements.canUseSocialLinks ? links : []),
+    [links, entitlements.canUseSocialLinks],
+  );
+
+  const effectiveReviews = useMemo<Review[]>(() => {
+    if (!entitlements.canUseReviews) return [];
+    if (profile?.reviews && profile.reviews.length > 0) return profile.reviews;
+    return reviews;
+  }, [entitlements.canUseReviews, profile?.reviews, reviews]);
+
   useEffect(() => {
     let isMounted = true;
     (async () => {
       setLoading(true);
       const site = await fetchLiveWebsiteBySlug(slug);
       if (site && isMounted) {
-        const prof = { ...site.content, id: site.id, username: site.slug } as Profile;
+        const prof = { ...site.content, id: site.id, username: site.slug } as Profile & {
+          products?: Product[];
+        };
         setProfile(prof);
-        const prods = await StorageService.getProducts(site.id).catch(() => []);
-        if (isMounted) setProducts(prods);
+        const fetchedProds = await StorageService.getProducts(site.id).catch(() => []);
+        const resolvedProds =
+          fetchedProds.length > 0
+            ? fetchedProds
+            : Array.isArray(prof.products)
+              ? prof.products
+              : [];
+        if (isMounted) setProducts(resolvedProds);
         StorageService.recordAnalyticsEvent(site.id, 'page_view', {
           referrer: document.referrer || 'direct',
           path: window.location.pathname,
@@ -56,7 +102,7 @@ export const PublicWebsitePage: React.FC = () => {
     );
   }
 
-  if (!profile) {
+  if (!effectiveProfile) {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-4 text-zinc-400">
@@ -76,34 +122,34 @@ export const PublicWebsitePage: React.FC = () => {
     );
   }
 
-  const mode = profile?.theme_mode || 'light';
+  const mode = effectiveProfile.theme_mode || 'light';
 
   return (
     <div
       style={{
-        ...(getProfileThemeVars(profile) as React.CSSProperties),
+        ...(getProfileThemeVars(effectiveProfile) as React.CSSProperties),
         ...(mode === 'dark' ? (DARK_MODE_VARS as React.CSSProperties) : {}),
       }}
       className="min-h-screen"
     >
       <SeoHead
-        title={`${profile.business_name} — ${profile.category || 'Official Business Page'}`}
-        description={profile.description || `Official page for ${profile.business_name}.`}
+        title={`${effectiveProfile.business_name} — ${effectiveProfile.category || 'Official Business Page'}`}
+        description={effectiveProfile.description || `Official page for ${effectiveProfile.business_name}.`}
         canonicalUrl={`${window.location.origin}/site/${slug}`}
       />
       <TemplateSite
-        profile={profile}
-        products={products}
-        links={links}
-        reviews={reviews}
+        profile={effectiveProfile}
+        products={effectiveProducts}
+        links={effectiveLinks}
+        reviews={effectiveReviews}
         onSelectProduct={setSelectedProduct}
         onShare={() => setIsShareOpen(true)}
       />
       {selectedProduct && (
-        <ProductDetailModal profile={profile} product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+        <ProductDetailModal profile={effectiveProfile} product={selectedProduct} onClose={() => setSelectedProduct(null)} />
       )}
       {isShareOpen && (
-        <ShareModal profile={profile} isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} />
+        <ShareModal profile={effectiveProfile} isOpen={isShareOpen} onClose={() => setIsShareOpen(false)} />
       )}
     </div>
   );

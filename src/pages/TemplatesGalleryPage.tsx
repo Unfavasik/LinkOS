@@ -43,6 +43,7 @@ import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import type { Profile } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath } from '../lib/templateAuth';
+import { usePlanEntitlements } from '../lib/planLimits';
 
 const CATEGORY_PILLS: { label: string; icon: React.ElementType; match: TemplateCategory | 'All' }[] = [
   { label: 'All', icon: LayoutGrid, match: 'All' },
@@ -91,18 +92,18 @@ export const TemplatesGalleryPage: React.FC = () => {
   }, []);
   const [paywall, setPaywall] = useState<{ name: string; id: string } | null>(null);
   const { data: overrides } = useTemplateOverrides();
+  const { entitlements } = usePlanEntitlements(
+    userProfile?.plan || StorageService.getActiveUser()?.plan
+  );
 
   const handleUse = async (t: PageTemplate) => {
     if (!(await hasAuthenticatedTemplateUser())) {
       navigate(templateLoginPath(t.id));
       return;
     }
-    if (isProTemplate(t)) {
-      const plan = StorageService.getActiveUser()?.plan || 'free';
-      if (plan === 'free') {
-        setPaywall({ name: t.name, id: t.id });
-        return;
-      }
+    if (isProTemplate(t) && !entitlements.canUsePremiumTemplates) {
+      setPaywall({ name: t.name, id: t.id });
+      return;
     }
     setWizardTemplate(t);
   };

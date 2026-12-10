@@ -20,22 +20,35 @@ import { StorageService } from '../../lib/storage';
 import { TEMPLATES, TEMPLATE_CATEGORIES, PageTemplate, TemplateCategory, getTemplateById } from '../../data/templates';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
+import { ProPaywallModal } from '../../components/templates/ProPaywallModal';
 import { THEME_PALETTES, FONT_STACKS } from '../../lib/theme';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { useTemplateOverrides, mergeTemplate, isProTemplate } from '../../lib/templateService';
+import { usePlanEntitlements, nextUpgradeTier } from '../../lib/planLimits';
+import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { fetchMyWebsites } from '../../lib/websites';
+import useSWR from 'swr';
 
 export const TemplatesPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const navigate = useNavigate();
+  const { entitlements } = usePlanEntitlements(profile?.plan || StorageService.getActiveUser()?.plan);
+  const { data: overrides } = useTemplateOverrides();
+  const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'All' | TemplateCategory>('All');
   const [selected, setSelected] = useState<PageTemplate | null>(null);
   const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
+  const [paywall, setPaywall] = useState<{ name: string; id: string } | null>(null);
   const [savedRows, setSavedRows] = useState<SavedTemplate[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') === 'saved' ? 'saved' : 'all';
+
+  const atWebsiteLimit =
+    entitlements.websiteLimit !== null && myWebsites.length >= entitlements.websiteLimit;
 
   const currentTemplate = getTemplateById(profile?.template_id);
 
@@ -61,12 +74,20 @@ export const TemplatesPage: React.FC = () => {
     setSavedRows(await fetchSavedTemplates(user.id));
   };
 
+  const mergedTemplates = useMemo(
+    () =>
+      TEMPLATES.filter((t) => overrides?.[t.id]?.is_active !== false).map((t) =>
+        mergeTemplate(t, overrides?.[t.id])
+      ),
+    [overrides]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const base =
       view === 'saved'
-        ? TEMPLATES.filter((t) => savedIds.has(t.id))
-        : TEMPLATES;
+        ? mergedTemplates.filter((t) => savedIds.has(t.id))
+        : mergedTemplates;
     return base.filter((t) => {
       const matchesCategory = category === 'All' || t.category === category;
       const matchesSearch =
@@ -77,13 +98,41 @@ export const TemplatesPage: React.FC = () => {
         t.tags.some((tag) => tag.includes(q));
       return matchesCategory && matchesSearch;
     });
-  }, [search, category, view, savedIds]);
+  }, [search, category, view, savedIds, mergedTemplates]);
+
+  const handleLaunchTemplate = (tpl: PageTemplate) => {
+    if (isProTemplate(tpl) && !entitlements.canUsePremiumTemplates) {
+      setSelected(null);
+      setPaywall({ name: tpl.name, id: tpl.id });
+      return;
+    }
+    if (atWebsiteLimit) {
+      setSelected(null);
+      navigate('/pricing');
+      return;
+    }
+    setWizardTemplate(tpl);
+    setSelected(null);
+  };
 
   const businessName = profile?.business_name || 'Your Business';
   const pageCategory = profile?.category || 'Business';
 
   return (
     <div className="max-w-5xl rounded-2xl bg-[#F2F2F7] p-4 sm:p-6">
+      {atWebsiteLimit && (
+        <div className="mb-4">
+          <PlanLimitBanner
+            title={`Website limit reached (${myWebsites.length}/${entitlements.websiteLimit})`}
+            description={`Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} ${
+              entitlements.websiteLimit === 1 ? 'website' : 'websites'
+            }. Upgrade your plan or delete an existing website to launch a new template.`}
+            currentPlan={entitlements.planId}
+            requiredPlan={nextUpgradeTier(entitlements.planId) || 'pro'}
+            usageText={`${myWebsites.length} / ${entitlements.websiteLimit} used`}
+          />
+        </div>
+      )}
       {/* Page heading */}
       <ScrollReveal direction="down" distance={28} amount={0.1}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
@@ -94,7 +143,7 @@ export const TemplatesPage: React.FC = () => {
                 Templates
               </h1>
               <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                {TEMPLATES.length} ready-made designs. Pick one, add your details, and launch in one click.
+                {mergedTemplates.length} ready-made designs. Pick one, add your details, and launch in one click.
               </p>
             </div>
           </div>
@@ -420,14 +469,15 @@ export const TemplatesPage: React.FC = () => {
                 <div className="mt-5 flex flex-col sm:flex-row gap-2 sm:mt-auto pt-4">
                   <button
                     type="button"
-                    onClick={() => {
-                      setWizardTemplate(selected);
-                      setSelected(null);
-                    }}
+                    onClick={() => handleLaunchTemplate(selected)}
                     className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
                   >
                     <Rocket className="w-4 h-4 text-white" />
-                    Create Website with This Template
+                    {isProTemplate(selected) && !entitlements.canUsePremiumTemplates
+                      ? 'Unlock Premium Template'
+                      : atWebsiteLimit
+                      ? 'Upgrade Plan to Add Website'
+                      : 'Create Website with This Template'}
                   </button>
                   <button
                     type="button"
@@ -441,6 +491,14 @@ export const TemplatesPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {paywall && (
+        <ProPaywallModal
+          templateName={paywall.name}
+          templateId={paywall.id}
+          onClose={() => setPaywall(null)}
+        />
       )}
     </div>
   );

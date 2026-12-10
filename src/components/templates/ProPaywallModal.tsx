@@ -22,15 +22,15 @@ export const ProPaywallModal: React.FC<{
         </div>
         <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Premium Template</h2>
         <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
-          <span className="font-semibold text-[#1C1C1E]">{templateName}</span> is a Pro template. Buy Premium to unlock it, then use it right away.
+          <span className="font-semibold text-[#1C1C1E]">{templateName}</span> is a Premium template. Upgrade to Starter or Pro to unlock it and publish right away.
         </p>
         <button
           type="button"
           onClick={() => navigate(`/pricing?template=${templateId || ''}`)}
-          className="mt-5 w-full h-11 rounded-xl bg-[#FF9500] hover:bg-[#E08600] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+          className="mt-5 w-full h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
         >
           <Lock className="w-4 h-4 text-white" aria-hidden="true" />
-          Buy Premium
+          View Plans &amp; Upgrade
           <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
         </button>
         <button type="button" onClick={onClose} className="mt-2.5 w-full h-10 rounded-xl text-[14px] font-medium text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors">

@@ -8,15 +8,19 @@ import {
   Package,
   X,
   Search,
+  Lock,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { Profile, Product } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
+  const { entitlements } = usePlanEntitlements(profile?.plan);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -24,6 +28,10 @@ export const ProductsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [uploadError, setUploadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+
+  const atProductLimit =
+    entitlements.productLimit !== null && products.length >= entitlements.productLimit;
 
   // Modal form state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -53,15 +61,19 @@ export const ProductsPage: React.FC = () => {
 
   // Handle URL ?action=new to automatically open create modal
   useEffect(() => {
-    if (searchParams.get('action') === 'new') {
-      handleOpenCreate();
+    if (searchParams.get('action') === 'new' && !loading) {
+      if (!atProductLimit) {
+        handleOpenCreate();
+      }
       setSearchParams({});
     }
-  }, [searchParams]);
+  }, [searchParams, loading, atProductLimit]);
 
   const handleOpenCreate = () => {
+    if (atProductLimit) return;
     setEditingProduct(null);
     setUploadError('');
+    setSaveError('');
     setFormData({
       name: '',
       description: '',
@@ -125,6 +137,7 @@ export const ProductsPage: React.FC = () => {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
+    setSaveError('');
 
     const productPayload: Product = {
       id: editingProduct ? editingProduct.id : `prod_${Date.now()}`,
@@ -142,9 +155,17 @@ export const ProductsPage: React.FC = () => {
       updated_at: new Date().toISOString(),
     };
 
-    await StorageService.saveProduct(productPayload);
-    setIsModalOpen(false);
-    loadProducts();
+    try {
+      await StorageService.saveProduct(productPayload);
+      setIsModalOpen(false);
+      loadProducts();
+    } catch (err) {
+      setSaveError(
+        err instanceof PlanLimitError
+          ? err.message
+          : 'Could not save this item. Please try again.',
+      );
+    }
   };
 
   const categories = ['all', ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
@@ -168,8 +189,10 @@ export const ProductsPage: React.FC = () => {
               <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
                 Product &amp; Service Catalog
               </h1>
-              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Showcase items on your public Linkos page with 1-click WhatsApp inquiry buttons.
+              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45] tabular-nums">
+                {entitlements.productLimit === null
+                  ? `${products.length} item${products.length === 1 ? '' : 's'} · Unlimited on ${entitlements.planName} plan`
+                  : `${products.length} of ${entitlements.productLimit} items used on ${entitlements.planName} plan`}
               </p>
             </div>
           </div>
@@ -177,13 +200,28 @@ export const ProductsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
+            disabled={atProductLimit}
+            className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:bg-[#D1D1D6] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white text-[14px] font-semibold transition-colors shrink-0"
           >
-            <Plus className="w-4 h-4 text-white" />
-            <span>Add New Item</span>
+            {atProductLimit ? (
+              <Lock className="w-4 h-4" />
+            ) : (
+              <Plus className="w-4 h-4 text-white" />
+            )}
+            <span>{atProductLimit ? 'Limit Reached' : 'Add New Item'}</span>
           </button>
         </div>
       </ScrollReveal>
+
+      {atProductLimit && (
+        <PlanLimitBanner
+          title="Product limit reached"
+          usageText={`${products.length} / ${entitlements.productLimit} items`}
+          description={`Your ${entitlements.planName} plan allows up to ${entitlements.productLimit} products or services. Upgrade to Starter for unlimited items.`}
+          currentPlan={entitlements.planId}
+          requiredPlan="starter"
+        />
+      )}
 
       {/* Filter & Search Bar */}
       <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
@@ -460,6 +498,10 @@ export const ProductsPage: React.FC = () => {
                   <span>Feature on Top</span>
                 </label>
               </div>
+
+              {saveError && (
+                <p className="text-[13px] font-medium text-[#FF3B30]">{saveError}</p>
+              )}
 
               <div className="pt-4 border-t border-[#E5E5EA] flex justify-end gap-2">
                 <button

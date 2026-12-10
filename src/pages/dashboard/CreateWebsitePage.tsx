@@ -1,14 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Search, Globe } from 'lucide-react';
+import { ArrowLeft, Check, Search, Globe, Lock, Crown } from 'lucide-react';
+import useSWR from 'swr';
 import { ALL_TEMPLATES, TEMPLATE_CATEGORIES, type PageTemplate } from '../../data/templates';
 import { THEME_PALETTES } from '../../lib/theme';
-import { isSlugAvailable, slugify, suggestSlugs } from '../../lib/websites';
+import { fetchMyWebsites, isSlugAvailable, slugify, suggestSlugs } from '../../lib/websites';
 import { StorageService } from '../../lib/storage';
+import { isProTemplate, mergeTemplate, useTemplateOverrides } from '../../lib/templateService';
 import type { Profile } from '../../types';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
+import { ProPaywallModal } from '../../components/templates/ProPaywallModal';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
+import { nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
 
 export const CreateWebsitePage: React.FC = () => {
   const navigate = useNavigate();
@@ -19,14 +24,23 @@ export const CreateWebsitePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
+  const [paywallTemplate, setPaywallTemplate] = useState<PageTemplate | null>(null);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const { data: overrides } = useTemplateOverrides();
+  const { data: existingSites = [] } = useSWR('my-websites', fetchMyWebsites);
+  const { entitlements } = usePlanEntitlements(userProfile?.plan);
+
   useEffect(() => {
     StorageService.getCurrentUserProfile()
       .then(setUserProfile)
       .catch(() => {})
       .finally(() => setProfileLoaded(true));
   }, []);
+
+  const atWebsiteLimit =
+    entitlements.websiteLimit !== null && existingSites.length >= entitlements.websiteLimit;
+  const upgradeTarget = nextUpgradeTier(entitlements.planId) || 'pro';
 
   const slugPreview = useMemo(() => slugify(name.trim() || 'my-website'), [name]);
   const [slugTaken, setSlugTaken] = useState(false);
@@ -51,19 +65,30 @@ export const CreateWebsitePage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [name, slugPreview]);
 
+  const mergedTemplates = useMemo(
+    () => ALL_TEMPLATES.map((t) => mergeTemplate(t, overrides?.[t.id])),
+    [overrides],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_TEMPLATES.filter(
+    return mergedTemplates.filter(
       (t) =>
         (category === 'All' || t.category === category) &&
         (!q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)),
     );
-  }, [query, category]);
+  }, [mergedTemplates, query, category]);
 
   const create = () => {
-    if (!selected) return;
+    if (!selected || atWebsiteLimit) return;
+    const picked = mergedTemplates.find((t) => t.id === selected) ?? null;
+    if (!picked) return;
+    if (isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
+      setPaywallTemplate(picked);
+      return;
+    }
     setError(null);
-    setWizardTemplate(ALL_TEMPLATES.find((t) => t.id === selected) ?? null);
+    setWizardTemplate(picked);
   };
 
   return (
@@ -91,6 +116,18 @@ export const CreateWebsitePage: React.FC = () => {
         </div>
       </ScrollReveal>
 
+      {profileLoaded && atWebsiteLimit ? (
+        <div className="mt-6">
+          <PlanFeatureLock
+            title={`You’ve reached your ${entitlements.planName} plan website limit`}
+            description={`Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'} (${existingSites.length}/${entitlements.websiteLimit} used). Delete an existing site or upgrade to create more websites.`}
+            currentPlan={entitlements.planId}
+            requiredPlan={upgradeTarget}
+            highlights={['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'Instant publishing']}
+          />
+        </div>
+      ) : (
+      <>
       <ScrollReveal direction="left" distance={30} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
         <div className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-5">
         <label htmlFor="website-name" className="text-[12px] font-medium text-[#6B7280] uppercase tracking-[0.04em]">
@@ -172,6 +209,7 @@ export const CreateWebsitePage: React.FC = () => {
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((t, idx) => {
           const isSelected = selected === t.id;
+          const isPremiumLocked = isProTemplate(t) && !entitlements.canUsePremiumTemplates;
           return (
             <ScrollReveal
               key={t.id}
@@ -183,9 +221,19 @@ export const CreateWebsitePage: React.FC = () => {
             >
               <button
                 type="button"
-                onClick={() => setSelected(isSelected ? null : t.id)}
+                onClick={() => {
+                  if (isPremiumLocked) {
+                    setPaywallTemplate(t);
+                    return;
+                  }
+                  setSelected(isSelected ? null : t.id);
+                }}
                 className={`relative w-full text-left rounded-2xl border-2 overflow-hidden bg-white transition-colors ${
-                  isSelected ? 'border-[#007AFF] shadow-md' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
+                  isSelected
+                    ? 'border-[#007AFF] shadow-md'
+                    : isPremiumLocked
+                    ? 'border-[#E5E5EA] opacity-90 hover:border-[#FF9500]/60'
+                    : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                 }`}
               >
                 {isSelected && (
@@ -193,12 +241,24 @@ export const CreateWebsitePage: React.FC = () => {
                     <Check className="w-4 h-4" />
                   </span>
                 )}
+                {isProTemplate(t) && (
+                  <span
+                    className={`absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-white ${
+                      isPremiumLocked ? 'bg-[#1C1C1E]/85' : 'bg-[#FF9500]'
+                    }`}
+                  >
+                    {isPremiumLocked ? <Lock className="w-3 h-3" /> : <Crown className="w-3 h-3" />}
+                    {isPremiumLocked ? 'Starter / Pro' : 'Premium'}
+                  </span>
+                )}
                 <div className="h-32 overflow-hidden" style={{ background: THEME_PALETTES[t.theme]?.bg || '#f4f4f5' }}>
                   <img src={t.cover_url || '/images/cafe/cover.webp'} alt={`${t.name} template`} className="w-full h-full object-cover" />
                 </div>
                 <div className="p-3.5">
                   <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{t.name}</p>
-                  <p className="mt-0.5 text-[13px] text-[#6B7280]">{t.category} template</p>
+                  <p className="mt-0.5 text-[13px] text-[#6B7280]">
+                    {t.category} template{isPremiumLocked ? ' · Locked on Free plan' : ''}
+                  </p>
                 </div>
               </button>
             </ScrollReveal>
@@ -209,7 +269,7 @@ export const CreateWebsitePage: React.FC = () => {
       {selected && (
         <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl border border-[#E5E5EA] bg-white p-3.5 shadow-lg">
           <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">
-            {ALL_TEMPLATES.find((t) => t.id === selected)?.name} selected
+            {mergedTemplates.find((t) => t.id === selected)?.name} selected
           </p>
           <button
             type="button"
@@ -219,6 +279,8 @@ export const CreateWebsitePage: React.FC = () => {
             Create Website
           </button>
         </div>
+      )}
+      </>
       )}
 
       {wizardTemplate && profileLoaded && (
@@ -233,6 +295,14 @@ export const CreateWebsitePage: React.FC = () => {
           }}
           onClose={() => setWizardTemplate(null)}
           onPublished={() => setWizardTemplate(null)}
+        />
+      )}
+
+      {paywallTemplate && (
+        <ProPaywallModal
+          templateName={paywallTemplate.name}
+          templateId={paywallTemplate.id}
+          onClose={() => setPaywallTemplate(null)}
         />
       )}
     </div>

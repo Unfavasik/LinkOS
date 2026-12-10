@@ -39,6 +39,7 @@ import {
   GripVertical,
   Package,
   Coffee,
+  Lock,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
@@ -50,6 +51,8 @@ import { Profile, Product } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
+import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 
 const CATEGORY_OPTIONS = [
   'Café & Restaurant',
@@ -180,6 +183,20 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [seoVisible, setSeoVisible] = useState(true);
   // Hooks must run unconditionally — this sits above the early returns below.
   const up = useUploadProgress();
+  const { entitlements } = usePlanEntitlements(
+    outletCtx?.profile?.plan || formData?.plan || StorageService.getActiveUser()?.plan
+  );
+  const enforcePlan = !templateMode;
+  const canUseContactLocation = !enforcePlan || entitlements.canUseContactLocation;
+  const canUsePhotoGallery = !enforcePlan || entitlements.canUsePhotoGallery;
+  const canUseAdvancedCustomization = !enforcePlan || entitlements.canUseAdvancedCustomization;
+  const canUseBookingAndWhatsapp = !enforcePlan || entitlements.canUseBookingAndWhatsappCta;
+  const canUseDiscounts = !enforcePlan || entitlements.canUseDiscounts;
+  const canUseReviews = !enforcePlan || entitlements.canUseReviews;
+  const canUseSocialLinks = !enforcePlan || entitlements.canUseSocialLinks;
+  const canUseCustomDomain = !enforcePlan || entitlements.canUseCustomDomain;
+  const productLimit = enforcePlan ? entitlements.productLimit : null;
+  const atProductLimit = productLimit !== null && products.length >= productLimit;
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -359,7 +376,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       triggerToast('Saved Successfully!', 'Your changes are now live and updated.');
     } catch (err: any) {
       console.error('[v0] Failed to save profile:', err);
-      triggerToast('Save Failed', 'Could not save changes. Please try again.', 'error');
+      if (err instanceof PlanLimitError) {
+        triggerToast('Plan Limit Reached', err.message, 'error');
+      } else {
+        triggerToast('Save Failed', 'Could not save changes. Please try again.', 'error');
+      }
     } finally {
       setSaving(false);
     }
@@ -382,6 +403,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
   const addProduct = async () => {
     if (!newProdName.trim() || !formData) return;
+    if (atProductLimit) {
+      triggerToast(
+        'Product Limit Reached',
+        `Your ${entitlements.planName} plan allows up to ${productLimit} products/services.`,
+        'error'
+      );
+      return;
+    }
     const p: Product = {
       id: `prod_${Date.now()}`,
       profile_id: formData.id,
@@ -397,21 +426,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
-    const saved = templateMode ? p : await StorageService.saveProduct(p).catch(() => p);
-    setProducts((prev) => [...prev, saved]);
-    setNewProdName('');
-    setNewProdPrice('');
-    setShowAddProduct(false);
+    try {
+      const saved = templateMode ? p : await StorageService.saveProduct(p);
+      setProducts((prev) => [...prev, saved]);
+      setNewProdName('');
+      setNewProdPrice('');
+      setShowAddProduct(false);
+    } catch (err) {
+      triggerToast(
+        'Product Limit Reached',
+        err instanceof PlanLimitError ? err.message : 'Could not add product.',
+        'error'
+      );
+    }
   };
 
   const updateProduct = async (id: string, updates: Partial<Product>) => {
+    const safeUpdates = !canUseDiscounts
+      ? { ...updates, offer_price: undefined, discount_pct: undefined }
+      : updates;
     setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
+      prev.map((p) => (p.id === id ? { ...p, ...safeUpdates } : p))
     );
     if (!templateMode && formData) {
       const existing = products.find((p) => p.id === id);
       if (existing) {
-        await StorageService.saveProduct({ ...existing, ...updates }).catch(() => {});
+        await StorageService.saveProduct({ ...existing, ...safeUpdates }).catch(() => {});
       }
     }
   };
@@ -431,6 +471,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
   const handleAddNewProduct = async () => {
     if (!formData) return;
+    if (atProductLimit) {
+      triggerToast(
+        'Product Limit Reached',
+        `Your ${entitlements.planName} plan allows up to ${productLimit} products/services. Upgrade to add more.`,
+        'error'
+      );
+      return;
+    }
     const newProd: Product = {
       id: `prod_${Date.now()}`,
       profile_id: formData.id,
@@ -447,11 +495,23 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
-    const saved = templateMode ? newProd : await StorageService.saveProduct(newProd).catch(() => newProd);
-    setProducts((prev) => [...prev, saved]);
+    try {
+      const saved = templateMode ? newProd : await StorageService.saveProduct(newProd);
+      setProducts((prev) => [...prev, saved]);
+    } catch (err) {
+      triggerToast(
+        'Product Limit Reached',
+        err instanceof PlanLimitError ? err.message : 'Could not add product.',
+        'error'
+      );
+    }
   };
 
   const handleProductChange = async (id: string, updates: Partial<Product>) => {
+    if (!canUseDiscounts && ('offer_price' in updates || 'discount_pct' in updates)) {
+      triggerToast('Pro Feature', 'Discounts & offer pricing are available on the Pro plan.', 'error');
+      return;
+    }
     if (id === 'draft_initial') {
       const newProd: Product = {
         id: `prod_${Date.now()}`,
@@ -470,8 +530,16 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         updated_at: new Date().toISOString(),
         ...updates,
       };
-      const saved = templateMode ? newProd : await StorageService.saveProduct(newProd).catch(() => newProd);
-      setProducts([saved]);
+      try {
+        const saved = templateMode ? newProd : await StorageService.saveProduct(newProd);
+        setProducts([saved]);
+      } catch (err) {
+        triggerToast(
+          'Product Limit Reached',
+          err instanceof PlanLimitError ? err.message : 'Could not save product.',
+          'error'
+        );
+      }
       return;
     }
     updateProduct(id, updates);
@@ -479,6 +547,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
   const addService = async () => {
     if (!newSvcName.trim() || !formData) return;
+    if (atProductLimit) {
+      triggerToast(
+        'Product Limit Reached',
+        `Your ${entitlements.planName} plan allows up to ${productLimit} products/services.`,
+        'error'
+      );
+      return;
+    }
     const p: Product = {
       id: `svc_${Date.now()}`,
       profile_id: formData.id,
@@ -494,13 +570,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
-    const saved = templateMode ? p : await StorageService.saveProduct(p).catch(() => p);
-    setProducts((prev) => [...prev, saved]);
-    setNewSvcName('');
-    setNewSvcPrice('');
-    setNewSvcDesc('');
-    setNewSvcImage('');
-    setShowAddService(false);
+    try {
+      const saved = templateMode ? p : await StorageService.saveProduct(p);
+      setProducts((prev) => [...prev, saved]);
+      setNewSvcName('');
+      setNewSvcPrice('');
+      setNewSvcDesc('');
+      setNewSvcImage('');
+      setShowAddService(false);
+    } catch (err) {
+      triggerToast(
+        'Product Limit Reached',
+        err instanceof PlanLimitError ? err.message : 'Could not add service.',
+        'error'
+      );
+    }
   };
 
   const uploadServiceImage = async (file: File) => {
@@ -612,18 +696,22 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
       {/* ── Segmented Tabs ── */}
       <div className={`mt-3 grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
-        {((templateMode ? ['content', 'design'] : ['content', 'design', 'settings']) as ('content' | 'design' | 'settings')[]).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setActiveTab(t)}
-            className={`py-2 rounded-xl text-[14px] font-semibold capitalize transition-all ${
-              activeTab === t ? 'bg-white text-[#1C1C1E] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+        {((templateMode ? ['content', 'design'] : ['content', 'design', 'settings']) as ('content' | 'design' | 'settings')[]).map((t) => {
+          const locked = t === 'design' && !canUseAdvancedCustomization;
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setActiveTab(t)}
+              className={`py-2 rounded-xl text-[14px] font-semibold capitalize transition-all inline-flex items-center justify-center gap-1.5 ${
+                activeTab === t ? 'bg-white text-[#1C1C1E] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+              }`}
+            >
+              {t}
+              {locked && <Lock className="w-3.5 h-3.5 text-[#8E8E93]" aria-label="Pro feature" />}
+            </button>
+          );
+        })}
       </div>
 
       {savedToast && (
@@ -840,28 +928,36 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <SectionCard title="Contact Information">
             <div className="divide-y divide-[#E5E5EA]">
               {([
-                { key: 'whatsapp', icon: MessageCircle, color: 'green' as IosIconColor, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v) },
-                { key: 'call', icon: Phone, color: 'blue' as IosIconColor, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v) },
-                { key: 'email', icon: Mail, color: 'teal' as IosIconColor, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v) },
-                { key: 'website', icon: Link2, color: 'blue' as IosIconColor, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v) },
-                { key: 'location', icon: MapPin, color: 'orange' as IosIconColor, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v) },
+                { key: 'whatsapp', icon: MessageCircle, color: 'green' as IosIconColor, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v), locked: !canUseBookingAndWhatsapp, req: 'Pro' },
+                { key: 'call', icon: Phone, color: 'blue' as IosIconColor, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v), locked: false, req: '' },
+                { key: 'email', icon: Mail, color: 'teal' as IosIconColor, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v), locked: false, req: '' },
+                { key: 'website', icon: Link2, color: 'blue' as IosIconColor, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v), locked: false, req: '' },
+                { key: 'location', icon: MapPin, color: 'orange' as IosIconColor, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v), locked: !canUseContactLocation, req: 'Starter+' },
               ] as const).map((row) => (
-                <div key={row.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <div key={row.key} className={`flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 ${row.locked ? 'opacity-60' : ''}`}>
                   <IosIcon icon={row.icon} color={row.color} size="row" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{row.label}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-[14px] font-semibold text-[#1C1C1E]">{row.label}</p>
+                      {row.locked && (
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                          <Lock className="w-3 h-3" /> {row.req}
+                        </span>
+                      )}
+                    </div>
                     <input
                       type="text"
-                      value={row.value || ''}
-                      onChange={(e) => row.setVal(e.target.value)}
-                      placeholder={`Enter ${row.label.toLowerCase()}`}
-                      className="w-full bg-transparent text-[14px] text-[#3C3C43] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF] transition-colors"
+                      value={row.locked ? '' : (row.value || '')}
+                      disabled={row.locked}
+                      onChange={(e) => !row.locked && row.setVal(e.target.value)}
+                      placeholder={row.locked ? `Available on ${row.req} plan` : `Enter ${row.label.toLowerCase()}`}
+                      className="w-full bg-transparent text-[14px] text-[#3C3C43] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF] transition-colors disabled:cursor-not-allowed"
                     />
                   </div>
                   <Toggle
-                    on={contactVis[row.key]}
+                    on={!row.locked && contactVis[row.key]}
                     label={`${row.label} visible`}
-                    onChange={() => setContactVis((v) => ({ ...v, [row.key]: !v[row.key] }))}
+                    onChange={() => !row.locked && setContactVis((v) => ({ ...v, [row.key]: !v[row.key] }))}
                   />
                 </div>
               ))}
@@ -870,6 +966,15 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
           {/* Social Media */}
           <SectionCard title="Social Media">
+            {!canUseSocialLinks ? (
+              <PlanLimitBanner
+                compact
+                title="Social media links require Pro"
+                description="Upgrade to the Pro plan to display Instagram, Facebook, and YouTube links on your storefront."
+                currentPlan={entitlements.planId}
+                requiredPlan="pro"
+              />
+            ) : (
             <div className="grid grid-cols-3 gap-2">
               {([
                 { key: 'instagram', icon: Instagram, color: 'purple' as IosIconColor, label: '@urbanbrew', value: formData.instagram, setVal: (v: string) => set('instagram', v) },
@@ -894,10 +999,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 </div>
               ))}
             </div>
+            )}
           </SectionCard>
 
           {/* Business Hours */}
           <SectionCard title="Business Hours">
+            {!canUseContactLocation ? (
+              <PlanLimitBanner
+                compact
+                title="Business hours & location require Starter"
+                description="Upgrade to Starter or Pro to publish opening hours and location details on your page."
+                currentPlan={entitlements.planId}
+                requiredPlan="starter"
+              />
+            ) : (
+            <>
             <div className="space-y-2">
               {(formData.business_hours || []).map((h, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -971,10 +1087,22 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 + Add Hours Row
               </button>
             )}
+            </>
+            )}
           </SectionCard>
 
           {/* Gallery */}
           <SectionCard title="Gallery">
+            {!canUsePhotoGallery ? (
+              <PlanLimitBanner
+                compact
+                title="Photo gallery requires Starter"
+                description="Upgrade to Starter or Pro to showcase your shop and product gallery."
+                currentPlan={entitlements.planId}
+                requiredPlan="starter"
+              />
+            ) : (
+            <>
             <div className="grid grid-cols-4 gap-2">
               {(formData.gallery || []).map((src, i) => (
                 src?.trim() ? (
@@ -1008,6 +1136,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               className="hidden"
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], (url) => set('gallery', [...(formData.gallery || []), url]))}
             />
+            </>
+            )}
           </SectionCard>
 
           {/* Our Services — feeds the live page's "Our Services" card & carousel */}
@@ -1252,30 +1382,39 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                     {/* Row 2: Offer Price + Toggle + Delete */}
                     <div className="flex items-center justify-between gap-3 pl-6 sm:pl-7">
                       <div>
-                        <label className="block text-[12px] font-medium text-[#6B7280] mb-1">
+                        <label className="flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] mb-1">
                           Offer Price (₹)
+                          {!canUseDiscounts && (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                              <Lock className="w-3 h-3" /> Pro
+                            </span>
+                          )}
                         </label>
                         <div className="flex items-center gap-2.5">
                           <input
                             type="text"
-                            placeholder="-"
-                            value={p.offer_price ?? ''}
+                            placeholder={canUseDiscounts ? '-' : 'Pro plan'}
+                            disabled={!canUseDiscounts}
+                            value={canUseDiscounts ? (p.offer_price ?? '') : ''}
                             onChange={(e) => {
+                              if (!canUseDiscounts) return;
                               const val = e.target.value.replace(/[^0-9.]/g, '');
                               handleProductChange(p.id, {
                                 offer_price: val ? Number(val) : undefined,
                               });
                             }}
-                            className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                            className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors disabled:bg-[#F2F2F7] disabled:opacity-65 disabled:cursor-not-allowed"
                           />
 
                           {/* Offer Price Toggle */}
                           <button
                             type="button"
                             role="switch"
-                            aria-checked={hasOffer}
+                            aria-checked={canUseDiscounts && hasOffer}
                             aria-label="Toggle offer price discount"
+                            disabled={!canUseDiscounts}
                             onClick={() => {
+                              if (!canUseDiscounts) return;
                               if (hasOffer) {
                                 handleProductChange(p.id, { offer_price: undefined });
                               } else {
@@ -1284,14 +1423,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                                 });
                               }
                             }}
-                            className={`relative w-10 rounded-full transition-colors shrink-0 ${
-                              hasOffer ? 'bg-[#007AFF]' : 'bg-[#D1D1D6]'
+                            className={`relative w-10 rounded-full transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                              canUseDiscounts && hasOffer ? 'bg-[#007AFF]' : 'bg-[#D1D1D6]'
                             }`}
                             style={{ height: 22 }}
                           >
                             <span
                               className={`absolute top-0.5 rounded-full bg-white shadow transition-[left] ${
-                                hasOffer ? 'left-[20px]' : 'left-0.5'
+                                canUseDiscounts && hasOffer ? 'left-[20px]' : 'left-0.5'
                               }`}
                               style={{ width: 18, height: 18 }}
                             />
@@ -1362,19 +1501,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             </div>
 
             {/* Direct child button: Add New Product */}
-            <button
-              type="button"
-              onClick={handleAddNewProduct}
-              className="mt-4 w-full rounded-2xl border-2 border-dashed border-[#007AFF]/35 bg-[#007AFF]/5 hover:bg-[#007AFF]/10 py-5 px-4 flex flex-col items-center justify-center text-center transition-colors group cursor-pointer"
-            >
-              <div className="flex items-center justify-center gap-2 text-[#007AFF] font-semibold text-[15px]">
-                <PlusCircle className="w-5 h-5 text-[#007AFF]" />
-                <span>Add New Product</span>
+            {atProductLimit ? (
+              <div className="mt-4">
+                <PlanLimitBanner
+                  compact
+                  title={`Product limit reached (${products.length}/${productLimit})`}
+                  description={`Your ${entitlements.planName} plan includes up to ${productLimit} products/services. Upgrade to Starter or Pro for unlimited items.`}
+                  currentPlan={entitlements.planId}
+                  requiredPlan="starter"
+                  usageText={`${products.length} / ${productLimit}`}
+                />
               </div>
-              <p className="mt-1 text-[13px] text-[#6B7280]">
-                Upload image, add details and make your menu look amazing.
-              </p>
-            </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAddNewProduct}
+                className="mt-4 w-full rounded-2xl border-2 border-dashed border-[#007AFF]/35 bg-[#007AFF]/5 hover:bg-[#007AFF]/10 py-5 px-4 flex flex-col items-center justify-center text-center transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center justify-center gap-2 text-[#007AFF] font-semibold text-[15px]">
+                  <PlusCircle className="w-5 h-5 text-[#007AFF]" />
+                  <span>Add New Product {productLimit !== null ? `(${products.length}/${productLimit})` : ''}</span>
+                </div>
+                <p className="mt-1 text-[13px] text-[#6B7280]">
+                  Upload image, add details and make your menu look amazing.
+                </p>
+              </button>
+            )}
 
             {/* 3 Tip cards below */}
             <div className="mt-4 space-y-2.5">
@@ -1465,6 +1617,15 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
           {/* Reviews */}
           <SectionCard title="Reviews">
+            {!canUseReviews ? (
+              <PlanLimitBanner
+                compact
+                title="Customer reviews require Pro"
+                description="Upgrade to the Pro plan to showcase verified customer reviews on your page."
+                currentPlan={entitlements.planId}
+                requiredPlan="pro"
+              />
+            ) : (
             <div className="relative rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] p-4">
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-full bg-[#007AFF]/12 border border-[#007AFF]/20 flex items-center justify-center text-[13px] font-semibold text-[#007AFF] shrink-0">
@@ -1505,6 +1666,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 ))}
               </div>
             </div>
+            )}
           </SectionCard>
 
           {/* SEO & Settings */}
@@ -1577,6 +1739,16 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {/* ══════════ DESIGN TAB ══════════ */}
       {activeTab === 'design' && (
         <div className="mt-4 space-y-4">
+          {!canUseAdvancedCustomization ? (
+            <PlanFeatureLock
+              title="Unlock Advanced Design Customization"
+              description="Custom light/dark appearance, theme palettes, brand accent colors, button shapes, and typography are included on the Pro plan."
+              requiredPlan="pro"
+              currentPlan={entitlements.planId}
+              highlights={['Light & Dark Mode', 'Custom Theme Palettes', 'Brand Accent Colors', 'Fonts & Button Styles']}
+            />
+          ) : (
+          <>
           <SectionCard title="Appearance Mode">
             <div className="grid grid-cols-2 gap-2.5">
               {([
@@ -1681,6 +1853,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           >
             <Save className="w-4 h-4 text-white" /> {saving ? 'Saving…' : 'Save Changes'}
           </button>
+          </>
+          )}
         </div>
       )}
 
@@ -1688,31 +1862,64 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {activeTab === 'settings' && (
         <div className="mt-4 space-y-4">
           <SectionCard title="Page Address">
+            {!canUseCustomDomain && (
+              <div className="mb-3">
+                <PlanLimitBanner
+                  compact
+                  title="Custom linkos.app URL requires Starter"
+                  description="Upgrade to Starter or Pro to edit your page handle."
+                  currentPlan={entitlements.planId}
+                  requiredPlan="starter"
+                />
+              </div>
+            )}
             <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Username (your page URL)</label>
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
               <input
                 type="text"
                 value={formData.username}
-                onChange={(e) => set('username', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                className={`${inputCls} pl-10`}
+                disabled={!canUseCustomDomain}
+                onChange={(e) => canUseCustomDomain && set('username', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                className={`${inputCls} pl-10 disabled:opacity-65 disabled:cursor-not-allowed`}
               />
             </div>
             <p className="mt-1.5 text-[13px] text-[#6B7280]">Your page: linkos.in/{formData.username || '…'}</p>
           </SectionCard>
 
           <SectionCard title="WhatsApp Booking Message">
-            <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Pre-filled message</label>
-            <textarea
-              rows={2}
-              value={formData.whatsapp_message || ''}
-              onChange={(e) => set('whatsapp_message', e.target.value)}
-              placeholder="Hi! I saw your Linkos page and would like to inquire."
-              className={`${inputCls} resize-none`}
-            />
+            {!canUseBookingAndWhatsapp ? (
+              <PlanLimitBanner
+                compact
+                title="WhatsApp booking CTAs require Pro"
+                description="Upgrade to the Pro plan to customize automated WhatsApp booking messages."
+                currentPlan={entitlements.planId}
+                requiredPlan="pro"
+              />
+            ) : (
+            <>
+              <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Pre-filled message</label>
+              <textarea
+                rows={2}
+                value={formData.whatsapp_message || ''}
+                onChange={(e) => set('whatsapp_message', e.target.value)}
+                placeholder="Hi! I saw your Linkos page and would like to inquire."
+                className={`${inputCls} resize-none`}
+              />
+            </>
+            )}
           </SectionCard>
 
           <SectionCard title="Queue / Booking">
+            {!canUseBookingAndWhatsapp ? (
+              <PlanLimitBanner
+                compact
+                title="Online booking & live queue require Pro"
+                description="Upgrade to the Pro plan to let customers join your live queue or book appointments online."
+                currentPlan={entitlements.planId}
+                requiredPlan="pro"
+              />
+            ) : (
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[14px] font-semibold text-[#1C1C1E]">Customer Queue</p>
@@ -1720,6 +1927,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               </div>
               <Toggle on={formData.queue_enabled !== false} label="Queue enabled" onChange={() => set('queue_enabled', formData.queue_enabled === false)} />
             </div>
+            )}
           </SectionCard>
 
           <button

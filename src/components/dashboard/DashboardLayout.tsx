@@ -29,6 +29,7 @@ import {
   Megaphone,
   ChevronRight,
   Layers,
+  Lock,
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
@@ -43,6 +44,7 @@ import { useIsAdmin } from '../../lib/adminAuth';
 
 import { loadPublishedAnnouncements, type Announcement } from '../../lib/announcements';
 import { useUserNotifications } from '../../lib/userNotifications';
+import { usePlanEntitlements, nextUpgradeTier, planDisplayName } from '../../lib/planLimits';
 import ScrollAnimation from '../ui/scroll-animation';
 
 export const DashboardLayout: React.FC = () => {
@@ -62,6 +64,8 @@ export const DashboardLayout: React.FC = () => {
   });
   const latestAnnouncement: Announcement | undefined = announcements?.find((a) => a.published);
   const isAdmin = isVerifiedAdmin;
+  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const upgradeTarget = nextUpgradeTier(entitlements.planId);
 
   useEffect(() => {
     let isMounted = true;
@@ -120,16 +124,16 @@ export const DashboardLayout: React.FC = () => {
     navigate('/');
   };
 
-  const navItems: { label: string; path: string; icon: React.ElementType; color: IosIconColor; exact?: boolean; query?: string }[] = [
+  const navItems: { label: string; path: string; icon: React.ElementType; color: IosIconColor; exact?: boolean; query?: string; locked?: boolean }[] = [
     { label: 'Overview', path: '/dashboard', icon: LayoutDashboard, color: 'blue', exact: true },
     { label: 'My Websites', path: '/dashboard/websites', icon: Globe, color: 'teal' },
     { label: 'Templates', path: '/dashboard/templates', icon: LayoutTemplate, color: 'purple' },
     { label: 'Saved Templates', path: '/dashboard/templates?view=saved', query: 'view=saved', icon: Bookmark, color: 'indigo' },
     { label: 'Products', path: '/dashboard/products', icon: Package, color: 'blue' },
     { label: 'Orders', path: '/dashboard/orders', icon: ShoppingBag, color: 'green' },
-    { label: 'Live Queue', path: '/dashboard/queue', icon: Ticket, color: 'green' },
+    { label: 'Live Queue', path: '/dashboard/queue', icon: Ticket, color: 'green', locked: !entitlements.canUseBookingAndWhatsappCta },
     { label: 'Customers', path: '/dashboard/customers', icon: Users, color: 'teal' },
-    { label: 'Analytics', path: '/dashboard/analytics', icon: BarChart3, color: 'orange' },
+    { label: 'Analytics', path: '/dashboard/analytics', icon: BarChart3, color: 'orange', locked: !entitlements.canUseAnalytics },
     { label: 'QR Code', path: '/dashboard/qr', icon: QrIcon, color: 'teal' },
     { label: 'Edit Profile', path: '/dashboard/profile', icon: UserCog, color: 'gray' },
     { label: 'Needle Assistant', path: '/dashboard/assistant', icon: Sparkles, color: 'purple' },
@@ -323,7 +327,11 @@ export const DashboardLayout: React.FC = () => {
                   >
                     <IosIcon icon={item.icon} color={item.color} size="row" />
                     <span className="flex-1 truncate">{item.label}</span>
-                    <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} aria-hidden="true" />
+                    {item.locked ? (
+                      <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Locked on current plan" />
+                    ) : (
+                      <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} aria-hidden="true" />
+                    )}
                   </Link>
                 );
               })}
@@ -332,24 +340,36 @@ export const DashboardLayout: React.FC = () => {
 
           {announcementCard && <div>{announcementCard}</div>}
 
-          {/* Pro Upgrade Teaser Card */}
+          {/* Active Plan / Upgrade Teaser Card */}
           <div className="p-4 rounded-2xl bg-white border border-[#E5E5EA] text-left">
-            <div className="flex items-center gap-2.5 mb-2">
-              <IosIcon icon={Sparkles} color="orange" size="row" />
-              <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                <LinkosBrand tone="dark" /> Pro
-              </span>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <IosIcon icon={Sparkles} color={entitlements.planId === 'pro' ? 'orange' : 'blue'} size="row" />
+                <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                  <LinkosBrand tone="dark" /> {entitlements.planName}
+                </span>
+              </div>
             </div>
-            <p className="text-[13px] text-[#6B7280] mb-3 leading-[1.45]">
-              Remove branding, connect custom domain &amp; get unlimited products.
+            <p className="text-[12.5px] text-[#6B7280] mb-3 leading-[1.45] tabular-nums">
+              {entitlements.websiteLimit === null ? 'Unlimited websites' : `${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}`} ·{' '}
+              {entitlements.productLimit === null ? 'Unlimited products' : `Up to ${entitlements.productLimit} products`}
             </p>
-            <Link
-              to="/dashboard/settings"
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-            >
-              <CreditCard className="w-4 h-4 text-white" />
-              <span>Upgrade ₹199/mo</span>
-            </Link>
+            {upgradeTarget ? (
+              <Link
+                to="/pricing"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+              >
+                <CreditCard className="w-4 h-4 text-white" />
+                <span>Upgrade to {planDisplayName(upgradeTarget)}</span>
+              </Link>
+            ) : (
+              <Link
+                to="/pricing"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[13px] font-semibold transition-colors"
+              >
+                <span>All Pro features unlocked</span>
+              </Link>
+            )}
           </div>
 
           {/* Bottom links: Help & Logout */}
@@ -436,7 +456,11 @@ export const DashboardLayout: React.FC = () => {
                       >
                         <IosIcon icon={item.icon} color={item.color} size="row" />
                         <span className="flex-1 truncate">{item.label}</span>
-                        <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
+                        {item.locked ? (
+                          <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Locked on current plan" />
+                        ) : (
+                          <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`} />
+                        )}
                       </Link>
                     );
                   })}

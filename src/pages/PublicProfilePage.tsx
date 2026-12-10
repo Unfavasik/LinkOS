@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MessageCircle, Phone, Share2, QrCode as QrIcon } from 'lucide-react';
 import { Profile, Product, LinkItem, Review } from '../types';
@@ -9,6 +9,11 @@ import { TemplateSite } from '../components/profile/TemplateSite';
 import { ProductDetailModal } from '../components/profile/ProductDetailModal';
 import { ShareModal } from '../components/profile/ShareModal';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../lib/theme';
+import {
+  sanitizeProductForPlan,
+  sanitizeProfileForPlan,
+  usePlanEntitlements,
+} from '../lib/planLimits';
 
 export const PublicProfilePage: React.FC = () => {
   const { username = 'anant' } = useParams<{ username: string }>();
@@ -19,8 +24,42 @@ export const PublicProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+
+  const { entitlements } = usePlanEntitlements(profile?.plan);
+
+  const effectiveProfile = useMemo<Profile | null>(() => {
+    if (!profile) return null;
+    const cleaned = sanitizeProfileForPlan(profile, entitlements);
+    if (!entitlements.canUseBookingAndWhatsappCta) {
+      cleaned.whatsapp = '';
+    }
+    if (!entitlements.canUseContactLocation) {
+      cleaned.address = '';
+    }
+    return cleaned;
+  }, [profile, entitlements]);
+
+  const effectiveProducts = useMemo<Product[]>(() => {
+    const capped =
+      entitlements.productLimit !== null
+        ? products.slice(0, entitlements.productLimit)
+        : products;
+    return capped.map((p) => sanitizeProductForPlan(p, entitlements));
+  }, [products, entitlements]);
+
+  const effectiveLinks = useMemo<LinkItem[]>(
+    () => (entitlements.canUseSocialLinks ? links : []),
+    [links, entitlements.canUseSocialLinks],
+  );
+
+  const effectiveReviews = useMemo<Review[]>(() => {
+    if (!entitlements.canUseReviews) return [];
+    if (profile?.reviews && profile.reviews.length > 0) return profile.reviews;
+    return reviews;
+  }, [entitlements.canUseReviews, profile?.reviews, reviews]);
+
   // Page's light/dark mode follows the owner's saved choice (My Page → Design)
-  const mode = profile?.theme_mode || 'light';
+  const mode = effectiveProfile?.theme_mode || 'light';
 
   useEffect(() => {
     let isMounted = true;
@@ -69,7 +108,7 @@ export const PublicProfilePage: React.FC = () => {
     );
   }
 
-  if (!profile) {
+  if (!effectiveProfile) {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-4 text-zinc-400">
@@ -97,19 +136,19 @@ export const PublicProfilePage: React.FC = () => {
     );
   }
 
-  const pageTitle = `${profile.business_name} — ${profile.category || 'Official Business Page'}`;
-  const pageDescription = profile.description || `Official page for ${profile.business_name}. Browse products, location, WhatsApp, and contact details.`;
-  const canonical = `${window.location.origin}/${profile.username}`;
+  const pageTitle = `${effectiveProfile.business_name} — ${effectiveProfile.category || 'Official Business Page'}`;
+  const pageDescription = effectiveProfile.description || `Official page for ${effectiveProfile.business_name}. Browse products, location, WhatsApp, and contact details.`;
+  const canonical = `${window.location.origin}/${effectiveProfile.username}`;
 
   return (
     <div
       className={`min-h-screen bg-[var(--lk-bg,#F4F4F5)] text-[var(--lk-text,#18181B)] flex justify-center selection:bg-zinc-900 selection:text-white pb-24 ${mode === 'dark' ? 'lk-dark' : ''}`}
-      style={{ ...getProfileThemeVars(profile), ...(mode === 'dark' ? DARK_MODE_VARS : {}) }}
+      style={{ ...getProfileThemeVars(effectiveProfile), ...(mode === 'dark' ? DARK_MODE_VARS : {}) }}
     >
       <SeoHead
         title={pageTitle}
         description={pageDescription}
-        ogImage={profile.logo_url || profile.cover_url}
+        ogImage={effectiveProfile.logo_url || effectiveProfile.cover_url}
         canonicalUrl={canonical}
       />
 
@@ -118,20 +157,20 @@ export const PublicProfilePage: React.FC = () => {
         style={{ fontFamily: 'var(--lk-font, inherit)' }}
       >
         <TemplateSite
-          profile={profile}
-          products={products}
-          links={links}
-          reviews={reviews}
+          profile={effectiveProfile}
+          products={effectiveProducts}
+          links={effectiveLinks}
+          reviews={effectiveReviews}
           onSelectProduct={(p) => setSelectedProduct(p)}
           onShare={() => setIsShareOpen(true)}
         />
 
         {/* Mobile Sticky Quick Action Bar */}
         <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-white/10 sm:hidden flex gap-2">
-          {profile.phone && (
+          {effectiveProfile.phone && (
             <a
-              href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`}
-              onClick={() => StorageService.recordAnalyticsEvent(profile.id, 'call_click', { source: 'mobile_sticky_bar' })}
+              href={`tel:${effectiveProfile.phone.replace(/[^0-9+]/g, '')}`}
+              onClick={() => StorageService.recordAnalyticsEvent(effectiveProfile.id, 'call_click', { source: 'mobile_sticky_bar' })}
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-zinc-300 dark:border-white/15 bg-white dark:bg-[#111B2E] font-semibold text-xs text-zinc-800 dark:text-zinc-100 active:scale-98 transition-all"
             >
               <Phone className="w-4 h-4" />
@@ -139,14 +178,14 @@ export const PublicProfilePage: React.FC = () => {
             </a>
           )}
 
-          {profile.whatsapp && (
+          {entitlements.canUseBookingAndWhatsappCta && effectiveProfile.whatsapp && (
             <a
-              href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                profile.whatsapp_message || `Hi ${profile.business_name}, I am reaching out from your LinkOS page!`
+              href={`https://wa.me/${effectiveProfile.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                effectiveProfile.whatsapp_message || `Hi ${effectiveProfile.business_name}, I am reaching out from your LinkOS page!`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => StorageService.recordAnalyticsEvent(profile.id, 'whatsapp_click', { source: 'mobile_sticky_bar' })}
+              onClick={() => StorageService.recordAnalyticsEvent(effectiveProfile.id, 'whatsapp_click', { source: 'mobile_sticky_bar' })}
               className="flex-2 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#25D366] text-white font-semibold text-xs active:scale-98 shadow-sm transition-all"
             >
               <MessageCircle className="w-4 h-4 fill-current" />
@@ -168,13 +207,13 @@ export const PublicProfilePage: React.FC = () => {
       {/* Product Detail Modal */}
       <ProductDetailModal
         product={selectedProduct}
-        profile={profile}
+        profile={effectiveProfile}
         onClose={() => setSelectedProduct(null)}
       />
 
       {/* Share Dialog */}
       <ShareModal
-        profile={profile}
+        profile={effectiveProfile}
         isOpen={isShareOpen}
         onClose={() => setIsShareOpen(false)}
       />
