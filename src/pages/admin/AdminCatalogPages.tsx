@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useSWR, { useSWRConfig } from 'swr';
-import { LayoutGrid, CreditCard, ClipboardList, IndianRupee, Pencil } from 'lucide-react';
+import { LayoutGrid, CreditCard, ClipboardList, IndianRupee, Pencil, Save } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
   PageHeader,
@@ -176,6 +176,15 @@ interface OrderRow {
   created_at: string;
 }
 
+interface PlanUserRow {
+  user_id: string;
+  email: string | null;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  plan: string | null;
+}
+
 async function fetchOrders(): Promise<OrderRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data, error } = await supabase
@@ -193,53 +202,79 @@ const PLAN_PRICES: Record<string, { label: string; price: number; tone: string }
   business: { label: 'Business', price: 499, tone: 'border-[#AF52DE]/40' },
 };
 
+async function fetchPlanUsers(): Promise<PlanUserRow[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const [{ data: accounts, error: accountsError }, { data: profiles, error: profilesError }] = await Promise.all([
+    supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url').order('created_at', { ascending: false }).limit(500),
+    supabase.from('profiles').select('user_id, plan').limit(500),
+  ]);
+  if (accountsError) throw accountsError;
+  if (profilesError) throw profilesError;
+  const planByUser = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.plan]));
+  return (accounts ?? []).map((account) => ({ ...account, plan: planByUser.get(account.user_id) ?? 'free' })) as PlanUserRow[];
+}
+
 export const AdminPlansPage: React.FC = () => {
+  const { mutate } = useSWRConfig();
   const { data: orders, error } = useSWR('admin-orders', fetchOrders, { refreshInterval: 60_000 });
-  const { data: profiles } = useSWR('admin-plan-profiles', async () => {
-    if (!isSupabaseConfigured || !supabase) return [];
-    const { data, error: e } = await supabase.from('profiles').select('id, plan');
-    if (e) throw e;
-    return (data ?? []) as { id: string; plan: string | null }[];
-  });
+  const { data: planUsers, error: planUsersError } = useSWR('admin-plan-users', fetchPlanUsers);
+  const [search, setSearch] = useState('');
+  const [draftPlans, setDraftPlans] = useState<Record<string, string>>({});
+  const [savingUserId, setSavingUserId] = useState<string | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const planCounts = useMemo(() => {
     const counts: Record<string, number> = { free: 0, pro: 0, business: 0 };
-    for (const p of profiles ?? []) {
-      const k = (p.plan || 'free').toLowerCase();
-      counts[k in counts ? k : 'free'] += 1;
+    for (const user of planUsers ?? []) {
+      const key = (user.plan || 'free').toLowerCase();
+      counts[key in counts ? key : 'free'] += 1;
     }
     return counts;
-  }, [profiles]);
+  }, [planUsers]);
 
-  const totalUsers = profiles?.length || 0;
-  const revenue = (orders ?? []).reduce((s, o) => s + (o.total_amount || 0), 0);
+  const totalUsers = planUsers?.length || 0;
+  const revenue = (orders ?? []).reduce((sum, order) => sum + (order.total_amount || 0), 0);
+  const visibleUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return planUsers ?? [];
+    return (planUsers ?? []).filter((user) =>
+      [user.display_name, user.username, user.email].some((value) => value?.toLowerCase().includes(query)),
+    );
+  }, [planUsers, search]);
+
+  const savePlan = async (user: PlanUserRow) => {
+    if (!supabase) return;
+    const nextPlan = draftPlans[user.user_id] || user.plan || 'free';
+    setSavingUserId(user.user_id);
+    setUpdateMessage(null);
+    const { error: updateError } = await supabase.rpc('admin_assign_user_plan', {
+      p_user_id: user.user_id,
+      p_plan: nextPlan,
+    });
+    setSavingUserId(null);
+    if (updateError) {
+      setUpdateMessage({ type: 'error', text: updateError.message || 'Could not update this plan.' });
+      return;
+    }
+    setUpdateMessage({ type: 'success', text: `${user.display_name || user.email || 'User'} is now on the ${PLAN_PRICES[nextPlan].label} plan.` });
+    setDraftPlans((current) => { const next = { ...current }; delete next[user.user_id]; return next; });
+    await mutate('admin-plan-users');
+  };
 
   return (
     <div>
       <PageHeader title="Plans & Payments" subtitle="Plan distribution and recent payments across Linkos." />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
-        {Object.entries(PLAN_PRICES).map(([key, p], idx) => {
+        {Object.entries(PLAN_PRICES).map(([key, plan], index) => {
           const count = planCounts[key] ?? 0;
           const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
           return (
-            <ScrollReveal
-              key={key}
-              direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
-              distance={28}
-              delay={idx * 0.05}
-              amount={0.1}
-              margin="0px 0px 0px 0px"
-            >
-              <div className={`${PANEL} p-4 ${p.tone} h-full`}>
-                <div className="flex items-center justify-between">
-                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{p.label} Plan</p>
-                  <Badge tone={planTone(key === 'free' ? null : key)}>{p.price === 0 ? '₹0' : `₹${p.price}/mo`}</Badge>
-                </div>
+            <ScrollReveal key={key} direction={index === 0 ? 'left' : index === 2 ? 'right' : 'down'} distance={28} delay={index * 0.05} amount={0.1} margin="0px 0px 0px 0px">
+              <div className={`${PANEL} p-4 ${plan.tone} h-full`}>
+                <div className="flex items-center justify-between"><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{plan.label} Plan</p><Badge tone={planTone(key === 'free' ? null : key)}>{plan.price === 0 ? '₹0' : `₹${plan.price}/mo`}</Badge></div>
                 <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{count.toLocaleString('en-IN')}</p>
-                <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden">
-                  <div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} />
-                </div>
+                <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden"><div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} /></div>
                 <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">{pct}% of users</p>
               </div>
             </ScrollReveal>
@@ -248,53 +283,30 @@ export const AdminPlansPage: React.FC = () => {
       </div>
 
       <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between">
-          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] flex items-center gap-2.5">
-            <IosIcon icon={CreditCard} color="green" size="compact" />
-            Recent Payments
-          </p>
-          <span className="text-[13px] font-semibold text-[#15803D] flex items-center gap-1 tabular-nums">
-            <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
-            {revenue.toLocaleString('en-IN')} total
-          </span>
-        </div>
-        {error ? (
-          <ErrorState />
-        ) : !orders ? (
-          <LoadingRows rows={5} />
-        ) : orders.length === 0 ? (
-          <EmptyState title="No payments yet" sub="Orders will appear here once customers start paying." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
-              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
-                <tr>
-                  <th className={TH}>Customer</th>
-                  <th className={TH}>Product</th>
-                  <th className={TH}>Amount</th>
-                  <th className={TH}>Status</th>
-                  <th className={TH}>Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E5EA]">
-                {orders.slice(0, 20).map((o) => (
-                  <tr key={o.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{o.customer_name || '—'}</td>
-                    <td className={`${TD} text-[#3C3C43]`}>{o.product_name || '—'}</td>
-                    <td className={`${TD} font-semibold text-[#15803D] tabular-nums`}>
-                      ₹{(o.total_amount || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td className={TD}>
-                      <Badge tone={(o.status || '').toLowerCase() === 'paid' ? 'green' : 'amber'}>{o.status || 'Pending'}</Badge>
-                    </td>
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(o.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className={`${PANEL} overflow-hidden mb-5`}>
+          <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Assign a user plan</p><p className="text-[12px] text-[#6B7280] mt-0.5">Only LinkOS owners and admins can change plans.</p></div>
+            <div className="w-full sm:w-72"><SearchInput value={search} onChange={setSearch} label="Search users" placeholder="Search name, username, or email" /></div>
           </div>
-        )}
+          {updateMessage && <div className={`mx-4 mt-3 rounded-lg px-3 py-2 text-[13px] ${updateMessage.type === 'success' ? 'bg-[#ECFDF3] text-[#15803D]' : 'bg-[#FEF2F2] text-[#B91C1C]'}`}>{updateMessage.text}</div>}
+          {planUsersError ? <div className="p-4"><ErrorState /></div> : !planUsers ? <LoadingRows rows={4} /> : visibleUsers.length === 0 ? <EmptyState title="No users found" sub="Try a different name, username, or email." /> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px]"><thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]"><tr><th className={TH}>User</th><th className={TH}>Current plan</th><th className={TH}>Assign plan</th><th className={TH}>Action</th></tr></thead>
+                <tbody className="divide-y divide-[#E5E5EA]">{visibleUsers.map((user) => {
+                  const selectedPlan = draftPlans[user.user_id] || user.plan || 'free';
+                  const changed = selectedPlan !== (user.plan || 'free');
+                  return <tr key={user.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors"><td className={TD}><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#E5E5EA] overflow-hidden flex items-center justify-center text-[13px] font-semibold text-[#6B7280]">{user.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : (user.display_name || user.username || user.email || 'U').charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="font-semibold text-[#1C1C1E] truncate">{user.display_name || user.username || 'Unnamed user'}</p><p className="text-[12px] text-[#6B7280] truncate">{user.email || (user.username ? `@${user.username}` : 'No email')}</p></div></div></td><td className={TD}><Badge tone={planTone(user.plan === 'free' ? null : user.plan)}>{PLAN_PRICES[user.plan || 'free']?.label || 'Free'}</Badge></td><td className={TD}><select value={selectedPlan} onChange={(event) => setDraftPlans((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]"><option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option></select></td><td className={TD}><button type="button" onClick={() => savePlan(user)} disabled={!changed || savingUserId === user.user_id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-40"><Save className="w-3.5 h-3.5" aria-hidden="true" />{savingUserId === user.user_id ? 'Saving…' : 'Save'}</button></td></tr>;
+                })}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} overflow-hidden`}>
+          <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between"><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] flex items-center gap-2.5"><IosIcon icon={CreditCard} color="green" size="compact" />Recent Payments</p><span className="text-[13px] font-semibold text-[#15803D] flex items-center gap-1 tabular-nums"><IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />{revenue.toLocaleString('en-IN')} total</span></div>
+          {error ? <ErrorState /> : !orders ? <LoadingRows rows={5} /> : orders.length === 0 ? <EmptyState title="No payments yet" sub="Orders will appear here once customers start paying." /> : <div className="overflow-x-auto"><table className="w-full min-w-[640px]"><thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]"><tr><th className={TH}>Customer</th><th className={TH}>Product</th><th className={TH}>Amount</th><th className={TH}>Status</th><th className={TH}>Date</th></tr></thead><tbody className="divide-y divide-[#E5E5EA]">{orders.slice(0, 20).map((order) => <tr key={order.id} className="hover:bg-[#F2F2F7]/60 transition-colors"><td className={`${TD} font-semibold text-[#1C1C1E]`}>{order.customer_name || '—'}</td><td className={`${TD} text-[#3C3C43]`}>{order.product_name || '—'}</td><td className={`${TD} font-semibold text-[#15803D] tabular-nums`}>₹{(order.total_amount || 0).toLocaleString('en-IN')}</td><td className={TD}><Badge tone={(order.status || '').toLowerCase() === 'paid' ? 'green' : 'amber'}>{order.status || 'Pending'}</Badge></td><td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(order.created_at)}</td></tr>)}</tbody></table></div>}
         </div>
       </ScrollReveal>
     </div>

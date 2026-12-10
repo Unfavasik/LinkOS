@@ -34,8 +34,8 @@ const SECTION_ACCESS: Record<AdminSection, AdminRole[]> = {
   businesses: ['owner', 'admin', 'support'],
   pages: ['owner', 'admin'],
   templates: ['owner', 'admin'],
-  // Billing is owner-only.
-  plans: ['owner'],
+  // Owners and admins can manage customer plan assignments.
+  plans: ['owner', 'admin'],
   orders: ['owner', 'admin'],
   // Inquiries double as the support ticket queue.
   inquiries: ['owner', 'admin', 'support'],
@@ -78,7 +78,7 @@ export const can = {
   /** Invite admins / change roles. */
   manageAdmins: (role: string | null | undefined) => normalizeRole(role) === 'owner',
   /** View billing, plans and payments. */
-  viewBilling: (role: string | null | undefined) => normalizeRole(role) === 'owner',
+  viewBilling: (role: string | null | undefined) => ['owner', 'admin'].includes(normalizeRole(role)),
   /** System settings, feature flags, maintenance mode. */
   manageSystemSettings: (role: string | null | undefined) => normalizeRole(role) === 'owner',
   /** Full analytics; admin gets limited, support none. */
