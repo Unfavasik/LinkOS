@@ -70,7 +70,6 @@ export const PlanCatalogEditor: React.FC = () => {
       discount_percent: draft.discount_percent,
       website_limit: draft.website_limit,
       product_limit: draft.product_limit,
-      data_limit_mb: draft.storage_limit_mb,
       features: draft.features.map((feature) => feature.trim()).filter(Boolean),
       is_active: draft.is_active,
       sort_order: draft.sort_order,
@@ -185,10 +184,9 @@ export const PlanCatalogEditor: React.FC = () => {
                 <h3 className="text-[13px] font-semibold text-[#111827]">Usage limits</h3>
                 <p className={helperClass}>Leave a limit blank for unlimited usage. Use 0 to block that resource.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-3"><span className={labelClass}>Business pages</span><input className={inputClass} type="number" min="0" placeholder="Unlimited" value={selectedDraft.website_limit ?? ''} onChange={(event) => updateDraft(selectedPlan, { website_limit: event.target.value === '' ? null : Number(event.target.value) })} /><span className={helperClass}>Number of websites/pages</span></label>
                 <label className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-3"><span className={labelClass}>Products & services</span><input className={inputClass} type="number" min="0" placeholder="Unlimited" value={selectedDraft.product_limit ?? ''} onChange={(event) => updateDraft(selectedPlan, { product_limit: event.target.value === '' ? null : Number(event.target.value) })} /><span className={helperClass}>Maximum catalog items</span></label>
-                <label className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFB] p-3"><span className={labelClass}>Storage</span><span className="relative block"><input className={`${inputClass} pr-12`} type="number" min="0" placeholder="Unlimited" value={selectedDraft.storage_limit_mb ?? ''} onChange={(event) => updateDraft(selectedPlan, { storage_limit_mb: event.target.value === '' ? null : Number(event.target.value) })} /><span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-[#6B7280]">MB</span></span><span className={helperClass}>Maximum uploaded data</span></label>
               </div>
             </section>
 

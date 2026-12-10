@@ -330,11 +330,11 @@ create table if not exists public.templates (
 insert into public.plan_catalog
   (slug, name, description, monthly_price, monthly_discount_percent, yearly_price, discount_percent, website_limit, product_limit, data_limit_mb, features, is_active, sort_order)
 values
-  ('free', 'Free', 'Get started with the basics', 0, 0, 0, 0, 1, 5, 100,
+  ('free', 'Free', 'Get started with the basics', 0, 0, 0, 0, 1, 5, null,
    '["Linkos branding", "Basic templates", "Up to 5 products/services", "Standard support"]'::jsonb, true, 0),
-  ('starter', 'Starter', 'For small businesses', 299, 0, 2870, 20, 3, null, 2048,
+  ('starter', 'Starter', 'For small businesses', 299, 0, 2870, 20, 3, null, null,
    '["Custom domain (linkos.app/yourname)", "Remove Linkos branding", "Contact & location", "Photo gallery", "Basic analytics", "Premium templates"]'::jsonb, true, 1),
-  ('pro', 'Pro', 'For growing businesses', 599, 0, 5750, 20, 5, null, 10240,
+  ('pro', 'Pro', 'For growing businesses', 599, 0, 5750, 20, 5, null, null,
    '["Everything in Starter", "Advanced customization", "Online booking / WhatsApp CTAs", "Discounts & offers", "Customer reviews", "Social media links", "Priority support"]'::jsonb, true, 2)
 on conflict (slug) do nothing;
 
