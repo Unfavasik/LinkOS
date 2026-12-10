@@ -69,6 +69,23 @@ create table if not exists public.profiles (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+create table if not exists public.plan_catalog (
+  slug text primary key,
+  name text not null,
+  description text,
+  monthly_price numeric(10,2) not null default 0 check (monthly_price >= 0),
+  yearly_price numeric(10,2) not null default 0 check (yearly_price >= 0),
+  discount_percent numeric(5,2) not null default 0 check (discount_percent between 0 and 100),
+  website_limit integer check (website_limit is null or website_limit >= 0),
+  product_limit integer check (product_limit is null or product_limit >= 0),
+  data_limit_mb integer check (data_limit_mb is null or data_limit_mb >= 0),
+  features jsonb not null default '[]'::jsonb check (jsonb_typeof(features) = 'array'),
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists profiles_username_idx on public.profiles (username);
 create index if not exists profiles_user_id_idx on public.profiles (user_id);
 create unique index if not exists profiles_username_lower_uidx
@@ -305,6 +322,20 @@ create table if not exists public.templates (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+
+-- ============================================================
+-- SEED — editable public pricing plans
+-- ============================================================
+insert into public.plan_catalog
+  (slug, name, description, monthly_price, yearly_price, discount_percent, website_limit, product_limit, data_limit_mb, features, is_active, sort_order)
+values
+  ('free', 'Free', 'Get started with the basics', 0, 0, 0, 1, 5, 100,
+   '["1 business page", "Linkos branding", "Basic templates", "Up to 5 products/services", "Standard support"]'::jsonb, true, 0),
+  ('starter', 'Starter', 'For small businesses', 299, 2870, 20, 1, null, 2048,
+   '["Custom domain (linkos.app/yourname)", "Remove Linkos branding", "Unlimited products & services", "Contact & location", "Gallery & reviews", "Basic analytics"]'::jsonb, true, 1),
+  ('pro', 'Pro', 'For growing businesses', 599, 5750, 20, 5, null, 10240,
+   '["Everything in Starter", "Premium templates", "Advanced customization", "Online booking / WhatsApp CTAs", "Discounts & offers", "Customer reviews", "Social media links", "Priority support"]'::jsonb, true, 2)
+on conflict (slug) do nothing;
 
 -- ============================================================
 -- GRANTS — anon + authenticated full DML (matches the previous

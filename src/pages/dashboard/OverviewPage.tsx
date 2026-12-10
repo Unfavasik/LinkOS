@@ -63,7 +63,8 @@ export const OverviewPage: React.FC = () => {
     ? profile.business_name.split(' ').slice(0, 2).join(' ')
     : 'My Business';
   const ownerEmail = profile?.email || '';
-  const isPro = profile?.plan === 'pro' || profile?.plan === 'business';
+  const isPro = profile?.plan === 'pro';
+  const isPaidPlan = isPro || profile?.plan === 'starter';
 
   const stats: { icon: React.ElementType; value: string; label: string; color: IosIconColor }[] = [
     { icon: FileText, value: String(websites.length), label: 'Websites', color: 'blue' },
@@ -98,9 +99,9 @@ export const OverviewPage: React.FC = () => {
                 <span className="w-4 h-4 rounded-full bg-[#007AFF] flex items-center justify-center shrink-0" aria-label="Verified">
                   <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-none stroke-white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.5 5 9l4.5-6" /></svg>
                 </span>
-                {isPro && (
+                {isPaidPlan && (
                   <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#D97706] shrink-0">
-                    <Crown className="w-3.5 h-3.5" /> {profile?.plan === 'business' ? 'Business' : 'Pro'}
+                    <Crown className="w-3.5 h-3.5" /> {profile?.plan === 'starter' ? 'Starter' : 'Pro'}
                   </span>
                 )}
               </div>

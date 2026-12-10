@@ -1,9 +1,10 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import useSWR from 'swr';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
-  Check, X, Crown, Leaf, Rocket, Building2, Globe, CalendarClock, Ban,
+  Check, X, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
   Star, Headphones, IndianRupee,
 } from 'lucide-react';
 import {
@@ -12,68 +13,23 @@ import {
 } from '@astryxdesign/core/SegmentedControl';
 import { PhoneMockup } from './AboutPage';
 import { StorageService } from '../lib/storage';
+import { DEFAULT_PLAN_CATALOG, fetchPublicPlans } from '../lib/plans';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
 import { BorderBeam, SpotlightCard } from '../components/ui/inspira';
 
-type Plan = {
-  id: string;
-  name: string;
-  tagline: string;
-  monthly: number;
-  yearly: number;
-  forever?: boolean;
-  icon: typeof Leaf;
-  iconColor: IosIconColor;
-  popular?: boolean;
-  cta: string;
-  features: string[];
-};
-
-const PLANS: Plan[] = [
-  {
-    id: 'free', name: 'Free', tagline: 'Get started with the basics',
-    monthly: 0, yearly: 0, forever: true, icon: Leaf, iconColor: 'green',
-    cta: 'Get Started',
-    features: ['1 business page', 'Linkos branding', 'Basic templates', 'Up to 5 products/services', 'Standard support'],
-  },
-  {
-    id: 'starter', name: 'Starter', tagline: 'For small businesses',
-    monthly: 299, yearly: 239, icon: Rocket, iconColor: 'blue',
-    cta: 'Start Starter',
-    features: ['Custom domain (linkos.app/yourname)', 'Remove Linkos branding', 'Unlimited products & services', 'Contact & location', 'Gallery & reviews', 'Basic analytics'],
-  },
-  {
-    id: 'pro', name: 'Pro', tagline: 'For growing businesses',
-    monthly: 599, yearly: 479, icon: Crown, iconColor: 'orange', popular: true,
-    cta: 'Start Pro',
-    features: ['Everything in Starter', 'Premium templates', 'Advanced customization', 'Online booking / WhatsApp CTAs', 'Discounts & offers', 'Customer reviews', 'Social media links', 'Priority support'],
-  },
-  {
-    id: 'business', name: 'Business', tagline: 'For multiple locations',
-    monthly: 1199, yearly: 959, icon: Building2, iconColor: 'purple',
-    cta: 'Start Business',
-    features: ['Everything in Pro', 'Multiple business pages', 'Team collaboration', 'Advanced analytics', 'Custom domain support', 'API access (coming soon)', 'Priority support'],
-  },
-];
-
 type Cell = boolean | string;
 
-const COMPARISON: { label: string; values: [Cell, Cell, Cell, Cell] }[] = [
-  { label: 'Business page', values: ['1', '1', '1', 'Multiple'] },
-  { label: 'Linkos branding', values: [true, false, false, false] },
-  { label: 'Custom domain', values: [false, true, true, true] },
-  { label: 'Products & Services', values: ['Up to 5', 'Unlimited', 'Unlimited', 'Unlimited'] },
-  { label: 'Gallery & media', values: [true, true, true, true] },
-  { label: 'Customer reviews', values: [false, true, true, true] },
-  { label: 'Social media links', values: [false, true, true, true] },
-  { label: 'Advanced customization', values: [false, false, true, true] },
-  { label: 'Analytics', values: ['Basic', 'Basic', 'Advanced', 'Advanced'] },
-  { label: 'Team members', values: [false, false, false, true] },
-  { label: 'Priority support', values: [false, false, true, true] },
-];
+const PLAN_PRESENTATION = {
+  free: { icon: Leaf, iconColor: 'green' as const },
+  starter: { icon: Rocket, iconColor: 'blue' as const },
+  pro: { icon: Crown, iconColor: 'orange' as const },
+};
+
+const limitLabel = (limit: number | null, unit: string) =>
+  limit === null ? 'Unlimited' : `${limit} ${unit}${limit === 1 ? '' : 's'}`;
 
 const ADD_ONS: { icon: React.ElementType; color: IosIconColor; name: string; price: number; text: string }[] = [
   { icon: Globe, color: 'teal', name: 'Custom Domain', price: 199, text: 'Use your own domain (e.g. yourbusiness.in)' },
@@ -128,6 +84,23 @@ export default function PricingPage() {
   const [yearly, setYearly] = useState(false);
   const [searchParams] = useSearchParams();
   const [purchased, setPurchased] = useState<string | null>(null);
+  const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('public-plan-catalog', fetchPublicPlans);
+  const comparisonRows = useMemo(() => {
+    const featuresFor = (plan: typeof plans[number]) => {
+      const features = new Set(plan.features);
+      if (features.has('Everything in Starter')) {
+        plans.find((candidate) => candidate.id === 'starter')?.features.forEach((feature) => features.add(feature));
+      }
+      return features;
+    };
+    const features = [...new Set(plans.flatMap((plan) => [...featuresFor(plan)]))].filter((feature) => feature !== 'Everything in Starter');
+    return [
+      { label: 'Websites', values: plans.map((plan) => limitLabel(plan.website_limit, 'website')) },
+      { label: 'Products & catalogs', values: plans.map((plan) => limitLabel(plan.product_limit, 'product')) },
+      { label: 'Storage', values: plans.map((plan) => plan.storage_limit_mb === null ? 'Unlimited' : plan.storage_limit_mb >= 1024 ? `${plan.storage_limit_mb / 1024} GB` : `${plan.storage_limit_mb} MB`) },
+      ...features.map((feature) => ({ label: feature, values: plans.map((plan) => featuresFor(plan).has(feature)) })),
+    ];
+  }, [plans]);
 
   const handleChoosePlan = (planId: string) => {
     if (planId === 'free') return;
@@ -179,7 +152,7 @@ export default function PricingPage() {
                 onChange={(val) => setYearly(val === 'yearly')}
               >
                 <SegmentedControlItem value="monthly" label="Monthly" />
-                <SegmentedControlItem value="yearly" label="Yearly · Save 20%" />
+                <SegmentedControlItem value="yearly" label="Yearly billing" />
               </SegmentedControl>
             </ScrollReveal>
           </div>
@@ -192,7 +165,7 @@ export default function PricingPage() {
           <div className="mb-6 rounded-2xl border border-[#34C759]/30 bg-white p-4 flex flex-wrap items-center gap-3" role="status">
             <IosIcon icon={Check} color="green" size="compact" />
             <p className="flex-1 min-w-[200px] text-[14px] font-semibold text-[#1C1C1E]">
-              {purchased.charAt(0).toUpperCase() + purchased.slice(1)} plan activated — Pro templates are now unlocked.
+              {plans.find((plan) => plan.id === purchased)?.name || purchased} plan activated — your plan benefits are now unlocked.
             </p>
             {searchParams.get('template') && (
               <Link
@@ -205,30 +178,30 @@ export default function PricingPage() {
           </div>
         )}
 
-        <section className="grid sm:grid-cols-2 md:grid-cols-4 gap-4" aria-label="Pricing plans">
-          {PLANS.map((p, idx) => (
+        <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-4" aria-label="Pricing plans">
+          {plans.map((p, idx) => (
             <ScrollReveal
               key={p.id}
-              direction={idx === 0 ? 'left' : idx === 3 ? 'right' : undefined}
+              direction={idx === 0 ? 'left' : idx === plans.length - 1 ? 'right' : undefined}
               delay={idx * 0.06}
               distance={44}
               className="h-full"
             >
               <SpotlightCard
                 className={`h-full relative rounded-2xl border bg-white transition-colors ${
-                  p.popular
+                  p.id === 'pro'
                     ? 'border-[#007AFF] ring-1 ring-[#007AFF]/20'
                     : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                 }`}
               >
-                {p.popular && <BorderBeam duration={7} />}
+                {p.id === 'pro' && <BorderBeam duration={7} />}
                 <div className="h-full flex flex-col p-5">
-                  {p.popular && (
+                  {p.id === 'pro' && (
                     <span className="self-end -mt-1 mb-1 text-[11px] font-semibold tracking-wide text-[#007AFF]">
                       Most Popular
                     </span>
                   )}
-                  <IosIcon icon={p.icon} color={p.iconColor} size="feature" />
+                  <IosIcon icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown} color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'} size="feature" />
                   <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                     {p.name}
                   </h2>
@@ -236,10 +209,13 @@ export default function PricingPage() {
                   <p className="mt-3 flex items-center gap-1 text-[#111827]">
                     <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
                     <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-                      {yearly ? p.yearly : p.monthly}
+                      {yearly ? p.yearly_price : p.monthly_price}
                     </span>
-                    <span className="text-[13px] text-[#6B7280]">{p.forever ? '/ forever' : '/ month'}</span>
+                    <span className="text-[13px] text-[#6B7280]">{p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}</span>
                   </p>
+                  {yearly && p.discount_percent > 0 && (
+                    <p className="text-[12px] font-medium text-[#15803D]">Save {p.discount_percent}% with yearly billing</p>
+                  )}
                   <ul className="mt-4 space-y-2 flex-1">
                     {p.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
@@ -252,7 +228,7 @@ export default function PricingPage() {
                       to="/signup"
                       className="mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] transition-colors"
                     >
-                      {p.cta}
+                      {p.id === 'free' ? 'Get Started' : `Start ${p.name}`}
                     </Link>
                   ) : (
                     <button
@@ -261,12 +237,12 @@ export default function PricingPage() {
                       className={`mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-semibold transition-colors ${
                         purchased === p.id
                           ? 'bg-[#34C759] text-white'
-                          : p.popular
+                          : p.id === 'pro'
                           ? 'inspira-shimmer-btn bg-[#007AFF] hover:bg-[#0066D6] text-white'
                           : 'border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E]'
                       }`}
                     >
-                      {purchased === p.id ? 'Purchased — Active' : p.cta}
+                      {purchased === p.id ? 'Purchased — Active' : `Start ${p.name}`}
                     </button>
                   )}
                 </div>
@@ -302,13 +278,13 @@ export default function PricingPage() {
                 <thead>
                   <tr className="bg-[#F9F9FB] text-left border-b border-[#E5E5EA]">
                     <th scope="col" className="px-4 py-3 text-[13px] font-semibold text-[#6B7280]">Features</th>
-                    {PLANS.map((p) => (
+                    {plans.map((p) => (
                       <th key={p.id} scope="col" className="px-4 py-3 text-center text-[14px] font-semibold text-[#1C1C1E]">{p.name}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E5EA]">
-                  {COMPARISON.map((row) => (
+                  {comparisonRows.map((row) => (
                     <tr key={row.label} className="hover:bg-[#F9F9FB]">
                       <th scope="row" className="px-4 py-3 text-left text-[14px] font-medium text-[#1C1C1E]">{row.label}</th>
                       {row.values.map((v, vi) => (

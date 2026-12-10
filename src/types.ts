@@ -1,4 +1,4 @@
-export type PlanTier = 'free' | 'pro' | 'business';
+export type PlanTier = 'free' | 'starter' | 'pro';
 
 export type EventType =
   | 'page_view'

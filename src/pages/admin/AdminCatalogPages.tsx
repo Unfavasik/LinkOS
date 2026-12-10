@@ -18,6 +18,8 @@ import {
 } from './AdminShared';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { DEFAULT_PLAN_CATALOG, fetchAllPlans } from '../../lib/plans';
+import { PlanCatalogEditor } from './PlanCatalogEditor';
 
 /* ---------- Templates ---------- */
 
@@ -196,12 +198,6 @@ async function fetchOrders(): Promise<OrderRow[]> {
   return (data ?? []) as OrderRow[];
 }
 
-const PLAN_PRICES: Record<string, { label: string; price: number; tone: string }> = {
-  free: { label: 'Free', price: 0, tone: 'border-[#E5E5EA]' },
-  pro: { label: 'Pro', price: 199, tone: 'border-[#FF9500]/40' },
-  business: { label: 'Business', price: 499, tone: 'border-[#AF52DE]/40' },
-};
-
 async function fetchPlanUsers(): Promise<PlanUserRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const [{ data: accounts, error: accountsError }, { data: profiles, error: profilesError }] = await Promise.all([
@@ -218,19 +214,20 @@ export const AdminPlansPage: React.FC = () => {
   const { mutate } = useSWRConfig();
   const { data: orders, error } = useSWR('admin-orders', fetchOrders, { refreshInterval: 60_000 });
   const { data: planUsers, error: planUsersError } = useSWR('admin-plan-users', fetchPlanUsers);
+  const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('admin-plan-catalog', fetchAllPlans);
   const [search, setSearch] = useState('');
   const [draftPlans, setDraftPlans] = useState<Record<string, string>>({});
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const planCounts = useMemo(() => {
-    const counts: Record<string, number> = { free: 0, pro: 0, business: 0 };
+    const counts: Record<string, number> = Object.fromEntries(plans.map((plan) => [plan.id, 0]));
     for (const user of planUsers ?? []) {
       const key = (user.plan || 'free').toLowerCase();
       counts[key in counts ? key : 'free'] += 1;
     }
     return counts;
-  }, [planUsers]);
+  }, [planUsers, plans]);
 
   const totalUsers = planUsers?.length || 0;
   const revenue = (orders ?? []).reduce((sum, order) => sum + (order.total_amount || 0), 0);
@@ -256,23 +253,24 @@ export const AdminPlansPage: React.FC = () => {
       setUpdateMessage({ type: 'error', text: updateError.message || 'Could not update this plan.' });
       return;
     }
-    setUpdateMessage({ type: 'success', text: `${user.display_name || user.email || 'User'} is now on the ${PLAN_PRICES[nextPlan].label} plan.` });
+    setUpdateMessage({ type: 'success', text: `${user.display_name || user.email || 'User'} is now on the ${plans.find((plan) => plan.id === nextPlan)?.name || nextPlan} plan.` });
     setDraftPlans((current) => { const next = { ...current }; delete next[user.user_id]; return next; });
     await mutate('admin-plan-users');
   };
 
   return (
     <div>
-      <PageHeader title="Plans & Payments" subtitle="Plan distribution and recent payments across Linkos." />
+      <PageHeader title="Plans & Payments" subtitle="Edit the public plan catalog and assign plans to users." />
+      <PlanCatalogEditor />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
-        {Object.entries(PLAN_PRICES).map(([key, plan], index) => {
-          const count = planCounts[key] ?? 0;
+        {plans.map((plan, index) => {
+          const count = planCounts[plan.id] ?? 0;
           const pct = totalUsers ? Math.round((count / totalUsers) * 100) : 0;
           return (
-            <ScrollReveal key={key} direction={index === 0 ? 'left' : index === 2 ? 'right' : 'down'} distance={28} delay={index * 0.05} amount={0.1} margin="0px 0px 0px 0px">
-              <div className={`${PANEL} p-4 ${plan.tone} h-full`}>
-                <div className="flex items-center justify-between"><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{plan.label} Plan</p><Badge tone={planTone(key === 'free' ? null : key)}>{plan.price === 0 ? '₹0' : `₹${plan.price}/mo`}</Badge></div>
+            <ScrollReveal key={plan.id} direction={index === 0 ? 'left' : index === plans.length - 1 ? 'right' : 'down'} distance={28} delay={index * 0.05} amount={0.1} margin="0px 0px 0px 0px">
+              <div className={`${PANEL} p-4 h-full`}>
+                <div className="flex items-center justify-between"><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{plan.name} Plan</p><Badge tone={planTone(plan.id === 'free' ? null : plan.id)}>{plan.monthly_price === 0 ? '₹0' : `₹${plan.monthly_price}/mo`}</Badge></div>
                 <p className="mt-2 text-[26px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{count.toLocaleString('en-IN')}</p>
                 <div className="mt-2 h-1.5 rounded-full bg-[#F2F2F7] overflow-hidden"><div className="h-full rounded-full bg-[#007AFF]" style={{ width: `${pct}%` }} /></div>
                 <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">{pct}% of users</p>
@@ -295,7 +293,7 @@ export const AdminPlansPage: React.FC = () => {
                 <tbody className="divide-y divide-[#E5E5EA]">{visibleUsers.map((user) => {
                   const selectedPlan = draftPlans[user.user_id] || user.plan || 'free';
                   const changed = selectedPlan !== (user.plan || 'free');
-                  return <tr key={user.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors"><td className={TD}><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#E5E5EA] overflow-hidden flex items-center justify-center text-[13px] font-semibold text-[#6B7280]">{user.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : (user.display_name || user.username || user.email || 'U').charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="font-semibold text-[#1C1C1E] truncate">{user.display_name || user.username || 'Unnamed user'}</p><p className="text-[12px] text-[#6B7280] truncate">{user.email || (user.username ? `@${user.username}` : 'No email')}</p></div></div></td><td className={TD}><Badge tone={planTone(user.plan === 'free' ? null : user.plan)}>{PLAN_PRICES[user.plan || 'free']?.label || 'Free'}</Badge></td><td className={TD}><select value={selectedPlan} onChange={(event) => setDraftPlans((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]"><option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option></select></td><td className={TD}><button type="button" onClick={() => savePlan(user)} disabled={!changed || savingUserId === user.user_id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-40"><Save className="w-3.5 h-3.5" aria-hidden="true" />{savingUserId === user.user_id ? 'Saving…' : 'Save'}</button></td></tr>;
+                  return <tr key={user.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors"><td className={TD}><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#E5E5EA] overflow-hidden flex items-center justify-center text-[13px] font-semibold text-[#6B7280]">{user.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : (user.display_name || user.username || user.email || 'U').charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="font-semibold text-[#1C1C1E] truncate">{user.display_name || user.username || 'Unnamed user'}</p><p className="text-[12px] text-[#6B7280] truncate">{user.email || (user.username ? `@${user.username}` : 'No email')}</p></div></div></td><td className={TD}><Badge tone={planTone(user.plan === 'free' ? null : user.plan)}>{plans.find((plan) => plan.id === user.plan)?.name || 'Free'}</Badge></td><td className={TD}><select value={selectedPlan} onChange={(event) => setDraftPlans((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]">{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}{plan.is_active ? '' : ' (inactive)'}</option>)}</select></td><td className={TD}><button type="button" onClick={() => savePlan(user)} disabled={!changed || savingUserId === user.user_id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-40"><Save className="w-3.5 h-3.5" aria-hidden="true" />{savingUserId === user.user_id ? 'Saving…' : 'Save'}</button></td></tr>;
                 })}</tbody>
               </table>
             </div>

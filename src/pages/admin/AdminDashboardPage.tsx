@@ -238,13 +238,13 @@ const VIEWS_BY_RANGE: Record<'7d' | '30d' | '90d', { day: string; views: number;
 const PLAN_DATA = [
   { name: 'Free', value: 62, color: '#007AFF' },
   { name: 'Pro', value: 26, color: '#AF52DE' },
-  { name: 'Business', value: 10, color: '#FF9500' },
+  { name: 'Starter', value: 10, color: '#34C759' },
   { name: 'Others', value: 2, color: '#8E8E93' },
 ];
 
 const DEMO_BUSINESSES: BusinessRow[] = [
   { id: '1', business_name: 'Urban Brew Café', email: 'sahilcafe@gmail.com', plan: 'pro', is_published: true, is_suspended: false, created_at: '2026-09-19T10:00:00Z', avatar_url: null, logo_url: null },
-  { id: '2', business_name: 'Rofik Godi Centre', email: 'rofikseat@gmail.com', plan: 'business', is_published: true, is_suspended: false, created_at: '2026-09-18T10:00:00Z', avatar_url: null, logo_url: null },
+  { id: '2', business_name: 'Rofik Godi Centre', email: 'rofikseat@gmail.com', plan: 'pro', is_published: true, is_suspended: false, created_at: '2026-09-18T10:00:00Z', avatar_url: null, logo_url: null },
   { id: '3', business_name: 'Glow & Grace Salon', email: 'glowgrace12@gmail.com', plan: 'free', is_published: true, is_suspended: false, created_at: '2026-09-18T09:00:00Z', avatar_url: null, logo_url: null },
   { id: '4', business_name: 'AutoCare Pro', email: 'autocarein@gmail.com', plan: 'pro', is_published: true, is_suspended: false, created_at: '2026-09-17T10:00:00Z', avatar_url: null, logo_url: null },
   { id: '5', business_name: 'Fresh Mart', email: 'freshmart@gmail.com', plan: 'free', is_published: false, is_suspended: true, created_at: '2026-09-17T08:00:00Z', avatar_url: null, logo_url: null },
@@ -319,8 +319,8 @@ export const AdminDashboardPage: React.FC = () => {
   const planBadge = (plan: string | null) => {
     if (plan === 'pro')
       return <span className="text-[13px] font-semibold text-[#C27000]">Pro</span>;
-    if (plan === 'business')
-      return <span className="text-[13px] font-semibold text-[#AF52DE]">Business</span>;
+    if (plan === 'starter')
+      return <span className="text-[13px] font-semibold text-[#34C759]">Starter</span>;
     return <span className="text-[13px] font-medium text-[#6B7280]">Free</span>;
   };
 

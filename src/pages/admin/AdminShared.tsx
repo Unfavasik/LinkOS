@@ -117,7 +117,7 @@ export const fmtDate = (iso: string | null | undefined): string => {
 export const planTone = (plan: string | null | undefined): keyof typeof BADGE_TONES => {
   const p = (plan || 'free').toLowerCase();
   if (p === 'pro') return 'amber';
-  if (p === 'business') return 'purple';
+  if (p === 'starter') return 'blue';
   return 'slate';
 };
 
