@@ -7,10 +7,6 @@ import {
   Check, X, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
   Star, Headphones, IndianRupee,
 } from 'lucide-react';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@astryxdesign/core/SegmentedControl';
 import { PhoneMockup } from './AboutPage';
 import { StorageService } from '../lib/storage';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans } from '../lib/plans';
@@ -156,17 +152,12 @@ export default function PricingPage() {
               </div>
             </ScrollReveal>
 
-            {/* Astryx segmented billing control */}
+            {/* Billing period tabs */}
             <ScrollReveal distance={24} delay={0.1} className="mt-8 flex justify-center">
-              <SegmentedControl
-                label="Billing interval"
-                size="md"
-                value={yearly ? 'yearly' : 'monthly'}
-                onChange={(val) => setYearly(val === 'yearly')}
-              >
-                <SegmentedControlItem value="monthly" label="Monthly" />
-                <SegmentedControlItem value="yearly" label="Yearly billing" />
-              </SegmentedControl>
+              <div role="tablist" aria-label="Billing period" className="inline-flex rounded-xl border border-[#D1D5DB] bg-white p-1 shadow-sm">
+                <button type="button" role="tab" aria-selected={!yearly} onClick={() => setYearly(false)} className={`min-w-28 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${!yearly ? 'bg-[#111827] text-white shadow-sm' : 'text-[#4B5563] hover:bg-[#F3F4F6]'}`}>Monthly</button>
+                <button type="button" role="tab" aria-selected={yearly} onClick={() => setYearly(true)} className={`min-w-28 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${yearly ? 'bg-[#111827] text-white shadow-sm' : 'text-[#4B5563] hover:bg-[#F3F4F6]'}`}>Yearly</button>
+              </div>
             </ScrollReveal>
           </div>
         </div>
@@ -192,7 +183,11 @@ export default function PricingPage() {
         )}
 
         <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-4" aria-label="Pricing plans">
-          {plans.map((p, idx) => (
+          {plans.map((p, idx) => {
+            const activeDiscount = yearly ? p.discount_percent : p.monthly_discount_percent;
+            const displayedPrice = yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100));
+            const listPrice = yearly ? p.monthly_price * 12 : p.monthly_price;
+            return (
             <ScrollReveal
               key={p.id}
               direction={idx === 0 ? 'left' : idx === plans.length - 1 ? 'right' : undefined}
@@ -209,11 +204,10 @@ export default function PricingPage() {
               >
                 {p.id === 'pro' && <BorderBeam duration={7} />}
                 <div className="h-full flex flex-col p-5">
-                  {p.id === 'pro' && (
-                    <span className="self-end -mt-1 mb-1 text-[11px] font-semibold tracking-wide text-[#007AFF]">
-                      Most Popular
-                    </span>
-                  )}
+                  <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
+                    {p.id === 'pro' ? <span className="text-[11px] font-semibold tracking-wide text-[#007AFF]">Most Popular</span> : <span aria-hidden="true" />}
+                    {activeDiscount > 0 && <span className="inline-flex items-center rounded-md bg-red-500 px-2 py-1 text-[10px] font-extrabold tracking-wide text-white">-{activeDiscount}%</span>}
+                  </div>
                   <IosIcon icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown} color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'} size="feature" />
                   <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                     {p.name}
@@ -222,18 +216,18 @@ export default function PricingPage() {
                   <p className="mt-3 flex items-center gap-1 text-[#111827]">
                     <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
                     <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-                      {yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100))}
+                      {displayedPrice}
                     </span>
                     <span className="text-[13px] text-[#6B7280]">{p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}</span>
                   </p>
                   {!yearly && p.monthly_discount_percent > 0 && p.monthly_price > 0 && (
                     <p className="text-[12px] font-medium text-[#15803D]">
-                      <span className="mr-1 text-[#9CA3AF] line-through">₹{p.monthly_price}</span>
+                      <span className="mr-1 text-[#9CA3AF] line-through">₹{listPrice}</span>
                       Save {p.monthly_discount_percent}% with monthly billing
                     </p>
                   )}
-                  {yearly && p.discount_percent > 0 && (
-                    <p className="text-[12px] font-medium text-[#15803D]">Save {p.discount_percent}% with yearly billing</p>
+                  {yearly && activeDiscount > 0 && (
+                    <p className="text-[12px] font-medium text-[#15803D]"><span className="mr-1 text-[#9CA3AF] line-through">₹{listPrice}</span>Save {activeDiscount}% with yearly billing</p>
                   )}
                   <ul className="mt-4 space-y-2 flex-1">
                     <li className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
@@ -270,7 +264,8 @@ export default function PricingPage() {
                 </div>
               </SpotlightCard>
             </ScrollReveal>
-          ))}
+            );
+          })}
         </section>
 
         {/* mobile contact card */}
