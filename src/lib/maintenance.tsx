@@ -106,7 +106,7 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
             </p>
             <h1
               id="maintenance-title"
-              className="mt-3 text-[38px] font-bold leading-[1.04] tracking-[-0.045em] text-[#10213F] sm:text-[56px]"
+              className="mt-3 whitespace-nowrap text-[clamp(26px,7.5vw,56px)] font-bold leading-[1.04] tracking-[-0.055em] text-[#10213F]"
             >
               Making LinkOS better.
             </h1>
