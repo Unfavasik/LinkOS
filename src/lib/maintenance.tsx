@@ -1,5 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from './supabase';
 
@@ -73,62 +74,99 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#F7FAFF] text-[#10213F]">
-      <video
-        src={MAINTENANCE_VIDEO}
-        poster={MAINTENANCE_POSTER}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover opacity-55"
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_8%,rgba(255,255,255,0.78),transparent_42%),linear-gradient(115deg,rgba(248,251,255,0.9),rgba(235,246,255,0.42)_52%,rgba(248,251,255,0.84))]" aria-hidden="true" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),rgba(255,255,255,0.58))]" aria-hidden="true" />
+    <main className="ios-glass-canvas flex min-h-screen flex-col overflow-x-clip">
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <video
+          src={MAINTENANCE_VIDEO}
+          poster={MAINTENANCE_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          className="h-full w-full object-cover"
+        />
+        <div className="ios-glass-video-veil absolute inset-0" />
+      </div>
 
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-7 sm:px-6">
-        <div className="w-full max-w-xl rounded-[30px] border border-white/80 bg-white/72 p-6 shadow-[0_24px_80px_rgba(24,72,130,0.18)] backdrop-blur-2xl sm:p-10">
-          <div className="flex items-center justify-between gap-3">
+      <header className="ios-glass-nav sticky top-0 z-30">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75"
+          >
+            <ArrowLeft className="-ml-1.5 h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+            <span className="hidden sm:inline">Back to Home</span>
+            <span className="sm:hidden">Home</span>
+          </Link>
+
+          <Link to="/" aria-label="Linkos home">
             <LinkOsLogo size="md" tone="dark" />
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#D5E4F7] bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-[#526784]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FFB800]" aria-hidden="true" />
-              Scheduled update
-            </span>
+          </Link>
+
+          <span className="ios-glass-pill inline-flex h-9 items-center gap-2 px-3 text-[12px] font-semibold text-[#1C1C1E]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF9F0A]" aria-hidden="true" />
+            Service update
+          </span>
+        </div>
+      </header>
+
+      <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <article className="ios-glass-card w-full max-w-[560px] p-6 sm:p-8 lg:p-10" aria-labelledby="maintenance-title">
+          <div className="ios-glass-squircle mx-auto flex items-center justify-center">
+            <Sparkles className="h-7 w-7 text-white" strokeWidth={2.2} aria-hidden="true" />
           </div>
 
-          <div className="mt-14 max-w-lg">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#1769D2]">We&apos;ll be back shortly</p>
-            <h1 className="mt-3 text-[38px] font-bold leading-[1.04] tracking-[-0.045em] text-[#10213F] sm:text-[56px]">
+          <div className="mt-6 text-center">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#007AFF]">
+              We&apos;ll be back shortly
+            </p>
+            <h1
+              id="maintenance-title"
+              className="mt-3 text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-[#1C1C1E] sm:text-[44px]"
+            >
               Making LinkOS better.
             </h1>
-            <p className="mt-5 max-w-md text-[15px] leading-7 text-[#526784] sm:text-[16px]">
+            <p className="mx-auto mt-4 max-w-[420px] text-[15px] leading-7 text-[#6E6E73] sm:text-[16px]">
               {message || DEFAULT_MAINTENANCE_MESSAGE}
             </p>
           </div>
 
-          <div className="mt-10">
+          <div className="ios-glass-showcase mt-8 px-4 py-1.5">
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#1769D2] px-5 text-[14px] font-bold text-white shadow-lg shadow-[#1769D2]/20 transition-colors hover:bg-[#0F56B6]"
+              onClick={handleStatusTap}
+              aria-label="Maintenance status"
+              className="flex w-full cursor-default items-center gap-3 py-3 text-left"
             >
-              Try again
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#34C759]/15 text-[#248A3D]">
+                <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-[#1C1C1E]">Your account is safe</span>
+                <span className="mt-0.5 block text-[12px] leading-5 text-[#6E6E73]">
+                  We&apos;re applying a short platform update.
+                </span>
+              </span>
+              <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#34C759]" aria-hidden="true" />
             </button>
           </div>
 
           <button
             type="button"
-            onClick={handleStatusTap}
-            aria-label="Maintenance status"
-            className="mt-10 flex w-full cursor-default items-center gap-2 border-t border-[#DCE7F4] pt-5 text-left text-[12px] text-[#68809D]"
+            onClick={() => window.location.reload()}
+            className="ios-glass-cta mt-6 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
           >
-            <span className="h-2 w-2 rounded-full bg-[#34C759]" aria-hidden="true" />
-            Your account and websites are safe. We&apos;re applying a short platform update.
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
           </button>
-        </div>
-      </div>
+
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[12px] font-medium text-[#6E6E73]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
+            Your data is secure with industry-standard encryption.
+          </p>
+        </article>
+      </section>
     </main>
   );
 };
