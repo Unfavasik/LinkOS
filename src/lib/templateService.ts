@@ -97,10 +97,10 @@ export function mergeTemplate(local: PageTemplate, o?: TemplateOverride): PageTe
   };
 }
 
-/** Admin-set badge (Bestseller / New / Pro / Hot) — falls back to Pro for pro templates. */
+/** Admin-set badge (Bestseller / New / Pro / Hot) — presents paid-tier templates as Premium. */
 export function templateBadge(t: { tags?: string[]; is_pro?: boolean }): string | null {
   const tag = (t.tags ?? []).find((x) => ['Bestseller', 'New', 'Pro', 'Hot'].includes(x));
-  return tag ?? (t.is_pro ? 'Pro' : null);
+  return tag === 'Pro' ? 'Premium' : tag ?? (t.is_pro ? 'Premium' : null);
 }
 
 /** Whether using this template requires a premium plan. */

@@ -683,7 +683,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
               {template.is_pro && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-bold">
                   <Crown className="w-3 h-3" />
-                  Pro
+                  Premium
                 </span>
               )}
             </div>

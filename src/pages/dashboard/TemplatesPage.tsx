@@ -214,7 +214,7 @@ export const TemplatesPage: React.FC = () => {
                   {template.is_pro && !isCurrent && (
                     <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
                       <Crown className="w-3 h-3" />
-                      Pro
+                      Premium
                     </span>
                   )}
                   <button
@@ -326,7 +326,7 @@ export const TemplatesPage: React.FC = () => {
                       {selected.is_pro && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
                           <Crown className="w-3 h-3" />
-                          Pro
+                          Premium
                         </span>
                       )}
                     </div>

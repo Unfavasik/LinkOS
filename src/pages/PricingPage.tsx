@@ -93,11 +93,23 @@ export default function PricingPage() {
       }
       return features;
     };
-    const features = [...new Set(plans.flatMap((plan) => [...featuresFor(plan)]))].filter((feature) => feature !== 'Everything in Starter');
+    const summarizedFeatures = new Set([
+      'Everything in Starter',
+      '1 business page',
+      'Up to 5 products/services',
+      'Unlimited products & services',
+      'Linkos branding',
+      'Remove Linkos branding',
+      'Basic templates',
+      'Premium templates',
+    ]);
+    const features = [...new Set(plans.flatMap((plan) => [...featuresFor(plan)]))]
+      .filter((feature) => !summarizedFeatures.has(feature));
     return [
       { label: 'Websites', values: plans.map((plan) => limitLabel(plan.website_limit, 'website')) },
       { label: 'Products & catalogs', values: plans.map((plan) => limitLabel(plan.product_limit, 'product')) },
-      { label: 'Storage', values: plans.map((plan) => plan.storage_limit_mb === null ? 'Unlimited' : plan.storage_limit_mb >= 1024 ? `${plan.storage_limit_mb / 1024} GB` : `${plan.storage_limit_mb} MB`) },
+      { label: 'LinkOS branding', values: plans.map((plan) => featuresFor(plan).has('Remove Linkos branding') ? 'Can be removed' : featuresFor(plan).has('Linkos branding') ? 'Shown on page' : '—') },
+      { label: 'Template library', values: plans.map((plan) => featuresFor(plan).has('Premium templates') ? 'Premium templates' : featuresFor(plan).has('Basic templates') ? 'Basic templates' : '—') },
       ...features.map((feature) => ({ label: feature, values: plans.map((plan) => featuresFor(plan).has(feature)) })),
     ];
   }, [plans]);

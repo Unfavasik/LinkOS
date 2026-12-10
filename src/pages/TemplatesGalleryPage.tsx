@@ -245,7 +245,7 @@ export const TemplatesGalleryPage: React.FC = () => {
               >
                 <SegmentedControlItem value="all" label="All Plans" />
                 <SegmentedControlItem value="free" label="Free" />
-                <SegmentedControlItem value="pro" label="Pro" />
+                <SegmentedControlItem value="pro" label="Premium" />
               </SegmentedControl>
             </div>
           </div>
@@ -368,15 +368,15 @@ export const TemplatesGalleryPage: React.FC = () => {
           </section>
         )}
 
-        {/* Go Pro banner */}
+        {/* Premium template access */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-10">
           <ScrollReveal distance={36} amount={0.14} margin="0px 0px 0px 0px">
             <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <IosIcon icon={Crown} color="orange" size="feature" />
               <div className="min-w-0 flex-1">
-                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Access All Pro Templates</h3>
+                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Premium templates included with Starter & Pro</h3>
                 <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                  Upgrade for full access to every industry layout, custom domain support, and future releases.
+                  Choose a paid plan for the complete template library and new design releases.
                 </p>
               </div>
               <Link
@@ -448,7 +448,7 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
           )}
           {template.is_pro && !badge && (
             <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500] text-white text-[11px] font-semibold">
-              <Crown className="w-2.5 h-2.5" /> Pro
+              <Crown className="w-2.5 h-2.5" /> Premium
             </span>
           )}
         </Link>
