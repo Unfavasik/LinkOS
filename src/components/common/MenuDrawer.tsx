@@ -10,9 +10,10 @@ import {
   BookOpen,
   ChevronRight,
   PlusCircle,
-  Search,
+  Globe,
+  Package,
+  Layers,
   BarChart3,
-  Link2,
   Info,
   HelpCircle,
   LogIn,
@@ -60,11 +61,16 @@ const MAIN_ITEMS: MenuItem[] = [
   { label: 'Resources', icon: BookOpen, color: 'teal', to: '/resources' },
 ];
 
-const BUSINESS_ITEMS: MenuItem[] = [
-  { label: 'Create Your Page', icon: PlusCircle, color: 'blue', to: '/signup' },
-  { label: 'Explore Businesses', icon: Search, color: 'teal', to: '/templates' },
-  { label: 'Business Dashboard', icon: BarChart3, color: 'orange', to: '/dashboard' },
-  { label: 'My Linkos Page', icon: Link2, color: 'blue', to: '/dashboard' },
+const WORKSPACE_ITEMS_LOGGED_IN: MenuItem[] = [
+  { label: 'Dashboard Overview', icon: BarChart3, color: 'blue', to: '/dashboard' },
+  { label: 'My Websites', icon: Globe, color: 'teal', to: '/dashboard/websites' },
+  { label: 'Create New Website', icon: PlusCircle, color: 'green', to: '/dashboard/websites/new' },
+  { label: 'Products & Catalog', icon: Package, color: 'orange', to: '/dashboard/products' },
+];
+
+const GET_STARTED_ITEMS_LOGGED_OUT: MenuItem[] = [
+  { label: 'Create Free Page', icon: PlusCircle, color: 'blue', to: '/signup' },
+  { label: 'Interactive Studio', icon: Layers, color: 'purple', to: '/studio' },
 ];
 
 const COMPANY_ITEMS: MenuItem[] = [
@@ -214,15 +220,37 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
                 </motion.button>
               </div>
 
+              {/* Workspace Context Switcher (Unified across Public Site & Dashboard) */}
+              {loggedIn && (
+                <div className="mb-4 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80">
+                  <Link
+                    to="/"
+                    onClick={onClose}
+                    className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white text-[13px] font-semibold text-[#007AFF] shadow-xs transition-colors"
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                    <span>Public Site</span>
+                  </Link>
+                  <Link
+                    to={admin ? '/admin' : '/dashboard'}
+                    onClick={onClose}
+                    className="flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60 transition-colors"
+                  >
+                    {admin ? <ShieldCheck className="w-3.5 h-3.5" /> : <BarChart3 className="w-3.5 h-3.5" />}
+                    <span>{admin ? 'Admin Panel' : 'Dashboard'}</span>
+                  </Link>
+                </div>
+              )}
+
               <div className="space-y-5">
                 <nav aria-label="Main">
-                  <SectionGroup label="Main" items={MAIN_ITEMS} onClose={onClose} delay={0.05} />
+                  <SectionGroup label="Explore Linkos" items={MAIN_ITEMS} onClose={onClose} delay={0.05} />
                 </nav>
 
-                <nav aria-label="For Business">
+                <nav aria-label={loggedIn ? 'Your Workspace' : 'Get Started'}>
                   <SectionGroup
-                    label="For Business"
-                    items={BUSINESS_ITEMS}
+                    label={loggedIn ? 'Your Workspace' : 'Get Started'}
+                    items={loggedIn ? WORKSPACE_ITEMS_LOGGED_IN : GET_STARTED_ITEMS_LOGGED_OUT}
                     onClose={onClose}
                     delay={0.1}
                   />

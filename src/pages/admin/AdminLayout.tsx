@@ -45,33 +45,57 @@ import { AdminEditProfileModal } from '../../components/admin/AdminEditProfileMo
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import ScrollAnimation from '../../components/ui/scroll-animation';
 
-const NAV_ITEMS: {
+type AdminNavItem = {
   label: string;
   icon: React.ElementType;
   color: IosIconColor;
   to?: string;
   chevron?: boolean;
   section: AdminSection;
-}[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, color: 'blue', to: '/admin', section: 'dashboard' },
-  { label: 'Users', icon: Users, color: 'teal', to: '/admin/users', chevron: true, section: 'users' },
-  { label: 'Businesses', icon: Store, color: 'blue', to: '/admin/businesses', chevron: true, section: 'businesses' },
-  { label: 'Pages', icon: FileText, color: 'blue', to: '/admin/pages', section: 'pages' },
-  { label: 'Templates', icon: LayoutGrid, color: 'purple', to: '/admin/templates', chevron: true, section: 'templates' },
-  { label: 'Plans & Payments', icon: CreditCard, color: 'green', to: '/admin/plans', section: 'plans' },
-  { label: 'Orders & Bookings', icon: ClipboardList, color: 'green', to: '/admin/orders', section: 'orders' },
-  { label: 'Inquiries / Leads', icon: Inbox, color: 'teal', to: '/admin/inquiries', section: 'inquiries' },
-  { label: 'Support Tickets', icon: Headset, color: 'teal', to: '/admin/support', section: 'inquiries' },
-  { label: 'Feedback', icon: MessageSquareHeart, color: 'purple', to: '/admin/feedback', section: 'inquiries' },
-  { label: 'Reviews & Reports', icon: BarChart3, color: 'orange', to: '/admin/reviews', section: 'reviews' },
-  { label: 'QR Codes', icon: QrCode, color: 'teal', to: '/admin/qr-codes', section: 'qr-codes' },
-  { label: 'Announcements', icon: Megaphone, color: 'orange', to: '/admin/announcements', section: 'announcements' },
-  { label: 'Send Notifications', icon: Bell, color: 'orange', to: '/admin/notifications', section: 'announcements' },
-  { label: 'Guides', icon: GraduationCap, color: 'indigo', to: '/admin/guides', section: 'announcements' },
-  { label: 'Analytics', icon: BarChart3, color: 'orange', to: '/admin/analytics', section: 'analytics' },
-  { label: 'Settings', icon: Settings, color: 'gray', to: '/admin/settings', section: 'settings' },
-  { label: 'Manage Admins', icon: ShieldCheck, color: 'red', to: '/admin/manage-admins', section: 'manage-admins' },
+};
+
+const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
+  {
+    title: 'Overview & People',
+    items: [
+      { label: 'Dashboard', icon: LayoutDashboard, color: 'blue', to: '/admin', section: 'dashboard' },
+      { label: 'Users', icon: Users, color: 'teal', to: '/admin/users', chevron: true, section: 'users' },
+      { label: 'Businesses', icon: Store, color: 'blue', to: '/admin/businesses', chevron: true, section: 'businesses' },
+      { label: 'Pages', icon: FileText, color: 'blue', to: '/admin/pages', section: 'pages' },
+    ],
+  },
+  {
+    title: 'Catalog & Commerce',
+    items: [
+      { label: 'Templates', icon: LayoutGrid, color: 'purple', to: '/admin/templates', chevron: true, section: 'templates' },
+      { label: 'Plans & Payments', icon: CreditCard, color: 'green', to: '/admin/plans', section: 'plans' },
+      { label: 'Orders & Bookings', icon: ClipboardList, color: 'green', to: '/admin/orders', section: 'orders' },
+      { label: 'QR Codes', icon: QrCode, color: 'teal', to: '/admin/qr-codes', section: 'qr-codes' },
+    ],
+  },
+  {
+    title: 'Engagement & Content',
+    items: [
+      { label: 'Inquiries / Leads', icon: Inbox, color: 'teal', to: '/admin/inquiries', section: 'inquiries' },
+      { label: 'Support Tickets', icon: Headset, color: 'teal', to: '/admin/support', section: 'inquiries' },
+      { label: 'Feedback', icon: MessageSquareHeart, color: 'purple', to: '/admin/feedback', section: 'inquiries' },
+      { label: 'Reviews & Reports', icon: BarChart3, color: 'orange', to: '/admin/reviews', section: 'reviews' },
+      { label: 'Announcements', icon: Megaphone, color: 'orange', to: '/admin/announcements', section: 'announcements' },
+      { label: 'Send Notifications', icon: Bell, color: 'orange', to: '/admin/notifications', section: 'announcements' },
+      { label: 'Guides', icon: GraduationCap, color: 'indigo', to: '/admin/guides', section: 'announcements' },
+    ],
+  },
+  {
+    title: 'System & Access',
+    items: [
+      { label: 'Analytics', icon: BarChart3, color: 'orange', to: '/admin/analytics', section: 'analytics' },
+      { label: 'Settings', icon: Settings, color: 'gray', to: '/admin/settings', section: 'settings' },
+      { label: 'Manage Admins', icon: ShieldCheck, color: 'red', to: '/admin/manage-admins', section: 'manage-admins' },
+    ],
+  },
 ];
+
+const NAV_ITEMS: AdminNavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 const NOTIF_META: Record<AdminNotification['kind'], { icon: React.ElementType; color: IosIconColor }> = {
   business: { icon: UserPlus, color: 'green' },
@@ -209,51 +233,72 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar (Desktop left fixed; Mobile right slide-in unified with Public & Dashboard drawers) */}
       <aside
-        className={`ios-glass-panel fixed inset-y-0 left-0 w-[264px] border-r flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`ios-glass-panel fixed inset-y-0 right-0 lg:right-auto lg:left-0 w-[280px] lg:w-[264px] border-l lg:border-l-0 lg:border-r flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
+          drawerOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         aria-label="Admin sidebar"
       >
-        <div className="px-5 pt-5 pb-4 border-b border-black/[0.06]">
-          <LinkOsLogo size="md" tone="dark" />
-          <p className="mt-1 text-[12px] font-medium text-[#6B7280]">
-            Admin workspace
-          </p>
+        <div className="px-5 pt-5 pb-4 border-b border-black/[0.06] flex items-center justify-between gap-2">
+          <div>
+            <LinkOsLogo size="md" tone="dark" />
+            <p className="mt-1 text-[12px] font-medium text-[#6B7280]">
+              Admin workspace
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close admin menu"
+            className="lg:hidden w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 space-y-0.5 py-3" aria-label="Admin navigation">
-          {NAV_ITEMS.filter((item) => canAccessSection(effectiveRole, item.section)).map(
-            ({ label, icon, color, to, chevron }) => (
-              <NavLink
-                key={label}
-                to={to || '/admin'}
-                end={to === '/admin'}
-                onClick={to ? () => setDrawerOpen(false) : (e) => e.preventDefault()}
-                className={({ isActive }) =>
-                  `ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium transition-colors ${
-                    isActive && to
-                      ? 'bg-[#007AFF] text-white'
-                      : 'text-[#1C1C1E] hover:bg-[#F2F2F7]'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <IosIcon icon={icon} color={color} size="row" />
-                    <span className="flex-1 truncate">{label}</span>
-                    {chevron && (
-                      <ChevronRight
-                        className={`w-4 h-4 shrink-0 ${isActive && to ? 'text-white/80' : 'text-[#C7C7CC]'}`}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            ),
-          )}
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4" aria-label="Admin navigation">
+          {NAV_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => canAccessSection(effectiveRole, item.section));
+            if (visibleItems.length === 0) return null;
+            return (
+              <div key={group.title}>
+                <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
+                  {group.title}
+                </p>
+                <div className="space-y-0.5">
+                  {visibleItems.map(({ label, icon, color, to, chevron }) => (
+                    <NavLink
+                      key={label}
+                      to={to || '/admin'}
+                      end={to === '/admin'}
+                      onClick={to ? () => setDrawerOpen(false) : (e) => e.preventDefault()}
+                      className={({ isActive }) =>
+                        `ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium transition-colors ${
+                          isActive && to
+                            ? 'bg-[#007AFF] text-white'
+                            : 'text-[#1C1C1E] hover:bg-[#F2F2F7]'
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <IosIcon icon={icon} color={color} size="row" />
+                          <span className="flex-1 truncate">{label}</span>
+                          {chevron && (
+                            <ChevronRight
+                              className={`w-4 h-4 shrink-0 ${isActive && to ? 'text-white/80' : 'text-[#C7C7CC]'}`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
         {/* Pro card */}
@@ -286,16 +331,11 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
 
       {/* Main */}
       <div className="lg:ml-[264px] min-h-screen flex flex-col">
-        {/* Topbar */}
+        {/* Topbar — Unified Logo Left, Actions + Mobile Menu Right */}
         <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-3 px-4 sm:gap-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
-            className="lg:hidden w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-[#1C1C1E] hover:bg-white/75 transition-colors"
-          >
-            <Menu className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <div className="lg:hidden shrink-0">
+            <LinkOsLogo size="sm" tone="dark" />
+          </div>
           <div className="relative flex-1 max-w-md" ref={searchBoxRef}>
             <Search
               className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none"
@@ -541,6 +581,15 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 </>
               )}
             </div>
+            {/* Right-aligned mobile menu button — matches PublicNavbar & DashboardLayout */}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open admin menu"
+              className="lg:hidden w-10 h-10 shrink-0 rounded-xl border border-white/85 bg-white/65 hover:bg-white/90 flex items-center justify-center text-[#1C1C1E] transition-colors"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
           </div>
         </header>
 

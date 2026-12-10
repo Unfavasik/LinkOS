@@ -41,6 +41,7 @@ import { PublicProfilePage } from './pages/PublicProfilePage';
 import { PublicWebsitePage } from './pages/PublicWebsitePage';
 import { SuspendedAccountPage } from './pages/SuspendedAccountPage';
 import { LegalPage } from './pages/LegalPage';
+import { DeleteAccountPage } from './pages/DeleteAccountPage';
 import { MyWebsitesPage } from './pages/dashboard/MyWebsitesPage';
 import { CreateWebsitePage } from './pages/dashboard/CreateWebsitePage';
 import { WebsiteManagePage } from './pages/dashboard/WebsiteManagePage';
@@ -218,6 +219,7 @@ export default function App() {
           <Route path="/resources/guides/:slug" element={<GuideArticlePage />} />
           <Route path="/resources/:slug" element={<ResourceArticlePage />} />
           <Route path="/legal" element={<LegalPage />} />
+          <Route path="/delete-account" element={<DeleteAccountPage standalone />} />
           <Route path="/help" element={<HelpCenterPage />} />
           <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/help/contact" element={<ContactSupportPage />} />
@@ -276,6 +278,7 @@ export default function App() {
             <Route path="profile" element={<EditProfilePage />} />
             <Route path="assistant" element={<NeedleAssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="delete-account" element={<DeleteAccountPage />} />
           </Route>
 
           {/* Public Mobile-First Business Page */}

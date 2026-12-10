@@ -326,7 +326,7 @@ export const StorageService = {
       const match = profiles.find((p) => p.user_id === user.id || (user.username && p.username === user.username));
       if (match) {
         if (isSupabaseConfigured && supabase && match.user_id === user.id) {
-          await this.saveProfile(match);
+          void this.saveProfile(match, { skipExistingLookup: true }).catch(() => undefined);
         }
         return match;
       }
@@ -363,11 +363,9 @@ export const StorageService = {
       };
       profiles.push(defaultProfile);
       localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
-      // A Supabase-authenticated user must also have a server-side profile.
-      // Keeping this local-only made new accounts disappear from admin lists
-      // until they happened to save the profile manually.
+      // Sync to Supabase in the background without recursively calling getCurrentUserProfile.
       if (isSupabaseConfigured && supabase) {
-        await this.saveProfile(defaultProfile);
+        void this.saveProfile(defaultProfile, { skipExistingLookup: true }).catch(() => undefined);
       }
       return defaultProfile;
     } catch {
@@ -477,8 +475,31 @@ export const StorageService = {
     return available;
   },
 
-  async saveProfile(profile: Profile): Promise<Profile> {
-  const existing = await this.getCurrentUserProfile().catch(() => null);
+  async saveProfile(
+    profile: Profile,
+    options?: { skipExistingLookup?: boolean },
+  ): Promise<Profile> {
+  let existing: Profile | null = null;
+  if (!options?.skipExistingLookup) {
+    const activeUser = this.getActiveUser();
+    if (isSupabaseConfigured && supabase && activeUser?.id) {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', activeUser.id)
+          .maybeSingle();
+        if (!error && data) {
+          existing = data as Profile;
+        }
+      } catch {
+        // Fall back to local cache below
+      }
+    }
+    if (!existing && activeUser) {
+      existing = this.findLocalProfile(activeUser);
+    }
+  }
   const authoritativePlan = normalizePlanTier(existing?.plan || this.getActiveUser()?.plan || profile.plan);
   const entitlements = await getLivePlanEntitlements(authoritativePlan);
 

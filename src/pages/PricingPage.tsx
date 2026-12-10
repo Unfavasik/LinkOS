@@ -1,4 +1,5 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
+import { MobileTabBar } from '../components/common/MobileTabBar';
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -118,7 +119,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip pb-20 md:pb-0">
       <PublicNavbar />
       <ScrollProgressBar />
 
@@ -271,8 +272,9 @@ export default function PricingPage() {
           </div>
         )}
 
-        <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-4" aria-label="Pricing plans">
+        <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 items-stretch" aria-label="Pricing plans">
           {plans.map((p, idx) => {
+            const isPro = p.id === 'pro';
             const activeDiscount = yearly ? p.discount_percent : p.monthly_discount_percent;
             const displayedPrice = yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100));
             const listPrice = yearly ? p.monthly_price * 12 : p.monthly_price;
@@ -282,101 +284,173 @@ export default function PricingPage() {
               direction={idx === 0 ? 'left' : idx === plans.length - 1 ? 'right' : undefined}
               delay={idx * 0.06}
               distance={44}
-              className="h-full"
+              className={`h-full ${isPro ? 'md:-translate-y-1.5' : ''}`}
             >
               <SpotlightCard
-                className={`h-full relative rounded-2xl border bg-white transition-colors ${
-                  p.id === 'pro'
-                    ? 'border-[#007AFF] ring-1 ring-[#007AFF]/20'
-                    : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
+                spotColor={isPro ? 'rgba(0, 122, 255, 0.13)' : 'rgba(0, 122, 255, 0.08)'}
+                className={`h-full relative rounded-2xl transition-colors ${
+                  isPro
+                    ? 'ios-pro-featured-card'
+                    : 'border border-[#E5E5EA] bg-white hover:border-[#C7C7CC]'
                 }`}
               >
-                {p.id === 'pro' && <BorderBeam duration={7} />}
+                {isPro && (
+                  <div
+                    aria-hidden="true"
+                    className="ios-pro-top-bar pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px]"
+                  />
+                )}
+                {isPro && <BorderBeam duration={7} />}
                 {activeDiscount > 0 ? (
                   <div
                     aria-label={`${activeDiscount}% discount`}
-                    className="pointer-events-none absolute top-0 right-0 z-20 h-[112px] w-[112px] overflow-hidden"
+                    className="pointer-events-none absolute top-0 right-0 z-20 h-[120px] w-[120px] overflow-hidden rounded-tr-2xl"
                   >
-                    <div className="absolute top-[25px] -right-[36px] flex h-[26px] w-[148px] rotate-45 items-center justify-center border-y border-white/25 bg-gradient-to-r from-[#FF3B30] via-[#FF2D55] to-[#E11D48] text-center shadow-[0_4px_12px_rgba(255,45,85,0.28)]">
-                      <span className="text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-white tabular-nums leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]">
+                    <div className="ios-discount-ribbon absolute top-[25px] -right-[38px] flex h-[30px] w-[156px] rotate-45 items-center justify-center text-center">
+                      <span className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-white tabular-nums leading-none">
                         {activeDiscount}% OFF
                       </span>
                     </div>
                   </div>
                 ) : !yearly && p.monthly_price > 0 && p.discount_percent > 0 ? (
-                  <div className="absolute top-0 right-0 z-20 h-[116px] w-[116px] overflow-hidden">
+                  <div className="pointer-events-none absolute top-0 right-0 z-20 h-[124px] w-[124px] overflow-hidden rounded-tr-2xl">
                     <button
                       type="button"
                       onClick={() => setYearly(true)}
                       aria-label={`Switch to yearly billing to save ${p.discount_percent}%`}
-                      className="absolute top-[23px] -right-[37px] flex h-[32px] w-[152px] rotate-45 cursor-pointer flex-col items-center justify-center border-y border-white/30 bg-gradient-to-r from-[#007AFF] via-[#2B8CFF] to-[#0062CC] text-center shadow-[0_4px_12px_rgba(0,122,255,0.26)] transition-opacity hover:opacity-95 focus-visible:outline-none"
+                      className="ios-discount-ribbon--yearly pointer-events-auto absolute top-[23px] -right-[38px] flex h-[34px] w-[156px] rotate-45 cursor-pointer flex-col items-center justify-center text-center transition-opacity focus-visible:outline-none"
                     >
-                      <span className="text-[10px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.18)]">
+                      <span className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none">
                         {p.discount_percent}% OFF
                       </span>
-                      <span className="mt-0.5 text-[7.5px] font-bold uppercase tracking-[0.14em] text-white/90 leading-none">
-                        Yearly
+                      <span className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white/95 leading-none">
+                        On Yearly
                       </span>
                     </button>
                   </div>
                 ) : null}
-                <div className="h-full flex flex-col p-5">
-                  <div className="mb-2 flex min-h-6 items-center justify-between gap-2 pr-14">
-                    {p.id === 'pro' ? <span className="text-[11px] font-semibold tracking-wide text-[#007AFF]">Most Popular</span> : <span aria-hidden="true" />}
+
+                <div className={`h-full flex flex-col ${isPro ? 'p-6 pt-5' : 'p-5'}`}>
+                  <div className="mb-3 flex min-h-6 items-center justify-between gap-2 pr-16">
+                    {isPro ? (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-[#007AFF]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#007AFF]" aria-hidden="true" />
+                        <span>Most Popular</span>
+                        <span aria-hidden="true" className="text-[#007AFF]/40">·</span>
+                        <span className="font-semibold tracking-[0.04em] text-[#1D4ED8]/80 normal-case">Best Value</span>
+                      </span>
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
                   </div>
-                  <IosIcon icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown} color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'} size="feature" />
-                  <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                    {p.name}
-                  </h2>
-                  <p className="text-[13px] text-[#6B7280]">{p.tagline}</p>
-                  <p className="mt-3 flex items-center gap-1 text-[#111827]">
-                    <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
-                    <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-                      {displayedPrice}
-                    </span>
-                    <span className="text-[13px] text-[#6B7280]">{p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}</span>
-                  </p>
-                  {!yearly && p.monthly_discount_percent > 0 && p.monthly_price > 0 && (
-                    <p className="text-[12px] font-medium text-[#15803D]">
-                      <span className="mr-1 text-[#9CA3AF] line-through">₹{listPrice}</span>
-                      Save {p.monthly_discount_percent}% with monthly billing
+
+                  <div className="flex items-center gap-3.5">
+                    <IosIcon
+                      icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown}
+                      color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'}
+                      size="feature"
+                    />
+                    <div className="min-w-0 pr-8">
+                      <h2 className={`${isPro ? 'text-[20px] font-bold text-[#0F172A]' : 'text-[18px] font-semibold text-[#1C1C1E]'} tracking-[-0.02em] leading-tight`}>
+                        {p.name}
+                      </h2>
+                      <p className={`mt-0.5 text-[13px] leading-snug ${isPro ? 'text-[#475569]' : 'text-[#6B7280]'}`}>
+                        {p.tagline}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={`mt-5 pb-4 border-b ${isPro ? 'border-[#007AFF]/15' : 'border-[#E5E5EA]/80'}`}>
+                    <p className="flex items-baseline gap-1 text-[#0F172A]">
+                      <IndianRupee className={`${isPro ? 'w-5 h-5' : 'w-4 h-4'} self-center text-[#0F172A]`} strokeWidth={2.4} aria-label="Rupees" />
+                      <span className={`${isPro ? 'text-[34px]' : 'text-[30px]'} font-bold tracking-[-0.03em] tabular-nums leading-none`}>
+                        {displayedPrice}
+                      </span>
+                      <span className="ml-0.5 text-[13px] font-medium text-[#6B7280]">
+                        {p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}
+                      </span>
                     </p>
-                  )}
-                  {yearly && activeDiscount > 0 && (
-                    <p className="text-[12px] font-medium text-[#15803D]"><span className="mr-1 text-[#9CA3AF] line-through">₹{listPrice}</span>Save {activeDiscount}% with yearly billing</p>
-                  )}
-                  <ul className="mt-4 space-y-2 flex-1">
-                    <li className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
-                      <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{limitLabel(p.website_limit, 'website')}</span>
+
+                    {!yearly && p.monthly_discount_percent > 0 && p.monthly_price > 0 ? (
+                      <p className="mt-1.5 text-[12px] font-medium text-[#15803D] tabular-nums">
+                        <span className="mr-1.5 text-[#9CA3AF] line-through">₹{listPrice}</span>
+                        Save {p.monthly_discount_percent}% with monthly billing
+                      </p>
+                    ) : yearly && activeDiscount > 0 ? (
+                      <p className="mt-1.5 text-[12px] font-medium text-[#15803D] tabular-nums">
+                        <span className="mr-1.5 text-[#9CA3AF] line-through">₹{listPrice}</span>
+                        Save {activeDiscount}% with yearly billing
+                      </p>
+                    ) : isPro ? (
+                      <p className="mt-1.5 text-[12px] font-medium text-[#007AFF]/85">
+                        Full suite unlocked · Priority support included
+                      </p>
+                    ) : (
+                      <p className="mt-1.5 text-[12px] text-[#8E8E93]">
+                        {p.id === 'free' ? 'No credit card required' : 'Flexible billing · Cancel anytime'}
+                      </p>
+                    )}
+                  </div>
+
+                  <ul className="mt-4 space-y-2.5 flex-1">
+                    <li className={`flex items-start gap-2.5 text-[14px] leading-[1.4] ${isPro ? 'font-medium text-[#0F172A]' : 'text-[#3C3C43]'}`}>
+                      <Check className={`w-4 h-4 shrink-0 mt-0.5 ${isPro ? 'text-[#007AFF]' : 'text-[#34C759]'}`} strokeWidth={2.4} />
+                      <span>{limitLabel(p.website_limit, 'website')}</span>
                     </li>
-                    {p.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-[14px] text-[#3C3C43] leading-[1.4]">
-                        <Check className="w-4 h-4 text-[#34C759] shrink-0 mt-0.5" /> <span>{f}</span>
-                      </li>
-                    ))}
+                    {p.features.map((f) => {
+                      const isAnchorFeature = f.toLowerCase().includes('everything in starter');
+                      return (
+                        <li
+                          key={f}
+                          className={`flex items-start gap-2.5 text-[14px] leading-[1.4] ${
+                            isAnchorFeature
+                              ? 'font-semibold text-[#0F172A]'
+                              : isPro
+                                ? 'text-[#1E293B]'
+                                : 'text-[#3C3C43]'
+                          }`}
+                        >
+                          <Check
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${isAnchorFeature ? 'text-[#007AFF]' : 'text-[#34C759]'}`}
+                            strokeWidth={isAnchorFeature ? 2.6 : 2.2}
+                          />
+                          <span>{f}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
-                  {p.id === 'free' ? (
-                    <Link
-                      to="/signup"
-                      className="mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] transition-colors"
-                    >
-                      {p.id === 'free' ? 'Get Started' : `Start ${p.name}`}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleChoosePlan(p.id)}
-                      className={`mt-5 inline-flex items-center justify-center rounded-xl h-10 text-[14px] font-semibold transition-colors ${
-                        purchased === p.id
-                          ? 'bg-[#34C759] text-white'
-                          : p.id === 'pro'
-                          ? 'inspira-shimmer-btn bg-[#007AFF] hover:bg-[#0066D6] text-white'
-                          : 'border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E]'
-                      }`}
-                    >
-                      {purchased === p.id ? 'Purchased — Active' : `Start ${p.name}`}
-                    </button>
-                  )}
+
+                  <div className="mt-6">
+                    {p.id === 'free' ? (
+                      <Link
+                        to="/signup"
+                        className="ios-free-cta-btn group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all"
+                      >
+                        <span>Get Started</span>
+                        <ArrowRight className="w-4 h-4 text-[#475569] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleChoosePlan(p.id)}
+                        className={`group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all ${
+                          purchased === p.id
+                            ? 'bg-[#34C759] text-white'
+                            : isPro
+                              ? 'ios-pro-cta-btn inspira-shimmer-btn text-white'
+                              : 'ios-starter-cta-btn text-white'
+                        }`}
+                      >
+                        <span>{purchased === p.id ? 'Purchased — Active' : `Start ${p.name}`}</span>
+                        {purchased !== p.id && (
+                          <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+                    <p className="mt-2.5 text-center text-[11.5px] font-medium text-[#64748B]">
+                      Instant upgrade · Cancel anytime
+                    </p>
+                  </div>
                 </div>
               </SpotlightCard>
             </ScrollReveal>
@@ -563,6 +637,7 @@ export default function PricingPage() {
       </div>
 
       <Footer />
+      <MobileTabBar active="Pricing" />
     </div>
   );
 }

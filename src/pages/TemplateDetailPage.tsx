@@ -1,4 +1,5 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
+import { MobileTabBar } from '../components/common/MobileTabBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -316,6 +317,7 @@ export const TemplateDetailPage: React.FC = () => {
           onClose={() => setPaywallOpen(false)}
         />
       )}
+      <MobileTabBar active="Templates" />
     </div>
   );
 };

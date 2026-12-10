@@ -411,27 +411,27 @@ const POLICIES: Policy[] = [
       'Clear, transparent steps for permanently deleting your Linkos account, public storefronts, uploaded media, and personal records.',
     summaryPoints: [
       'Deleting your account immediately unpublishes all public Linkos pages and QR links.',
-      'Profiles, catalogs, and uploaded media are permanently purged from active storage.',
-      'Minimal billing or fraud-prevention records are retained only where legally required.',
+      'All account records, websites, catalogs, and data are permanently purged from our servers within 7 days.',
+      'You can cancel your deletion request anytime during the 7-day grace window before permanent removal.',
     ],
     sections: [
       {
         id: 'deleting-account',
         number: '01',
         title: 'Requesting Permanent Account Deletion',
-        body: 'You can initiate account deletion directly from Dashboard → Settings or by messaging our support team from your registered email address. Once confirmed, your profile, storefronts, product catalogs, and uploaded images are queued for permanent removal.',
+        body: 'You can apply for permanent account deletion anytime from the Delete Account page or Dashboard → Settings. Once confirmed, your profile, storefronts, product catalogs, orders, analytics, and stored records are scheduled for permanent deletion from our servers within 7 days.',
       },
       {
         id: 'immediate-unpublish',
         number: '02',
-        title: 'Immediate Unpublishing of Public Links',
-        body: 'As soon as your deletion request is confirmed, all public storefront URLs and QR destinations linked to your account are taken offline immediately so visitors can no longer view them.',
+        title: 'Immediate Unpublishing & 7-Day Grace Period',
+        body: 'As soon as your deletion request is submitted, all public storefront URLs and QR destinations linked to your account are taken offline immediately. If you change your mind within the 7-day window, you can cancel the request to restore your account before permanent erasure.',
       },
       {
         id: 'legal-retention',
         number: '03',
-        title: 'Backup Purging & Legal Retention',
-        body: 'Encrypted backups cycle out automatically within 30 days. Certain minimal transaction invoices or security audit records may be retained strictly as required by tax, accounting, or anti-fraud regulations.',
+        title: 'Permanent Server Purge & Legal Retention',
+        body: 'Once the 7-day window completes, all account and business data is permanently purged from our active servers and cannot be recovered. Minimal transaction invoices or security audit records may be retained strictly as required by tax, accounting, or anti-fraud regulations.',
       },
     ],
   },
@@ -1281,6 +1281,30 @@ export const LegalPage: React.FC = () => {
                         </section>
                       ))}
                     </div>
+
+                    {/* Direct Action Card for Data Deletion Policy */}
+                    {active.id === 'data-deletion' && (
+                      <div className="mt-6 rounded-[20px] border border-[#FF3B30]/30 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                          <IosIcon icon={Trash2} color="red" size="row" />
+                          <div>
+                            <p className="text-[15px] font-semibold text-[#111827]">
+                              Ready to delete your account?
+                            </p>
+                            <p className="mt-0.5 text-[13px] text-[#6B7280] leading-[1.45]">
+                              Submit a deletion request online — all of your data will be permanently erased from our servers within 7 days.
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          to="/delete-account"
+                          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF3B30] hover:bg-[#E02E24] px-4 h-10 text-[13.5px] font-semibold text-white transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4 text-white" />
+                          <span>Open Delete Account Page</span>
+                        </Link>
+                      </div>
+                    )}
 
                     {/* Verification Stamp + Prev / Next Policy Pagination */}
                     <div className="mt-8 pt-6 border-t border-[#1C1C1E]/8">

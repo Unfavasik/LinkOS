@@ -12,6 +12,8 @@ import {
   Crown,
   Lock,
   ArrowRight,
+  Trash2,
+  Clock,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { StorageService } from '../../lib/storage';
@@ -23,6 +25,12 @@ import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import {
+  DELETION_GRACE_DAYS,
+  getDeletionCountdown,
+  getMyAccountDeletionRequest,
+  type AccountDeletionRequest,
+} from '../../lib/accountDeletion';
 
 export const SettingsPage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
@@ -40,12 +48,29 @@ export const SettingsPage: React.FC = () => {
   // Custom domain preview
   const [customDomain, setCustomDomain] = useState('anantseatcovers.in');
   const [domainNotice, setDomainNotice] = useState<string | null>(null);
+  const [deletionReq, setDeletionReq] = useState<AccountDeletionRequest | null>(null);
 
   useEffect(() => {
     if (profile?.username) {
       setUsername(profile.username);
     }
   }, [profile?.username]);
+
+  useEffect(() => {
+    let alive = true;
+    void getMyAccountDeletionRequest()
+      .then((req) => {
+        if (alive) setDeletionReq(req);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const deletionCountdown = deletionReq
+    ? getDeletionCountdown(deletionReq.scheduled_purge_at)
+    : null;
 
   const handleCheckAvailability = async (val: string) => {
     if (!entitlements.canUseCustomDomain) return;
@@ -403,6 +428,41 @@ export const SettingsPage: React.FC = () => {
               onClick={handleResetDemo}
             />
           </div>
+        </div>
+      </ScrollReveal>
+
+      {/* 5. Delete Account (7-Day Permanent Server Deletion) */}
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="bg-white p-5 rounded-2xl border border-[#FF3B30]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <IosIcon icon={Trash2} color="red" size="row" />
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                Delete Account Permanently
+              </h3>
+              <p className="text-[13px] text-[#6B7280] mt-0.5 leading-[1.45]">
+                Apply to permanently remove your account, websites, products, and all stored data from our servers within {DELETION_GRACE_DAYS} days.
+              </p>
+              {deletionCountdown && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#FF3B30]">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {deletionCountdown.isDue
+                      ? 'Scheduled for final server deletion'
+                      : `Deletion scheduled · ${deletionCountdown.daysRemaining}d ${deletionCountdown.hoursRemaining}h remaining (${deletionCountdown.formattedDate})`}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Link
+            to="/dashboard/delete-account"
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#FF3B30] hover:bg-[#E02E24] text-white text-[14px] font-semibold transition-colors"
+          >
+            <Trash2 className="w-4 h-4 text-white" />
+            <span>{deletionReq ? 'Manage Deletion Request' : 'Delete Account'}</span>
+          </Link>
         </div>
       </ScrollReveal>
     </div>
