@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from './supabase';
 
@@ -91,16 +92,32 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
       </div>
 
       <section className="relative z-10 flex min-h-screen items-center justify-center px-5 py-8 sm:px-6">
-        <article className="ios-glass-card w-full max-w-xl p-8 sm:p-10" aria-labelledby="maintenance-title">
-          <div className="flex items-center justify-between gap-3">
+        <motion.article
+          initial={{ opacity: 0, y: 22, scale: 0.975 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="ios-glass-card w-full max-w-xl p-8 sm:p-10"
+          aria-labelledby="maintenance-title"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12, duration: 0.42, ease: 'easeOut' }}
+            className="flex items-center justify-between gap-3"
+          >
             <LinkOsLogo size="md" tone="dark" />
             <span className="inline-flex items-center gap-2 rounded-full border border-[#D8E0EA]/80 bg-white/55 px-3.5 py-1.5 text-[12px] font-semibold text-[#526174] backdrop-blur-md">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#FFB800]" aria-hidden="true" />
               Scheduled update
             </span>
-          </div>
+          </motion.div>
 
-          <div className="mt-20 max-w-lg sm:mt-24">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.22, duration: 0.48, ease: 'easeOut' }}
+            className="mt-20 max-w-lg sm:mt-24"
+          >
             <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#1769D2]">
               We&apos;ll be back shortly
             </p>
@@ -113,26 +130,32 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
             <p className="mt-5 max-w-md text-[15px] leading-7 text-[#526784] sm:text-[16px]">
               {message || DEFAULT_MAINTENANCE_MESSAGE}
             </p>
-          </div>
+          </motion.div>
 
-          <button
+          <motion.button
             type="button"
             onClick={() => window.location.reload()}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.34, duration: 0.44, ease: 'easeOut' }}
             className="ios-glass-cta mt-10 flex w-full items-center justify-center text-[15px] font-bold"
           >
             Try again
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={handleStatusTap}
             aria-label="Maintenance status"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.44, duration: 0.42, ease: 'easeOut' }}
             className="mt-10 flex w-full cursor-default items-start gap-3 border-t border-[#DCE7F4]/90 pt-5 text-left text-[12px] leading-5 text-[#68809D]"
           >
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#34C759]" aria-hidden="true" />
             <span>Your account and websites are safe. We&apos;re applying a short platform update.</span>
-          </button>
-        </article>
+          </motion.button>
+        </motion.article>
       </section>
     </main>
   );
