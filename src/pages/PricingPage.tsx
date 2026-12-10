@@ -209,10 +209,16 @@ export default function PricingPage() {
                   <p className="mt-3 flex items-center gap-1 text-[#111827]">
                     <IndianRupee className="w-5 h-5 text-[#111827]" strokeWidth={2.3} aria-label="Rupees" />
                     <span className="text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-                      {yearly ? p.yearly_price : p.monthly_price}
+                      {yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100))}
                     </span>
                     <span className="text-[13px] text-[#6B7280]">{p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}</span>
                   </p>
+                  {!yearly && p.monthly_discount_percent > 0 && p.monthly_price > 0 && (
+                    <p className="text-[12px] font-medium text-[#15803D]">
+                      <span className="mr-1 text-[#9CA3AF] line-through">₹{p.monthly_price}</span>
+                      Save {p.monthly_discount_percent}% with monthly billing
+                    </p>
+                  )}
                   {yearly && p.discount_percent > 0 && (
                     <p className="text-[12px] font-medium text-[#15803D]">Save {p.discount_percent}% with yearly billing</p>
                   )}

@@ -74,6 +74,7 @@ create table if not exists public.plan_catalog (
   name text not null,
   description text,
   monthly_price numeric(10,2) not null default 0 check (monthly_price >= 0),
+  monthly_discount_percent numeric(5,2) not null default 0 check (monthly_discount_percent between 0 and 100),
   yearly_price numeric(10,2) not null default 0 check (yearly_price >= 0),
   discount_percent numeric(5,2) not null default 0 check (discount_percent between 0 and 100),
   website_limit integer check (website_limit is null or website_limit >= 0),
@@ -327,13 +328,13 @@ create table if not exists public.templates (
 -- SEED — editable public pricing plans
 -- ============================================================
 insert into public.plan_catalog
-  (slug, name, description, monthly_price, yearly_price, discount_percent, website_limit, product_limit, data_limit_mb, features, is_active, sort_order)
+  (slug, name, description, monthly_price, monthly_discount_percent, yearly_price, discount_percent, website_limit, product_limit, data_limit_mb, features, is_active, sort_order)
 values
-  ('free', 'Free', 'Get started with the basics', 0, 0, 0, 1, 5, 100,
+  ('free', 'Free', 'Get started with the basics', 0, 0, 0, 0, 1, 5, 100,
    '["1 business page", "Linkos branding", "Basic templates", "Up to 5 products/services", "Standard support"]'::jsonb, true, 0),
-  ('starter', 'Starter', 'For small businesses', 299, 2870, 20, 1, null, 2048,
+  ('starter', 'Starter', 'For small businesses', 299, 0, 2870, 20, 1, null, 2048,
    '["Custom domain (linkos.app/yourname)", "Remove Linkos branding", "Unlimited products & services", "Contact & location", "Gallery & reviews", "Basic analytics"]'::jsonb, true, 1),
-  ('pro', 'Pro', 'For growing businesses', 599, 5750, 20, 5, null, 10240,
+  ('pro', 'Pro', 'For growing businesses', 599, 0, 5750, 20, 5, null, 10240,
    '["Everything in Starter", "Premium templates", "Advanced customization", "Online booking / WhatsApp CTAs", "Discounts & offers", "Customer reviews", "Social media links", "Priority support"]'::jsonb, true, 2)
 on conflict (slug) do nothing;
 
