@@ -1636,7 +1636,11 @@ export const StorageService = {
           URL.revokeObjectURL(objectUrl);
           onProgress?.(65);
           const webp = canvas.toDataURL('image/webp', 0.78);
-          resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8));
+          if (!webp.startsWith('data:image/webp;')) {
+            reject(new Error('WebP conversion is not supported in this browser.'));
+            return;
+          }
+          resolve(webp);
         } catch (err) {
           URL.revokeObjectURL(objectUrl);
           reject(err);
@@ -1667,22 +1671,25 @@ export const StorageService = {
       throw new Error('Image size exceeds 5MB. Please choose a smaller image.');
     }
 
-    // Every stored image becomes WebP (SVG stays vector). Avatars arrive
+    // Every stored image, including SVG input, must be WebP. Avatars arrive
     // pre-cropped; covers/gallery/products are converted here with their
     // aspect ratio preserved.
     const stored = await ensureWebp(file);
+    if (stored.type !== 'image/webp' || !stored.name.toLowerCase().endsWith('.webp')) {
+      throw new Error('Images must be converted to WebP before they can be saved.');
+    }
     onProgress?.(15);
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const targetBucket = bucket === 'avatars' ? 'logos' : bucket;
+        const targetBucket = bucket;
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError || !authData.user) throw new Error('Sign in before uploading media.');
         const fileExt = stored.name.split('.').pop();
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
         const filePath = `${authData.user.id}/${fileName}`;
 
-        await uploadWithProgress(targetBucket, filePath, stored, onProgress ? (p) => onProgress(15 + Math.round(p * 0.8)) : undefined);
+        await uploadWithProgress(targetBucket, filePath, stored, onProgress ? (p) => onProgress(15 + Math.round(p * 0.8)) : undefined, 'image/webp');
         const { data } = supabase.storage.from(targetBucket).getPublicUrl(filePath);
         if (data?.publicUrl) {
           onProgress?.(100);

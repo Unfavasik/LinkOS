@@ -1,6 +1,6 @@
 /**
  * Client-side image -> WebP conversion via canvas.
- * Used before uploading avatars so storage only holds optimized .webp files.
+ * Every image upload is normalized to WebP before storage.
  */
 
 const DEFAULT_MAX_SIZE = 512;
@@ -93,21 +93,17 @@ export async function cropToWebp(
 /**
  * Ensure an uploaded image is a WebP file before it is stored.
  * Used by StorageService.uploadImage so every upload path (admin and user)
- * saves optimized WebP. SVGs are vector — passed through untouched.
+ * saves optimized WebP. SVGs are rasterized to WebP as well.
  * Covers/gallery keep their aspect ratio (no square crop) and allow up to
  * 1600px so quality is preserved.
  */
 export async function ensureWebp(file: File): Promise<File> {
-  if (file.type === 'image/svg+xml') return file;
   if (file.type === 'image/webp' && file.size <= 2 * 1024 * 1024) return file;
-  try {
-    return await convertToWebp(file, { maxSize: 1600, square: false, quality: 0.85 });
-  } catch (e) {
-    // Conversion failed (e.g. exotic format) — keep the original rather than
-    // blocking the upload entirely.
-    console.warn('[v0] WebP conversion failed, uploading original file:', e);
-    return file;
+  const converted = await convertToWebp(file, { maxSize: 1600, square: false, quality: 0.85 });
+  if (converted.type !== 'image/webp' || !converted.name.toLowerCase().endsWith('.webp')) {
+    throw new Error('Image could not be converted to WebP. Please choose another image.');
   }
+  return converted;
 }
 
 export async function convertToWebp(file: File, options: WebpConvertOptions = {}): Promise<File> {

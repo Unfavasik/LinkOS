@@ -109,20 +109,22 @@ SQL মাইগ্রেশন চালানোর পর **Supabase Dashboar
 
 | Bucket Name | Public Bucket? | File Size Limit | Allowed MIME Types |
 |---|---:|---:|---|
-| `logos` | **ON (Public)** | `5 MB` | `image/jpeg, image/png, image/webp, image/svg+xml` |
-| `products` | **ON (Public)** | `100 MB` *(ভিডিও সাপোর্ট থাকলে)* অথবা `10 MB` | `image/jpeg, image/png, image/webp, image/svg+xml, video/mp4, video/webm` |
-| `avatars` | **ON (Public)** | `5 MB` | `image/jpeg, image/png, image/webp` |
-| `covers` | **ON (Public)** | `10 MB` | `image/jpeg, image/png, image/webp` |
-| `site-assets` | **ON (Public)** | `10 MB` | `image/jpeg, image/png, image/webp, image/svg+xml` |
+| `logos` | **ON (Public)** | `5 MB` | `image/webp` |
+| `products` | **ON (Public)** | `100 MB` *(ভিডিও সাপোর্ট থাকলে)* অথবা `10 MB` | `image/webp, video/webm` |
+| `avatars` | **ON (Public)** | `5 MB` | `image/webp` |
+| `covers` | **ON (Public)** | `10 MB` | `image/webp` |
+| `site-assets` | **ON (Public)** | `10 MB` | `image/webp` |
 
-> নোট: Upload/Update/Delete-এর জন্য RLS পলিসি ইতিমধ্যেই `20261211180000_server_side_workflow_hardening.sql` দ্বারা `storage.objects`-এ সেট হয়ে গেছে। Dashboard থেকে নতুন কোনো "Allow all" পলিসি যোগ করবেন না।
+সব ছবি—JPG, PNG, SVG সহ—ক্লায়েন্টে WebP-তে রূপান্তরিত হয়; conversion ব্যর্থ হলে upload বাতিল হয়, মূল ফরম্যাটে সংরক্ষণ করা হয় না। `products` bucket-এ ভিডিও আলাদা `video/webm` হিসেবে রাখা হয়।
+
+> নোট: `avatars`, `covers` ও `site-assets`-এ Upload/Update/Delete শুধু sign-in করা user-এর নিজস্ব UUID folder-এ সীমিত; এই পলিসিগুলো `20261211190000_media_bucket_policies.sql` migration-এ সেট হয়। Dashboard থেকে নতুন কোনো "Allow all" পলিসি যোগ করবেন না।
 
 ### ধাপ ৪.২ — Authentication সেটিংস
 
 **Dashboard → Authentication → URL Configuration:**
-- **Site URL:** আপনার লাইভ ডোমেইন দিন (যেমন `https://linkos.app`)।
+- **Site URL:** `https://linkos-app.pages.dev`।
 - **Redirect URLs:** নিচের URL গুলো যোগ করুন:
-  - `https://YOUR_DOMAIN/**`
+  - `https://linkos-app.pages.dev/**`
   - `http://localhost:3000/**` (লোকাল টেস্টিংয়ের জন্য)
 
 **Dashboard → Authentication → Providers → Email:**
