@@ -4,6 +4,7 @@ import { submitSupportTicket, type SupportTicket } from '../../lib/supportTicket
 import { StorageService } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import { IosIcon } from '../common/IosIcon';
+import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
 // Values must match the support_tickets.category check constraint in the DB.
 const SUBJECTS = [
@@ -36,6 +37,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const attachUp = useUploadProgress();
 
   const isSignedIn = Boolean(account?.id && account?.email);
 
@@ -88,15 +90,33 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
 
   const canSubmit = name.trim() !== '' && email.trim() !== '' && category !== '' && message.trim() !== '';
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] || null;
-    if (f && f.size > 5 * 1024 * 1024) {
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
       setFileError('File is too large. Maximum size is 5MB.');
       e.target.value = '';
       return;
     }
     setFileError('');
-    setFile(f);
+    try {
+      await attachUp.runFile(f, 'Processing attachment…', async (report) => {
+        await new Promise<void>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onprogress = (ev) => {
+            if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
+          };
+          reader.onload = () => resolve();
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsArrayBuffer(f);
+        });
+      });
+      setFile(f);
+    } catch {
+      setFileError('Could not process this file. Please try again.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -241,9 +261,10 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
           <p className="mt-1 text-right text-[12px] text-[#8E8E93] tabular-nums">{message.length}/1000</p>
         </div>
 
-        {/* Mobile attachment uploader */}
-        <div className="md:hidden">
-          <input id="sup-attachment" type="file" accept="image/*,.pdf,.doc,.docx,.txt" className="sr-only" onChange={handleFile} />
+        {/* Attachment uploader */}
+        <div>
+          <input id="sup-attachment" type="file" accept="image/*,.pdf,.doc,.docx,.txt" disabled={attachUp.active} className="sr-only" onChange={handleFile} />
+          <UploadProgressBar {...attachUp} tone="light" className="mb-2.5" />
           {file ? (
             <div className="flex items-center gap-3 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 px-4 py-3">
               <IosIcon icon={Paperclip} color="blue" size="compact" />

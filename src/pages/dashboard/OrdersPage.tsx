@@ -9,17 +9,23 @@ import { StorageService } from '../../lib/storage';
 import { Profile, Order } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { SkeletonListRows } from '../../components/common/Skeleton';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const loadOrders = async () => {
-    if (profile?.id) {
+    if (!profile?.id) return;
+    setLoading(true);
+    try {
       const o = await StorageService.getOrders(profile.id);
       setOrders(o);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -96,7 +102,9 @@ export const OrdersPage: React.FC = () => {
       {/* Orders List */}
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
-        {filteredOrders.length > 0 ? (
+        {loading ? (
+          <SkeletonListRows rows={5} />
+        ) : filteredOrders.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredOrders.map((order) => (
               <div

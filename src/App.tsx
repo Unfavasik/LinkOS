@@ -62,7 +62,6 @@ import { QrCodePage } from './pages/dashboard/QrCodePage';
 import { TemplatesPage } from './pages/dashboard/TemplatesPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { EditProfilePage } from './pages/dashboard/EditProfilePage';
-import { NeedleAssistantPage } from './pages/dashboard/NeedleAssistantPage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { verifyAdmin } from './lib/adminAuth';
@@ -276,7 +275,6 @@ export default function App() {
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="qr" element={<QrCodePage />} />
             <Route path="profile" element={<EditProfilePage />} />
-            <Route path="assistant" element={<NeedleAssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="delete-account" element={<DeleteAccountPage />} />
           </Route>

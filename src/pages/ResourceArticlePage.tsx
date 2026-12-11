@@ -131,8 +131,8 @@ export const ResourceArticlePage: React.FC = () => {
                 What you&apos;ll learn
               </h2>
               <ul className="mt-3.5 space-y-3">
-                {article.learn.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
+                {article.learn.map((item, idx) => (
+                  <li key={`${item}-${idx}`} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-5 h-5 text-[#34C759] shrink-0 mt-px" aria-hidden="true" />
                     <span className="text-[14px] leading-[1.45] text-[#3C3C43]">{item}</span>
                   </li>
@@ -160,7 +160,7 @@ export const ResourceArticlePage: React.FC = () => {
               const Visual = step.visual ? STEP_VISUALS[step.visual] : null;
               return (
                 <ScrollReveal
-                  key={step.title}
+                  key={`${step.title}-${idx}`}
                   direction={idx % 2 === 0 ? 'left' : 'right'}
                   distance={36}
                   amount={0.12}

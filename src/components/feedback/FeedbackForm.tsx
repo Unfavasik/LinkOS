@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, ImagePlus, Paperclip, Send } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, ImagePlus, Paperclip, Send, X } from 'lucide-react';
 import { submitFeedback, type FeedbackType } from '../../lib/feedback';
+import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
 const TYPES: { value: FeedbackType; label: string }[] = [
   { value: 'feature_request', label: 'Feature Request' },
@@ -12,7 +14,8 @@ const TYPES: { value: FeedbackType; label: string }[] = [
 
 /**
  * "Share Your Feedback" form card — type, subject, message with character
- * counter, optional screenshot and email. Persists via submitFeedback().
+ * counter, optional screenshot, email, and required user consent checkbox.
+ * Persists via submitFeedback().
  */
 export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> = ({ onSuccess }) => {
   const [type, setType] = useState<FeedbackType>('feature_request');
@@ -20,15 +23,49 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [screenshot, setScreenshot] = useState('');
+  const [screenshotError, setScreenshotError] = useState('');
+  const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const screenshotUp = useUploadProgress();
 
-  const canSubmit = message.trim().length >= 5;
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setScreenshotError('Screenshot must be under 5MB.');
+      e.target.value = '';
+      return;
+    }
+    setScreenshotError('');
+    try {
+      await screenshotUp.runFile(file, 'Processing screenshot…', async (report) => {
+        await new Promise<void>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onprogress = (ev) => {
+            if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
+          };
+          reader.onload = () => resolve();
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(file);
+        });
+      });
+      setScreenshot(file.name);
+    } catch {
+      setScreenshotError('Could not process this screenshot. Please try another file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) {
+    if (message.trim().length < 5) {
       setError('Please write a short message (at least 5 characters).');
+      return;
+    }
+    if (!consent) {
+      setError('Please tick the consent box before submitting your feedback.');
       return;
     }
     setError('');
@@ -100,7 +137,10 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
           <textarea
             id="fb-message"
             value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 1000))}
+            onChange={(e) => {
+              setMessage(e.target.value.slice(0, 1000));
+              if (error) setError('');
+            }}
             rows={6}
             placeholder="Tell us more about your feedback..."
             className="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-white text-[13.5px] leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 transition resize-none"
@@ -122,15 +162,32 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
                 id="fb-screenshot"
                 type="file"
                 accept="image/*"
+                disabled={screenshotUp.active}
                 className="sr-only"
-                onChange={(e) => setScreenshot(e.target.files?.[0]?.name ?? '')}
+                onChange={handleScreenshotChange}
               />
             </label>
-            {screenshot && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                <Paperclip className="w-3 h-3" aria-hidden="true" />
-                {screenshot}
+            <UploadProgressBar {...screenshotUp} tone="light" className="mt-2" />
+            {screenshotError && (
+              <p role="alert" className="mt-1.5 text-[11.5px] font-medium text-red-500">
+                {screenshotError}
               </p>
+            )}
+            {screenshot && !screenshotUp.active && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-600">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <Paperclip className="w-3 h-3 shrink-0 text-blue-500" aria-hidden="true" />
+                  <span className="truncate">{screenshot}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setScreenshot('')}
+                  aria-label="Remove screenshot"
+                  className="text-slate-400 hover:text-slate-600 shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
             )}
           </div>
 
@@ -150,6 +207,51 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
           </div>
         </div>
 
+        {/* User Consent Checkbox */}
+        <label
+          htmlFor="fb-consent"
+          className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 cursor-pointer select-none transition-colors ${
+            consent
+              ? 'border-[#007AFF]/40 bg-[#007AFF]/[0.04]'
+              : 'border-slate-200 bg-slate-50/70 hover:border-slate-300'
+          }`}
+        >
+          <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+            <input
+              id="fb-consent"
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => {
+                setConsent(e.target.checked);
+                if (e.target.checked && error) setError('');
+              }}
+              required
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className={`flex h-5 w-5 items-center justify-center rounded-md border transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#007AFF]/40 ${
+                consent
+                  ? 'border-[#007AFF] bg-[#007AFF] text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-transparent'
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+            </span>
+          </span>
+          <span className="text-[12.5px] leading-snug text-slate-600">
+            I consent to Linkos collecting and reviewing my feedback to improve the platform, in accordance with the{' '}
+            <Link
+              to="/legal?policy=privacy"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-[#007AFF] hover:underline"
+            >
+              Privacy Policy
+            </Link>
+            . <span className="text-red-500 font-semibold" aria-hidden="true">*</span>
+          </span>
+        </label>
+
         {error && (
           <p role="alert" className="text-[12.5px] font-medium text-red-500">
             {error}
@@ -158,8 +260,9 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
 
         <button
           type="submit"
-          disabled={submitting}
-          className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition flex items-center justify-center gap-2 text-[14px] font-bold text-white disabled:opacity-60"
+          disabled={submitting || !consent}
+          aria-disabled={submitting || !consent}
+          className="w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] transition flex items-center justify-center gap-2 text-[14px] font-bold text-white cursor-pointer disabled:opacity-45 disabled:hover:bg-[#007AFF] disabled:active:scale-100 disabled:cursor-not-allowed"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
           {submitting ? 'Submitting...' : 'Submit Feedback'}

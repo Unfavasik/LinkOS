@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CloudUpload, FileText, FileVideo, Paperclip, Plus, X } from 'lucide-react';
+import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB per file
 
@@ -55,6 +56,7 @@ export const AttachmentModal: React.FC<{
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const [accept, setAccept] = useState<string>('');
+  const up = useUploadProgress();
 
   // Reset state when opening
   useEffect(() => {
@@ -67,7 +69,7 @@ export const AttachmentModal: React.FC<{
 
   if (!open) return null;
 
-  const addFiles = (incoming: FileList | File[] | null) => {
+  const addFiles = async (incoming: FileList | File[] | null) => {
     if (!incoming) return;
     const next: File[] = [];
     for (const f of Array.from(incoming)) {
@@ -79,6 +81,27 @@ export const AttachmentModal: React.FC<{
     }
     if (next.length) {
       setError('');
+      await up.run(
+        `Processing ${next.length} file${next.length === 1 ? '' : 's'}…`,
+        async (report) => {
+          for (let i = 0; i < next.length; i++) {
+            const file = next[i];
+            await new Promise<void>((resolve) => {
+              const reader = new FileReader();
+              reader.onprogress = (ev) => {
+                if (ev.lengthComputable) {
+                  report(Math.round(((i + ev.loaded / ev.total) / next.length) * 95));
+                }
+              };
+              reader.onload = () => resolve();
+              reader.onerror = () => resolve();
+              reader.readAsArrayBuffer(file);
+            });
+            report(Math.round(((i + 1) / next.length) * 95));
+          }
+        },
+        next.length === 1 ? next[0].name : `${next.length} files`,
+      );
       setFiles((prev) => {
         const seen = new Set(prev.map((p) => `${p.name}:${p.size}`));
         return [...prev, ...next.filter((n) => !seen.has(`${n.name}:${n.size}`))];
@@ -245,6 +268,8 @@ export const AttachmentModal: React.FC<{
             </>
           )}
 
+          <UploadProgressBar {...up} tone="light" className="mt-3" />
+
           {error && (
             <p role="alert" className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-[12px] font-medium text-red-600">
               {error}
@@ -271,11 +296,12 @@ export const AttachmentModal: React.FC<{
               </button>
               <button
                 type="button"
+                disabled={up.active}
                 onClick={() => {
                   onDone(files);
                   onClose();
                 }}
-                className="h-10 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 transition text-[12.5px] font-bold text-white"
+                className="h-10 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 transition text-[12.5px] font-bold text-white disabled:opacity-50"
               >
                 Done
               </button>

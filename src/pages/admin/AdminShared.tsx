@@ -1,6 +1,7 @@
 import React from 'react';
 import { HairlineAccent, type HairlineFigureKey } from '../../components/hairline/HairlineAccent';
 import ScrollAnimation from '../../components/ui/scroll-animation';
+import { Skeleton } from '../../components/common/Skeleton';
 
 /* Shared Apple iOS + Astryx + Hallmark building blocks for all admin sub-pages */
 
@@ -92,9 +93,21 @@ export const EmptyState: React.FC<{
 );
 
 export const LoadingRows: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
-  <div className="p-4 space-y-2.5" aria-label="Loading" role="status">
+  <div className="divide-y divide-[#E5E5EA]" aria-label="Loading" role="status">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-9 rounded-xl bg-[#F2F2F7]" />
+      <div key={i} className="px-4 py-3.5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+          <div className="space-y-2 flex-1 min-w-0">
+            <Skeleton className="h-4 w-44 max-w-[65%] rounded-md" />
+            <Skeleton className="h-3 w-60 max-w-[85%] rounded-md" />
+          </div>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 shrink-0">
+          <Skeleton className="h-6 w-16 rounded-lg" />
+          <Skeleton className="h-8 w-20 rounded-xl" />
+        </div>
+      </div>
     ))}
   </div>
 );

@@ -6,6 +6,7 @@ import { StorageService } from '../lib/storage';
 import { DEMO_REVIEWS } from '../data/demoData';
 import { SeoHead } from '../components/common/SeoHead';
 import { TemplateSite } from '../components/profile/TemplateSite';
+import { SkeletonPublicSite } from '../components/common/Skeleton';
 import { ProductDetailModal } from '../components/profile/ProductDetailModal';
 import { ShareModal } from '../components/profile/ShareModal';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../lib/theme';
@@ -99,13 +100,7 @@ export const PublicProfilePage: React.FC = () => {
   }, [username]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-4">
-        <div className="w-16 h-16 rounded-full bg-zinc-200 animate-pulse mb-4" />
-        <div className="h-5 w-44 bg-zinc-200 animate-pulse rounded-md mb-2" />
-        <div className="h-3.5 w-28 bg-zinc-200 animate-pulse rounded-md" />
-      </div>
-    );
+    return <SkeletonPublicSite />;
   }
 
   if (!effectiveProfile) {

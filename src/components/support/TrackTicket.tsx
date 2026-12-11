@@ -23,6 +23,7 @@ import { StorageService } from '../../lib/storage';
 import { SupportSidebar } from './SupportSidebar';
 import { AttachmentModal, formatSize } from './AttachmentModal';
 import { ReplyAttachments, splitMessageAttachments, type RenderAttachment } from './ReplyAttachments';
+import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
 /** Images up to this size are inlined as data URLs so they render as previews. */
 const INLINE_IMAGE_LIMIT = 2 * 1024 * 1024;
@@ -105,6 +106,7 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
   const [sending, setSending] = useState(false);
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
+  const attachUp = useUploadProgress();
 
   // Keep in sync when a freshly submitted ticket arrives from the page.
   React.useEffect(() => setLocalTicket(ticket), [ticket]);
@@ -180,7 +182,22 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
     setSending(true);
     try {
       const user = StorageService.getActiveUser();
-      const payload = await Promise.all(attachments.map(fileToAttachment));
+      const payload =
+        attachments.length > 0
+          ? await attachUp.run(
+              `Uploading ${attachments.length} attachment${attachments.length === 1 ? '' : 's'}…`,
+              async (report) => {
+                const out: TicketAttachment[] = [];
+                for (let i = 0; i < attachments.length; i++) {
+                  const att = await fileToAttachment(attachments[i]);
+                  out.push(att);
+                  report(Math.round(((i + 1) / attachments.length) * 90));
+                }
+                return out;
+              },
+              attachments.length === 1 ? attachments[0].name : `${attachments.length} files`,
+            )
+          : [];
       const updated = await replyToTicket(t.ticket_id, {
         by: user?.business_name || 'You',
         by_role: 'user',
@@ -358,6 +375,7 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
 
             {/* Reply box */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
+              <UploadProgressBar {...attachUp} tone="light" className="mb-3" />
               {attachments.length > 0 && (
                 <ul className="mb-3 flex flex-wrap gap-2" aria-label="Attached files">
                   {attachments.map((a, i) => (

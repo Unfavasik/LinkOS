@@ -208,11 +208,11 @@ export const QueueWidget: React.FC<QueueWidgetProps> = ({ profile, queueLabel })
 
       {/* Service picker */}
       <div className="flex flex-wrap gap-1.5 mb-3">
-        {services.map((s) => {
+        {services.map((s, idx) => {
           const active = service?.name === s.name;
           return (
             <button
-              key={s.name}
+              key={`${s.name}-${idx}`}
               type="button"
               onClick={() => setService(s)}
               className={`px-3 py-1.5 text-[11px] font-semibold border transition-colors ${

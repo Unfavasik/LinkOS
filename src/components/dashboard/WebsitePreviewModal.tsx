@@ -5,6 +5,7 @@ import { fetchWebsite, type WebsiteRecord } from '../../lib/websites';
 import { StorageService } from '../../lib/storage';
 import { TemplateSite } from '../profile/TemplateSite';
 import { ProductDetailModal } from '../profile/ProductDetailModal';
+import { SkeletonPublicSite } from '../common/Skeleton';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../../lib/theme';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import type { Profile, Product, LinkItem, Review } from '../../types';
@@ -105,9 +106,7 @@ export const WebsitePreviewModal: React.FC<{
         {/* Phone-frame preview */}
         <div className="flex-1 overflow-y-auto bg-zinc-100 p-4">
           {loading ? (
-            <div className="h-full min-h-[420px] flex items-center justify-center text-zinc-400">
-              <Loader2 className="w-6 h-6 animate-spin" />
-            </div>
+            <SkeletonPublicSite compact />
           ) : profile ? (
             <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-[6px] border-zinc-900 overflow-hidden shadow-xl bg-white">
               <div

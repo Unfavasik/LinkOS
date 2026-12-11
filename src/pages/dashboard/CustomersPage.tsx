@@ -11,10 +11,12 @@ import { StorageService } from '../../lib/storage';
 import { Profile, Customer } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { SkeletonListRows } from '../../components/common/Skeleton';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newCustomer, setNewCustomer] = useState({
@@ -25,9 +27,13 @@ export const CustomersPage: React.FC = () => {
   });
 
   const loadCustomers = async () => {
-    if (profile?.id) {
+    if (!profile?.id) return;
+    setLoading(true);
+    try {
       const c = await StorageService.getCustomers(profile.id);
       setCustomers(c);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -110,7 +116,9 @@ export const CustomersPage: React.FC = () => {
       {/* Customer List */}
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
-        {filteredCustomers.length > 0 ? (
+        {loading ? (
+          <SkeletonListRows rows={5} withAvatar />
+        ) : filteredCustomers.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredCustomers.map((c) => (
               <div

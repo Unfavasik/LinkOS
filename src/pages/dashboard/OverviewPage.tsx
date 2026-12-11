@@ -24,6 +24,7 @@ import { fetchMyWebsites, summarize } from '../../lib/websites';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { Skeleton, SkeletonListRows, SkeletonStatGrid } from '../../components/common/Skeleton';
 
 const formatMetric = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value));
 
@@ -79,6 +80,30 @@ export const OverviewPage: React.FC = () => {
     { icon: BarChart3, label: 'Analytics', to: '/dashboard/analytics', color: 'orange' },
     { icon: QrCode, label: 'My QR Code', to: '/dashboard/qr', color: 'teal' },
   ];
+
+  if (!profile) {
+    return (
+      <div className="max-w-6xl space-y-5" role="status" aria-label="Loading dashboard">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="w-14 h-14 rounded-full shrink-0" />
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-44 rounded-lg" />
+              <Skeleton className="h-3.5 w-56 rounded-md" />
+            </div>
+          </div>
+          <div className="hidden sm:flex items-center gap-2">
+            <Skeleton className="h-10 w-24 rounded-xl" />
+            <Skeleton className="h-10 w-28 rounded-xl" />
+          </div>
+        </div>
+        <SkeletonStatGrid count={4} />
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+          <SkeletonListRows rows={3} withThumbnail />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl space-y-5">
@@ -283,7 +308,7 @@ export const OverviewPage: React.FC = () => {
 };
 
 const MyWebsitesSection: React.FC = () => {
-  const { data: sites } = useSWR('my-websites', fetchMyWebsites, { fallbackData: [] });
+  const { data: sites, isLoading } = useSWR('my-websites', fetchMyWebsites);
   const list = (sites ?? []).map(summarize);
 
   return (
@@ -295,7 +320,11 @@ const MyWebsitesSection: React.FC = () => {
         </Link>
       </div>
 
-      {list.length === 0 ? (
+      {isLoading ? (
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+          <SkeletonListRows rows={3} withThumbnail withAction={false} />
+        </div>
+      ) : list.length === 0 ? (
         <div className="rounded-2xl bg-white border border-[#E5E5EA] p-6 text-center flex flex-col items-center">
           <div className="w-40 mb-2">
             <HairlineAccent figure="exploded" intensity={0.5} play surface="white" label="Create your first website" />

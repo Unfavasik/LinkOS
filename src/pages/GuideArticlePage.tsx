@@ -7,6 +7,7 @@ import { getGuideBySlug, type Guide } from '../lib/guides';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { SkeletonArticle } from '../components/common/Skeleton';
 
 const TAG_COLORS: Record<string, string> = {
   Guide: 'bg-[#007AFF]',
@@ -28,11 +29,7 @@ export const GuideArticlePage: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#F2F2F7] pb-24">
         <PublicNavbar />
-        <div className="max-w-2xl mx-auto px-4 mt-8 space-y-4" aria-label="Loading" role="status">
-          <div className="h-8 w-3/4 rounded-lg bg-white border border-[#E5E5EA]" />
-          <div className="h-40 rounded-2xl bg-white border border-[#E5E5EA]" />
-          <div className="h-4 w-full rounded bg-white border border-[#E5E5EA]" />
-        </div>
+        <SkeletonArticle />
         <MobileTabBar active="Resources" />
       </div>
     );
@@ -76,8 +73,8 @@ export const GuideArticlePage: React.FC = () => {
 
             {guide.tags.length > 0 && (
               <div className="mt-4 flex items-center gap-2 flex-wrap">
-                {guide.tags.map((t) => (
-                  <span key={t} className="px-3 py-1 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] text-[12px] font-medium text-[#3C3C43]">
+                {guide.tags.map((t, idx) => (
+                  <span key={`${t}-${idx}`} className="px-3 py-1 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] text-[12px] font-medium text-[#3C3C43]">
                     #{t}
                   </span>
                 ))}
@@ -100,8 +97,8 @@ export const GuideArticlePage: React.FC = () => {
                   What you&apos;ll learn
                 </h2>
                 <ul className="mt-3.5 space-y-3">
-                  {guide.learn.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
+                  {guide.learn.map((item, idx) => (
+                    <li key={`${item}-${idx}`} className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-5 h-5 text-[#34C759] shrink-0 mt-px" aria-hidden="true" />
                       <span className="text-[14px] leading-[1.45] text-[#3C3C43]">{item}</span>
                     </li>

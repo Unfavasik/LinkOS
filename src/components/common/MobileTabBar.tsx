@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Home, LayoutGrid, PlusCircle, Tag, LayoutDashboard, UserRound, ShieldCheck } from 'lucide-react';
+import { Home, LayoutGrid, Plus, Tag, LayoutDashboard, UserRound, ShieldCheck } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 
@@ -17,7 +17,7 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
     {
       label: 'Create',
       match: 'Create',
-      icon: PlusCircle,
+      icon: Plus,
       to: loggedIn ? '/dashboard/websites/new' : '/signup',
       isPrimaryAction: true,
     },
@@ -50,11 +50,11 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
                 >
                   <motion.span
                     whileTap={{ scale: 0.88 }}
-                    whileHover={{ scale: 1.04 }}
+                    whileHover={{ scale: 1.05 }}
                     transition={SPRING_DOCK}
-                    className="inline-flex items-center justify-center w-11 h-11 rounded-[18px] bg-gradient-to-b from-[#1A8CFF] to-[#007AFF] text-white shadow-[0_8px_18px_-5px_rgba(0,122,255,0.58),inset_0_1px_0_rgba(255,255,255,0.35)]"
+                    className="ios-dock-create-btn inline-flex items-center justify-center w-12 h-11 rounded-[18px] text-white"
                   >
-                    <Icon className="w-[22px] h-[22px] text-white" strokeWidth={2.2} />
+                    <Icon className="w-[22px] h-[22px] text-white" strokeWidth={2.6} />
                   </motion.span>
                 </Link>
               );

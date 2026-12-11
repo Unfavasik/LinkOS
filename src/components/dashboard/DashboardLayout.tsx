@@ -215,7 +215,6 @@ export const DashboardLayout: React.FC = () => {
       items: [
         { label: 'Analytics', path: '/dashboard/analytics', icon: BarChart3, color: 'orange', locked: !entitlements.canUseAnalytics },
         { label: 'QR Code', path: '/dashboard/qr', icon: QrIcon, color: 'teal' },
-        { label: 'Needle Assistant', path: '/dashboard/assistant', icon: Sparkles, color: 'purple' },
         { label: 'Interactive Studio', path: '/studio', icon: Layers, color: 'indigo' },
       ],
     },
@@ -248,7 +247,6 @@ export const DashboardLayout: React.FC = () => {
     if (location.pathname.startsWith('/dashboard/customers')) return 'Customers';
     if (location.pathname.startsWith('/dashboard/analytics')) return 'Analytics';
     if (location.pathname.startsWith('/dashboard/qr')) return 'QR Code';
-    if (location.pathname.startsWith('/dashboard/assistant')) return 'Needle Assistant';
     if (location.pathname.startsWith('/dashboard/notifications')) return 'Notifications';
     if (location.pathname.startsWith('/dashboard/profile')) return 'Edit Profile';
     if (location.pathname.startsWith('/dashboard/delete-account')) return 'Delete Account';

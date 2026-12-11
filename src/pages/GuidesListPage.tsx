@@ -7,6 +7,7 @@ import { loadPublishedGuides, type Guide } from '../lib/guides';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { SkeletonMediaCards } from '../components/common/Skeleton';
 
 const TAG_COLORS: Record<string, string> = {
   Guide: 'bg-[#007AFF]',
@@ -102,11 +103,7 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
         {error ? (
           <p className="text-center text-[14px] text-[#6B7280] py-10">Could not load guides. Please try again.</p>
         ) : !guides ? (
-          <div className="mt-4 space-y-3" aria-label="Loading" role="status">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-24 rounded-2xl bg-white border border-[#E5E5EA]" />
-            ))}
-          </div>
+          <SkeletonMediaCards count={4} columns={2} className="mt-4" />
         ) : filtered.length === 0 ? (
           <p className="text-center text-[14px] text-[#6B7280] py-10">
             {query ? 'No guides match your search.' : 'No guides published yet — check back soon.'}
@@ -160,8 +157,8 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
                       </span>
                       {g.tags.length > 0 && (
                         <span className="mt-auto pt-1.5 flex items-center gap-1.5 flex-wrap">
-                          {g.tags.slice(0, 3).map((t) => (
-                            <span key={t} className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[11px] font-medium text-[#6B7280]">
+                          {g.tags.slice(0, 3).map((t, tagIdx) => (
+                            <span key={`${t}-${tagIdx}`} className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[11px] font-medium text-[#6B7280]">
                               #{t}
                             </span>
                           ))}

@@ -149,7 +149,7 @@ const StepEditor: React.FC<{
           </span>
         )}
         <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -159,7 +159,6 @@ const StepEditor: React.FC<{
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               {up.active ? 'Processing…' : 'Upload image'}
             </button>
-            <UploadProgressBar {...up} />
             {step.image_url && (
               <button
                 type="button"
@@ -170,6 +169,7 @@ const StepEditor: React.FC<{
               </button>
             )}
           </div>
+          <UploadProgressBar {...up} tone="light" className="w-full" />
           <input
             ref={fileRef}
             type="file"
@@ -430,7 +430,7 @@ export const AdminGuidesPage: React.FC = () => {
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   {heroUp.active ? 'Processing…' : 'Upload image'}
                 </button>
-                <UploadProgressBar {...heroUp} />
+                <UploadProgressBar {...heroUp} tone="light" className="w-full" />
                 <input
                   ref={heroFileRef}
                   type="file"
@@ -476,7 +476,7 @@ export const AdminGuidesPage: React.FC = () => {
                   <PlayCircle className="w-8 h-8 text-[#8E8E93]" aria-hidden="true" />
                 </span>
               )}
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => videoFileRef.current?.click()}
@@ -486,7 +486,6 @@ export const AdminGuidesPage: React.FC = () => {
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   {videoUp.active ? 'Processing…' : 'Upload video'}
                 </button>
-                <UploadProgressBar {...videoUp} />
                 {editing.video_url && (
                   <button
                     type="button"
@@ -497,6 +496,7 @@ export const AdminGuidesPage: React.FC = () => {
                   </button>
                 )}
               </div>
+              <UploadProgressBar {...videoUp} tone="light" className="w-full max-w-sm" />
               <input
                 ref={videoFileRef}
                 type="file"
@@ -691,9 +691,9 @@ export const AdminGuidesPage: React.FC = () => {
                         {g.tags.length === 0 ? (
                           <span className="text-[#8E8E93]">—</span>
                         ) : (
-                          g.tags.map((t) => (
+                          g.tags.map((t, tagIdx) => (
                             <span
-                              key={t}
+                              key={`${t}-${tagIdx}`}
                               className="px-2 py-0.5 rounded-full bg-[#F2F2F7] text-[12px] font-medium text-[#3C3C43]"
                             >
                               #{t}

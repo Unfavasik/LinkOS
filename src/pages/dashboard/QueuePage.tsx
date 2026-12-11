@@ -6,6 +6,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
+import { Skeleton, SkeletonListRows, SkeletonStatGrid } from '../../components/common/Skeleton';
 
 const statusStyles: Record<QueueEntry['status'], string> = {
   waiting: 'text-[#FF9500]',
@@ -65,7 +66,23 @@ export const QueuePage: React.FC = () => {
     setEntries(StorageService.getQueueEntries(profile.id));
   };
 
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full space-y-5" role="status" aria-label="Loading queue">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex items-center gap-3.5">
+          <Skeleton className="w-12 h-12 rounded-2xl shrink-0" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-6 w-52 rounded-lg" />
+            <Skeleton className="h-3.5 w-72 max-w-full rounded-md" />
+          </div>
+        </div>
+        <SkeletonStatGrid count={4} />
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+          <SkeletonListRows rows={4} withAvatar />
+        </div>
+      </div>
+    );
+  }
 
   if (!entitlements.canUseBookingAndWhatsappCta) {
     return (

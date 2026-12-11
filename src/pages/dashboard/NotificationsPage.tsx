@@ -9,6 +9,7 @@ import {
 } from '../../lib/userNotifications';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { SkeletonListRows } from '../../components/common/Skeleton';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -86,7 +87,7 @@ export const NotificationsPage: React.FC = () => {
       <ScrollReveal direction="down" distance={32} delay={0.06} amount={0.05} margin="0px 0px 0px 0px">
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
           {isLoading ? (
-            <div className="px-5 py-12 text-center text-[14px] text-[#8E8E93]">Loading notifications…</div>
+            <SkeletonListRows rows={5} withAvatar withAction={false} />
           ) : items.length === 0 ? (
             <div className="px-5 py-14 text-center">
               <div className="flex justify-center mb-3">

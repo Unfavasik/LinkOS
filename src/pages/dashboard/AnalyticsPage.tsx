@@ -24,6 +24,7 @@ import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
+import { SkeletonAnalyticsDashboard } from '../../components/common/Skeleton';
 
 const RANGE_CONFIG: Record<
   '7d' | '30d' | 'all',
@@ -74,16 +75,28 @@ export const AnalyticsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const { entitlements } = usePlanEntitlements(profile?.plan);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'all'>('30d');
 
   useEffect(() => {
+    let alive = true;
     async function load() {
-      if (profile?.id && entitlements.canUseAnalytics) {
+      if (!profile?.id || !entitlements.canUseAnalytics) {
+        if (alive) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
         const s = await StorageService.getAnalyticsSummary(profile.id);
-        setSummary(s);
+        if (alive) setSummary(s);
+      } finally {
+        if (alive) setLoading(false);
       }
     }
     load();
+    return () => {
+      alive = false;
+    };
   }, [profile?.id, entitlements.canUseAnalytics]);
 
   if (!entitlements.canUseAnalytics) {
@@ -163,6 +176,10 @@ export const AnalyticsPage: React.FC = () => {
         </div>
       </ScrollReveal>
 
+      {loading ? (
+        <SkeletonAnalyticsDashboard />
+      ) : (
+      <>
       {/* Top KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <ScrollReveal direction="left" distance={30} delay={0} amount={0.12}>
@@ -392,6 +409,8 @@ export const AnalyticsPage: React.FC = () => {
         </div>
         </ScrollReveal>
       </div>
+      </>
+      )}
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { StorageService } from '../../lib/storage';
 import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, PANEL } from './AdminShared';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { SkeletonListRows } from '../../components/common/Skeleton';
 
 // Only these roles pass the admin_invites_role_check constraint.
 const ROLE_OPTIONS = ['admin', 'support'] as const;
@@ -229,8 +230,8 @@ export const AdminManageAdminsPage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12" role="status" aria-label="Loading admins">
-          <Loader2 className="w-6 h-6 text-[#007AFF] animate-spin" aria-hidden="true" />
+        <div className={`${PANEL} overflow-hidden`}>
+          <SkeletonListRows rows={4} withAvatar />
         </div>
       ) : (
         <>

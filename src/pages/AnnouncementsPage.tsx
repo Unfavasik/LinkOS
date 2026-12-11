@@ -8,6 +8,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon } from '../components/common/IosIcon';
 import { loadPublishedAnnouncements, type Announcement } from '../lib/announcements';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { SkeletonMediaCards } from '../components/common/Skeleton';
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -35,9 +36,8 @@ const AnnouncementCard: React.FC<{ a: Announcement }> = ({ a }) => (
 );
 
 export const AnnouncementsPage: React.FC = () => {
-  const { data: items } = useSWR('published-announcements', () => loadPublishedAnnouncements(), {
-    fallbackData: [],
-  });
+  const { data: items, isLoading } = useSWR('published-announcements', () => loadPublishedAnnouncements());
+  const list = items ?? [];
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans pb-24 overflow-x-clip">
@@ -67,7 +67,9 @@ export const AnnouncementsPage: React.FC = () => {
           </header>
         </ScrollReveal>
 
-        {items.length === 0 ? (
+        {isLoading ? (
+          <SkeletonMediaCards count={3} columns={1} />
+        ) : list.length === 0 ? (
           <ScrollReveal direction="down" distance={30} amount={0.12}>
             <div className="rounded-2xl border border-[#E5E5EA] bg-white p-10 text-center">
               <div className="flex justify-center">
@@ -79,7 +81,7 @@ export const AnnouncementsPage: React.FC = () => {
           </ScrollReveal>
         ) : (
           <div className="space-y-3.5">
-            {items.map((a, idx) => (
+            {list.map((a, idx) => (
               <ScrollReveal
                 key={a.id}
                 direction={idx % 2 === 0 ? 'left' : 'right'}

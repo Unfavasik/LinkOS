@@ -23,6 +23,7 @@ import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { Footer } from '../components/ui/footer-section';
 import { IosIcon } from '../components/common/IosIcon';
+import { Skeleton } from '../components/common/Skeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { StorageService } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -242,8 +243,16 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
 
       {/* Main dynamic area */}
       {loading ? (
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-10 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#007AFF]" aria-label="Loading deletion status" />
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-6 space-y-4" role="status" aria-label="Loading deletion status">
+          <div className="flex items-start gap-3">
+            <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-5 w-48 rounded-md" />
+              <Skeleton className="h-3.5 w-full rounded-md" />
+              <Skeleton className="h-3.5 w-4/5 rounded-md" />
+            </div>
+          </div>
+          <Skeleton className="h-11 w-44 rounded-xl" />
         </div>
       ) : !isSignedIn ? (
         <section className="rounded-2xl bg-white border border-[#E5E5EA] p-6 space-y-5">

@@ -202,7 +202,7 @@ export const TemplatePreviewPage: React.FC = () => {
           { days: 'Mon - Sat', hours: '9:00 AM – 8:00 PM' },
           { days: 'Sunday', hours: '10:00 AM – 5:00 PM' },
         ],
-        gallery: ['/images/garage/gal-1.webp', '/images/garage/gal-2.webp', '/images/garage/gal-3.webp', '/images/garage/gal-4.webp', '/images/garage/svc-oil.webp', '/images/garage/svc-brake.webp', '/images/garage/svc-wheel.webp', '/images/garage/svc-ac.webp', '/images/garage/cover.webp', '/images/garage/logo.webp', '/images/garage/gal-2.webp', '/images/garage/gal-3.webp', '/images/garage/gal-4.webp', '/images/garage/svc-oil.webp', '/images/garage/svc-brake.webp'],
+        gallery: ['/images/garage/gal-1.webp', '/images/garage/gal-2.webp', '/images/garage/gal-3.webp', '/images/garage/gal-4.webp', '/images/garage/svc-oil.webp', '/images/garage/svc-brake.webp', '/images/garage/svc-wheel.webp', '/images/garage/svc-ac.webp', '/images/garage/cover.webp', '/images/garage/logo.webp'],
         service_tags: ['Experienced Technicians', 'Genuine Spare Parts', 'Affordable Pricing', 'Multi-Brand Service', 'Quick Turnaround', 'Customer Support'],
       };
     }

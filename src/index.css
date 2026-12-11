@@ -1291,4 +1291,146 @@ button, input, textarea, select {
     inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
 
+/* Pricing status badges (Active Plan & Most Popular) */
+.ios-plan-badge--active {
+  background-color: rgba(52, 199, 89, 0.12) !important;
+  background-image: linear-gradient(180deg, rgba(52, 199, 89, 0.16) 0%, rgba(52, 199, 89, 0.09) 100%) !important;
+  border: 1px solid rgba(52, 199, 89, 0.32) !important;
+  color: #15803D !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.ios-plan-badge--popular {
+  background-color: #007AFF !important;
+  background-image: linear-gradient(180deg, #2E97FF 0%, #007AFF 56%, #005FD9 100%) !important;
+  border: 1px solid rgba(0, 92, 214, 0.35) !important;
+  color: #FFFFFF !important;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.96),
+    0 8px 18px -6px rgba(0, 122, 255, 0.52),
+    0 2px 6px -1px rgba(0, 95, 217, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+}
+
+/* Pricing Cancel CTA button (Apple crimson glass pill, immune to .ios-app bg-gradient strip) */
+.ios-cancel-cta-btn {
+  background-color: #FF3B30 !important;
+  background-image: linear-gradient(180deg, #FF554A 0%, #FF3B30 56%, #D92D20 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(217, 45, 32, 0.45) !important;
+  box-shadow:
+    0 12px 22px -8px rgba(255, 59, 48, 0.48),
+    0 4px 8px -2px rgba(217, 45, 32, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+}
+
+.ios-cancel-cta-btn:hover {
+  background-image: linear-gradient(180deg, #FF645A 0%, #FF453A 56%, #E03124 100%) !important;
+  box-shadow:
+    0 14px 26px -8px rgba(255, 59, 48, 0.56),
+    0 4px 10px -2px rgba(217, 45, 32, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.44) !important;
+}
+
+/* Floating iOS Dock center Create button (immune to .ios-app bg-gradient strip) */
+.ios-dock-create-btn {
+  background-color: #007AFF !important;
+  background-image: linear-gradient(180deg, #3399FF 0%, #007AFF 56%, #005CE6 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(0, 92, 230, 0.32) !important;
+  box-shadow:
+    0 10px 20px -6px rgba(0, 122, 255, 0.56),
+    0 3px 8px -2px rgba(0, 92, 230, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.48) !important;
+}
+
+.ios-dock-create-btn:hover {
+  background-image: linear-gradient(180deg, #47A3FF 0%, #0A84FF 56%, #0066F5 100%) !important;
+  box-shadow:
+    0 12px 24px -6px rgba(0, 122, 255, 0.64),
+    0 4px 10px -2px rgba(0, 92, 230, 0.32),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.56) !important;
+}
+
+/* Shimmering Skeleton Loaders (immune to .ios-app animate-pulse/bg-gradient strips) */
+@keyframes ios-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ios-skeleton {
+  background-color: #E8EBF0 !important;
+  background-image: linear-gradient(
+    90deg,
+    #E8EBF0 0%,
+    #F5F7FA 42%,
+    #FFFFFF 50%,
+    #F5F7FA 58%,
+    #E8EBF0 100%
+  ) !important;
+  background-size: 220% 100% !important;
+  animation: ios-skeleton-shimmer 1.55s ease-in-out infinite !important;
+}
+
+.ios-skeleton--dark {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  ) !important;
+  background-size: 220% 100% !important;
+  animation: ios-skeleton-shimmer 1.55s ease-in-out infinite !important;
+}
+
+/* File Upload Processing Bar fill with moving sheen */
+@keyframes ios-upload-sheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.ios-upload-bar-fill {
+  background-color: #007AFF !important;
+  background-image: linear-gradient(
+    90deg,
+    #007AFF 0%,
+    #38A3FF 45%,
+    #66BDFF 50%,
+    #38A3FF 55%,
+    #007AFF 100%
+  ) !important;
+  background-size: 200% 100% !important;
+  animation: ios-upload-sheen 1.25s linear infinite !important;
+}
+
+.ios-upload-bar-fill--done {
+  background-color: #34C759 !important;
+  background-image: linear-gradient(90deg, #28B84E 0%, #34C759 100%) !important;
+  animation: none !important;
+}
+
+.ios-upload-bar-fill--error {
+  background-color: #FF3B30 !important;
+  background-image: linear-gradient(90deg, #E03124 0%, #FF3B30 100%) !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-skeleton,
+  .ios-skeleton--dark,
+  .ios-upload-bar-fill {
+    animation: none !important;
+  }
+}
+
+
 

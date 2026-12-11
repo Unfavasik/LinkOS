@@ -15,6 +15,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { SkeletonWebsiteManage } from '../../components/common/Skeleton';
 import type { Profile } from '../../types';
 
 const SECTIONS: { id: 'overview' | 'content' | 'design' | 'analytics' | 'seo' | 'settings'; label: string; icon: React.ElementType; color: IosIconColor }[] = [
@@ -54,12 +55,7 @@ export const WebsiteManagePage: React.FC = () => {
   }, [site?.id, site?.name, site?.slug]);
 
   if (!site) {
-    return (
-      <div className="p-8 text-center text-[14px] text-[#8E8E93]">
-        <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#007AFF]" />
-        Loading website…
-      </div>
-    );
+    return <SkeletonWebsiteManage />;
   }
 
   const tpl = getTemplateById(site.template_id);

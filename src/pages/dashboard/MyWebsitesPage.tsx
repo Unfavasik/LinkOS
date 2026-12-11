@@ -13,6 +13,7 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { SkeletonCardGrid } from '../../components/common/Skeleton';
 import { usePlanEntitlements, nextUpgradeTier, planDisplayName } from '../../lib/planLimits';
 import type { Profile } from '../../types';
 
@@ -155,7 +156,7 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
 export const MyWebsitesPage: React.FC = () => {
   const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
   const { entitlements } = usePlanEntitlements(outletCtx?.profile?.plan);
-  const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites, { fallbackData: [] });
+  const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites);
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft'>('all');
 
   const list = (sites ?? []).map(summarize);
@@ -221,11 +222,7 @@ export const MyWebsitesPage: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl border border-[#E5E5EA] bg-white h-64" />
-          ))}
-        </div>
+        <SkeletonCardGrid count={3} className="mt-8" />
       ) : list.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-12 text-center px-4">
           <HairlineAccent

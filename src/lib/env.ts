@@ -11,7 +11,6 @@ export interface ClientEnvConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   appUrl: string;
-  needleApiUrl: string;
   isSupabaseConfigured: boolean;
   missingPublicVars: string[];
 }
@@ -38,7 +37,6 @@ export function loadClientEnv(): ClientEnvConfig {
   const supabaseAnonKey =
     readPublicEnv('VITE_SUPABASE_ANON_KEY') || readPublicEnv('SUPABASE_PUBLISHABLE_KEY');
   const appUrl = resolveAppUrl();
-  const needleApiUrl = readPublicEnv('VITE_NEEDLE_API_URL').replace(/\/$/, '');
 
   const missingPublicVars: string[] = [];
   if (!supabaseUrl) missingPublicVars.push('VITE_SUPABASE_URL');
@@ -65,7 +63,6 @@ export function loadClientEnv(): ClientEnvConfig {
     supabaseUrl,
     supabaseAnonKey,
     appUrl,
-    needleApiUrl,
     isSupabaseConfigured,
     missingPublicVars,
   };

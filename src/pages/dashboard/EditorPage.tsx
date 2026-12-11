@@ -50,6 +50,7 @@ import { fetchWebsite, updateWebsite } from '../../lib/websites';
 import { Profile, Product } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { Skeleton } from '../../components/common/Skeleton';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
@@ -301,7 +302,33 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   }
 
   if (!formData) {
-    return <div className="text-center py-12 text-[#6B7280] text-[14px]">Loading editor…</div>;
+    return (
+      <div className="mx-auto max-w-lg pb-10 space-y-4" role="status" aria-label="Loading editor">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Skeleton className="w-9 h-9 rounded-xl" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-36 rounded-md" />
+              <Skeleton className="h-3 w-28 rounded-md" />
+            </div>
+          </div>
+          <Skeleton className="h-9 w-24 rounded-xl" />
+        </div>
+        <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 space-y-4">
+          <Skeleton className="h-36 w-full rounded-xl" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="w-16 h-16 rounded-2xl shrink-0" />
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-4 w-40 rounded-md" />
+              <Skeleton className="h-3.5 w-52 rounded-md" />
+            </div>
+          </div>
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+        </div>
+      </div>
+    );
   }
 
   const set = (field: keyof Profile, value: any) =>
@@ -412,7 +439,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       return;
     }
     const p: Product = {
-      id: `prod_${Date.now()}`,
+      id: `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       profile_id: formData.id,
       name: newProdName.trim(),
       description: '',
@@ -480,7 +507,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       return;
     }
     const newProd: Product = {
-      id: `prod_${Date.now()}`,
+      id: `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       profile_id: formData.id,
       name: '',
       description: '',
@@ -514,7 +541,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     }
     if (id === 'draft_initial') {
       const newProd: Product = {
-        id: `prod_${Date.now()}`,
+        id: `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         profile_id: formData?.id || '',
         name: '',
         description: '',
@@ -556,7 +583,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       return;
     }
     const p: Product = {
-      id: `svc_${Date.now()}`,
+      id: `svc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       profile_id: formData.id,
       name: newSvcName.trim(),
       description: newSvcDesc.trim(),
@@ -639,7 +666,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const addCustomButton = () => {
     if (!newBtnTitle.trim() || !newBtnUrl.trim()) return;
     const link = {
-      id: `link_${Date.now()}`,
+      id: `link_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: newBtnTitle.trim(),
       url: newBtnUrl.startsWith('http') ? newBtnUrl : `https://${newBtnUrl}`,
       icon: 'globe',
@@ -659,7 +686,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     <div className="mx-auto max-w-lg pb-10">
       <UploadProgressBar
         {...up}
-        className="fixed bottom-4 left-1/2 z-50 w-64 -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl text-[#1C1C1E]"
+        tone="light"
+        className="fixed bottom-4 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl"
       />
       {/* ── Header ── */}
       <div className="flex items-center justify-between gap-2">
@@ -1145,8 +1173,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             {/* Service tags — checklist on the live page */}
             <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Service Tags</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {serviceTags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-[#007AFF]/10 border border-[#007AFF]/20 px-2.5 py-1 text-[13px] font-medium text-[#007AFF]">
+              {serviceTags.map((t, idx) => (
+                <span key={`${t}-${idx}`} className="inline-flex items-center gap-1 rounded-full bg-[#007AFF]/10 border border-[#007AFF]/20 px-2.5 py-1 text-[13px] font-medium text-[#007AFF]">
                   {t}
                   <button type="button" aria-label={`Remove ${t}`} onClick={() => removeTag(t)} className="text-[#007AFF]/70 hover:text-[#FF3B30] transition-colors">
                     <X className="w-3 h-3" />
@@ -1184,9 +1212,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               <div className="mt-3">
                 <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Suggestions</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {tagSuggestions.slice(0, 8).map((s) => (
+                  {tagSuggestions.slice(0, 8).map((s, idx) => (
                     <button
-                      key={s}
+                      key={`${s}-${idx}`}
                       type="button"
                       onClick={() => addTag(s)}
                       className="rounded-full border border-dashed border-[#C7C7CC] bg-[#F2F2F7] px-2.5 py-1 text-[13px] font-medium text-[#3C3C43] hover:border-[#007AFF] hover:text-[#007AFF] transition-colors"

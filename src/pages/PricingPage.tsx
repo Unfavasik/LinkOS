@@ -6,7 +6,7 @@ import useSWR from 'swr';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
-  Check, X, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
+  Check, X, XCircle, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
   Star, Headphones, IndianRupee, CheckCircle2,
 } from 'lucide-react';
 import { PhoneMockup } from './AboutPage';
@@ -194,7 +194,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip pb-20 md:pb-0">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip pb-28 md:pb-0">
       <PublicNavbar />
       <ScrollProgressBar />
 
@@ -362,7 +362,7 @@ export default function PricingPage() {
           </div>
         )}
 
-        <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 items-stretch" aria-label="Pricing plans">
+        <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 pt-3 items-stretch" aria-label="Pricing plans">
           {plans.map((p, idx) => {
             const isPro = p.id === 'pro';
             const isCurrentPlan = Boolean(isSignedIn && currentPlan === p.id);
@@ -375,80 +375,73 @@ export default function PricingPage() {
               direction={idx === 0 ? 'left' : idx === plans.length - 1 ? 'right' : undefined}
               delay={idx * 0.06}
               distance={44}
-              className={`h-full ${isPro ? 'md:-translate-y-1.5' : ''}`}
+              className={`h-full ${isPro ? 'mt-2.5 sm:mt-0 md:-translate-y-1.5' : ''}`}
             >
-              <SpotlightCard
-                spotColor={isPro ? 'rgba(0, 122, 255, 0.13)' : 'rgba(0, 122, 255, 0.08)'}
-                className={`h-full relative rounded-2xl transition-colors ${
-                  isPro
-                    ? 'ios-pro-featured-card'
-                    : isCurrentPlan
-                      ? 'border-2 border-[#34C759]/60 bg-white'
-                      : 'border border-[#E5E5EA] bg-white hover:border-[#C7C7CC]'
-                }`}
-              >
+              <div className="relative h-full">
                 {isPro && (
-                  <div
-                    aria-hidden="true"
-                    className="ios-pro-top-bar pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px]"
-                  />
+                  <div className="pointer-events-none absolute -top-3.5 left-1/2 z-30 -translate-x-1/2">
+                    <span className="ios-plan-badge--popular inline-flex items-center justify-center h-7 px-3.5 rounded-full text-[11px] font-bold tracking-[0.02em] whitespace-nowrap">
+                      Most Popular
+                    </span>
+                  </div>
                 )}
-                {isPro && <BorderBeam duration={7} />}
-                {activeDiscount > 0 ? (
-                  <div
-                    aria-label={`${activeDiscount}% discount`}
-                    className="pointer-events-none absolute top-0 right-0 z-20 h-[120px] w-[120px] overflow-hidden rounded-tr-2xl"
-                  >
-                    <div className="ios-discount-ribbon absolute top-[25px] -right-[38px] flex h-[30px] w-[156px] rotate-45 items-center justify-center text-center">
-                      <span className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-white tabular-nums leading-none">
-                        {activeDiscount}% OFF
-                      </span>
-                    </div>
-                  </div>
-                ) : !yearly && p.monthly_price > 0 && p.discount_percent > 0 ? (
-                  <div className="pointer-events-none absolute top-0 right-0 z-20 h-[124px] w-[124px] overflow-hidden rounded-tr-2xl">
-                    <button
-                      type="button"
-                      onClick={() => setYearly(true)}
-                      aria-label={`Switch to yearly billing to save ${p.discount_percent}%`}
-                      className="ios-discount-ribbon--yearly pointer-events-auto absolute top-[23px] -right-[38px] flex h-[34px] w-[156px] rotate-45 cursor-pointer flex-col items-center justify-center text-center transition-opacity focus-visible:outline-none"
+                <SpotlightCard
+                  spotColor={isPro ? 'rgba(0, 122, 255, 0.13)' : 'rgba(0, 122, 255, 0.08)'}
+                  className={`h-full relative rounded-2xl transition-colors ${
+                    isPro
+                      ? 'ios-pro-featured-card'
+                      : isCurrentPlan
+                        ? 'border-2 border-[#34C759]/60 bg-white'
+                        : 'border border-[#E5E5EA] bg-white hover:border-[#C7C7CC]'
+                  }`}
+                >
+                  {isPro && (
+                    <div
+                      aria-hidden="true"
+                      className="ios-pro-top-bar pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px]"
+                    />
+                  )}
+                  {isPro && <BorderBeam duration={7} />}
+                  {activeDiscount > 0 ? (
+                    <div
+                      aria-label={`${activeDiscount}% discount`}
+                      className="pointer-events-none absolute top-0 right-0 z-20 h-[120px] w-[120px] overflow-hidden rounded-tr-2xl"
                     >
-                      <span className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none">
-                        {p.discount_percent}% OFF
-                      </span>
-                      <span className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white/95 leading-none">
-                        On Yearly
-                      </span>
-                    </button>
-                  </div>
-                ) : null}
+                      <div className="ios-discount-ribbon absolute top-[25px] -right-[38px] flex h-[30px] w-[156px] rotate-45 items-center justify-center text-center">
+                        <span className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-white tabular-nums leading-none">
+                          {activeDiscount}% OFF
+                        </span>
+                      </div>
+                    </div>
+                  ) : !yearly && p.monthly_price > 0 && p.discount_percent > 0 ? (
+                    <div className="pointer-events-none absolute top-0 right-0 z-20 h-[124px] w-[124px] overflow-hidden rounded-tr-2xl">
+                      <button
+                        type="button"
+                        onClick={() => setYearly(true)}
+                        aria-label={`Switch to yearly billing to save ${p.discount_percent}%`}
+                        className="ios-discount-ribbon--yearly pointer-events-auto absolute top-[23px] -right-[38px] flex h-[34px] w-[156px] rotate-45 cursor-pointer flex-col items-center justify-center text-center transition-opacity focus-visible:outline-none"
+                      >
+                        <span className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none">
+                          {p.discount_percent}% OFF
+                        </span>
+                        <span className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-white/95 leading-none">
+                          On Yearly
+                        </span>
+                      </button>
+                    </div>
+                  ) : null}
 
-                <div className={`h-full flex flex-col ${isPro ? 'p-6 pt-5' : 'p-5'}`}>
-                  <div className="mb-3 flex min-h-6 items-center justify-between gap-2 pr-16">
-                    {isCurrentPlan ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-[#15803D]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
-                        <span>Active Plan</span>
-                        {isPro && (
-                          <>
-                            <span aria-hidden="true" className="text-[#15803D]/40">·</span>
-                            <span className="font-semibold tracking-[0.04em] text-[#007AFF] normal-case">Most Popular</span>
-                          </>
-                        )}
-                      </span>
-                    ) : isPro ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.11em] text-[#007AFF]">
-                        <Sparkles className="h-3.5 w-3.5 text-[#007AFF]" aria-hidden="true" />
-                        <span>Most Popular</span>
-                        <span aria-hidden="true" className="text-[#007AFF]/40">·</span>
-                        <span className="font-semibold tracking-[0.04em] text-[#1D4ED8]/80 normal-case">Best Value</span>
-                      </span>
-                    ) : (
-                      <span aria-hidden="true" />
+                  <div className={`h-full flex flex-col ${isPro ? 'p-6 pt-7' : 'p-5'}`}>
+                    {isCurrentPlan && (
+                      <div className="mb-3.5 flex items-center pr-20">
+                        <span className="ios-plan-badge--active inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold tracking-[-0.01em]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" aria-hidden="true" />
+                          <span>Active Plan</span>
+                        </span>
+                      </div>
                     )}
-                  </div>
 
-                  <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-3.5">
                     <IosIcon
                       icon={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.icon || Crown}
                       color={PLAN_PRESENTATION[p.id as keyof typeof PLAN_PRESENTATION]?.iconColor || 'blue'}
@@ -485,49 +478,33 @@ export default function PricingPage() {
                         <span className="mr-1.5 text-[#9CA3AF] line-through">₹{listPrice}</span>
                         Save {activeDiscount}% with yearly billing
                       </p>
-                    ) : isPro ? (
-                      <p className="mt-1.5 text-[12px] font-medium text-[#007AFF]/85">
-                        Full suite unlocked · Priority support included
-                      </p>
-                    ) : (
+                    ) : !isPro ? (
                       <p className="mt-1.5 text-[12px] text-[#8E8E93]">
                         {p.id === 'free' ? 'No credit card required' : 'Flexible billing · Cancel anytime'}
                       </p>
-                    )}
+                    ) : null}
                   </div>
 
                   <ul className="mt-4 space-y-2.5 flex-1">
-                    <li className={`flex items-start gap-2.5 text-[14px] leading-[1.4] ${isPro ? 'font-medium text-[#0F172A]' : 'text-[#3C3C43]'}`}>
-                      <Check className={`w-4 h-4 shrink-0 mt-0.5 ${isPro ? 'text-[#007AFF]' : 'text-[#34C759]'}`} strokeWidth={2.4} />
+                    <li className="flex items-start gap-2.5 text-[14px] leading-[1.45] text-[#3C3C43]">
+                      <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759]" strokeWidth={2.2} />
                       <span>{limitLabel(p.website_limit, 'website')}</span>
                     </li>
-                    {p.features.map((f) => {
-                      const isAnchorFeature = f.toLowerCase().includes('everything in starter');
-                      return (
-                        <li
-                          key={f}
-                          className={`flex items-start gap-2.5 text-[14px] leading-[1.4] ${
-                            isAnchorFeature
-                              ? 'font-semibold text-[#0F172A]'
-                              : isPro
-                                ? 'text-[#1E293B]'
-                                : 'text-[#3C3C43]'
-                          }`}
-                        >
-                          <Check
-                            className={`w-4 h-4 shrink-0 mt-0.5 ${isAnchorFeature ? 'text-[#007AFF]' : 'text-[#34C759]'}`}
-                            strokeWidth={isAnchorFeature ? 2.6 : 2.2}
-                          />
-                          <span>{f}</span>
-                        </li>
-                      );
-                    })}
+                    {p.features.map((f, idx) => (
+                      <li
+                        key={`${p.id}-feat-${idx}`}
+                        className="flex items-start gap-2.5 text-[14px] leading-[1.45] text-[#3C3C43]"
+                      >
+                        <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759]" strokeWidth={2.2} />
+                        <span>{f}</span>
+                      </li>
+                    ))}
                   </ul>
 
                   <div className="mt-6">
                     {isCurrentPlan ? (
                       p.id === 'free' ? (
-                        <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 border border-[#34C759]/35 bg-[#34C759]/10 text-[14px] font-semibold text-[#15803D]">
+                        <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-full h-11 border border-[#34C759]/35 bg-[#34C759]/10 text-[14px] font-semibold text-[#15803D]">
                           <CheckCircle2 className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
                           <span>Current Plan · Active</span>
                         </div>
@@ -536,9 +513,9 @@ export default function PricingPage() {
                           type="button"
                           disabled={updatingPlan}
                           onClick={() => setConfirmCancelPlan({ id: p.id, name: p.name })}
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 border border-[#FF3B30]/35 bg-[#FF3B30]/[0.07] hover:bg-[#FF3B30]/[0.14] text-[14px] font-semibold text-[#D92D20] transition-colors cursor-pointer disabled:opacity-50"
+                          className="ios-cancel-cta-btn inline-flex w-full items-center justify-center gap-2 rounded-full h-11 text-[14px] font-semibold text-white active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
                         >
-                          <X className="w-4 h-4 text-[#D92D20]" aria-hidden="true" />
+                          <XCircle className="w-4 h-4 text-white" aria-hidden="true" />
                           <span>Cancel</span>
                         </button>
                       )
@@ -592,6 +569,7 @@ export default function PricingPage() {
                   </div>
                 </div>
               </SpotlightCard>
+              </div>
             </ScrollReveal>
             );
           })}

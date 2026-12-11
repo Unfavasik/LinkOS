@@ -16,6 +16,7 @@ import { TrackTicket } from '../components/support/TrackTicket';
 import { fetchUserTickets, type SupportTicket, type TicketStatus } from '../lib/supportTickets';
 import { StorageService } from '../lib/storage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { SkeletonListRows } from '../components/common/Skeleton';
 
 /**
  * My Tickets — support-center page listing every ticket the user submitted
@@ -91,10 +92,8 @@ export const MyTicketsPage: React.FC = () => {
                 </ScrollReveal>
 
                 {isLoading ? (
-                  <div className="mt-5 space-y-3" aria-label="Loading tickets">
-                    {[0, 1, 2].map((i) => (
-                      <div key={i} className="h-24 rounded-2xl bg-white border border-[#E5E5EA] animate-pulse" />
-                    ))}
+                  <div className="mt-5 rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+                    <SkeletonListRows rows={3} withAvatar />
                   </div>
                 ) : !tickets || tickets.length === 0 ? (
                   <ScrollReveal direction="down" distance={30} amount={0.1}>

@@ -415,8 +415,8 @@ export function BentoLayout({ profile, products, links, reviews, onSelectProduct
             <section className="bg-white dark:bg-[#111B2E] rounded-3xl p-4 shadow-sm">
               <h3 className="text-xs font-bold uppercase tracking-wide text-[#8A8578] dark:text-slate-400">Our Services</h3>
               <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {tags.slice(0, 8).map((s) => (
-                  <li key={s} className="flex items-center gap-2 text-[13px] font-medium">
+                {tags.slice(0, 8).map((s, idx) => (
+                  <li key={`${s}-${idx}`} className="flex items-center gap-2 text-[13px] font-medium">
                     <span className="w-4 h-4 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
                       <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
                     </span>
@@ -1014,8 +1014,8 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
           <div id="services" className="rounded-2xl bg-[#121924] border border-white/5 p-4 scroll-mt-14">
             <h3 className="text-xs font-bold flex items-center gap-1.5"><Settings className="w-3.5 h-3.5 text-emerald-400" /> Our Services</h3>
             <ul className="mt-2 space-y-1.5">
-              {serviceTags.slice(0, 6).map((s) => (
-                <li key={s} className="flex items-center gap-2 text-[12px] text-zinc-200">
+              {serviceTags.slice(0, 6).map((s, idx) => (
+                <li key={`${s}-${idx}`} className="flex items-center gap-2 text-[12px] text-zinc-200">
                   <span className="w-4 h-4 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
                     <Check className="w-2.5 h-2.5 text-emerald-400" strokeWidth={3} />
                   </span>
@@ -1036,8 +1036,8 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
               </span>
             </div>
             <div className="mt-2 space-y-1.5">
-              {hours.map((h) => (
-                <div key={h.days} className="flex items-center justify-between text-[12px]">
+              {hours.map((h, idx) => (
+                <div key={`${h.days}-${idx}`} className="flex items-center justify-between text-[12px]">
                   <span className="text-zinc-400">{h.days}</span>
                   <span className="font-semibold">{h.hours}</span>
                 </div>
@@ -1429,8 +1429,8 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
               <h3 className="text-base font-extrabold">Why Choose Us</h3>
             </div>
             <ul className="mt-2.5 space-y-1.5 relative">
-              {(profile.service_tags?.length ? profile.service_tags : GARAGE_DEFAULTS.whyUs).slice(0, 6).map((item) => (
-                <li key={item} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+              {(profile.service_tags?.length ? profile.service_tags : GARAGE_DEFAULTS.whyUs).slice(0, 6).map((item, idx) => (
+                <li key={`${item}-${idx}`} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
                   <span className="w-4 h-4 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
                     <Check className="w-2.5 h-2.5 text-white" strokeWidth="3" />
                   </span>
@@ -1452,8 +1452,8 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
               {openNow && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700">Open Now</span>}
             </div>
             <div className="mt-2.5 space-y-1.5">
-              {hours.map((h) => (
-                <div key={h.days} className="flex items-center justify-between text-[11px]">
+              {hours.map((h, idx) => (
+                <div key={`${h.days}-${idx}`} className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-500 dark:text-slate-400">{h.days}</span>
                   <span className="font-semibold">{h.hours}</span>
                 </div>
@@ -1757,7 +1757,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
           <div className="mt-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#E8C87A]">
               {GODI_DEFAULTS.tags.map((t, i) => (
-                <span key={t} className="flex items-center gap-2">
+                <span key={`${t}-${i}`} className="flex items-center gap-2">
                   {i > 0 && <span className="text-white/25">|</span>}
                   {t}
                 </span>
@@ -1956,8 +1956,8 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
               <h3 className="text-xs font-extrabold">Business Hours</h3>
             </div>
             <div className="mt-2.5 space-y-1.5">
-              {GODI_DEFAULTS.hours.map((h) => (
-                <div key={h.days} className="flex items-center justify-between text-[11px]">
+              {GODI_DEFAULTS.hours.map((h, i) => (
+                <div key={`${h.days}-${i}`} className="flex items-center justify-between text-[11px]">
                   <span className="text-white/55">{h.days}</span>
                   <span className="font-semibold">{h.hours}</span>
                 </div>

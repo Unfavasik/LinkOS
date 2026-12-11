@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { SkeletonListRows } from '../../components/common/Skeleton';
 import { Profile, Product } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -140,7 +141,7 @@ export const ProductsPage: React.FC = () => {
     setSaveError('');
 
     const productPayload: Product = {
-      id: editingProduct ? editingProduct.id : `prod_${Date.now()}`,
+      id: editingProduct ? editingProduct.id : `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       profile_id: profile.id,
       name: formData.name,
       description: formData.description,
@@ -168,7 +169,7 @@ export const ProductsPage: React.FC = () => {
     }
   };
 
-  const categories = ['all', ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
+  const categories = Array.from(new Set(['all', ...products.map((p) => p.category).filter(Boolean)]));
 
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
@@ -239,9 +240,9 @@ export const ProductsPage: React.FC = () => {
 
         {categories.length > 2 && (
           <div className="flex gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-            {categories.map((c) => (
+            {categories.map((c, idx) => (
               <button
-                key={c}
+                key={`${c}-${idx}`}
                 type="button"
                 onClick={() => setSelectedCategory(c)}
                 className={`px-3.5 h-9 rounded-xl text-[13px] font-semibold capitalize whitespace-nowrap transition-colors ${
@@ -262,7 +263,7 @@ export const ProductsPage: React.FC = () => {
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {loading ? (
-          <div className="text-center py-12 text-[14px] text-[#8E8E93]">Loading catalog...</div>
+          <SkeletonListRows rows={5} withThumbnail />
         ) : filteredProducts.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredProducts.map((product) => (

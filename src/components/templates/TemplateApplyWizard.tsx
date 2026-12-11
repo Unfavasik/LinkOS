@@ -374,7 +374,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const uploadFile = async (file: File | undefined): Promise<string | null> => {
     if (!file) return null;
     try {
-      return await up.run('Processing image…', (report) => StorageService.uploadImage(file, 'products', report));
+      return await up.run('Processing image…', (report) => StorageService.uploadImage(file, 'products', report), file.name);
     } catch (err) {
       console.error('Image upload failed:', err);
       return null;
@@ -395,6 +395,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).slice(0, 20 - gallery.length);
+    if (files.length === 0) return;
     try {
       const urls = await up.run(`Processing ${files.length} image${files.length === 1 ? '' : 's'}…`, async (report) => {
         const out: string[] = [];
@@ -405,7 +406,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           if (u) out.push(u);
         }
         return out;
-      });
+      }, files.length === 1 ? files[0].name : `${files.length} files`);
       setGallery((g) => [...g, ...urls] as string[]);
     } catch (err) {
       console.error('Gallery upload failed:', err);
@@ -420,12 +421,22 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     e.target.value = '';
   };
 
-  const handleCsvImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCsvImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const rows = String(reader.result || '').split(/\r?\n/).filter(Boolean);
+    try {
+      const text = await up.runFile(file, 'Importing CSV…', (report) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onprogress = (ev) => {
+            if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
+          };
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read CSV'));
+          reader.readAsText(file);
+        }),
+      );
+      const rows = text.split(/\r?\n/).filter(Boolean);
       const imported: ProductDraft[] = rows.slice(1).map((line) => {
         const [name, price, cat, desc] = line.split(',').map((s) => s.trim());
         return {
@@ -445,9 +456,11 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           return productLimit !== null ? combined.slice(0, productLimit) : combined;
         });
       }
+    } catch (err) {
+      console.error('CSV import failed:', err);
+    } finally {
       e.target.value = '';
-    };
-    reader.readAsText(file);
+    }
   };
 
   /* Publish profile */
@@ -489,7 +502,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         stats: existingProfile?.stats,
         business_hours: entitlements.canUseContactLocation ? existingProfile?.business_hours : [],
         gallery: entitlements.canUsePhotoGallery ? gallery : [],
-        service_tags: services.filter((s) => s.enabled && s.name.trim()).map((s) => s.name.trim()),
+        service_tags: Array.from(new Set(services.filter((s) => s.enabled && s.name.trim()).map((s) => s.name.trim()))),
         service_details: services.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), description: s.description.trim(), icon: s.icon, enabled: s.enabled })),
         reviews: entitlements.canUseReviews
           ? reviews
@@ -794,7 +807,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
       <UploadProgressBar
         {...up}
         tone="light"
-        className="fixed bottom-4 left-1/2 z-[140] w-64 -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 p-3 shadow-xl"
+        className="fixed bottom-4 left-1/2 z-[140] w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl"
       />
       <div
         className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-2xl h-[94dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden flex flex-col"
@@ -1502,12 +1515,12 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
                 {productCategories.length > 0 && (
                   <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] pb-0.5">
-                    {['All', ...productCategories].map((cat) => {
+                    {Array.from(new Set(['All', ...productCategories])).map((cat, idx) => {
                       const count = cat === 'All' ? productDrafts.length : productDrafts.filter((p) => p.category === cat).length;
                       const active = productFilter === cat;
                       return (
                         <button
-                          key={cat}
+                          key={`${cat}-${idx}`}
                           type="button"
                           onClick={() => setProductFilter(cat)}
                           className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-colors ${active ? 'bg-zinc-900 text-white' : 'bg-white border border-zinc-200 text-zinc-600 hover:border-zinc-300'}`}
@@ -1520,8 +1533,9 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                       type="button"
                       onClick={() => {
                         const name = window.prompt('New category name');
-                        if (name && name.trim() && !productCategories.includes(name.trim())) {
-                          setProductCategories((c) => [...c, name.trim()]);
+                        const trimmed = name?.trim();
+                        if (trimmed && trimmed.toLowerCase() !== 'all' && !productCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+                          setProductCategories((c) => [...c, trimmed]);
                         }
                       }}
                       className="shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-zinc-600 bg-white border border-zinc-200 hover:border-zinc-300 transition-colors inline-flex items-center gap-1"
@@ -1607,7 +1621,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                               className="px-2.5 py-2 rounded-lg border border-zinc-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
                             >
                               <option value="">Category</option>
-                              {productCategories.map((c) => <option key={c} value={c}>{c}</option>)}
+                              {productCategories.map((c, ci) => <option key={`${c}-${ci}`} value={c}>{c}</option>)}
                             </select>
                             <input
                               type="text"

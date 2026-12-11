@@ -142,8 +142,8 @@ function ProductGrid({ profile, products, onSelectProduct }: Pick<TemplateSitePr
   }
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} profile={profile} onSelectProduct={onSelectProduct} />
+      {products.map((product, idx) => (
+        <ProductCard key={`${product.id}-${idx}`} product={product} profile={profile} onSelectProduct={onSelectProduct} />
       ))}
     </div>
   );
@@ -240,8 +240,8 @@ function ServicesCard({ profile }: { profile: Profile }) {
     <section className="py-2 max-w-md mx-auto w-full px-4">
       <SectionTitle>Our Services</SectionTitle>
       <ul className="p-4 rounded-2xl bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {tags.slice(0, 8).map((s) => (
-          <li key={s} className="flex items-center gap-2 text-[13px] font-medium text-[var(--lk-text,#27272A)]">
+        {tags.slice(0, 8).map((s, idx) => (
+          <li key={`${s}-${idx}`} className="flex items-center gap-2 text-[13px] font-medium text-[var(--lk-text,#27272A)]">
             <span className="w-4 h-4 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
               <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
             </span>
@@ -540,9 +540,9 @@ function MinimalLayout({ profile, products, links, reviews, onSelectProduct, onS
           <p className="py-6 text-xs text-[var(--lk-sub,#71717A)]">No products published yet.</p>
         ) : (
           <div className="divide-y divide-[var(--lk-border,#F4F4F5)]">
-            {products.map((product) => (
+            {products.map((product, idx) => (
               <button
-                key={product.id}
+                key={`${product.id}-${idx}`}
                 type="button"
                 onClick={() => onSelectProduct(product)}
                 className="w-full py-4 flex items-center justify-between gap-4 text-left group"
