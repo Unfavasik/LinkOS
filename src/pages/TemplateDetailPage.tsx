@@ -1,6 +1,6 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -17,28 +17,25 @@ import {
   Gauge,
   Search,
   RefreshCw,
+  Maximize2,
+  Rocket,
+  Crown,
 } from 'lucide-react';
 import { TEMPLATES, getTemplateById, PageTemplate } from '../data/templates';
-import { useTemplateOverrides, mergeTemplate, isProTemplate } from '../lib/templateService';
-import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
+import { coverFor } from '../data/templateCovers';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../lib/templateService';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Profile } from '../types';
-import { hasAuthenticatedTemplateUser, templateLoginPath } from '../lib/templateAuth';
+import {
+  hasAuthenticatedTemplateUser,
+  templateLoginPath,
+  templateSetupPath,
+} from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
-
-const CATEGORY_COVERS: Record<string, string> = {
-  'Food & Cafe': '/images/cafe/cover.webp',
-  Services: '/images/garage/cover.webp',
-  'Beauty & Spa': '/images/cards/salon.webp',
-  Fitness: '/images/cards/gym.webp',
-  Health: '/images/cards/clinic.webp',
-  Retail: '/images/cards/retail.webp',
-  Business: '/images/cards/car.webp',
-};
 
 const FEATURES: Array<{ icon: React.ElementType; color: IosIconColor; label: string }> = [
   { icon: Smartphone, color: 'blue', label: 'Fully Responsive' },
@@ -52,9 +49,9 @@ const FEATURES: Array<{ icon: React.ElementType; color: IosIconColor; label: str
 type Device = 'mobile' | 'tablet' | 'desktop';
 
 const DEVICE_WIDTHS: Record<Device, string> = {
-  mobile: 'w-[240px] md:w-[320px]',
-  tablet: 'w-[420px] md:w-[600px]',
-  desktop: 'w-full max-w-[560px] md:max-w-4xl',
+  mobile: 'w-full max-w-[320px] sm:w-[340px] md:w-[360px]',
+  tablet: 'w-full max-w-[540px] md:w-[640px]',
+  desktop: 'w-full max-w-4xl',
 };
 
 export const TemplateDetailPage: React.FC = () => {
@@ -66,7 +63,6 @@ export const TemplateDetailPage: React.FC = () => {
     () => (baseTemplate ? mergeTemplate(baseTemplate, overrides?.[baseTemplate.id]) : undefined),
     [baseTemplate, overrides]
   );
-  const [wizardOpen, setWizardOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [liked, setLiked] = useState(false);
   const [device, setDevice] = useState<Device>('mobile');
@@ -81,12 +77,52 @@ export const TemplateDetailPage: React.FC = () => {
       .catch(() => setExistingProfile(null));
   }, []);
 
+  const isLockedPremium = Boolean(
+    template && isProTemplate(template) && !entitlements.canUsePremiumTemplates
+  );
+
+  const handleUseTemplate = useCallback(
+    async (targetTemplateId?: string) => {
+      const id = targetTemplateId || template?.id;
+      if (!id) return;
+      if (!(await hasAuthenticatedTemplateUser())) {
+        navigate(templateLoginPath(id));
+        return;
+      }
+      if (isLockedPremium) {
+        setPaywallOpen(true);
+        return;
+      }
+      navigate(templateSetupPath(id));
+    },
+    [template?.id, isLockedPremium, navigate]
+  );
+
+  // Listen for actions posted from the embedded preview iframe so navigation always happens in the real top app
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'linkos:use-template') {
+        void handleUseTemplate(typeof data.templateId === 'string' ? data.templateId : undefined);
+      } else if (data.type === 'linkos:navigate' && typeof data.path === 'string' && data.path.startsWith('/')) {
+        navigate(data.path);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [handleUseTemplate, navigate]);
+
   const related = useMemo(() => {
     if (!template) return [];
-    const same = TEMPLATES.filter((t) => t.id !== template.id && t.category === template.category);
-    const rest = TEMPLATES.filter((t) => t.id !== template.id && t.category !== template.category);
+    const activeAll = TEMPLATES
+      .filter((t) => overrides?.[t.id]?.is_active !== false && t.id !== template.id)
+      .map((t) => mergeTemplate(t, overrides?.[t.id]));
+    const same = activeAll.filter((t) => t.category === template.category);
+    const rest = activeAll.filter((t) => t.category !== template.category);
     return [...same, ...rest].slice(0, 6);
-  }, [template]);
+  }, [template, overrides]);
 
   const relatedIdx = useMemo(() => {
     if (!template) return 0;
@@ -108,9 +144,10 @@ export const TemplateDetailPage: React.FC = () => {
     );
   }
 
-  const cover = CATEGORY_COVERS[template.category];
+  const cover = template.cover_url || coverFor(template.id, template.category);
+  const promoBadge = templatePromoBadge(template);
+  const isPro = isProTemplate(template);
   const popular = template.popularity >= 90;
-  const isLockedPremium = isProTemplate(template) && !entitlements.canUsePremiumTemplates;
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] overflow-x-clip">
@@ -119,7 +156,7 @@ export const TemplateDetailPage: React.FC = () => {
       <PublicNavbar />
       <ScrollProgressBar />
 
-      <main className="max-w-2xl md:max-w-6xl mx-auto px-4 pb-16">
+      <main className="max-w-2xl md:max-w-6xl mx-auto px-4 pb-28 md:pb-16">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 py-4 text-[13px] text-[#6B7280] overflow-x-auto [scrollbar-width:none] whitespace-nowrap">
           <Link to="/templates" className="hover:text-[#1C1C1E] transition-colors">Templates</Link>
@@ -149,12 +186,25 @@ export const TemplateDetailPage: React.FC = () => {
                 <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">{template.category} Template</p>
                 <h1 className="mt-1 text-[26px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827] text-balance">{template.name}</h1>
               </div>
-              {popular && (
-                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FF9500]/12 text-[#D97706] text-[12px] font-semibold">
-                  <Star className="w-3 h-3 fill-current" />
-                  Popular
-                </span>
-              )}
+              <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
+                {isPro && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FF9500]/15 text-[#B45309] text-[12px] font-semibold">
+                    <Crown className="w-3 h-3" />
+                    Premium
+                  </span>
+                )}
+                {promoBadge ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#007AFF]/12 text-[#007AFF] text-[12px] font-semibold">
+                    <Star className="w-3 h-3 fill-current" />
+                    {promoBadge}
+                  </span>
+                ) : popular ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FF9500]/12 text-[#D97706] text-[12px] font-semibold">
+                    <Star className="w-3 h-3 fill-current" />
+                    Popular
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <p className="text-[14px] md:text-[15px] text-[#3C3C43] leading-[1.45] mt-3 text-pretty">
@@ -165,17 +215,7 @@ export const TemplateDetailPage: React.FC = () => {
             <div className="mt-5 flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={async () => {
-                  if (!(await hasAuthenticatedTemplateUser())) {
-                    navigate(templateLoginPath(template.id));
-                    return;
-                  }
-                  if (isLockedPremium) {
-                    setPaywallOpen(true);
-                    return;
-                  }
-                  setWizardOpen(true);
-                }}
+                onClick={() => void handleUseTemplate()}
                 className="flex-1 h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors"
               >
                 {isLockedPremium ? 'Unlock Premium Template' : 'Use This Template'}
@@ -206,65 +246,135 @@ export const TemplateDetailPage: React.FC = () => {
 
         {/* Preview on Device */}
         <ScrollReveal distance={40} className="mt-8">
-          <section className="rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <IosIcon icon={ShieldCheck} color="blue" size="compact" />
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Preview on Device</h2>
-            </div>
-            <div className="flex items-center gap-1 p-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]">
-              {([
-                { id: 'mobile', icon: Smartphone },
-                { id: 'tablet', icon: Tablet },
-                { id: 'desktop', icon: Monitor },
-              ] as const).map(({ id, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setDevice(id)}
-                  aria-label={`Preview on ${id}`}
-                  aria-pressed={device === id}
-                  className={`p-2 rounded-lg transition-colors ${device === id ? 'bg-white text-[#007AFF] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'}`}
-                >
-                  <Icon className="w-4 h-4" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative mt-5 flex items-center justify-center py-2">
-            <button
-              type="button"
-              onClick={() => navigate(`/templates/detail/${related[(relatedIdx - 1 + related.length) % related.length].id}`)}
-              aria-label="Previous template"
-              className="absolute left-0 z-10 p-2.5 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div className={DEVICE_WIDTHS[device]}>
-              <div className="rounded-[2rem] border-[6px] border-[#1C1C1E] bg-[#1C1C1E] overflow-hidden">
-                <div className="h-[420px] md:h-[600px] bg-white">
-                  <iframe
-                    key={`${template.id}-${device}`}
-                    src={`/templates/preview/${template.id}`}
-                    title={`${template.name} live preview`}
-                    className="w-full h-full border-0"
-                  />
+          <section className="rounded-2xl border border-[#E5E5EA] bg-white p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <IosIcon icon={ShieldCheck} color="blue" size="compact" />
+                <div>
+                  <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Preview on Device</h2>
+                  <p className="text-[12px] text-[#6B7280]">Scroll inside the screen to explore the live layout</p>
                 </div>
+              </div>
+              <div className="flex items-center gap-1 p-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]">
+                {([
+                  { id: 'mobile', icon: Smartphone },
+                  { id: 'tablet', icon: Tablet },
+                  { id: 'desktop', icon: Monitor },
+                ] as const).map(({ id, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDevice(id)}
+                    aria-label={`Preview on ${id}`}
+                    aria-pressed={device === id}
+                    className={`p-2 rounded-lg transition-colors ${device === id ? 'bg-white text-[#007AFF] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </button>
+                ))}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate(`/templates/detail/${related[(relatedIdx + 1) % related.length].id}`)}
-              aria-label="Next template"
-              className="absolute right-0 z-10 p-2.5 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </section>
+            <div className="relative mt-5 flex items-center justify-center py-2">
+              {related.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/templates/detail/${related[(relatedIdx - 1 + related.length) % related.length].id}`)}
+                  aria-label="Previous template"
+                  className="hidden sm:inline-flex absolute left-0 z-10 w-10 h-10 items-center justify-center rounded-full bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+
+              <div className={`${DEVICE_WIDTHS[device]} transition-[max-width,width] duration-200`}>
+                <div
+                  className={`border-[6px] border-[#1C1C1E] bg-[#1C1C1E] overflow-hidden shadow-md ${
+                    device === 'desktop' ? 'rounded-2xl' : 'rounded-[2.25rem]'
+                  }`}
+                >
+                  {/* Clean hardware top speaker pill for mobile/tablet, browser dots for desktop */}
+                  {device === 'desktop' ? (
+                    <div className="h-7 bg-[#1C1C1E] px-3 flex items-center gap-1.5 border-b border-white/10">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+                      <span className="ml-2 text-[11px] font-mono text-white/55 truncate">
+                        linkos.app/{template.id}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="h-5 bg-[#1C1C1E] flex items-center justify-center">
+                      <span className="w-16 h-1.5 rounded-full bg-white/20" />
+                    </div>
+                  )}
+
+                  <div className="h-[520px] md:h-[640px] bg-white">
+                    <iframe
+                      key={`${template.id}-${device}`}
+                      src={`/templates/preview/${template.id}?embed=1`}
+                      title={`${template.name} live preview`}
+                      className="w-full h-full border-0"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {related.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/templates/detail/${related[(relatedIdx + 1) % related.length].id}`)}
+                  aria-label="Next template"
+                  className="hidden sm:inline-flex absolute right-0 z-10 w-10 h-10 items-center justify-center rounded-full bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Clean external actions outside the device frame */}
+            <div className="mt-5 pt-4 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <div className="flex items-center justify-between sm:justify-start gap-2">
+                {related.length > 0 && (
+                  <div className="flex sm:hidden items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/templates/detail/${related[(relatedIdx - 1 + related.length) % related.length].id}`)}
+                      aria-label="Previous template"
+                      className="h-10 w-10 inline-flex items-center justify-center rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E]"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/templates/detail/${related[(relatedIdx + 1) % related.length].id}`)}
+                      aria-label="Next template"
+                      className="h-10 w-10 inline-flex items-center justify-center rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[#1C1C1E]"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+                <Link
+                  to={`/templates/preview/${template.id}`}
+                  className="inline-flex h-11 items-center justify-center gap-2 px-4 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[13px] font-semibold transition-colors whitespace-nowrap"
+                >
+                  <Maximize2 className="w-4 h-4 text-[#007AFF]" />
+                  Full Screen Preview
+                </Link>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleUseTemplate()}
+                className="h-11 px-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap"
+              >
+                <Rocket className="w-4 h-4 text-white shrink-0" />
+                {isLockedPremium ? 'Unlock Premium Template' : 'Use This Template'}
+                <ArrowRight className="w-4 h-4 text-white shrink-0" />
+              </button>
+            </div>
+          </section>
         </ScrollReveal>
 
         {/* Related */}
@@ -279,7 +389,7 @@ export const TemplateDetailPage: React.FC = () => {
           </ScrollReveal>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {related.slice(0, 6).map((t: PageTemplate, idx: number) => {
-              const tCover = CATEGORY_COVERS[t.category];
+              const tCover = t.cover_url || coverFor(t.id, t.category);
               return (
                 <ScrollReveal key={t.id} delay={idx * 0.05} distance={32} amount={0.14} margin="0px 0px 0px 0px">
                   <Link to={`/templates/detail/${t.id}`} className="block group rounded-2xl border border-[#E5E5EA] bg-white p-2 hover:border-[#C7C7CC] transition-colors">
@@ -302,14 +412,6 @@ export const TemplateDetailPage: React.FC = () => {
         </section>
       </main>
 
-      {wizardOpen && (
-        <TemplateApplyWizard
-          template={template}
-          existingProfile={existingProfile}
-          onClose={() => setWizardOpen(false)}
-          onPublished={() => navigate('/dashboard')}
-        />
-      )}
       {paywallOpen && (
         <ProPaywallModal
           templateName={template.name}

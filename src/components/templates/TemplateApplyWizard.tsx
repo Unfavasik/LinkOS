@@ -46,7 +46,7 @@ import { PageTemplate, TEMPLATE_CATEGORIES } from '../../data/templates';
 import { GoogleMapEmbed, buildMapQuery, isValidMapsLink } from '../common/GoogleMapEmbed';
 import { Toggle, TipBox, StarInput, SOCIAL_PLATFORMS, BrandIcon, SERVICE_ICONS } from './WizardUI';
 import { PlanLimitError, nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
-import { isProTemplate } from '../../lib/templateService';
+import { isProTemplate, useTemplateOverrides } from '../../lib/templateService';
 import { PlanFeatureLock, PlanLimitBanner } from '../common/PlanUpgradeGate';
 import { LinkosBrand } from '../common/LinkOsLogo';
 
@@ -129,6 +129,42 @@ const CAFE_DEMO_SOCIAL: SocialDraft[] = [
   { platform: 'website', url: 'https://www.urbanbrew.in', enabled: true },
 ];
 
+const SALON_DEMO_GALLERY = ['/images/salon/haircut.jpg', '/images/salon/beard.jpg', '/images/salon/spa.jpg'];
+
+const SALON_DEMO_PRODUCTS: ProductDraft[] = [
+  { name: 'Signature Haircut & Styling', price: '299', offerPrice: '249', offerOn: true, category: 'Haircut', description: 'Precision scissor & fade cut with blow-dry finish (30 min).', image: '/images/salon/haircut.jpg', available: true },
+  { name: 'Luxury Beard Sculpt & Towel', price: '199', offerPrice: '', offerOn: false, category: 'Beard & Grooming', description: 'Hot towel prep, razor lining, and beard oil finish (20 min).', image: '/images/salon/beard.jpg', available: true },
+  { name: 'Haircut + Beard Royal Combo', price: '449', offerPrice: '399', offerOn: true, category: 'Haircut', description: 'Complete haircut, beard trim, and relaxing wash (45 min).', image: '/images/salon/haircut.jpg', available: true },
+  { name: 'Relaxing Hair Wash & Head Spa', price: '399', offerPrice: '', offerOn: false, category: 'Spa & Facial', description: 'Deep scalp massage with nourishing serum & steam (30 min).', image: '/images/salon/spa.jpg', available: true },
+  { name: 'De-Tan & Glow Facial', price: '699', offerPrice: '599', offerOn: true, category: 'Spa & Facial', description: 'Brightening organic facial for instant glow (45 min).', image: '/images/salon/spa.jpg', available: true },
+];
+
+const SALON_DEMO_SERVICES: ServiceDraft[] = [
+  { name: 'Precision Haircuts', description: 'Tailored fades, classic cuts & modern styling.', icon: 'sparkles', enabled: true },
+  { name: 'Beard Styling', description: 'Hot towel straight-razor sculpting & grooming.', icon: 'settings', enabled: true },
+  { name: 'Keratin & Hair Spa', description: 'Deep conditioning & damage repair treatments.', icon: 'sparkles', enabled: true },
+  { name: 'Live Token Queue', description: 'Book online and track your exact turn number.', icon: 'calendar', enabled: true },
+  { name: 'Sanitized Tools', description: 'Hospital-grade sterilization between every client.', icon: 'settings', enabled: true },
+  { name: 'Bridal & Groom Prep', description: 'Special occasion grooming & styling packages.', icon: 'calendar', enabled: true },
+];
+
+const SALON_DEMO_REVIEWS: ReviewDraft[] = [
+  { author_name: 'Aarav Sen', rating: 5, text: 'Booked my haircut online, saw exactly 2 people ahead, walked in right on my turn! Best salon experience.', date: '18 Oct 2025' },
+  { author_name: 'Riya Chatterjee', rating: 5, text: 'Loved the hair spa and serene studio vibe. Zero waiting thanks to the live token tracker.', date: '2 Nov 2025' },
+  { author_name: 'Kabir Roy', rating: 5, text: 'Sharpest fade and beard sculpt in town. Super clean tools and friendly stylists.', date: '14 Nov 2025' },
+];
+
+const SALON_DEMO_SOCIAL: SocialDraft[] = [
+  { platform: 'instagram', url: 'https://instagram.com/royalcutssalon', enabled: true },
+  { platform: 'facebook', url: 'https://facebook.com/royalcutssalon', enabled: true },
+  { platform: 'whatsapp', url: 'https://wa.me/919876543210', enabled: true },
+  { platform: 'youtube', url: '', enabled: false },
+  { platform: 'twitter', url: '', enabled: false },
+  { platform: 'linkedin', url: '', enabled: false },
+  { platform: 'tiktok', url: '', enabled: false },
+  { platform: 'website', url: '', enabled: false },
+];
+
 const QUICK_ACTIONS = ['WhatsApp', 'Call', 'Directions', 'Email'];
 
 const slugify = (value: string) =>
@@ -171,6 +207,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     existingProfile?.plan || StorageService.getActiveUser()?.plan
   );
   const { data: myWebsites = [] } = useSWR(websiteMode ? 'my-websites' : null, fetchMyWebsites);
+  const { data: templateOverrides } = useTemplateOverrides();
+  const tplOverride = templateOverrides?.[template.id];
   const atWebsiteLimit =
     websiteMode &&
     entitlements.websiteLimit !== null &&
@@ -189,6 +227,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const stepButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const isCafe = template.layout === 'cafe';
+  const isSalon = template.layout === 'salon';
 
   // ---- Step 0: Business ----
   const [businessName, setBusinessName] = useState(existingProfile?.business_name || '');
@@ -221,10 +260,29 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   }, []);
 
   // ---- Step 1: Photos & Bio ----
-  const [avatarUrl, setAvatarUrl] = useState(existingProfile?.avatar_url || (isCafe ? '/images/cafe/logo.webp' : ''));
-  const [coverUrl, setCoverUrl] = useState(existingProfile?.cover_url || (isCafe ? '/images/cafe/cover.webp' : ''));
-  const [gallery, setGallery] = useState<string[]>(existingProfile?.gallery || (isCafe ? CAFE_DEMO_GALLERY : []));
-  const [bio, setBio] = useState(existingProfile?.bio || (isCafe ? 'Great coffee, delicious food and a cozy ambience. Your everyday escape.' : ''));
+  const [avatarUrl, setAvatarUrl] = useState(
+    existingProfile?.avatar_url || template.preview_url || (isSalon ? '/images/salon/logo.jpg' : isCafe ? '/images/cafe/logo.webp' : ''),
+  );
+  const [coverUrl, setCoverUrl] = useState(
+    existingProfile?.cover_url || template.cover_url || (isSalon ? '/images/salon/cover.jpg' : isCafe ? '/images/cafe/cover.webp' : ''),
+  );
+  const [gallery, setGallery] = useState<string[]>(
+    existingProfile?.gallery?.length
+      ? existingProfile.gallery
+      : isSalon
+        ? SALON_DEMO_GALLERY
+        : isCafe
+          ? CAFE_DEMO_GALLERY
+          : [],
+  );
+  const [bio, setBio] = useState(
+    existingProfile?.bio ||
+      (isSalon
+        ? 'Luxury haircuts, beard sculpting, and hair spa with live queue tracking. Book your chair online and skip the wait.'
+        : isCafe
+          ? 'Great coffee, delicious food and a cozy ambience. Your everyday escape.'
+          : ''),
+  );
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -245,11 +303,13 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   // ---- Step 3: Products ----
   const [productDrafts, setProductDrafts] = useState<ProductDraft[]>(
-    existingProfile
+    existingProfile && !isSalon
       ? [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
-      : isCafe
-        ? CAFE_DEMO_PRODUCTS
-        : [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
+      : isSalon
+        ? SALON_DEMO_PRODUCTS
+        : isCafe
+          ? CAFE_DEMO_PRODUCTS
+          : [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
   );
   // Prefill the Products step with the user's existing My Page catalog so
   // Create Website starts from everything they already added.
@@ -276,33 +336,38 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     };
   }, [existingProfile?.id]);
   const [productCategories, setProductCategories] = useState<string[]>(
-    isCafe ? ['Drinks', 'Food', 'Desserts'] : []
+    isSalon ? ['Haircut', 'Beard & Grooming', 'Spa & Facial'] : isCafe ? ['Drinks', 'Food', 'Desserts'] : []
   );
   const [productFilter, setProductFilter] = useState('All');
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   // ---- Step 4: Services ----
   const [services, setServices] = useState<ServiceDraft[]>(
-    existingProfile?.service_details?.length
+    existingProfile?.service_details?.length && !isSalon
       ? existingProfile.service_details.map((s) => ({ name: s.name, description: s.description, icon: s.icon || 'sparkles', enabled: s.enabled }))
-      : isCafe
-        ? CAFE_DEMO_SERVICES
-        : []
+      : isSalon
+        ? SALON_DEMO_SERVICES
+        : isCafe
+          ? CAFE_DEMO_SERVICES
+          : []
   );
 
   // ---- Step 5: Reviews ----
   const [reviewMode, setReviewMode] = useState<'add' | 'import'>('add');
   const [reviews, setReviews] = useState<ReviewDraft[]>(
-    existingProfile?.reviews?.length
+    existingProfile?.reviews?.length && !isSalon
       ? existingProfile.reviews.map((r) => ({ author_name: r.author_name, rating: r.rating, text: r.text, date: r.date }))
-      : isCafe
-        ? CAFE_DEMO_REVIEWS
-        : []
+      : isSalon
+        ? SALON_DEMO_REVIEWS
+        : isCafe
+          ? CAFE_DEMO_REVIEWS
+          : []
   );
 
   // ---- Step 6: Social links ----
   const [socials, setSocials] = useState<SocialDraft[]>(() => {
-    if (existingProfile?.social_links?.length) return existingProfile.social_links;
+    if (existingProfile?.social_links?.length && !isSalon) return existingProfile.social_links;
+    if (isSalon) return SALON_DEMO_SOCIAL;
     if (isCafe) return CAFE_DEMO_SOCIAL;
     return SOCIAL_PLATFORMS.map((p) => ({ platform: p.key, url: '', enabled: false }));
   });
@@ -496,11 +561,22 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           if (action === 'Directions' && !entitlements.canUseContactLocation) return false;
           return true;
         }),
+        logo_url: avatarUrl.trim() || existingProfile?.logo_url || '',
         avatar_url: avatarUrl.trim() || existingProfile?.avatar_url,
         cover_url: coverUrl.trim() || existingProfile?.cover_url,
         bio: bio.trim() || description.trim(),
         stats: existingProfile?.stats,
-        business_hours: entitlements.canUseContactLocation ? existingProfile?.business_hours : [],
+        business_hours: entitlements.canUseContactLocation
+          ? existingProfile?.business_hours?.length
+            ? existingProfile.business_hours
+            : isSalon
+              ? [
+                  { days: 'Mon – Fri', hours: '10:00 AM – 9:00 PM' },
+                  { days: 'Saturday', hours: '9:30 AM – 10:00 PM' },
+                  { days: 'Sunday', hours: '9:30 AM – 9:30 PM' },
+                ]
+              : []
+          : [],
         gallery: entitlements.canUsePhotoGallery ? gallery : [],
         service_tags: Array.from(new Set(services.filter((s) => s.enabled && s.name.trim()).map((s) => s.name.trim()))),
         service_details: services.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), description: s.description.trim(), icon: s.icon, enabled: s.enabled })),
@@ -515,15 +591,39 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         youtube: entitlements.canUseSocialLinks ? (flatSocial('youtube') || existingProfile?.youtube) : '',
         twitter: entitlements.canUseSocialLinks ? (flatSocial('twitter') || existingProfile?.twitter) : '',
         theme: template.theme,
+        theme_mode: tplOverride?.services?.theme_mode || (isSalon ? 'dark' : existingProfile?.theme_mode),
         accent_color: template.accent_color,
         button_style: template.button_style,
         font_family: template.font_family,
+        text_colors: tplOverride?.services?.text_colors || existingProfile?.text_colors,
+        custom_texts: tplOverride?.services?.custom_texts || existingProfile?.custom_texts,
         template_id: template.id,
         show_branding: entitlements.canRemoveBranding ? showLinkosBranding : true,
-        queue_enabled: entitlements.canUseBookingAndWhatsappCta
-          ? (template.queue_type ? true : existingProfile?.queue_enabled)
-          : false,
-        services: template.services?.length ? template.services : existingProfile?.services,
+        queue_enabled: isSalon
+          ? true
+          : entitlements.canUseBookingAndWhatsappCta
+            ? (template.queue_type ? true : existingProfile?.queue_enabled)
+            : false,
+        services: isSalon
+          ? (() => {
+              const valid = productDrafts.filter((p) => p.name.trim().length >= 2);
+              if (valid.length > 0) {
+                return valid.map((d) => {
+                  const matchedTpl = template.services?.find(
+                    (ts) => ts.name.toLowerCase() === d.name.trim().toLowerCase(),
+                  );
+                  return {
+                    name: d.name.trim(),
+                    price: Number(d.price) || matchedTpl?.price || 299,
+                    minutes: matchedTpl?.minutes || 30,
+                  };
+                });
+              }
+              return template.services?.length ? template.services : existingProfile?.services;
+            })()
+          : template.services?.length
+            ? template.services
+            : existingProfile?.services,
         updated_at: now,
       };
 

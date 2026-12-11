@@ -32,7 +32,7 @@ import {
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl';
 import { TEMPLATES, PageTemplate, TemplateCategory } from '../data/templates';
-import { useTemplateOverrides, mergeTemplate, isProTemplate, templateBadge } from '../lib/templateService';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../lib/templateService';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { StorageService } from '../lib/storage';
 import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
@@ -42,7 +42,7 @@ import { coverFor } from '../data/templateCovers';
 import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import type { Profile } from '../types';
-import { hasAuthenticatedTemplateUser, templateLoginPath } from '../lib/templateAuth';
+import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
 
 const CATEGORY_PILLS: { label: string; icon: React.ElementType; match: TemplateCategory | 'All' }[] = [
@@ -105,7 +105,7 @@ export const TemplatesGalleryPage: React.FC = () => {
       setPaywall({ name: t.name, id: t.id });
       return;
     }
-    setWizardTemplate(t);
+    navigate(templateSetupPath(t.id));
   };
 
   const filtered = useMemo(() => {
@@ -123,13 +123,18 @@ export const TemplatesGalleryPage: React.FC = () => {
         t.name.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
-        t.tags.some((tag) => tag.includes(q));
+        t.tags.some((tag) => tag.toLowerCase().includes(q));
       return matchesCategory && matchesTier && matchesSearch;
     });
   }, [search, category, tierFilter, overrides]);
 
   const popular = useMemo(
     () => [...filtered].sort((a, b) => b.popularity - a.popularity).slice(0, 8),
+    [filtered]
+  );
+
+  const proTemplates = useMemo(
+    () => filtered.filter((t) => isProTemplate(t)),
     [filtered]
   );
 
@@ -336,7 +341,7 @@ export const TemplatesGalleryPage: React.FC = () => {
                 >
                   <TemplateCard
                     template={template}
-                    badge={templateBadge(template) || undefined}
+                    badge={templatePromoBadge(template) || undefined}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -344,6 +349,54 @@ export const TemplatesGalleryPage: React.FC = () => {
             </div>
           )}
         </section>
+
+        {/* Dedicated Pro / Premium Templates Section */}
+        {tierFilter !== 'free' && proTemplates.length > 0 && (
+          <section id="premium-templates" className="max-w-7xl mx-auto px-4 sm:px-6 mt-10 scroll-mt-20">
+            <ScrollReveal distance={34}>
+              <div className="flex items-end justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <IosIcon icon={Crown} color="orange" size="row" />
+                  <div>
+                    <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
+                      Pro &amp; Premium Templates{' '}
+                      <span className="text-[#6B7280] font-medium text-[14px] tabular-nums">({proTemplates.length})</span>
+                    </h2>
+                    <p className="text-[13px] text-[#6B7280]">
+                      Included automatically with Starter &amp; Pro plans
+                    </p>
+                  </div>
+                </div>
+                {tierFilter !== 'pro' && (
+                  <button
+                    type="button"
+                    onClick={() => setTierFilter('pro')}
+                    className="shrink-0 inline-flex items-center gap-1 text-[14px] font-semibold text-[#D97706] hover:text-[#B45309] transition-colors"
+                  >
+                    Only Premium <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </ScrollReveal>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              {proTemplates.map((template, idx) => (
+                <ScrollReveal
+                  key={`pro-${template.id}`}
+                  direction={idx % 4 === 0 ? 'left' : idx % 4 === 3 ? 'right' : undefined}
+                  delay={(idx % 4) * 0.05}
+                  distance={38}
+                  className="h-full"
+                >
+                  <TemplateCard
+                    template={template}
+                    badge={templatePromoBadge(template) || undefined}
+                    onUse={() => handleUse(template)}
+                  />
+                </ScrollReveal>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* All templates when searching / filtering */}
         {(search || category !== 'All' || tierFilter !== 'all') && filtered.length > 0 && (
@@ -362,7 +415,11 @@ export const TemplatesGalleryPage: React.FC = () => {
                   distance={38}
                   className="h-full"
                 >
-                  <TemplateCard template={template} onUse={() => handleUse(template)} />
+                  <TemplateCard
+                    template={template}
+                    badge={templatePromoBadge(template) || undefined}
+                    onUse={() => handleUse(template)}
+                  />
                 </ScrollReveal>
               ))}
             </div>
@@ -433,25 +490,28 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
               <span className="text-2xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
             </div>
           )}
-          {badge && (
-            <span className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              badge === 'Bestseller' || badge === 'Popular'
-                ? 'bg-[#FF9500] text-white'
-                : badge === 'New'
-                ? 'bg-[#007AFF] text-white'
-                : badge === 'Hot'
-                ? 'bg-[#FF3B30] text-white'
-                : 'bg-[#AF52DE] text-white'
-            }`}>
-              {(badge === 'Bestseller' || badge === 'Popular') && <Star className="w-2.5 h-2.5 fill-white" />}
-              {badge}
-            </span>
-          )}
-          {template.is_pro && !badge && (
-            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500] text-white text-[11px] font-semibold">
-              <Crown className="w-2.5 h-2.5" /> Premium
-            </span>
-          )}
+          <div className="absolute top-2.5 left-2.5 right-11 flex items-center gap-1.5 flex-wrap pointer-events-none">
+            {isProTemplate(template) && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
+                <Crown className="w-2.5 h-2.5" /> Premium
+              </span>
+            )}
+            {badge && (
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold shadow-xs ${
+                badge === 'Bestseller' || badge === 'Popular'
+                  ? 'bg-[#111827]/90 text-white'
+                  : badge === 'New'
+                  ? 'bg-[#007AFF] text-white'
+                  : badge === 'Hot'
+                  ? 'bg-[#FF3B30] text-white'
+                  : 'bg-[#AF52DE] text-white'
+              }`}>
+                {(badge === 'Bestseller' || badge === 'Popular') && <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />}
+                {badge === 'Hot' && <Flame className="w-2.5 h-2.5" />}
+                {badge}
+              </span>
+            )}
+          </div>
         </Link>
         <button
           type="button"

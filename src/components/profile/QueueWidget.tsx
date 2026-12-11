@@ -23,16 +23,29 @@ export const QueueWidget: React.FC<QueueWidgetProps> = ({ profile, queueLabel })
   const [notified, setNotified] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
+  const targetProfileId = profile.owner_profile_id || profile.id;
+
   const refresh = () => {
-    setEntries(StorageService.getQueueEntries(profile.id));
+    StorageService.fetchQueueEntries(targetProfileId)
+      .then((list) => {
+        setEntries(list);
+        const myId = StorageService.getMyTicketId(targetProfileId);
+        if (myId) {
+          const mine = list.find((e) => e.id === myId);
+          if (mine) setTicket(mine);
+        }
+      })
+      .catch(() => {
+        setEntries(StorageService.getQueueEntries(targetProfileId));
+      });
   };
 
   // Restore my ticket + poll the queue so position stays live
   useEffect(() => {
     refresh();
-    const myId = StorageService.getMyTicketId(profile.id);
+    const myId = StorageService.getMyTicketId(targetProfileId);
     if (myId) {
-      const mine = StorageService.getQueueEntries(profile.id).find((e) => e.id === myId);
+      const mine = StorageService.getQueueEntries(targetProfileId).find((e) => e.id === myId);
       if (mine) {
         setTicket(mine);
         setService(services.find((s) => s.name === mine.service_name) || null);
@@ -41,20 +54,22 @@ export const QueueWidget: React.FC<QueueWidgetProps> = ({ profile, queueLabel })
     const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.id]);
+  }, [targetProfileId]);
 
   const waiting = entries.filter((e) => e.status === 'waiting');
   const serving = entries.find((e) => e.status === 'serving');
   const position = ticket ? waiting.filter((e) => e.token < ticket.token).length + 1 : 0;
   const estWait = ticket ? waiting.filter((e) => e.token < ticket.token).reduce((sum, e) => sum + e.service_minutes, (serving?.service_minutes || 0)) : 0;
 
-  const handleJoin = () => {
+  const handleJoin = async () => {
     if (!service || name.trim().length < 2) return;
-    const entry = StorageService.joinQueue(profile.id, {
+    const entry = await StorageService.joinQueueAsync(targetProfileId, {
       customer_name: name,
       customer_phone: phone,
       service_name: service.name,
       service_minutes: service.minutes,
+      service_price: service.price,
+      business_name: profile.business_name,
     });
     setTicket(entry);
     setExpanded(false);
@@ -77,10 +92,10 @@ export const QueueWidget: React.FC<QueueWidgetProps> = ({ profile, queueLabel })
     }
   };
 
-  const handleLeave = () => {
+  const handleLeave = async () => {
     if (!ticket) return;
-    StorageService.updateQueueEntry(profile.id, ticket.id, 'done');
-    StorageService.clearMyTicket(profile.id);
+    await StorageService.updateQueueEntryAsync(targetProfileId, ticket.id, 'done');
+    StorageService.clearMyTicket(targetProfileId);
     setTicket(null);
     setNotified(false);
     refresh();

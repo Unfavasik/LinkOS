@@ -1139,12 +1139,101 @@ export const StorageService = {
       .sort((a, b) => a.token - b.token);
   },
 
-  joinQueue(profileId: string, data: { customer_name: string; customer_phone: string; service_name: string; service_minutes: number }): QueueEntry {
+  saveQueueEntriesLocal(profileId: string, entries: QueueEntry[]) {
+    try {
+      const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+      const all: QueueEntry[] = str ? JSON.parse(str) : [];
+      const today = new Date().toDateString();
+      const others = all.filter(
+        (e) => !(e.profile_id === profileId && new Date(e.created_at).toDateString() === today),
+      );
+      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([...others, ...entries]));
+    } catch {
+      // ignore local quota errors
+    }
+  },
+
+  async fetchQueueEntries(profileId: string): Promise<QueueEntry[]> {
+    const localEntries = this.getQueueEntries(profileId);
+    if (!isSupabaseConfigured || !supabase || !profileId || profileId.startsWith('preview_')) {
+      return localEntries;
+    }
+
+    try {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const { data, error } = await supabase
+        .from('queue_entries')
+        .select('*')
+        .eq('profile_id', profileId)
+        .gte('created_at', startOfDay.toISOString())
+        .order('token', { ascending: true });
+
+      if (error || !Array.isArray(data)) {
+        return localEntries;
+      }
+
+      // Build photo/price lookup from local entries & today's orders (fallback when DB migration hasn't added customer_photo column yet)
+      const localById = new Map<string, QueueEntry>(localEntries.map((e) => [e.id, e]));
+      const orderMetaByToken = new Map<number, { photo?: string; price?: number }>();
+      try {
+        const { data: orderRows } = await supabase
+          .from('orders')
+          .select('items, total_amount, created_at')
+          .eq('profile_id', profileId)
+          .gte('created_at', startOfDay.toISOString());
+        if (Array.isArray(orderRows)) {
+          for (const row of orderRows) {
+            const firstItem = Array.isArray(row.items) ? row.items[0] : null;
+            const tok = firstItem?.token;
+            if (typeof tok === 'number') {
+              orderMetaByToken.set(tok, {
+                photo: firstItem?.photo || undefined,
+                price: typeof row.total_amount === 'number' ? row.total_amount : firstItem?.price,
+              });
+            }
+          }
+        }
+      } catch {
+        // Anonymous visitors may not have SELECT access on orders; skip quietly
+      }
+
+      const mergedMap = new Map<string, QueueEntry>();
+      for (const row of data as QueueEntry[]) {
+        const localMatch = localById.get(row.id);
+        const orderMeta = orderMetaByToken.get(row.token);
+        mergedMap.set(row.id, {
+          ...row,
+          customer_photo: row.customer_photo || localMatch?.customer_photo || orderMeta?.photo,
+          service_price: row.service_price ?? localMatch?.service_price ?? orderMeta?.price,
+        });
+      }
+
+      const merged = Array.from(mergedMap.values()).sort((a, b) => a.token - b.token);
+      this.saveQueueEntriesLocal(profileId, merged);
+      return merged;
+    } catch {
+      return localEntries;
+    }
+  },
+
+  joinQueue(
+    profileId: string,
+    data: {
+      customer_name: string;
+      customer_phone: string;
+      customer_photo?: string;
+      service_name: string;
+      service_minutes: number;
+      service_price?: number;
+    },
+  ): QueueEntry {
     const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
     const all: QueueEntry[] = str ? JSON.parse(str) : [];
     const today = new Date().toDateString();
     const todaysForProfile = all.filter(
-      (e) => e.profile_id === profileId && new Date(e.created_at).toDateString() === today
+      (e) => e.profile_id === profileId && new Date(e.created_at).toDateString() === today,
     );
     const now = new Date().toISOString();
     const entry: QueueEntry = {
@@ -1153,8 +1242,10 @@ export const StorageService = {
       token: todaysForProfile.reduce((max, e) => Math.max(max, e.token), 0) + 1,
       customer_name: data.customer_name.trim(),
       customer_phone: data.customer_phone.trim(),
+      customer_photo: data.customer_photo || undefined,
       service_name: data.service_name,
       service_minutes: data.service_minutes,
+      service_price: data.service_price,
       status: 'waiting',
       created_at: now,
       updated_at: now,
@@ -1162,6 +1253,126 @@ export const StorageService = {
     all.push(entry);
     localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
     localStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
+    return entry;
+  },
+
+  async joinQueueAsync(
+    profileId: string,
+    data: {
+      customer_name: string;
+      customer_phone: string;
+      customer_photo?: string;
+      service_name: string;
+      service_minutes: number;
+      service_price?: number;
+      business_name?: string;
+    },
+  ): Promise<QueueEntry> {
+    const existing = await this.fetchQueueEntries(profileId);
+    const nextToken = existing.reduce((max, e) => Math.max(max, e.token), 0) + 1;
+    const now = new Date().toISOString();
+    const entry: QueueEntry = {
+      id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      profile_id: profileId,
+      token: nextToken,
+      customer_name: data.customer_name.trim(),
+      customer_phone: data.customer_phone.trim(),
+      customer_photo: data.customer_photo || undefined,
+      service_name: data.service_name,
+      service_minutes: data.service_minutes,
+      service_price: data.service_price,
+      status: 'waiting',
+      created_at: now,
+      updated_at: now,
+    };
+
+    // Save locally immediately so the customer gets an instant turn pass
+    const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const all: QueueEntry[] = str ? JSON.parse(str) : [];
+    all.push(entry);
+    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
+    localStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
+
+    // Also mirror as a Salon Booking Order so it shows up in the owner's Dashboard -> Orders
+    const order: Order = {
+      id: `ord_q_${entry.id}`,
+      profile_id: profileId,
+      customer_name: entry.customer_name,
+      customer_phone: entry.customer_phone,
+      customer_photo: entry.customer_photo,
+      token: entry.token,
+      product_name: `Token #${entry.token} · ${entry.service_name}`,
+      quantity: 1,
+      items: [
+        {
+          productId: entry.id,
+          name: entry.service_name,
+          price: entry.service_price ?? 0,
+          quantity: 1,
+          photo: entry.customer_photo,
+          token: entry.token,
+          minutes: entry.service_minutes,
+        },
+      ],
+      total_amount: entry.service_price ?? 0,
+      status: 'pending',
+      created_at: now,
+    };
+
+    this.saveOrderLocal(order);
+
+    if (isSupabaseConfigured && supabase && !profileId.startsWith('preview_')) {
+      // 1. Persist live queue entry in Supabase (retry without optional columns if migration not applied yet)
+      try {
+        const fullPayload = {
+          id: entry.id,
+          profile_id: entry.profile_id,
+          token: entry.token,
+          customer_name: entry.customer_name,
+          customer_phone: entry.customer_phone,
+          customer_photo: entry.customer_photo ?? null,
+          service_name: entry.service_name,
+          service_minutes: entry.service_minutes,
+          service_price: entry.service_price ?? null,
+          status: 'waiting',
+          created_at: entry.created_at,
+          updated_at: entry.updated_at,
+        };
+        const { error } = await supabase.from('queue_entries').insert(fullPayload);
+        if (error) {
+          const { customer_photo: _p, service_price: _sp, ...basePayload } = fullPayload;
+          await supabase.from('queue_entries').insert(basePayload);
+        }
+      } catch (err) {
+        console.warn('Supabase queue insert fallback:', err);
+      }
+
+      // 2. Persist booking order in Supabase (items jsonb always stores photo & token even before migration)
+      try {
+        const fullOrderPayload = {
+          id: order.id,
+          profile_id: order.profile_id,
+          customer_name: order.customer_name,
+          customer_phone: order.customer_phone,
+          customer_photo: order.customer_photo ?? null,
+          token: order.token ?? null,
+          product_name: order.product_name,
+          quantity: order.quantity,
+          items: order.items,
+          total_amount: order.total_amount,
+          status: 'pending',
+          created_at: order.created_at,
+        };
+        const { error } = await supabase.from('orders').insert(fullOrderPayload);
+        if (error) {
+          const { customer_photo: _op, token: _ot, ...baseOrderPayload } = fullOrderPayload;
+          await supabase.from('orders').insert(baseOrderPayload);
+        }
+      } catch (err) {
+        console.warn('Supabase salon order insert fallback:', err);
+      }
+    }
+
     return entry;
   },
 
@@ -1178,6 +1389,34 @@ export const StorageService = {
     return entry;
   },
 
+  async updateQueueEntryAsync(
+    profileId: string,
+    entryId: string,
+    status: QueueEntryStatus,
+  ): Promise<QueueEntry | undefined> {
+    const updated = this.updateQueueEntry(profileId, entryId, status);
+    const now = new Date().toISOString();
+    const mappedOrderStatus: Order['status'] =
+      status === 'serving' ? 'confirmed' : status === 'done' ? 'completed' : status === 'skipped' ? 'cancelled' : 'pending';
+
+    if (isSupabaseConfigured && supabase && !profileId.startsWith('preview_')) {
+      try {
+        await supabase
+          .from('queue_entries')
+          .update({ status, updated_at: now })
+          .eq('id', entryId)
+          .eq('profile_id', profileId);
+      } catch {
+        // ignore
+      }
+      await this.updateOrderStatus(`ord_q_${entryId}`, mappedOrderStatus).catch(() => {});
+    } else {
+      await this.updateOrderStatus(`ord_q_${entryId}`, mappedOrderStatus).catch(() => {});
+    }
+
+    return updated;
+  },
+
   serveNextInQueue(profileId: string): QueueEntry | undefined {
     const entries = this.getQueueEntries(profileId);
     const serving = entries.find((e) => e.status === 'serving');
@@ -1187,12 +1426,77 @@ export const StorageService = {
     return this.updateQueueEntry(profileId, next.id, 'serving');
   },
 
+  async serveNextInQueueAsync(profileId: string): Promise<QueueEntry | undefined> {
+    const entries = await this.fetchQueueEntries(profileId);
+    const serving = entries.find((e) => e.status === 'serving');
+    if (serving) await this.updateQueueEntryAsync(profileId, serving.id, 'done');
+    const next = entries.find((e) => e.status === 'waiting');
+    if (!next) return undefined;
+    return this.updateQueueEntryAsync(profileId, next.id, 'serving');
+  },
+
   getMyTicketId(profileId: string): string | null {
     return localStorage.getItem(`linkos_my_ticket_${profileId}`);
   },
 
   clearMyTicket(profileId: string) {
     localStorage.removeItem(`linkos_my_ticket_${profileId}`);
+  },
+
+  async compressCustomerPhoto(file: File, onProgress?: (pct: number) => void): Promise<string> {
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      throw new Error('Please upload a JPG, PNG, or WEBP photo.');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Photo must be under 5MB.');
+    }
+
+    onProgress?.(20);
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 320;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error('Could not process photo.'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          URL.revokeObjectURL(objectUrl);
+          onProgress?.(65);
+          const webp = canvas.toDataURL('image/webp', 0.78);
+          resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.8));
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not read the selected photo.'));
+      };
+      img.src = objectUrl;
+    });
+
+    onProgress?.(100);
+    return dataUrl;
   },
 
   // --- FILE UPLOAD ---

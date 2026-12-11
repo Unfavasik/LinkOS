@@ -82,14 +82,14 @@ const FEATURED_TEMPLATES: FeaturedTemplate[] = [
     highlights: 'Product Grid · Custom Quotes · Hours',
   },
   {
-    id: 'salon-studio',
-    title: 'Glow Beauty Studio',
-    categoryLabel: 'Salon & Wellness',
+    id: 'salon-pro',
+    title: 'Royal Cuts Salon & Studio',
+    categoryLabel: 'Salon & Grooming',
     filter: 'services',
-    description: 'Treatment menu, stylist gallery, and instant WhatsApp slot requests tailored for local salons.',
-    img: '/images/cards/salon.webp',
-    detailTo: '/templates',
-    highlights: 'Bookings · Lookbook · Pricing',
+    description: 'Live chair queue, real-time turn numbers, service booking with photo upload, and stylist gallery.',
+    img: '/images/salon/cover.jpg',
+    detailTo: '/templates/detail/salon-pro',
+    highlights: 'Live Queue · Chair Booking · Services',
   },
 ];
 

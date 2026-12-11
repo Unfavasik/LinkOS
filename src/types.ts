@@ -19,9 +19,30 @@ export interface CustomLink {
   sort_order?: number;
 }
 
+export interface ProfileTextColors {
+  heading?: string;
+  body?: string;
+  muted?: string;
+  bg?: string;
+  surface?: string;
+  button_bg?: string;
+  button_text?: string;
+}
+
+export interface ProfileCustomTexts {
+  tagline?: string;
+  cta_label?: string;
+  services_heading?: string;
+  gallery_heading?: string;
+  hours_heading?: string;
+  booking_heading?: string;
+  contact_heading?: string;
+}
+
 export interface Profile {
   id: string;
   user_id: string;
+  owner_profile_id?: string;
   business_name: string;
   username: string;
   category: string;
@@ -51,6 +72,8 @@ export interface Profile {
   button_style: 'pill' | 'rounded' | 'sharp';
   font_family: 'inter' | 'serif' | 'mono' | 'playfair';
   theme_mode?: 'light' | 'dark';
+  text_colors?: ProfileTextColors;
+  custom_texts?: ProfileCustomTexts;
   template_id?: string;
   layout?: string;
   whatsapp_enabled?: boolean;
@@ -141,7 +164,10 @@ export interface Order {
   customer_id?: string;
   customer_name: string;
   customer_phone: string;
+  customer_photo?: string;
+  token?: number;
   product_name?: string;
+  quantity?: number;
   total_amount?: number;
   notes?: string;
   items?: Array<{
@@ -149,6 +175,9 @@ export interface Order {
     name: string;
     price: number;
     quantity: number;
+    photo?: string;
+    token?: number;
+    minutes?: number;
   }>;
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
   total?: number;
@@ -171,7 +200,7 @@ export interface ServiceItem {
   minutes: number;
 }
 
-export type QueueEntryStatus = 'waiting' | 'serving' | 'done';
+export type QueueEntryStatus = 'waiting' | 'serving' | 'done' | 'skipped';
 
 export interface QueueEntry {
   id: string;
@@ -179,8 +208,10 @@ export interface QueueEntry {
   token: number;
   customer_name: string;
   customer_phone: string;
+  customer_photo?: string;
   service_name: string;
   service_minutes: number;
+  service_price?: number;
   status: QueueEntryStatus;
   created_at: string;
   updated_at: string;

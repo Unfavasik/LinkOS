@@ -68,6 +68,7 @@ const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
     title: 'Catalog & Commerce',
     items: [
       { label: 'Templates', icon: LayoutGrid, color: 'purple', to: '/admin/templates', chevron: true, section: 'templates' },
+      { label: 'Pro Templates', icon: Crown, color: 'orange', to: '/admin/templates/pro', chevron: true, section: 'templates' },
       { label: 'Plans & Payments', icon: CreditCard, color: 'green', to: '/admin/plans', section: 'plans' },
       { label: 'Orders & Bookings', icon: ClipboardList, color: 'green', to: '/admin/orders', section: 'orders' },
       { label: 'QR Codes', icon: QrCode, color: 'teal', to: '/admin/qr-codes', section: 'qr-codes' },
@@ -233,10 +234,10 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
         />
       )}
 
-      {/* Sidebar (Desktop left fixed; Mobile right slide-in unified with Public & Dashboard drawers) */}
+      {/* Sidebar (Left fixed on desktop; Left slide-in drawer on mobile) */}
       <aside
-        className={`ios-glass-panel fixed inset-y-0 right-0 lg:right-auto lg:left-0 w-[280px] lg:w-[264px] border-l lg:border-l-0 lg:border-r flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
-          drawerOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`ios-glass-panel fixed inset-y-0 left-0 w-[280px] lg:w-[264px] border-r flex flex-col z-50 transition-transform duration-200 lg:translate-x-0 ${
+          drawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Admin sidebar"
       >
@@ -271,7 +272,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                     <NavLink
                       key={label}
                       to={to || '/admin'}
-                      end={to === '/admin'}
+                      end={to === '/admin' || to === '/admin/templates'}
                       onClick={to ? () => setDrawerOpen(false) : (e) => e.preventDefault()}
                       className={({ isActive }) =>
                         `ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium transition-colors ${
@@ -331,12 +332,20 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
 
       {/* Main */}
       <div className="lg:ml-[264px] min-h-screen flex flex-col">
-        {/* Topbar — Unified Logo Left, Actions + Mobile Menu Right */}
-        <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-3 px-4 sm:gap-4 sm:px-6">
+        {/* Topbar — Mobile Menu + Logo Left, Search Center, Actions Right */}
+        <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-2.5 px-3 sm:gap-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open admin menu"
+            className="lg:hidden w-10 h-10 shrink-0 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] shadow-2xs flex items-center justify-center text-[#1C1C1E] transition-colors"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
           <div className="lg:hidden shrink-0">
             <LinkOsLogo size="sm" tone="dark" />
           </div>
-          <div className="relative flex-1 max-w-md" ref={searchBoxRef}>
+          <div className="hidden sm:block relative flex-1 max-w-md" ref={searchBoxRef}>
             <Search
               className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none"
               aria-hidden="true"
@@ -581,15 +590,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 </>
               )}
             </div>
-            {/* Right-aligned mobile menu button — matches PublicNavbar & DashboardLayout */}
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open admin menu"
-              className="lg:hidden w-10 h-10 shrink-0 rounded-xl border border-white/85 bg-white/65 hover:bg-white/90 flex items-center justify-center text-[#1C1C1E] transition-colors"
-            >
-              <Menu className="w-5 h-5" aria-hidden="true" />
-            </button>
           </div>
         </header>
 

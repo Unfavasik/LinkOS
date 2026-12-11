@@ -10,7 +10,11 @@ export async function hasAuthenticatedTemplateUser(): Promise<boolean> {
   }
 }
 
+export function templateSetupPath(templateId: string): string {
+  return `/dashboard/websites/new?template=${encodeURIComponent(templateId)}`;
+}
+
 export function templateLoginPath(templateId: string): string {
-  const previewPath = `/templates/preview/${encodeURIComponent(templateId)}`;
-  return `/login?redirect=${encodeURIComponent(previewPath)}`;
+  const setupPath = templateSetupPath(templateId);
+  return `/login?redirect=${encodeURIComponent(setupPath)}`;
 }

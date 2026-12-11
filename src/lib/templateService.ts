@@ -1,12 +1,30 @@
 import useSWR from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { PageTemplate } from '../data/templates';
-import { Product } from '../types';
+import { PageTemplate, TEMPLATES } from '../data/templates';
+import { Product, ServiceItem, ProfileTextColors, ProfileCustomTexts } from '../types';
 
-/** Default services/tags stored on a template row (jsonb `services` column). */
+export const PROMO_BADGES = ['Bestseller', 'New', 'Hot', 'Popular', 'Trending'] as const;
+export type PromoBadge = (typeof PROMO_BADGES)[number];
+
+/** Default services/tags/extras stored on a template row (jsonb `services` column). */
 export interface TemplateServices {
   tags: string[];
   items: Product[];
+  queue_services?: ServiceItem[];
+  gallery?: string[];
+  business_hours?: { days: string; hours: string }[];
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  website?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  instagram?: string;
+  bio?: string;
+  theme_mode?: 'light' | 'dark';
+  text_colors?: ProfileTextColors;
+  custom_texts?: ProfileCustomTexts;
 }
 
 /**
@@ -52,7 +70,7 @@ export function normalizeTemplateOverride(local: PageTemplate, override?: Templa
     layout: override.layout || local.layout,
     popularity: override.popularity ?? local.popularity,
     is_pro: override.is_pro ?? local.is_pro,
-    tags: Array.isArray(override.tags) && override.tags.length > 0 ? override.tags : local.tags,
+    tags: Array.isArray(override.tags) ? override.tags : local.tags,
   };
 }
 
@@ -70,8 +88,8 @@ export async function fetchTemplateOverrides(): Promise<Record<string, TemplateO
 
 export function useTemplateOverrides() {
   return useSWR('template-overrides', fetchTemplateOverrides, {
-    revalidateOnFocus: false,
-    dedupingInterval: 30_000,
+    revalidateOnFocus: true,
+    dedupingInterval: 5_000,
   });
 }
 
@@ -79,6 +97,9 @@ export function useTemplateOverrides() {
 export function mergeTemplate(local: PageTemplate, o?: TemplateOverride): PageTemplate {
   const override = normalizeTemplateOverride(local, o);
   if (!override) return local;
+  const queueServices = Array.isArray(override.services?.queue_services) && override.services!.queue_services.length > 0
+    ? override.services!.queue_services
+    : local.services;
   return {
     ...local,
     name: override.name as string,
@@ -94,29 +115,128 @@ export function mergeTemplate(local: PageTemplate, o?: TemplateOverride): PageTe
     cover_url: override.cover_url || local.cover_url,
     preview_url: override.preview_url || local.preview_url,
     tags: override.tags as string[],
+    services: queueServices,
   };
 }
 
-/** Admin-set badge (Bestseller / New / Pro / Hot) — presents paid-tier templates as Premium. */
-export function templateBadge(t: { tags?: string[]; is_pro?: boolean }): string | null {
-  const tag = (t.tags ?? []).find((x) => ['Bestseller', 'New', 'Pro', 'Hot'].includes(x));
-  return tag === 'Pro' ? 'Premium' : tag ?? (t.is_pro ? 'Premium' : null);
+/** Promotional badge set by admin (Bestseller / New / Hot / Popular / Trending). */
+export function templatePromoBadge(t: { tags?: string[] | null }): PromoBadge | null {
+  const found = (t.tags ?? []).find((x): x is PromoBadge =>
+    (PROMO_BADGES as readonly string[]).includes(x),
+  );
+  return found ?? null;
+}
+
+/** Replace the promotional badge inside a template's tags array while preserving other tags. */
+export function withPromoBadge(tags: string[] | null | undefined, badge: string | null): string[] {
+  const cleaned = (tags ?? []).filter(
+    (x) => !(PROMO_BADGES as readonly string[]).includes(x) && x !== 'Pro',
+  );
+  return badge ? [badge, ...cleaned] : cleaned;
+}
+
+/** Admin-set badge (Bestseller / New / Hot / Popular / Trending / Premium). */
+export function templateBadge(t: { tags?: string[] | null; is_pro?: boolean | null }): string | null {
+  const promo = templatePromoBadge(t);
+  if (promo) return promo;
+  return isProTemplate(t) ? 'Premium' : null;
 }
 
 /** Whether using this template requires a premium plan. */
-export function isProTemplate(t: { tags?: string[]; is_pro?: boolean }): boolean {
-  return (t.tags ?? []).includes('Pro') || t.is_pro === true;
+export function isProTemplate(t: { tags?: string[] | null; is_pro?: boolean | null }): boolean {
+  if (t.is_pro === false) return false;
+  return t.is_pro === true || (t.tags ?? []).includes('Pro');
 }
 
-/** Update editable fields of a template from the admin panel. */
+/** Upsert editable fields of a template from the admin panel so both new and existing templates persist in Supabase. */
 export async function updateTemplate(
   id: string,
   patch: Partial<Pick<TemplateOverride, 'name' | 'description' | 'category' | 'theme' | 'accent_color' | 'button_style' | 'font_family' | 'layout' | 'services' | 'cover_url' | 'preview_url' | 'popularity' | 'is_pro' | 'is_active' | 'tags'>>
 ): Promise<{ error?: string }> {
   if (!isSupabaseConfigured || !supabase) return { error: 'Supabase is not connected' };
+  const base = TEMPLATES.find((t) => t.id === id);
+  const row = {
+    id,
+    name: patch.name ?? base?.name ?? id,
+    description: patch.description ?? base?.description ?? null,
+    category: patch.category ?? base?.category ?? null,
+    theme: patch.theme ?? base?.theme ?? 'neutral',
+    accent_color: patch.accent_color ?? base?.accent_color ?? '#007AFF',
+    button_style: patch.button_style ?? base?.button_style ?? 'rounded',
+    font_family: patch.font_family ?? base?.font_family ?? 'inter',
+    layout: patch.layout ?? base?.layout ?? 'classic',
+    popularity: patch.popularity ?? base?.popularity ?? 100,
+    is_pro: patch.is_pro ?? base?.is_pro ?? false,
+    is_active: patch.is_active ?? true,
+    tags: patch.tags ?? base?.tags ?? [],
+    ...patch,
+    updated_at: new Date().toISOString(),
+  };
   const { error } = await supabase
     .from('templates')
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .upsert(row, { onConflict: 'id' });
   return error ? { error: error.message } : {};
 }
+
+/** Ensure any newly added catalog templates (such as salon-pro) exist in Supabase `templates`. */
+export async function syncBaseTemplatesToSupabase(existingIds: string[]): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  const existing = new Set(existingIds);
+  const missing = TEMPLATES.filter((t) => !existing.has(t.id));
+  if (missing.length === 0) return false;
+
+  const now = new Date().toISOString();
+  const rows = missing.map((t) => ({
+    id: t.id,
+    name: t.name,
+    description: t.description,
+    category: t.category,
+    theme: t.theme,
+    accent_color: t.accent_color,
+    button_style: t.button_style,
+    font_family: t.font_family,
+    layout: t.layout,
+    cover_url: t.cover_url ?? null,
+    preview_url: t.preview_url ?? null,
+    popularity: t.popularity,
+    is_pro: t.is_pro,
+    is_active: true,
+    tags: t.tags,
+    services: t.services?.length
+      ? {
+          tags: ['Master Stylists', 'Sanitized Tools', 'Live Queue Tokens', 'Premium Products', 'AC Lounge', 'Zero Wait Booking'],
+          items: t.services.map((s, idx) => ({
+            id: `${t.id}_svc_${idx + 1}`,
+            profile_id: `tpl_${t.id}`,
+            name: s.name,
+            description: `${s.minutes} min session`,
+            price: s.price,
+            currency: '₹',
+            image_url: idx % 3 === 0 ? '/images/salon/haircut.jpg' : idx % 3 === 1 ? '/images/salon/beard.jpg' : '/images/salon/spa.jpg',
+            category: 'Salon Services',
+            available: true,
+            featured: idx === 0,
+            sort_order: idx + 1,
+            created_at: now,
+            updated_at: now,
+          })),
+          queue_services: t.services,
+          gallery: ['/images/salon/cover.jpg', '/images/salon/haircut.jpg', '/images/salon/beard.jpg', '/images/salon/spa.jpg'],
+          business_hours: [
+            { days: 'Mon - Sat', hours: '9:30 AM – 9:30 PM' },
+            { days: 'Sunday', hours: '10:00 AM – 8:30 PM' },
+          ],
+        }
+      : null,
+    created_at: now,
+    updated_at: now,
+  }));
+
+  const { error } = await supabase.from('templates').upsert(rows, { onConflict: 'id' });
+  if (error) {
+    console.log('[v0] syncBaseTemplatesToSupabase skipped:', error.message);
+    return false;
+  }
+  return true;
+}
+

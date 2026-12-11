@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +20,7 @@ import useSWR from 'swr';
 import { TEMPLATES, TEMPLATE_CATEGORIES, type PageTemplate } from '../../data/templates';
 import { fetchMyWebsites, isSlugAvailable, slugify, suggestSlugs } from '../../lib/websites';
 import { StorageService } from '../../lib/storage';
-import { isProTemplate, mergeTemplate, useTemplateOverrides } from '../../lib/templateService';
+import { isProTemplate, mergeTemplate, templatePromoBadge, useTemplateOverrides } from '../../lib/templateService';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import type { Profile } from '../../types';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
@@ -33,6 +33,8 @@ import { nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
 
 export const CreateWebsitePage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const autoLaunchedRef = useRef<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('All');
   const [view, setView] = useState<'all' | 'saved'>('all');
@@ -153,6 +155,37 @@ export const CreateWebsitePage: React.FC = () => {
     setSelected(picked.id);
     setWizardTemplate(picked);
   };
+
+  // Auto-open "Set up your website" wizard when redirected from template detail/preview
+  useEffect(() => {
+    const requestedId = searchParams.get('template');
+    if (!requestedId || !profileLoaded || mergedTemplates.length === 0) return;
+    if (autoLaunchedRef.current === requestedId) return;
+
+    const picked = mergedTemplates.find((t) => t.id === requestedId);
+    if (!picked) return;
+
+    autoLaunchedRef.current = requestedId;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('template');
+    setSearchParams(nextParams, { replace: true });
+
+    if (atWebsiteLimit) return;
+    if (isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
+      setPaywallTemplate(picked);
+      return;
+    }
+    setError(null);
+    setSelected(picked.id);
+    setWizardTemplate(picked);
+  }, [
+    searchParams,
+    setSearchParams,
+    profileLoaded,
+    mergedTemplates,
+    atWebsiteLimit,
+    entitlements.canUsePremiumTemplates,
+  ]);
 
   const create = () => {
     if (!selected || atWebsiteLimit) return;
@@ -363,21 +396,28 @@ export const CreateWebsitePage: React.FC = () => {
                           : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                       }`}
                     >
-                      {isSelected ? (
-                        <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#007AFF] text-white text-[11px] font-semibold shadow-xs">
-                          <Check className="w-3 h-3" />
-                          Selected
-                        </span>
-                      ) : isProTemplate(t) ? (
-                        <span
-                          className={`absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-white shadow-xs ${
-                            isPremiumLocked ? 'bg-[#1C1C1E]/85' : 'bg-[#FF9500]'
-                          }`}
-                        >
-                          {isPremiumLocked ? <Lock className="w-3 h-3" /> : <Crown className="w-3 h-3" />}
-                          {isPremiumLocked ? 'Starter / Pro' : 'Premium'}
-                        </span>
-                      ) : null}
+                      <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-3.5rem)]">
+                        {isSelected ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#007AFF] text-white text-[11px] font-semibold shadow-xs">
+                            <Check className="w-3 h-3" />
+                            Selected
+                          </span>
+                        ) : isProTemplate(t) ? (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-white shadow-xs ${
+                              isPremiumLocked ? 'bg-[#1C1C1E]/85' : 'bg-[#FF9500]'
+                            }`}
+                          >
+                            {isPremiumLocked ? <Lock className="w-3 h-3" /> : <Crown className="w-3 h-3" />}
+                            {isPremiumLocked ? 'Starter / Pro' : 'Premium'}
+                          </span>
+                        ) : null}
+                        {templatePromoBadge(t) && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#1C1C1E]/85 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                            {templatePromoBadge(t)}
+                          </span>
+                        )}
+                      </div>
 
                       <button
                         type="button"

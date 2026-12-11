@@ -17,6 +17,8 @@ type MiniProps = {
   palette: (typeof THEME_PALETTES)[keyof typeof THEME_PALETTES];
   name: string;
   category?: string;
+  coverUrl?: string;
+  logoUrl?: string;
 };
 
 const Bar = ({ w, c, o = 1, h = 5 }: { w: string; c: string; o?: number; h?: number }) => (
@@ -29,11 +31,11 @@ const MINIS: Record<string, React.FC<MiniProps>> = {
   cafe: (p) => (
     <div className="bg-[#0B0F14] min-h-full pb-3">
       <div className="relative h-14">
-        <img src="/images/cafe/cover.webp" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={p.coverUrl || '/images/cafe/cover.webp'} alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-transparent to-transparent" />
       </div>
       <div className="px-3 -mt-5 relative">
-        <img src="/images/cafe/logo.webp" alt="" className="w-10 h-10 rounded-full border-2 border-[#0B0F14] object-cover" />
+        <img src={p.logoUrl || '/images/cafe/logo.webp'} alt="" className="w-10 h-10 rounded-full border-2 border-[#0B0F14] object-cover" />
         <div className="mt-1.5 text-[13px] font-extrabold text-white">{p.name}</div>
         <div className="text-[9px] text-zinc-400">{p.category} · <span className="text-emerald-400 font-semibold">Verified</span></div>
         <div className="mt-2 grid grid-cols-3 gap-1">
@@ -60,10 +62,61 @@ const MINIS: Record<string, React.FC<MiniProps>> = {
       </div>
     </div>
   ),
+  salon: (p) => (
+    <div className="bg-[#0E0E10] min-h-full pb-3">
+      <div className="relative h-14">
+        <img src={p.coverUrl || '/images/salon/cover.jpg'} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0E0E10] via-[#0E0E10]/40 to-transparent" />
+      </div>
+      <div className="px-3 -mt-5 relative">
+        <div className="flex items-end gap-2">
+          <img
+            src={p.logoUrl || '/images/salon/logo.jpg'}
+            alt=""
+            className="w-9 h-9 rounded-full border-2 object-cover shrink-0"
+            style={{ borderColor: p.accent }}
+          />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[#F5F2EB] truncate" style={{ fontFamily: 'Georgia, serif' }}>{p.name}</div>
+            <div className="text-[7px] text-[#C8A165] uppercase tracking-wider truncate">{p.category}</div>
+          </div>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-1">
+          {[
+            { l: 'In Line', v: '3' },
+            { l: 'Serving', v: '#2' },
+            { l: 'Wait', v: '~35m' },
+          ].map((s) => (
+            <div key={s.l} className="rounded-md bg-[#18181D] border border-white/10 py-1 text-center">
+              <div className="text-[5.5px] text-zinc-400 uppercase">{s.l}</div>
+              <div className="text-[8px] font-extrabold text-[#F5F2EB]">{s.v}</div>
+            </div>
+          ))}
+        </div>
+        <div
+          className="mt-2 py-1.5 rounded-lg text-center text-[7.5px] font-extrabold text-[#111113]"
+          style={{ backgroundColor: p.accent }}
+        >
+          Book Chair · Get Token
+        </div>
+        <div className="mt-2 flex gap-1.5 overflow-hidden">
+          {['/images/salon/haircut.jpg', '/images/salon/beard.jpg', '/images/salon/spa.jpg'].map((src, i) => (
+            <div key={i} className="w-16 shrink-0 rounded-lg overflow-hidden bg-[#18181D] border border-white/10">
+              <img src={src} alt="" className="w-full h-9 object-cover" />
+              <div className="p-1">
+                <Bar w="80%" c="#F5F2EB" o={0.85} h={3} />
+                <div className="mt-0.5"><Bar w="45%" c="#C8A165" o={0.95} h={3} /></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  ),
   garage: (p) => (
     <div className="bg-[#F4F7FB] min-h-full pb-3">
       <div className="relative h-14">
-        <img src="/images/garage/cover.webp" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={p.coverUrl || '/images/garage/cover.webp'} alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#050B16]/90 via-[#050B16]/60 to-transparent" />
         <div className="absolute left-2 bottom-1.5">
           <div className="text-[11px] font-extrabold text-white leading-none">Auto<span className="text-[#3B82F6]">Care</span></div>
@@ -73,7 +126,7 @@ const MINIS: Record<string, React.FC<MiniProps>> = {
       <div className="px-3 relative">
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-2 -mt-4 relative">
           <div className="flex items-center gap-1.5">
-            <img src="/images/garage/logo.webp" alt="" className="w-8 h-8 rounded-full border-2 border-white shadow object-cover" />
+            <img src={p.logoUrl || '/images/garage/logo.webp'} alt="" className="w-8 h-8 rounded-full border-2 border-white shadow object-cover" />
             <div>
               <div className="text-[10px] font-extrabold text-slate-900 leading-none">{p.name}</div>
               <div className="text-[7px] text-slate-500 mt-0.5">{p.category} · <span className="text-emerald-600 font-semibold">Verified</span></div>
@@ -357,6 +410,7 @@ const MINIS: Record<string, React.FC<MiniProps>> = {
 
 const DARK_MINI_LAYOUTS = new Set([
   'cafe',
+  'salon',
   'godi',
   'terminal',
   'aurora',
@@ -399,6 +453,8 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
         palette={palette}
         name={businessName}
         category={category}
+        coverUrl={template.cover_url}
+        logoUrl={template.preview_url}
       />
       {showBranding && (
         <div

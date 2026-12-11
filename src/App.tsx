@@ -231,6 +231,7 @@ export default function App() {
             <Route path="businesses" element={<Guard section="businesses"><AdminBusinessesPage /></Guard>} />
             <Route path="pages" element={<Guard section="pages"><AdminPagesPage /></Guard>} />
             <Route path="templates" element={<Guard section="templates"><AdminTemplatesPage /></Guard>} />
+            <Route path="templates/pro" element={<Guard section="templates"><AdminTemplatesPage proOnly /></Guard>} />
             <Route path="templates/:templateId/edit" element={<Guard section="templates"><EditorPage templateMode /></Guard>} />
             <Route path="plans" element={<Guard section="plans"><AdminPlansPage /></Guard>} />
             <Route path="orders" element={<Guard section="orders"><AdminOrdersPage /></Guard>} />

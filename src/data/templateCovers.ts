@@ -31,6 +31,7 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   'godi-royal': '/images/cards/car.webp',
   'pet-care': '/images/cards/pet.png',
   // Beauty & Spa
+  'salon-pro': '/images/salon/cover.jpg',
   'rose-quartz': '/images/cards/salon.webp',
   'salon-noir': '/images/cards/salon.webp',
   'mint-spa': '/images/cards/spa.png',

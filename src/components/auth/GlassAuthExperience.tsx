@@ -502,7 +502,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         const { error: oauthErr } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
-            redirectTo: `${appUrl}/dashboard`,
+            redirectTo: `${appUrl}${safePostAuthPath(searchParams.get('redirect'), '/dashboard')}`,
           },
         });
         if (!oauthErr) return;

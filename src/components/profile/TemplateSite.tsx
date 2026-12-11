@@ -30,6 +30,7 @@ import {
   CandyLayout, MonoLayout, DuskLayout, ForestLayout, MarketLayout,
   CafeProLayout, GarageProLayout, GodiProLayout,
 } from './DesignLanguageLayouts';
+import { SalonProLayout } from './SalonProLayout';
 
 interface TemplateSiteProps {
   profile: Profile;
@@ -172,6 +173,10 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
   const showLinkosBranding = shouldShowLinkosBranding(profile, entitlements);
   if (!profile && !showLinkosBranding) return null;
 
+  const isEmbeddedPreview =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('embed') === '1';
+
   return (
     <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,#F4F4F5)]">
       {profile && (
@@ -191,13 +196,29 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
       )}
       {showLinkosBranding && (
         <>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
-          >
-            <span>Powered by</span>
-            <LinkosBrand tone="current" className="h-[1.15em]" />
-          </Link>
+          {isEmbeddedPreview ? (
+            <button
+              type="button"
+              onClick={() => {
+                window.parent?.postMessage(
+                  { type: 'linkos:navigate', path: '/' },
+                  window.location.origin,
+                );
+              }}
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
+            >
+              <span>Powered by</span>
+              <LinkosBrand tone="current" className="h-[1.15em]" />
+            </button>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
+            >
+              <span>Powered by</span>
+              <LinkosBrand tone="current" className="h-[1.15em]" />
+            </Link>
+          )}
           <p className="text-[10px] opacity-55 mt-1">Create your free mobile business page in 3 minutes</p>
         </>
       )}
@@ -238,7 +259,7 @@ function ServicesCard({ profile }: { profile: Profile }) {
       : fallbackTags;
   return (
     <section className="py-2 max-w-md mx-auto w-full px-4">
-      <SectionTitle>Our Services</SectionTitle>
+      <SectionTitle>{profile.custom_texts?.services_heading || 'Our Services'}</SectionTitle>
       <ul className="p-4 rounded-2xl bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] grid grid-cols-1 sm:grid-cols-2 gap-2">
         {tags.slice(0, 8).map((s, idx) => (
           <li key={`${s}-${idx}`} className="flex items-center gap-2 text-[13px] font-medium text-[var(--lk-text,#27272A)]">
@@ -264,13 +285,13 @@ function ClassicLayout({ profile, products, links, reviews, onSelectProduct, onS
       </div>
       <QueueSection profile={profile} />
       <section className="px-4 py-5 mt-2 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>Products & Catalog</SectionTitle>
+        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
         <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
       </section>
       <ServicesCard profile={profile} />
       {links.length > 0 && (
         <section className="py-2 max-w-md mx-auto w-full px-4">
-          <SectionTitle>Social & Online Profiles</SectionTitle>
+          <SectionTitle>{profile.custom_texts?.contact_heading || 'Social & Online Profiles'}</SectionTitle>
           <LinksList links={links} profile={profile} />
         </section>
       )}
@@ -312,7 +333,11 @@ function ProfileBlock({ profile, onShare, initials }: { profile: Profile; onShar
         {profile.business_name}
       </h1>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[var(--lk-sub,#71717A)]">
-        {profile.category && <span className="font-medium text-[var(--lk-text,#3F3F46)]">{profile.category}</span>}
+        {(profile.custom_texts?.tagline || profile.category) && (
+          <span className="font-medium text-[var(--lk-text,#3F3F46)]">
+            {profile.custom_texts?.tagline || profile.category}
+          </span>
+        )}
         {profile.verified && (
           <span className="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
             <Star className="w-3 h-3 fill-current" /> Verified
@@ -355,7 +380,9 @@ function BannerLayout({ profile, products, links, reviews, onSelectProduct, onSh
             className="w-14 h-14 rounded-2xl object-cover border-2 border-white/30 shadow-lg mb-4"
           />
         ) : null}
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-80">{profile.category}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-80">
+          {profile.custom_texts?.tagline || profile.category}
+        </p>
         <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight leading-tight max-w-sm">
           {profile.business_name}
         </h1>
@@ -379,13 +406,13 @@ function BannerLayout({ profile, products, links, reviews, onSelectProduct, onSh
       <QueueSection profile={profile} />
 
       <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>Products & Catalog</SectionTitle>
+        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
         <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
       </section>
       <ServicesCard profile={profile} />
       {links.length > 0 && (
         <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>Find Us Online</SectionTitle>
+          <SectionTitle>{profile.custom_texts?.contact_heading || 'Find Us Online'}</SectionTitle>
           <LinksList links={links} profile={profile} />
         </section>
       )}
@@ -413,7 +440,9 @@ function SplitLayout({ profile, products, links, reviews, onSelectProduct, onSha
               {profile.business_name.charAt(0).toUpperCase()}
             </div>
           )}
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lk-sub,#71717A)]">{profile.category}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--lk-sub,#71717A)]">
+            {profile.custom_texts?.tagline || profile.category}
+          </p>
           <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-[var(--lk-text,#18181B)] leading-snug">
             {profile.business_name}
           </h1>
@@ -468,12 +497,12 @@ function SplitLayout({ profile, products, links, reviews, onSelectProduct, onSha
       <QueueSection profile={profile} />
 
       <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>Products & Catalog</SectionTitle>
+        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
         <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
       </section>
       {links.length > 0 && (
         <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>Online Profiles</SectionTitle>
+          <SectionTitle>{profile.custom_texts?.contact_heading || 'Online Profiles'}</SectionTitle>
           <LinksList links={links} profile={profile} />
         </section>
       )}
@@ -493,7 +522,9 @@ function MinimalLayout({ profile, products, links, reviews, onSelectProduct, onS
       <div className="px-5 sm:px-8 pt-14 pb-8 max-w-xl mx-auto w-full">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)]">{profile.category}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)]">
+              {profile.custom_texts?.tagline || profile.category}
+            </p>
             <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight leading-[1.1] text-[var(--lk-text,#18181B)]">
               {profile.business_name}
             </h1>
@@ -592,7 +623,9 @@ function BoldLayout({ profile, products, links, reviews, onSelectProduct, onShar
       {/* Oversized accent header */}
       <div className="px-5 pt-12 pb-8 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)]">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-black uppercase tracking-[0.3em] opacity-80">{profile.category}</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] opacity-80">
+            {profile.custom_texts?.tagline || profile.category}
+          </p>
           <button
             type="button"
             onClick={onShare}
@@ -628,12 +661,12 @@ function BoldLayout({ profile, products, links, reviews, onSelectProduct, onShar
       <QueueSection profile={profile} />
 
       <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>Products & Catalog</SectionTitle>
+        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
         <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
       </section>
       {links.length > 0 && (
         <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>Follow & Connect</SectionTitle>
+          <SectionTitle>{profile.custom_texts?.contact_heading || 'Follow & Connect'}</SectionTitle>
           <LinksList links={links} profile={profile} />
         </section>
       )}
@@ -705,6 +738,8 @@ const TemplateSiteLayout: React.FC<TemplateSiteProps> = (props) => {
       return <GarageProLayout {...props} />;
     case 'godi':
       return <GodiProLayout {...props} />;
+    case 'salon':
+      return <SalonProLayout {...props} />;
     case 'classic':
     default:
       return <ClassicLayout {...props} />;
@@ -712,14 +747,63 @@ const TemplateSiteLayout: React.FC<TemplateSiteProps> = (props) => {
 };
 
 /**
- * Wraps the layout with the page's light/dark mode from the owner's saved
- * choice (profile.theme_mode, set in My Page → Design → Appearance Mode).
+ * Wraps the layout with the page's light/dark mode and any custom
+ * text / background / surface / button colors configured by admin or owner.
  */
 export const TemplateSite: React.FC<TemplateSiteProps> = (props) => {
   const mode = props.profile.theme_mode || 'light';
+  const tc = props.profile.text_colors;
+  const scopeId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const scopeClass = `lk-site-${scopeId}`;
+
+  const hasCustomColors = Boolean(
+    tc && (tc.heading || tc.body || tc.muted || tc.bg || tc.surface || tc.button_bg || tc.button_text),
+  );
+
+  const customVars: React.CSSProperties = {};
+  if (tc?.bg) (customVars as any)['--lk-bg'] = tc.bg;
+  if (tc?.surface) (customVars as any)['--lk-surface'] = tc.surface;
+  if (tc?.body) (customVars as any)['--lk-text'] = tc.body;
+  if (tc?.heading) (customVars as any)['--lk-heading'] = tc.heading;
+  if (tc?.muted) (customVars as any)['--lk-sub'] = tc.muted;
+  if (tc?.button_bg) (customVars as any)['--lk-accent'] = tc.button_bg;
+  else if (props.profile.accent_color) (customVars as any)['--lk-accent'] = props.profile.accent_color;
+  if (tc?.button_text) (customVars as any)['--lk-accent-text'] = tc.button_text;
+
+  const customCss = React.useMemo(() => {
+    if (!hasCustomColors || !tc) return '';
+    const rules: string[] = [];
+    if (tc.bg) {
+      rules.push(`.${scopeClass}, .${scopeClass} > div { background-color: ${tc.bg} !important; }`);
+    }
+    if (tc.surface) {
+      rules.push(
+        `.${scopeClass} section > div, .${scopeClass} article, .${scopeClass} [class*="rounded-2xl"][class*="border"] { background-color: ${tc.surface} !important; }`,
+      );
+    }
+    if (tc.heading) {
+      rules.push(`.${scopeClass} h1, .${scopeClass} h2, .${scopeClass} h3, .${scopeClass} h4 { color: ${tc.heading} !important; }`);
+    }
+    if (tc.body) {
+      rules.push(`.${scopeClass}, .${scopeClass} p, .${scopeClass} li { color: ${tc.body} !important; }`);
+    }
+    if (tc.muted) {
+      rules.push(`.${scopeClass} [class*="text-zinc-4"], .${scopeClass} [class*="text-zinc-5"], .${scopeClass} [class*="text-slate-5"], .${scopeClass} [class*="text-[#6B7280]"], .${scopeClass} [class*="text-[#8E8E93]"] { color: ${tc.muted} !important; }`);
+    }
+    if (tc.button_bg || tc.button_text) {
+      const bgRule = tc.button_bg ? `background-color: ${tc.button_bg} !important;` : '';
+      const txtRule = tc.button_text ? `color: ${tc.button_text} !important;` : '';
+      rules.push(`.${scopeClass} button[type="submit"], .${scopeClass} a[class*="bg-["], .${scopeClass} button[class*="bg-["] { ${bgRule} ${txtRule} }`);
+    }
+    return rules.join('\n');
+  }, [hasCustomColors, tc, scopeClass]);
 
   return (
-    <div className={mode === 'dark' ? 'lk-dark' : undefined}>
+    <div
+      className={`${scopeClass} ${mode === 'dark' ? 'lk-dark' : ''}`}
+      style={customVars}
+    >
+      {customCss && <style>{customCss}</style>}
       <TemplateSiteLayout {...props} />
     </div>
   );

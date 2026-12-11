@@ -1,5 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Ticket, Play, CheckCircle2, Users, Clock, Timer, RefreshCw, ListOrdered } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Ticket,
+  Play,
+  CheckCircle2,
+  Users,
+  Clock,
+  Timer,
+  RefreshCw,
+  ListOrdered,
+  Phone,
+  MessageCircle,
+  X,
+} from 'lucide-react';
 import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
@@ -12,58 +24,72 @@ const statusStyles: Record<QueueEntry['status'], string> = {
   waiting: 'text-[#FF9500]',
   serving: 'text-[#34C759]',
   done: 'text-[#8E8E93]',
+  skipped: 'text-[#8E8E93]',
 };
 
 export const QueuePage: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [entries, setEntries] = useState<QueueEntry[]>([]);
-  const [tick, setTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; service: string; token: number } | null>(null);
   const { entitlements } = usePlanEntitlements(profile?.plan);
 
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
+  const loadQueue = useCallback(async (silent = false) => {
+    if (!silent) setRefreshing(true);
+    try {
       const p = await StorageService.getCurrentUserProfile();
-      if (!mounted || !p) return;
+      if (!p) return;
       setProfile(p);
-      setEntries(StorageService.getQueueEntries(p.id));
-    };
-    load();
-    const timer = setInterval(() => {
-      load();
-      setTick((t) => t + 1);
-    }, 4000);
-    return () => {
-      mounted = false;
-      clearInterval(timer);
-    };
-  }, [tick === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+      const list = await StorageService.fetchQueueEntries(p.id);
+      setEntries(list);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
-  const waiting = entries.filter((e) => e.status === 'waiting');
-  const serving = entries.find((e) => e.status === 'serving');
-  const done = entries.filter((e) => e.status === 'done');
-  const totalWait = waiting.reduce((s, e) => s + e.service_minutes, 0);
+  useEffect(() => {
+    loadQueue(true);
+    const timer = setInterval(() => {
+      loadQueue(true);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [loadQueue]);
+
+  const waiting = useMemo(
+    () => entries.filter((e) => e.status === 'waiting').sort((a, b) => a.token - b.token),
+    [entries],
+  );
+  const serving = useMemo(() => entries.find((e) => e.status === 'serving'), [entries]);
+  const done = useMemo(() => entries.filter((e) => e.status === 'done'), [entries]);
+  const totalWait = useMemo(() => waiting.reduce((s, e) => s + (e.service_minutes || 25), 0), [waiting]);
 
   const stats: { label: string; value: string | number; icon: React.ElementType; color: IosIconColor }[] = useMemo(
     () => [
-      { label: 'Waiting', value: waiting.length, icon: Users, color: 'blue' },
+      { label: 'In Line', value: waiting.length, icon: Users, color: 'blue' },
       { label: 'Now Serving', value: serving ? `#${serving.token}` : '—', icon: Play, color: 'green' },
       { label: 'Completed', value: done.length, icon: CheckCircle2, color: 'teal' },
       { label: 'Est. Wait', value: `${totalWait}m`, icon: Timer, color: 'orange' },
     ],
-    [waiting.length, serving, done.length, totalWait]
+    [waiting.length, serving, done.length, totalWait],
   );
 
-  const handleServeNext = () => {
-    if (!profile || !entitlements.canUseBookingAndWhatsappCta) return;
-    StorageService.serveNextInQueue(profile.id);
-    setEntries(StorageService.getQueueEntries(profile.id));
+  const canManageQueue =
+    entitlements.canUseBookingAndWhatsappCta ||
+    profile?.template_id === 'salon-pro' ||
+    Boolean(profile?.queue_enabled);
+
+  const handleServeNext = async () => {
+    if (!profile || !canManageQueue) return;
+    await StorageService.serveNextInQueueAsync(profile.id);
+    const list = await StorageService.fetchQueueEntries(profile.id);
+    setEntries(list);
   };
 
-  const handleStatus = (entryId: string, status: QueueEntry['status']) => {
-    if (!profile || !entitlements.canUseBookingAndWhatsappCta) return;
-    StorageService.updateQueueEntry(profile.id, entryId, status);
-    setEntries(StorageService.getQueueEntries(profile.id));
+  const handleStatus = async (entryId: string, status: QueueEntry['status']) => {
+    if (!profile || !canManageQueue) return;
+    await StorageService.updateQueueEntryAsync(profile.id, entryId, status);
+    const list = await StorageService.fetchQueueEntries(profile.id);
+    setEntries(list);
   };
 
   if (!profile) {
@@ -84,7 +110,7 @@ export const QueuePage: React.FC = () => {
     );
   }
 
-  if (!entitlements.canUseBookingAndWhatsappCta) {
+  if (!canManageQueue) {
     return (
       <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full space-y-5">
         <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex items-center gap-3.5">
@@ -109,7 +135,7 @@ export const QueuePage: React.FC = () => {
     );
   }
 
-  const queueOn = profile.queue_enabled && (profile.services?.length || 0) > 0;
+  const queueOn = profile.queue_enabled || profile.template_id === 'salon-pro' || (profile.services?.length || 0) > 0;
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto w-full rounded-2xl bg-[#F2F2F7] space-y-5">
@@ -120,23 +146,23 @@ export const QueuePage: React.FC = () => {
             <IosIcon icon={Ticket} color="green" size="feature" />
             <div>
               <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-                Live Queue
+                Live Queue &amp; Chair Bookings
               </h1>
               <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
                 {queueOn
-                  ? 'Customers join from your public page — serve them in order.'
-                  : 'Live queue is off. Apply an industry template to enable it.'}
+                  ? 'Customer bookings, photos, and live turn numbers sync here automatically.'
+                  : 'Live queue is off. Apply the Salon template or enable Queue in My Page.'}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setEntries(StorageService.getQueueEntries(profile.id))}
+              onClick={() => loadQueue(false)}
               className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
               aria-label="Refresh queue"
             >
-              <RefreshCw className="w-4 h-4 text-[#007AFF]" />
+              <RefreshCw className={`w-4 h-4 text-[#007AFF] ${refreshing ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
@@ -188,74 +214,194 @@ export const QueuePage: React.FC = () => {
               No one in the queue yet
             </p>
             <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
-              When customers tap “Join Queue” on your page, their tokens appear here live.
+              When customers book a service on your page, their name, phone, photo, and token appear here live.
             </p>
           </div>
         ) : (
           <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
-          <div className="divide-y divide-[#E5E5EA]">
-            {entries.map((e) => (
-              <div key={e.id} className="p-4 flex items-center gap-3.5">
-                <div
-                  className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-xl text-[14px] font-bold tabular-nums ${
-                    e.status === 'serving'
-                      ? 'bg-[#34C759] text-white'
-                      : e.status === 'done'
-                      ? 'bg-[#F2F2F7] text-[#8E8E93]'
-                      : 'bg-[#007AFF] text-white'
-                  }`}
-                >
-                  <span className="text-[9px] uppercase tracking-wider opacity-80">Tok</span>
-                  #{e.token}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className={`text-[15px] font-semibold tracking-[-0.01em] truncate ${e.status === 'done' ? 'text-[#8E8E93] line-through' : 'text-[#1C1C1E]'}`}>
-                    {e.customer_name}
-                  </p>
-                  <p className="text-[13px] text-[#6B7280] truncate">
-                    {e.service_name}
-                    {e.customer_phone ? ` · ${e.customer_phone}` : ''}
-                  </p>
-                </div>
-                <span className={`hidden sm:inline-flex items-center gap-1 text-[13px] font-semibold capitalize ${statusStyles[e.status]}`}>
-                  <Clock className="w-3.5 h-3.5" />
-                  {e.status}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {e.status === 'waiting' && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatus(e.id, 'serving')}
-                      className="px-3.5 h-8 rounded-lg bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
-                    >
-                      Serve
-                    </button>
-                  )}
-                  {e.status === 'serving' && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatus(e.id, 'done')}
-                      className="px-3.5 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
-                    >
-                      Done
-                    </button>
-                  )}
-                  {e.status !== 'done' && (
-                    <button
-                      type="button"
-                      onClick={() => handleStatus(e.id, 'done')}
-                      className="px-3 h-8 rounded-lg border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7] text-[13px] font-medium transition-colors"
-                    >
-                      Skip
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+            <div className="divide-y divide-[#E5E5EA]">
+              {entries.map((e) => {
+                const lineIndex =
+                  e.status === 'waiting' ? waiting.findIndex((w) => w.id === e.id) + 1 : null;
+                return (
+                  <div
+                    key={e.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center gap-3.5 hover:bg-[#F9F9FB] transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      {/* Token badge */}
+                      <div
+                        className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-xl text-[14px] font-bold tabular-nums ${
+                          e.status === 'serving'
+                            ? 'bg-[#34C759] text-white'
+                            : e.status === 'done' || e.status === 'skipped'
+                              ? 'bg-[#F2F2F7] text-[#8E8E93]'
+                              : 'bg-[#007AFF] text-white'
+                        }`}
+                      >
+                        <span className="text-[9px] uppercase tracking-wider opacity-80">Tok</span>
+                        #{e.token}
+                      </div>
+
+                      {/* Customer Uploaded Photo */}
+                      {e.customer_photo && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPhotoPreview({
+                              src: e.customer_photo!,
+                              name: e.customer_name,
+                              service: e.service_name,
+                              token: e.token,
+                            })
+                          }
+                          className="w-12 h-12 rounded-xl overflow-hidden border border-[#E5E5EA] shrink-0 hover:opacity-85 transition-opacity"
+                          title="View customer photo"
+                        >
+                          <img
+                            src={e.customer_photo}
+                            alt={e.customer_name}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p
+                            className={`text-[15px] font-semibold tracking-[-0.01em] truncate ${
+                              e.status === 'done' || e.status === 'skipped'
+                                ? 'text-[#8E8E93] line-through'
+                                : 'text-[#1C1C1E]'
+                            }`}
+                          >
+                            {e.customer_name}
+                          </p>
+                          {lineIndex !== null && (
+                            <span className="text-[11px] font-bold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-md tabular-nums">
+                              {lineIndex === 1 ? 'Next in Line' : `Turn #${lineIndex}`}
+                            </span>
+                          )}
+                          {e.status === 'serving' && (
+                            <span className="text-[11px] font-bold text-[#34C759] bg-[#34C759]/12 px-2 py-0.5 rounded-md">
+                              In Chair Now
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[13px] text-[#6B7280] truncate mt-0.5">
+                          {e.service_name}
+                          {typeof e.service_price === 'number' && e.service_price > 0
+                            ? ` · ₹${e.service_price}`
+                            : ''}
+                          {e.service_minutes ? ` · ${e.service_minutes}m` : ''}
+                          {e.customer_phone ? ` · ${e.customer_phone}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F2F2F7]">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[12px] font-semibold capitalize ${statusStyles[e.status]}`}
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        {e.status}
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        {e.customer_phone && (
+                          <>
+                            <a
+                              href={`tel:${e.customer_phone.replace(/[^0-9+]/g, '')}`}
+                              aria-label="Call customer"
+                              className="w-8 h-8 rounded-lg border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F2F2F7]"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                            </a>
+                            <a
+                              href={`https://wa.me/${e.customer_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                                `Hi ${e.customer_name}, your Token #${e.token} for ${e.service_name} at ${profile.business_name} is ready!`,
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="WhatsApp customer"
+                              className="w-8 h-8 rounded-lg bg-[#34C759]/12 text-[#34C759] flex items-center justify-center hover:bg-[#34C759]/20"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                            </a>
+                          </>
+                        )}
+
+                        {e.status === 'waiting' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStatus(e.id, 'serving')}
+                            className="px-3.5 h-8 rounded-lg bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
+                          >
+                            Serve
+                          </button>
+                        )}
+                        {e.status === 'serving' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStatus(e.id, 'done')}
+                            className="px-3.5 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+                          >
+                            Done
+                          </button>
+                        )}
+                        {e.status !== 'done' && e.status !== 'skipped' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStatus(e.id, 'skipped')}
+                            className="px-3 h-8 rounded-lg border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7] text-[13px] font-medium transition-colors"
+                          >
+                            Skip
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </ScrollReveal>
+
+      {/* Customer Photo Preview Lightbox */}
+      {photoPreview && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPhotoPreview(null)}
+        >
+          <div
+            className="bg-white rounded-2xl overflow-hidden max-w-sm w-full shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E5EA]">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#1C1C1E] truncate">
+                  Token #{photoPreview.token} · {photoPreview.name}
+                </p>
+                <p className="text-xs text-[#6B7280] truncate">{photoPreview.service}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoPreview(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <img
+              src={photoPreview.src}
+              alt={photoPreview.name}
+              className="w-full max-h-[65vh] object-contain bg-[#111113]"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+

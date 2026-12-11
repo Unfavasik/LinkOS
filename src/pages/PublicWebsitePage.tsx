@@ -69,7 +69,12 @@ export const PublicWebsitePage: React.FC = () => {
       setLoading(true);
       const site = await fetchLiveWebsiteBySlug(slug);
       if (site && isMounted) {
-        const prof = { ...site.content, id: site.id, username: site.slug } as Profile & {
+        const prof = {
+          ...site.content,
+          id: site.id,
+          owner_profile_id: site.content?.id || site.id,
+          username: site.slug,
+        } as Profile & {
           products?: Product[];
         };
         setProfile(prof);

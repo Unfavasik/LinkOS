@@ -23,7 +23,7 @@ export type TemplateLayout =
   | 'velvet' | 'bonfire' | 'darkroom' | 'graphite' | 'bento'
   | 'blueprint' | 'brutal' | 'notebook' | 'sticker' | 'linen'
   | 'candy' | 'mono' | 'dusk' | 'forest' | 'market'
-  | 'cafe' | 'garage' | 'godi';
+  | 'cafe' | 'garage' | 'godi' | 'salon';
 
 export interface PageTemplate {
   id: string;
@@ -51,6 +51,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'Food & Cafe',
   'Services',
   'Retail',
+  'Beauty & Spa',
 ];
 
 const BASE_TEMPLATES: PageTemplate[] = [
@@ -95,6 +96,32 @@ const BASE_TEMPLATES: PageTemplate[] = [
     layout: 'godi',
     popularity: 100,
     is_pro: true,
+  },
+  {
+    id: 'salon-pro',
+    name: 'Royal Cuts Salon & Studio',
+    category: 'Beauty & Spa',
+    description: 'Full-featured hair salon & barber studio website — interactive service booking with name, phone & photo, live queue token tracker, stylist gallery, hours, reviews and Linkos branding.',
+    tags: ['salon', 'haircut', 'barber', 'booking', 'live queue', 'New'],
+    theme: 'charcoal',
+    accent_color: '#C8A165',
+    button_style: 'rounded',
+    font_family: 'playfair',
+    layout: 'salon',
+    popularity: 100,
+    is_pro: true,
+    cover_url: '/images/salon/cover.jpg',
+    preview_url: '/images/salon/logo.jpg',
+    queue_type: 'token',
+    queue_label: 'Book your chair & track your live turn',
+    services: [
+      { name: 'Classic Haircut & Styling', price: 199, minutes: 25 },
+      { name: 'Beard Trim & Shape', price: 120, minutes: 15 },
+      { name: 'Haircut + Beard Combo', price: 299, minutes: 35 },
+      { name: 'Hair Wash & Blowdry', price: 150, minutes: 20 },
+      { name: 'Deep Nourishing Hair Spa', price: 499, minutes: 40 },
+      { name: 'De-Tan Facial & Grooming', price: 599, minutes: 45 },
+    ],
   },
 ];
 

@@ -27,7 +27,7 @@ import { THEME_PALETTES, FONT_STACKS } from '../../lib/theme';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { useTemplateOverrides, mergeTemplate, isProTemplate } from '../../lib/templateService';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../../lib/templateService';
 import { usePlanEntitlements, nextUpgradeTier } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { fetchMyWebsites } from '../../lib/websites';
@@ -111,7 +111,7 @@ export const TemplatesPage: React.FC = () => {
         t.name.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
-        t.tags.some((tag) => tag.includes(q));
+        t.tags.some((tag) => tag.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
   }, [search, category, view, savedIds, mergedTemplates]);
@@ -270,18 +270,25 @@ export const TemplatesPage: React.FC = () => {
                     isCurrent ? 'border-[#34C759] ring-1 ring-[#34C759]/40' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                   }`}
                 >
-                  {isCurrent && (
-                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
-                      <Check className="w-3 h-3" />
-                      Live
-                    </span>
-                  )}
-                  {template.is_pro && !isCurrent && (
-                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
-                      <Crown className="w-3 h-3" />
-                      Premium
-                    </span>
-                  )}
+                  <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-3.5rem)]">
+                    {isCurrent && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
+                        <Check className="w-3 h-3" />
+                        Live
+                      </span>
+                    )}
+                    {isProTemplate(template) && !isCurrent && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
+                        <Crown className="w-3 h-3" />
+                        Premium
+                      </span>
+                    )}
+                    {templatePromoBadge(template) && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#1C1C1E]/85 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                        {templatePromoBadge(template)}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleToggleSave(template)}

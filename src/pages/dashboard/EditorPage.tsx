@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { useSWRConfig } from 'swr';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -40,20 +41,37 @@ import {
   Package,
   Coffee,
   Lock,
+  Crown,
+  Sparkles,
+  Palette,
+  Type,
+  RotateCcw,
+  Smartphone,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
 import { getTemplateById } from '../../data/templates';
+import { coverFor } from '../../data/templateCovers';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { updateTemplate, type TemplateOverride, type TemplateServices } from '../../lib/templateService';
+import {
+  updateTemplate,
+  PROMO_BADGES,
+  templatePromoBadge,
+  withPromoBadge,
+  isProTemplate,
+  type TemplateOverride,
+  type TemplateServices,
+} from '../../lib/templateService';
 import { fetchWebsite, updateWebsite } from '../../lib/websites';
-import { Profile, Product } from '../../types';
+import { Profile, Product, ProfileTextColors, ProfileCustomTexts } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { Skeleton } from '../../components/common/Skeleton';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { TemplateSite } from '../../components/profile/TemplateSite';
+import { THEME_PALETTES, FONT_STACKS, getContrastText } from '../../lib/theme';
 
 const CATEGORY_OPTIONS = [
   'Café & Restaurant',
@@ -117,10 +135,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   } | null>();
   const { templateId, websiteId } = useParams<{ templateId: string; websiteId: string }>();
   const navigate = useNavigate();
+  const { mutate: globalMutate } = useSWRConfig();
 
   const [formData, setFormData] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [activeTab, setActiveTab] = useState<'content' | 'design' | 'settings'>('content');
+  const [activeTab, setActiveTab] = useState<'content' | 'design' | 'settings' | 'preview'>('content');
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,7 +174,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [reviewIdx, setReviewIdx] = useState(0);
 
   // Template-mode metadata (library-only fields, saved to the templates table)
-  const [tplMeta, setTplMeta] = useState({ category: '', popularity: 0, is_pro: false, is_active: true });
+  const [tplMeta, setTplMeta] = useState({
+    category: '',
+    popularity: 0,
+    is_pro: false,
+    is_active: true,
+    badge: '',
+    rawTags: [] as string[],
+  });
   const [tplMissing, setTplMissing] = useState(false);
 
   // Website-mode state: editing a user-owned website from the websites table
@@ -173,6 +199,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [newSvcDesc, setNewSvcDesc] = useState('');
   const [newSvcImage, setNewSvcImage] = useState('');
   const [newTag, setNewTag] = useState('');
+  const [newQueueSvcName, setNewQueueSvcName] = useState('');
+  const [newQueueSvcPrice, setNewQueueSvcPrice] = useState('');
+  const [newQueueSvcMins, setNewQueueSvcMins] = useState('30');
   const [showAddButton, setShowAddButton] = useState(false);
   const [newBtnTitle, setNewBtnTitle] = useState('');
   const [newBtnUrl, setNewBtnUrl] = useState('');
@@ -244,39 +273,60 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         }
         if (cancelled) return;
         const svc = (o?.services ?? null) as TemplateServices | null;
+        const isSalonBase = base.layout === 'salon';
+        const effectiveCategory = (o?.category as string) || base.category;
+        const effectiveTags = Array.isArray(o?.tags) ? o.tags : base.tags;
+        const effectiveIsPro = o ? isProTemplate(o) : isProTemplate(base);
         setFormData({
           id: `tpl_${base.id}`,
           user_id: 'admin',
           business_name: o?.name || base.name,
           username: base.id,
-          category: (o?.category as string) || base.category,
+          category: effectiveCategory,
           description: o?.description || base.description,
-          logo_url: o?.preview_url || '',
-          phone: '',
-          whatsapp: '',
-          email: '',
-          website: '',
-          address: '',
-          city: '',
-          state: '',
-          country: '',
-          bio: o?.description || base.description,
+          logo_url: o?.preview_url || (isSalonBase ? '/images/salon/logo.jpg' : ''),
+          avatar_url: o?.preview_url || (isSalonBase ? '/images/salon/logo.jpg' : ''),
+          phone: svc?.phone || '',
+          whatsapp: svc?.whatsapp || '',
+          email: svc?.email || '',
+          website: svc?.website || '',
+          address: svc?.address || '',
+          city: svc?.city || '',
+          state: svc?.state || '',
+          instagram: svc?.instagram || '',
+          country: 'India',
+          bio: svc?.bio || o?.description || base.description,
           theme: (o?.theme as Profile['theme']) || base.theme,
+          theme_mode: svc?.theme_mode || (isSalonBase ? 'dark' : 'light'),
           accent_color: o?.accent_color || base.accent_color,
           button_style: (o?.button_style as Profile['button_style']) || base.button_style,
           font_family: (o?.font_family as Profile['font_family']) || base.font_family,
+          text_colors: svc?.text_colors || {},
+          custom_texts: svc?.custom_texts || {},
           template_id: base.id,
-          cover_url: o?.cover_url || '',
-          plan: 'free',
+          cover_url: o?.cover_url || coverFor(base.id, effectiveCategory),
+          gallery:
+            svc?.gallery && svc.gallery.length > 0
+              ? svc.gallery
+              : isSalonBase
+                ? ['/images/salon/haircut.jpg', '/images/salon/beard.jpg', '/images/salon/spa.jpg']
+                : [],
+          business_hours: svc?.business_hours || [],
+          service_tags: svc?.tags || [],
+          queue_enabled: Boolean(base.queue_type || svc?.queue_services?.length),
+          services: svc?.queue_services?.length ? svc.queue_services : base.services || [],
+          plan: 'pro',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         });
         setProducts(Array.isArray(svc?.items) ? svc!.items : []);
         setTplMeta({
-          category: o?.category || base.category,
+          category: effectiveCategory,
           popularity: o?.popularity ?? base.popularity,
-          is_pro: o?.is_pro ?? base.is_pro,
+          is_pro: effectiveIsPro,
           is_active: o?.is_active ?? true,
+          badge: templatePromoBadge({ tags: effectiveTags }) || '',
+          rawTags: effectiveTags,
         });
       })();
       return () => {
@@ -370,19 +420,40 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         return;
       }
       if (templateMode && templateId) {
-        // Save back to the template library — no user profile is touched.
-        // Published pages keep their own copied values; new pages pick these up.
-        const svc: TemplateServices = { tags: serviceTags, items: products };
+        // Save back to the template library in Supabase — no user profile is touched.
+        // Published pages keep their own copied values; previews & new pages pick these up instantly.
+        const svc: TemplateServices = {
+          tags: serviceTags,
+          items: products,
+          queue_services: formData.services || [],
+          gallery: formData.gallery || [],
+          business_hours: formData.business_hours || [],
+          phone: formData.phone || undefined,
+          whatsapp: formData.whatsapp || undefined,
+          email: formData.email || undefined,
+          website: formData.website || undefined,
+          address: formData.address || undefined,
+          city: formData.city || undefined,
+          state: formData.state || undefined,
+          instagram: formData.instagram || undefined,
+          bio: formData.bio || undefined,
+          theme_mode: formData.theme_mode,
+          text_colors: formData.text_colors,
+          custom_texts: formData.custom_texts,
+        };
+        const nextTags = withPromoBadge(tplMeta.rawTags, tplMeta.badge || null);
         const res = await updateTemplate(templateId, {
           name: formData.business_name.trim() || null,
-          description: formData.bio?.trim() || null,
-          category: tplMeta.category || null,
+          description: formData.description?.trim() || formData.bio?.trim() || null,
+          category: tplMeta.category || formData.category || null,
           theme: formData.theme,
           accent_color: formData.accent_color,
           button_style: formData.button_style,
           font_family: formData.font_family,
+          preview_url: formData.avatar_url || formData.logo_url || null,
           cover_url: formData.cover_url || null,
           services: svc,
+          tags: nextTags,
           popularity: Number.isFinite(tplMeta.popularity) ? tplMeta.popularity : 0,
           is_pro: tplMeta.is_pro,
           is_active: tplMeta.is_active,
@@ -392,7 +463,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           triggerToast('Failed to Save', typeof res.error === 'string' ? res.error : 'Please check your connection and try again.', 'error');
           return;
         }
-        triggerToast('Template Saved!', 'Successfully saved to template library.');
+        setTplMeta((m) => ({ ...m, rawTags: nextTags }));
+        await Promise.all([
+          globalMutate('template-overrides'),
+          globalMutate('admin-templates'),
+        ]);
+        triggerToast('Template Saved & Published!', 'All user previews and template cards now show your updated version.');
         return;
       }
       // Persist the layout defaults when the owner never touched the tags,
@@ -646,6 +722,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const DEFAULT_TAGS_BY_LAYOUT: Record<string, string[]> = {
     cafe: ['Dine-in', 'Takeaway', 'Home Delivery', 'Birthday & Event Bookings', 'Custom Orders', 'Free WiFi'],
     garage: ['Engine Diagnostics', 'Oil Change', 'Brake Service', 'Wheel Alignment', 'Car Wash & Detailing', 'AC Service'],
+    salon: ['Precision Haircuts', 'Beard Styling', 'Keratin & Hair Spa', 'Bridal & Groom Prep', 'Hot Towel Shave', 'Sanitized Tools'],
   };
   const templateLayout = getTemplateById(formData.template_id || '')?.layout;
   const defaultTags = DEFAULT_TAGS_BY_LAYOUT[templateLayout || ''] || DEFAULT_TAGS_BY_LAYOUT.cafe;
@@ -682,89 +759,251 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const reviews = DEMO_REVIEWS;
   const review = reviews[reviewIdx % reviews.length];
 
+  const setTextColor = (key: keyof ProfileTextColors, value: string) =>
+    setFormData((prev) =>
+      prev
+        ? {
+            ...prev,
+            text_colors: {
+              ...(prev.text_colors || {}),
+              [key]: value || undefined,
+            },
+          }
+        : null,
+    );
+
+  const setCustomText = (key: keyof ProfileCustomTexts, value: string) =>
+    setFormData((prev) =>
+      prev
+        ? {
+            ...prev,
+            custom_texts: {
+              ...(prev.custom_texts || {}),
+              [key]: value,
+            },
+          }
+        : null,
+    );
+
+  const previewPalette = THEME_PALETTES[formData.theme] || THEME_PALETTES.neutral;
+  const previewAccent = formData.accent_color || '#007AFF';
+  const previewProfile: Profile = {
+    ...formData,
+    logo_url: formData.avatar_url || formData.logo_url,
+    service_tags: serviceTags,
+  };
+  const previewVars = {
+    '--lk-bg': formData.text_colors?.bg || previewPalette.bg,
+    '--lk-surface': formData.text_colors?.surface || previewPalette.surface,
+    '--lk-text': formData.text_colors?.body || previewPalette.text,
+    '--lk-heading': formData.text_colors?.heading || formData.text_colors?.body || previewPalette.text,
+    '--lk-sub': formData.text_colors?.muted || previewPalette.sub,
+    '--lk-border': previewPalette.border,
+    '--lk-accent': previewAccent,
+    '--lk-accent-text': formData.text_colors?.button_text || getContrastText(previewAccent),
+    fontFamily: FONT_STACKS[formData.font_family] || FONT_STACKS.inter,
+  } as React.CSSProperties;
+
+  const renderLiveDevicePreview = () => (
+    <div className="rounded-3xl border border-[#E5E5EA] bg-white p-3.5 shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E5E5EA]">
+        <div className="flex items-center gap-2 min-w-0">
+          <IosIcon icon={Smartphone} color="blue" size="compact" />
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[#1C1C1E] truncate">Live Template Preview</p>
+            <p className="text-[11px] text-[#6B7280] truncate">Updates in real time as you edit</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => set('theme_mode', formData.theme_mode === 'dark' ? 'light' : 'dark')}
+            title="Toggle Light / Dark Mode"
+            className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] transition-colors"
+          >
+            {formData.theme_mode === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FF9500]" /> : <Moon className="w-3.5 h-3.5 text-[#5856D6]" />}
+          </button>
+          <a
+            href={`/templates/preview/${templateId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open full preview"
+            className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#007AFF] transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+
+      {/* Phone bezel frame */}
+      <div className="mx-auto w-full max-w-[360px] rounded-[2.25rem] border-[6px] border-[#1C1C1E] bg-[#1C1C1E] shadow-xl overflow-hidden">
+        <div className="h-5 bg-[#1C1C1E] flex items-center justify-center">
+          <span className="w-16 h-2.5 rounded-full bg-black/80" />
+        </div>
+        <div
+          className="h-[620px] overflow-y-auto overflow-x-hidden rounded-b-[1.75rem]"
+          style={{ ...previewVars, background: 'var(--lk-bg)', color: 'var(--lk-text)' }}
+        >
+          <TemplateSite
+            profile={previewProfile}
+            products={products}
+            links={[]}
+            reviews={DEMO_REVIEWS}
+            onSelectProduct={() => {}}
+            onShare={() => {}}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-lg pb-10">
+    <div className={`mx-auto pb-12 ${templateMode ? 'max-w-6xl' : 'max-w-lg'}`}>
       <UploadProgressBar
         {...up}
         tone="light"
         className="fixed bottom-4 left-1/2 z-50 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl"
       />
+
       {/* ── Header ── */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(templateMode ? '/admin/templates' : '/dashboard')}
-            aria-label={templateMode ? 'Back to templates' : 'Back to dashboard'}
-            className="p-2 rounded-full text-[#1C1C1E] hover:bg-black/5 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          {templateMode ? (
-            <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              <IosIcon icon={LayoutGrid} color="purple" size="compact" />
-              Template Editor
-            </span>
-          ) : (
-            <LinkOsLogo size="sm" tone="dark" />
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={templateMode ? `/templates/preview/${templateId}` : `/${formData.username}`}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-          >
-            <IosIcon icon={Eye} color="blue" size="compact" /> Preview
-          </a>
-          <button type="button" aria-label="More options" className="p-2 rounded-full text-[#6B7280] hover:bg-black/5 hover:text-[#1C1C1E] transition-colors">
-            <MoreVertical className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
-          </button>
-        </div>
-      </div>
-
-      {/* ── Segmented Tabs ── */}
-      <div className={`mt-3 grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
-        {((templateMode ? ['content', 'design'] : ['content', 'design', 'settings']) as ('content' | 'design' | 'settings')[]).map((t) => {
-          const locked = t === 'design' && !canUseAdvancedCustomization;
-          return (
+      {templateMode ? (
+        <div className="sticky top-[68px] z-20 mb-5 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl px-3.5 py-3 shadow-[0_4px_18px_rgba(15,23,42,0.05)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
-              key={t}
               type="button"
-              onClick={() => setActiveTab(t)}
-              className={`py-2 rounded-xl text-[14px] font-semibold capitalize transition-all inline-flex items-center justify-center gap-1.5 ${
-                activeTab === t ? 'bg-white text-[#1C1C1E] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
-              }`}
+              onClick={() => navigate('/admin/templates')}
+              aria-label="Back to templates"
+              className="w-9 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] transition-colors shrink-0"
             >
-              {t}
-              {locked && <Lock className="w-3.5 h-3.5 text-[#8E8E93]" aria-label="Pro feature" />}
+              <ArrowLeft className="w-4.5 h-4.5" />
             </button>
-          );
-        })}
-      </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[16px] font-bold tracking-[-0.015em] text-[#1C1C1E] truncate">
+                  {formData.business_name || templateId}
+                </h1>
+                {tplMeta.is_pro ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500]/15 text-[#B45309] text-[11px] font-bold">
+                    <Crown className="w-3 h-3" /> Pro
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#34C759]/12 text-[#15803D] text-[11px] font-bold">
+                    Free
+                  </span>
+                )}
+                {tplMeta.badge && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#007AFF]/12 text-[#007AFF] text-[11px] font-bold">
+                    <Sparkles className="w-3 h-3" /> {tplMeta.badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-[#6B7280] truncate">
+                Admin Template Studio · ID: {templateId}
+              </p>
+            </div>
+          </div>
 
-      {savedToast && (
-        <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 px-3.5 py-2.5 text-[14px] font-semibold text-[#15803D]">
-          <IosIcon icon={Check} color="green" size="compact" /> {templateMode ? 'Template saved to library' : 'Changes saved & live'}
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={`/templates/preview/${templateId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
+              <span className="hidden sm:inline">Preview</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white shadow-xs transition-colors disabled:opacity-50"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {saving ? 'Saving…' : 'Save Template'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              aria-label="Back to dashboard"
+              className="p-2 rounded-full text-[#1C1C1E] hover:bg-black/5 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <LinkOsLogo size="sm" tone="dark" />
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href={`/${formData.username}`}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+            >
+              <IosIcon icon={Eye} color="blue" size="compact" /> Preview
+            </a>
+            <button type="button" aria-label="More options" className="p-2 rounded-full text-[#6B7280] hover:bg-black/5 hover:text-[#1C1C1E] transition-colors">
+              <MoreVertical className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
+            </button>
+          </div>
         </div>
       )}
+
+      <div className={templateMode ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-6 xl:items-start' : ''}>
+        <div className="min-w-0">
+          {/* ── Segmented Tabs ── */}
+          <div className={`mt-3 grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-3 xl:grid-cols-2 mt-0' : 'grid-cols-3'}`}>
+            {(templateMode
+              ? [
+                  { id: 'content' as const, label: 'Texts & Media', icon: Type, hideOnXl: false },
+                  { id: 'design' as const, label: 'Colors & Style', icon: Palette, hideOnXl: false },
+                  { id: 'preview' as const, label: 'Live Preview', icon: Smartphone, hideOnXl: true },
+                ]
+              : [
+                  { id: 'content' as const, label: 'content', icon: null, hideOnXl: false },
+                  { id: 'design' as const, label: 'design', icon: null, hideOnXl: false },
+                  { id: 'settings' as const, label: 'settings', icon: null, hideOnXl: false },
+                ]
+            ).map((t) => {
+              const locked = t.id === 'design' && !canUseAdvancedCustomization;
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`py-2 rounded-xl text-[13px] sm:text-[14px] font-semibold capitalize transition-all inline-flex items-center justify-center gap-1.5 ${
+                    t.hideOnXl ? 'xl:hidden' : ''
+                  } ${
+                    activeTab === t.id ? 'bg-white text-[#1C1C1E] shadow-xs' : 'text-[#6B7280] hover:text-[#1C1C1E]'
+                  }`}
+                >
+                  {Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
+                  {t.label}
+                  {locked && <Lock className="w-3.5 h-3.5 text-[#8E8E93]" aria-label="Pro feature" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {savedToast && (
+            <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 px-3.5 py-2.5 text-[14px] font-semibold text-[#15803D]">
+              <IosIcon icon={Check} color="green" size="compact" /> {templateMode ? 'Template updated & synced to previews' : 'Changes saved & live'}
+            </div>
+          )}
+
+          {/* ══════════ MOBILE/TABLET LIVE PREVIEW TAB (templateMode) ══════════ */}
+          {templateMode && activeTab === 'preview' && (
+            <div className="mt-4 xl:hidden">
+              {renderLiveDevicePreview()}
+            </div>
+          )}
 
       {/* ══════════ CONTENT TAB ══════════ */}
       {activeTab === 'content' && (
         <div className="mt-4 space-y-4">
-          {/* Template Library info (admin template mode) */}
-          {templateMode && (
-            <section className="rounded-2xl bg-[#AF52DE]/10 border border-[#AF52DE]/25 p-4">
-              <div className="flex items-center gap-2.5">
-                <IosIcon icon={LayoutGrid} color="purple" size="row" />
-                <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Editing Template Library</h3>
-              </div>
-              <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43]">
-                Changes are saved to the <strong className="text-[#1C1C1E]">{templateId}</strong> template —
-                they apply to every new page built from it. Businesses that already published keep their own copied design.
-              </p>
-            </section>
-          )}
-
           {/* Page Status */}
           {!templateMode && (
           <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -793,16 +1032,75 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </section>
           )}
 
-          {/* Template Settings — library-only metadata */}
+          {/* Template Publishing, Tier & Badges (admin template mode) */}
           {templateMode && (
-            <SectionCard title="Template Settings">
-              <div className="grid grid-cols-2 gap-3">
+            <SectionCard title="Template Tier, Badge & Gallery Settings">
+              {/* Pro / Premium Toggle Banner */}
+              <div
+                className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                  tplMeta.is_pro
+                    ? 'bg-[#FF9500]/10 border-[#FF9500]/35'
+                    : 'bg-[#F2F2F7] border-[#E5E5EA]'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <IosIcon icon={Crown} color={tplMeta.is_pro ? 'orange' : 'gray'} size="row" />
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold text-[#1C1C1E]">
+                      {tplMeta.is_pro ? 'Pro / Premium Template' : 'Free Template'}
+                    </p>
+                    <p className="text-[12px] text-[#6B7280]">
+                      {tplMeta.is_pro
+                        ? 'Unlocked automatically for users on Starter & Pro plans.'
+                        : 'Available to all users including Free accounts.'}
+                    </p>
+                  </div>
+                </div>
+                <Toggle
+                  on={tplMeta.is_pro}
+                  label="Pro template"
+                  onChange={() => setTplMeta((m) => ({ ...m, is_pro: !m.is_pro }))}
+                />
+              </div>
+
+              {/* Promo Badges: Bestseller, New, Hot, Popular, Trending */}
+              <div className="mt-3.5">
+                <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-2">
+                  Promotional Badge (Shown on Templates Page)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['', ...PROMO_BADGES] as const).map((b) => {
+                    const active = tplMeta.badge === b;
+                    return (
+                      <button
+                        key={b || 'none'}
+                        type="button"
+                        onClick={() => setTplMeta((m) => ({ ...m, badge: b }))}
+                        className={`px-3 py-1.5 rounded-xl text-[12px] font-semibold border transition-colors inline-flex items-center gap-1 ${
+                          active
+                            ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-2xs'
+                            : 'bg-[#F2F2F7] border-[#E5E5EA] text-[#3C3C43] hover:bg-[#E5E5EA]'
+                        }`}
+                      >
+                        {b && <Sparkles className="w-3 h-3" aria-hidden="true" />}
+                        {b || 'None'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-3.5 grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="tpl-category" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Category</label>
                   <select
                     id="tpl-category"
                     value={tplMeta.category}
-                    onChange={(e) => setTplMeta((m) => ({ ...m, category: e.target.value }))}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setTplMeta((m) => ({ ...m, category: val }));
+                      set('category', val);
+                    }}
                     className={inputCls}
                   >
                     {['Business', 'Food & Cafe', 'Retail', 'Services', 'Beauty & Spa', 'Fitness', 'Creative', 'Real Estate', 'Education', 'Events', 'Health', 'Tech'].map((c) => (
@@ -811,7 +1109,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="tpl-popularity" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Popularity</label>
+                  <label htmlFor="tpl-popularity" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Popularity Score</label>
                   <input
                     id="tpl-popularity"
                     type="number"
@@ -823,27 +1121,23 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   />
                 </div>
               </div>
-              <div className="mt-3 space-y-2.5 pt-2 border-t border-[#E5E5EA]">
-                <div className="flex items-center justify-between">
-                  <p className="text-[14px] font-medium text-[#1C1C1E]">Pro template</p>
-                  <Toggle on={tplMeta.is_pro} label="Pro template" onChange={() => setTplMeta((m) => ({ ...m, is_pro: !m.is_pro }))} />
+
+              <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex items-center justify-between">
+                <div>
+                  <p className="text-[14px] font-medium text-[#1C1C1E]">Visible in Templates Gallery</p>
+                  <p className="text-[12px] text-[#6B7280]">Turn off to hide this template from users</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-[14px] font-medium text-[#1C1C1E]">Active in gallery</p>
-                    <p className="text-[12px] text-[#6B7280]">Inactive templates are hidden from users</p>
-                  </div>
-                  <Toggle on={tplMeta.is_active} label="Template active" onChange={() => setTplMeta((m) => ({ ...m, is_active: !m.is_active }))} />
-                </div>
+                <Toggle on={tplMeta.is_active} label="Template active" onChange={() => setTplMeta((m) => ({ ...m, is_active: !m.is_active }))} />
               </div>
             </SectionCard>
           )}
 
           {/* Cover Image */}
-          <SectionCard title="Cover Image">
+          <SectionCard title={templateMode ? 'Template Cover Image (Templates Page & Hero)' : 'Cover Image'}>
             {formData.cover_url?.trim() ? (
-              <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA]">
-                <img src={formData.cover_url.trim()} alt="Cover preview" className="h-36 w-full object-cover" />
+              <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA] bg-[#18181B]">
+                <img src={formData.cover_url.trim()} alt="Cover preview" className="h-44 w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 <button
                   type="button"
                   onClick={() => set('cover_url', '')}
@@ -855,9 +1149,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <button
                   type="button"
                   onClick={() => coverInputRef.current?.click()}
-                  className="absolute inset-0 m-auto w-fit h-fit inline-flex items-center gap-2 rounded-xl bg-black/65 backdrop-blur border border-white/20 px-4 py-2 text-[14px] font-semibold text-white hover:bg-black/80 transition-colors"
+                  className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-xl bg-black/70 backdrop-blur border border-white/20 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-black/85 transition-colors"
                 >
-                  <Camera className="w-4 h-4" /> Upload Cover Image
+                  <Camera className="w-4 h-4" /> Change Cover Image
                 </button>
               </div>
             ) : (
@@ -870,7 +1164,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <span className="text-[14px] font-medium">Upload Cover Image</span>
               </button>
             )}
-            <p className="mt-2 text-center text-[12px] text-[#6B7280]">Recommended size: 1200 x 630 (JPG, PNG, WebP)</p>
+            {templateMode && (
+              <div className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={formData.cover_url || ''}
+                  onChange={(e) => set('cover_url', e.target.value)}
+                  placeholder="Or paste cover image URL (https://…)"
+                  className={`${inputCls} flex-1 text-[13px] py-2`}
+                />
+                {templateId && (
+                  <button
+                    type="button"
+                    onClick={() => set('cover_url', coverFor(templateId, tplMeta.category || formData.category))}
+                    title="Reset to default cover"
+                    className="h-9 px-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[12px] font-medium text-[#3C3C43] shrink-0"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="mt-2 text-center text-[12px] text-[#6B7280]">
+              {templateMode
+                ? 'This cover appears on the Templates gallery card, detail page, and template hero.'
+                : 'Recommended size: 1200 x 630 (JPG, PNG, WebP)'}
+            </p>
             <input
               ref={coverInputRef}
               type="file"
@@ -951,6 +1270,89 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               </div>
             </div>
           </SectionCard>
+
+          {/* Website Section Texts & Labels (Admin Template Mode) */}
+          {templateMode && (
+            <SectionCard title="Website Text Labels & Headings">
+              <p className="text-[12px] text-[#6B7280] mb-3">
+                Customize hero eyebrow, button label, and section headings across the template. Leave blank to keep default text.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Hero Tagline / Eyebrow
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.tagline || ''}
+                    onChange={(e) => setCustomText('tagline', e.target.value)}
+                    placeholder="e.g. Hair Salon & Grooming Studio"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Primary Button Text
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.cta_label || ''}
+                    onChange={(e) => setCustomText('cta_label', e.target.value)}
+                    placeholder="e.g. Book Chair & Get Token"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Services / Catalog Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.services_heading || ''}
+                    onChange={(e) => setCustomText('services_heading', e.target.value)}
+                    placeholder="e.g. Signature Services"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Booking / Queue Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.booking_heading || ''}
+                    onChange={(e) => setCustomText('booking_heading', e.target.value)}
+                    placeholder="e.g. Live Chair Queue"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Gallery Section Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.gallery_heading || ''}
+                    onChange={(e) => setCustomText('gallery_heading', e.target.value)}
+                    placeholder="e.g. Studio Gallery"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Hours / Contact Title
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.custom_texts?.hours_heading || ''}
+                    onChange={(e) => setCustomText('hours_heading', e.target.value)}
+                    placeholder="e.g. Opening Hours & Visit"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            </SectionCard>
+          )}
 
           {/* Contact Information */}
           <SectionCard title="Contact Information">
@@ -1305,6 +1707,135 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               </button>
             )}
           </SectionCard>
+
+          {/* Live Queue & Bookable Salon Services */}
+          {(templateMode || templateLayout === 'salon' || formData.queue_enabled || (formData.services?.length || 0) > 0) && (
+            <SectionCard title="Live Queue & Booking Services">
+              <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[#E5E5EA]">
+                <div>
+                  <p className="text-[14px] font-semibold text-[#1C1C1E]">Enable Live Queue Booking</p>
+                  <p className="text-[12px] text-[#6B7280]">
+                    Let customers pick a service, upload their photo, and see their live turn number.
+                  </p>
+                </div>
+                <Toggle
+                  on={Boolean(formData.queue_enabled)}
+                  label="Toggle Live Queue"
+                  onChange={() => set('queue_enabled', !formData.queue_enabled)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                {(formData.services || []).map((svc, idx) => (
+                  <div
+                    key={`${svc.name}-${idx}`}
+                    className="grid grid-cols-[minmax(0,1fr)_76px_68px_32px] items-center gap-2 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] p-2"
+                  >
+                    <input
+                      type="text"
+                      value={svc.name}
+                      onChange={(e) => {
+                        const next = [...(formData.services || [])];
+                        next[idx] = { ...next[idx], name: e.target.value };
+                        set('services', next);
+                      }}
+                      placeholder="Service name"
+                      className="rounded-lg bg-white border border-[#E5E5EA] px-2.5 py-1.5 text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={svc.price}
+                      onChange={(e) => {
+                        const next = [...(formData.services || [])];
+                        next[idx] = { ...next[idx], price: Number(e.target.value) || 0 };
+                        set('services', next);
+                      }}
+                      placeholder="₹"
+                      aria-label="Service price"
+                      className="rounded-lg bg-white border border-[#E5E5EA] px-2 py-1.5 text-[13px] text-[#1C1C1E] tabular-nums outline-none focus:border-[#007AFF]"
+                    />
+                    <input
+                      type="number"
+                      min={5}
+                      value={svc.minutes}
+                      onChange={(e) => {
+                        const next = [...(formData.services || [])];
+                        next[idx] = { ...next[idx], minutes: Number(e.target.value) || 15 };
+                        set('services', next);
+                      }}
+                      placeholder="Min"
+                      aria-label="Duration minutes"
+                      className="rounded-lg bg-white border border-[#E5E5EA] px-2 py-1.5 text-[13px] text-[#1C1C1E] tabular-nums outline-none focus:border-[#007AFF]"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove ${svc.name}`}
+                      onClick={() =>
+                        set(
+                          'services',
+                          (formData.services || []).filter((_, j) => j !== idx),
+                        )
+                      }
+                      className="p-1.5 text-[#8E8E93] hover:text-[#FF3B30] transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)_76px_68px_auto] items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g. Haircut & Styling"
+                  value={newQueueSvcName}
+                  onChange={(e) => setNewQueueSvcName(e.target.value)}
+                  className={inputCls}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="₹299"
+                  value={newQueueSvcPrice}
+                  onChange={(e) => setNewQueueSvcPrice(e.target.value)}
+                  className={inputCls}
+                />
+                <input
+                  type="number"
+                  min={5}
+                  placeholder="30m"
+                  value={newQueueSvcMins}
+                  onChange={(e) => setNewQueueSvcMins(e.target.value)}
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newQueueSvcName.trim()) return;
+                    set('services', [
+                      ...(formData.services || []),
+                      {
+                        name: newQueueSvcName.trim(),
+                        price: Number(newQueueSvcPrice) || 0,
+                        minutes: Number(newQueueSvcMins) || 30,
+                      },
+                    ]);
+                    set('queue_enabled', true);
+                    setNewQueueSvcName('');
+                    setNewQueueSvcPrice('');
+                    setNewQueueSvcMins('30');
+                  }}
+                  className="rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3 py-2.5 text-[13px] font-semibold text-white transition-colors shrink-0"
+                >
+                  Add
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-[#8E8E93]">
+                Columns: Service Name · Price (₹) · Duration (minutes). Changes update your booking menu immediately.
+              </p>
+            </SectionCard>
+          )}
 
           {/* Products & Services */}
           <SectionCard title="Products / Menu Items">
@@ -1824,9 +2355,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             </div>
           </SectionCard>
 
-          <SectionCard title="Accent Color">
-            <div className="flex gap-2.5">
-              {['#2563EB', '#059669', '#EA580C', '#DC2626', '#7C3AED', '#18181B'].map((c) => (
+          <SectionCard title="Brand Accent Color">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {['#2563EB', '#059669', '#EA580C', '#DC2626', '#7C3AED', '#C8A165', '#E11D48', '#18181B'].map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -1836,6 +2367,84 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   style={{ background: c }}
                 />
               ))}
+              <label className="inline-flex items-center gap-2 h-9 px-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] cursor-pointer">
+                <input
+                  type="color"
+                  aria-label="Custom accent color"
+                  value={formData.accent_color || '#007AFF'}
+                  onChange={(e) => set('accent_color', e.target.value)}
+                  className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+                />
+                <span className="text-[12px] font-mono font-semibold text-[#1C1C1E] uppercase">
+                  {formData.accent_color || '#007AFF'}
+                </span>
+              </label>
+            </div>
+          </SectionCard>
+
+          <SectionCard title="All Text, Background & Button Colors">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <p className="text-[12px] text-[#6B7280]">
+                Customize heading, paragraph, subtitle, background, card, and button colors.
+              </p>
+              {Object.values(formData.text_colors || {}).some(Boolean) && (
+                <button
+                  type="button"
+                  onClick={() => set('text_colors', {})}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[11px] font-semibold text-[#3C3C43] shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset All
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {([
+                { key: 'heading', label: 'Heading Text Color', defaultHex: '#18181B' },
+                { key: 'body', label: 'Body Text Color', defaultHex: '#3F3F46' },
+                { key: 'muted', label: 'Subtitle / Muted Text', defaultHex: '#71717A' },
+                { key: 'bg', label: 'Page Background', defaultHex: '#FAFAFA' },
+                { key: 'surface', label: 'Card Surface Color', defaultHex: '#FFFFFF' },
+                { key: 'button_bg', label: 'Button Background', defaultHex: formData.accent_color || '#007AFF' },
+                { key: 'button_text', label: 'Button Text Color', defaultHex: '#FFFFFF' },
+              ] as const).map((item) => {
+                const current = formData.text_colors?.[item.key] || '';
+                return (
+                  <div
+                    key={item.key}
+                    className="rounded-xl border border-[#E5E5EA] bg-[#F9FAFB] p-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="color"
+                        aria-label={item.label}
+                        value={current || item.defaultHex}
+                        onChange={(e) => setTextColor(item.key, e.target.value)}
+                        className="w-8 h-8 rounded-lg border border-black/15 cursor-pointer bg-white p-0.5 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-semibold text-[#1C1C1E] truncate">{item.label}</p>
+                        <input
+                          type="text"
+                          value={current}
+                          placeholder="Default"
+                          onChange={(e) => setTextColor(item.key, e.target.value)}
+                          className="w-24 bg-transparent text-[11px] font-mono text-[#6B7280] outline-none focus:text-[#007AFF]"
+                        />
+                      </div>
+                    </div>
+                    {current && (
+                      <button
+                        type="button"
+                        onClick={() => setTextColor(item.key, '')}
+                        title={`Reset ${item.label}`}
+                        className="p-1.5 rounded-lg text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#E5E5EA]/70 shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </SectionCard>
 
@@ -1968,6 +2577,15 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </button>
         </div>
       )}
+        </div>
+
+        {/* ── Sticky Side-by-Side Live Preview on Desktop (Admin Template Mode) ── */}
+        {templateMode && (
+          <aside className="hidden xl:block sticky top-[138px]">
+            {renderLiveDevicePreview()}
+          </aside>
+        )}
+      </div>
 
       {/* ── Fixed Floating Toast Notification ── */}
       <AnimatePresence>
