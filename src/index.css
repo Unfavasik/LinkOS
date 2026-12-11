@@ -1212,6 +1212,79 @@ button, input, textarea, select {
   background-image: linear-gradient(135deg, #47A3FF 0%, #0A84FF 52%, #0066E6 100%) !important;
 }
 
+/* Template card diagonal top-right PRO corner ribbon (matches Pricing card discount ribbon) */
+.ios-pro-corner-ribbon {
+  background-color: #FF9500 !important;
+  background-image: linear-gradient(135deg, #FFB830 0%, #FF9500 50%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.52);
+  border-bottom: 1px solid rgba(146, 64, 14, 0.34);
+  box-shadow:
+    0 6px 14px -4px rgba(217, 119, 6, 0.50),
+    0 2px 6px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  text-shadow: 0 1px 2px rgba(120, 53, 15, 0.42);
+}
+
+.ios-pro-corner-ribbon--locked {
+  background-color: #1C1C1E !important;
+  background-image: linear-gradient(135deg, #3A3A3C 0%, #1C1C1E 54%, #111827 100%) !important;
+  color: #FDE68A !important;
+  border-top: 1px solid rgba(253, 230, 138, 0.38);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 6px 14px -4px rgba(15, 23, 42, 0.52),
+    0 2px 6px rgba(15, 23, 42, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Crafted promotional badges (Bestseller, New, Hot, Popular, Trending) */
+.ios-promo-badge {
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  box-shadow:
+    0 6px 16px -6px rgba(15, 23, 42, 0.44),
+    0 1px 3px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  letter-spacing: 0.02em;
+}
+
+.ios-promo-badge--bestseller {
+  background-color: #111827 !important;
+  background-image: linear-gradient(135deg, rgba(24, 24, 30, 0.94) 0%, rgba(15, 18, 28, 0.92) 100%) !important;
+  color: #FEF3C7 !important;
+  border: 1px solid rgba(251, 191, 36, 0.52) !important;
+}
+
+.ios-promo-badge--new {
+  background-color: #007AFF !important;
+  background-image: linear-gradient(135deg, #38BDF8 0%, #007AFF 58%, #0058CC 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+}
+
+.ios-promo-badge--hot {
+  background-color: #FF2D55 !important;
+  background-image: linear-gradient(135deg, #FF6B4A 0%, #FF2D55 55%, #E11D48 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+}
+
+.ios-promo-badge--popular {
+  background-color: #4F46E5 !important;
+  background-image: linear-gradient(135deg, #818CF8 0%, #5856D6 52%, #4338CA 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+}
+
+.ios-promo-badge--trending {
+  background-color: #059669 !important;
+  background-image: linear-gradient(135deg, #34D399 0%, #10B981 52%, #047857 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+}
+
 /* Flagship Most Popular (Pro) pricing card — Apple iOS Classic Glass */
 .ios-pro-featured-card {
   background-color: #F7FBFF !important;

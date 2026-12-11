@@ -23,19 +23,22 @@ import {
 } from 'lucide-react';
 import { TEMPLATES, getTemplateById, PageTemplate } from '../data/templates';
 import { coverFor } from '../data/templateCovers';
-import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../lib/templateService';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../lib/templateService';
+import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Profile } from '../types';
+import useSWR from 'swr';
 import {
   hasAuthenticatedTemplateUser,
   templateLoginPath,
   templateSetupPath,
 } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
+import { fetchMyWebsites, findWebsiteByTemplate } from '../lib/websites';
 
 const FEATURES: Array<{ icon: React.ElementType; color: IosIconColor; label: string }> = [
   { icon: Smartphone, color: 'blue', label: 'Fully Responsive' },
@@ -77,6 +80,9 @@ export const TemplateDetailPage: React.FC = () => {
       .catch(() => setExistingProfile(null));
   }, []);
 
+  const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
+  const existingTemplateSite = template ? findWebsiteByTemplate(myWebsites, template.id) : undefined;
+
   const isLockedPremium = Boolean(
     template && isProTemplate(template) && !entitlements.canUsePremiumTemplates
   );
@@ -89,13 +95,13 @@ export const TemplateDetailPage: React.FC = () => {
         navigate(templateLoginPath(id));
         return;
       }
-      if (isLockedPremium) {
+      if (isLockedPremium && !(existingTemplateSite && existingTemplateSite.template_id === id)) {
         setPaywallOpen(true);
         return;
       }
       navigate(templateSetupPath(id));
     },
-    [template?.id, isLockedPremium, navigate]
+    [template?.id, isLockedPremium, existingTemplateSite, navigate]
   );
 
   // Listen for actions posted from the embedded preview iframe so navigation always happens in the real top app
@@ -116,9 +122,12 @@ export const TemplateDetailPage: React.FC = () => {
 
   const related = useMemo(() => {
     if (!template) return [];
-    const activeAll = TEMPLATES
-      .filter((t) => overrides?.[t.id]?.is_active !== false && t.id !== template.id)
-      .map((t) => mergeTemplate(t, overrides?.[t.id]));
+    const activeAll = sortTemplatesByAdminOrder(
+      TEMPLATES
+        .filter((t) => overrides?.[t.id]?.is_active !== false && t.id !== template.id)
+        .map((t) => mergeTemplate(t, overrides?.[t.id])),
+      overrides,
+    );
     const same = activeAll.filter((t) => t.category === template.category);
     const rest = activeAll.filter((t) => t.category !== template.category);
     return [...same, ...rest].slice(0, 6);
@@ -177,6 +186,12 @@ export const TemplateDetailPage: React.FC = () => {
                   <span className="text-4xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
                 </div>
               )}
+              {isPro && <ProCornerRibbon roundedClass="rounded-tr-xl" />}
+              {(promoBadge || popular) && (
+                <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                  <PromoTagBadge badge={promoBadge || 'Popular'} />
+                </div>
+              )}
             </div>
           </ScrollReveal>
 
@@ -187,23 +202,9 @@ export const TemplateDetailPage: React.FC = () => {
                 <h1 className="mt-1 text-[26px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#111827] text-balance">{template.name}</h1>
               </div>
               <div className="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
-                {isPro && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FF9500]/15 text-[#B45309] text-[12px] font-semibold">
-                    <Crown className="w-3 h-3" />
-                    Premium
-                  </span>
+                {(promoBadge || popular) && (
+                  <PromoTagBadge badge={promoBadge || 'Popular'} size="sm" />
                 )}
-                {promoBadge ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#007AFF]/12 text-[#007AFF] text-[12px] font-semibold">
-                    <Star className="w-3 h-3 fill-current" />
-                    {promoBadge}
-                  </span>
-                ) : popular ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FF9500]/12 text-[#D97706] text-[12px] font-semibold">
-                    <Star className="w-3 h-3 fill-current" />
-                    Popular
-                  </span>
-                ) : null}
               </div>
             </div>
 
@@ -211,14 +212,28 @@ export const TemplateDetailPage: React.FC = () => {
               {template.description} Built for showcasing your business and taking customer inquiries cleanly on mobile.
             </p>
 
+            {existingTemplateSite && (
+              <div className="mt-4 rounded-xl border border-[#FF9500]/30 bg-[#FF9500]/10 px-3.5 py-2.5 text-[13px] text-[#92400E]">
+                You already created <span className="font-semibold text-[#111827]">&ldquo;{existingTemplateSite.name}&rdquo;</span> using this template. Delete that website first to create a new one with this template.
+              </div>
+            )}
+
             {/* Actions */}
             <div className="mt-5 flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void handleUseTemplate()}
-                className="flex-1 h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors"
+                className={`flex-1 h-12 inline-flex items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-colors ${
+                  existingTemplateSite
+                    ? 'bg-[#1C1C1E] hover:bg-black text-white'
+                    : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
+                }`}
               >
-                {isLockedPremium ? 'Unlock Premium Template' : 'Use This Template'}
+                {existingTemplateSite
+                  ? 'Already In Use · Manage / Delete'
+                  : isLockedPremium
+                  ? 'Unlock Premium Template'
+                  : 'Use This Template'}
                 <ArrowRight className="w-4 h-4 text-white" />
               </button>
               <button
@@ -390,15 +405,22 @@ export const TemplateDetailPage: React.FC = () => {
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {related.slice(0, 6).map((t: PageTemplate, idx: number) => {
               const tCover = t.cover_url || coverFor(t.id, t.category);
+              const tPromo = templatePromoBadge(t);
               return (
                 <ScrollReveal key={t.id} delay={idx * 0.05} distance={32} amount={0.14} margin="0px 0px 0px 0px">
-                  <Link to={`/templates/detail/${t.id}`} className="block group rounded-2xl border border-[#E5E5EA] bg-white p-2 hover:border-[#C7C7CC] transition-colors">
+                  <Link to={`/templates/detail/${t.id}`} className="relative overflow-hidden block group rounded-2xl border border-[#E5E5EA] bg-white p-2 hover:border-[#C7C7CC] transition-colors">
+                    {isProTemplate(t) && <ProCornerRibbon size="sm" />}
                     <div className="relative rounded-xl overflow-hidden bg-[#F2F2F7] aspect-[4/3]">
                       {tCover?.trim() ? (
                         <img src={tCover.trim()} alt={`${t.name} template`} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
                           <span className="text-xl font-bold text-[#C7C7CC]">{t.name.charAt(0)}</span>
+                        </div>
+                      )}
+                      {tPromo && (
+                        <div className="absolute top-1.5 left-1.5 z-10 pointer-events-none">
+                          <PromoTagBadge badge={tPromo} size="sm" />
                         </div>
                       )}
                     </div>

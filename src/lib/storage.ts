@@ -403,15 +403,23 @@ export const StorageService = {
   async checkAccountUsernameAvailability(username: string): Promise<boolean> {
     const clean = username.toLowerCase().trim();
     if (!clean || clean.length < 4) return false;
-    const reserved = ['dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings'];
+    const reserved = [
+      'dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings',
+      'templates', 'pricing', 'site', 'features', 'about', 'contact', 'support', 'help',
+      'legal', 'privacy', 'terms', 'feedback',
+    ];
     if (reserved.includes(clean)) return false;
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase.rpc('is_linkos_account_username_available', {
           p_username: clean,
         });
-        if (!error && typeof data === 'boolean') return data;
-        return false;
+        if (error || data !== true) return false;
+        const { data: slugFree, error: slugErr } = await supabase.rpc('is_linkos_slug_available', {
+          p_slug: clean,
+        });
+        if (!slugErr && slugFree === false) return false;
+        return true;
       } catch {
         return false;
       }
@@ -430,40 +438,105 @@ export const StorageService = {
     return available;
   },
 
-  async checkUsernameAvailability(username: string, currentProfileId?: string): Promise<boolean> {
-    const clean = username.toLowerCase().trim();
+  async checkUsernameAvailability(
+    username: string,
+    currentProfileId?: string,
+    options?: { skipWebsiteCheck?: boolean; excludeWebsiteId?: string },
+  ): Promise<boolean> {
+    const clean = username.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
     if (!clean || clean.length < 4) return false;
 
     // Reserved system routes
-    const reserved = ['dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings'];
+    const reserved = [
+      'dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings',
+      'templates', 'pricing', 'site', 'features', 'about', 'contact', 'support', 'help',
+      'legal', 'privacy', 'terms', 'feedback',
+    ];
     if (reserved.includes(clean)) return false;
 
     if (isSupabaseConfigured && supabase) {
+      // 1. Check profiles table (RPC first, then public_profiles fallback)
+      let profileChecked = false;
       try {
         const { data, error } = await supabase.rpc('is_linkos_username_available', {
           p_username: clean,
           p_current_profile_id: currentProfileId ?? null,
         });
-        if (!error && typeof data === 'boolean') return data;
+        if (!error && typeof data === 'boolean') {
+          profileChecked = true;
+          if (!data) return false;
+        }
       } catch {
         // Try secondary public_profiles lookup below
       }
 
-      try {
-        const { data: pubRows, error: pubErr } = await supabase
-          .from('public_profiles')
-          .select('id')
-          .ilike('username', clean)
-          .limit(5);
-        if (!pubErr && Array.isArray(pubRows)) {
-          if (currentProfileId) {
-            return !pubRows.some((row) => row.id !== currentProfileId);
+      if (!profileChecked) {
+        try {
+          const { data: pubRows, error: pubErr } = await supabase
+            .from('public_profiles')
+            .select('id')
+            .ilike('username', clean)
+            .limit(5);
+          if (!pubErr && Array.isArray(pubRows)) {
+            profileChecked = true;
+            const taken = currentProfileId
+              ? pubRows.some((row) => row.id !== currentProfileId)
+              : pubRows.length > 0;
+            if (taken) return false;
           }
-          return pubRows.length === 0;
+        } catch {
+          // Continue to local fallback if needed
         }
-      } catch {
-        // Fallback to local
       }
+
+      // 2. Also check websites slugs so no profile username can collide with an existing website slug
+      if (!options?.skipWebsiteCheck) {
+        let websiteChecked = false;
+        try {
+          const { data: slugFree, error: slugErr } = await supabase.rpc('is_linkos_slug_available', {
+            p_slug: clean,
+          });
+          if (!slugErr && typeof slugFree === 'boolean') {
+            websiteChecked = true;
+            if (!slugFree) {
+              if (options?.excludeWebsiteId) {
+                const { data: ownRow } = await supabase
+                  .from('websites')
+                  .select('id, slug')
+                  .eq('id', options.excludeWebsiteId)
+                  .maybeSingle();
+                if (!ownRow || String(ownRow.slug || '').toLowerCase() !== clean) {
+                  return false;
+                }
+              } else {
+                return false;
+              }
+            }
+          }
+        } catch {
+          // Fallback to public_websites lookup below
+        }
+
+        if (!websiteChecked) {
+          try {
+            const { data: siteRows, error: siteErr } = await supabase
+              .from('public_websites')
+              .select('id')
+              .ilike('slug', clean)
+              .limit(5);
+            if (!siteErr && Array.isArray(siteRows)) {
+              const taken = options?.excludeWebsiteId
+                ? siteRows.some((row) => row.id !== options.excludeWebsiteId)
+                : siteRows.length > 0;
+              if (taken) return false;
+            }
+          } catch {
+            // Ignore secondary lookup error
+          }
+        }
+      }
+
+      if (profileChecked) return true;
     }
 
     const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
@@ -474,17 +547,31 @@ export const StorageService = {
     return !existing;
   },
 
-  async suggestAvailableUsernames(base: string): Promise<string[]> {
+  async suggestAvailableUsernames(base: string, currentProfileId?: string): Promise<string[]> {
     const clean = base
       .toLowerCase()
       .replace(/[^a-z0-9-]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 20);
     if (!clean) return [];
-    const candidates = [`${clean}-2`, `${clean}-3`, `${clean}-official`, `${clean}-hq`, `${clean}-app`];
+    const randChars = () => {
+      const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return out;
+    };
+    const candidates = [
+      `${clean}-2`,
+      `${clean}-3`,
+      `${clean}-official`,
+      `${clean}-hq`,
+      `${clean}-app`,
+      `${clean}-${randChars()}`,
+      `${clean}-${randChars()}`,
+    ];
     const available: string[] = [];
     for (const candidate of candidates) {
-      if (await this.checkUsernameAvailability(candidate)) {
+      if (candidate.length >= 4 && (await this.checkUsernameAvailability(candidate, currentProfileId))) {
         available.push(candidate);
       }
       if (available.length >= 3) break;
@@ -547,6 +634,22 @@ export const StorageService = {
     profile = { ...profile, username: existing.username };
   }
 
+  // Enforce global uniqueness whenever username is newly set or changed
+  if (!options?.skipExistingLookup && profile.username) {
+    const cleanUsername = profile.username.toLowerCase().trim();
+    const existingUsername = existing?.username?.toLowerCase().trim() || '';
+    if (cleanUsername !== existingUsername) {
+      if (cleanUsername.length < 4) {
+        throw new Error('Page address must be at least 4 characters.');
+      }
+      const isFree = await this.checkUsernameAvailability(cleanUsername, existing?.id || profile.id);
+      if (!isFree) {
+        throw new Error('This page address is already taken. Please choose another one.');
+      }
+      profile = { ...profile, username: cleanUsername };
+    }
+  }
+
   // When switching templates, allow the template's own design tokens; otherwise enforce advanced customization lock
   const designBaseline =
     existing && existing.template_id === profile.template_id ? existing : null;
@@ -570,6 +673,12 @@ export const StorageService = {
   data = retry.data;
   error = retry.error;
   }
+  if (error && (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || ''))) {
+  throw new Error('This page address is already taken. Please choose another one.');
+  }
+  if (error && error.code === 'P0001' && error.message) {
+  throw new Error(error.message);
+  }
   if (!error && data) {
   const mergedSaved: Profile = {
   ...(data as Profile),
@@ -581,6 +690,12 @@ export const StorageService = {
   return mergedSaved;
   }
   } catch (err) {
+  if (
+    err instanceof Error &&
+    /already taken|at least 4 characters|reserved|requires the Starter|requires the Pro|between 4 and|can only contain/i.test(err.message)
+  ) {
+    throw err;
+  }
   console.warn('Supabase saveProfile error, saving locally:', err);
   }
   }
@@ -1163,12 +1278,51 @@ export const StorageService = {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
 
-      const { data, error } = await supabase
-        .from('queue_entries')
-        .select('*')
-        .eq('profile_id', profileId)
-        .gte('created_at', startOfDay.toISOString())
-        .order('token', { ascending: true });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const isSignedIn = Boolean(sessionData.session?.user);
+
+      let data: QueueEntry[] | null = null;
+      let error: { message?: string } | null = null;
+
+      if (isSignedIn) {
+        const ownerRes = await supabase
+          .from('queue_entries')
+          .select('*')
+          .eq('profile_id', profileId)
+          .gte('created_at', startOfDay.toISOString())
+          .order('token', { ascending: true });
+        if (!ownerRes.error && Array.isArray(ownerRes.data) && ownerRes.data.length > 0) {
+          data = ownerRes.data as QueueEntry[];
+        }
+      }
+
+      // Public visitors (and signed-in visitors browsing another salon) read the
+      // privacy-safe public_queue_entries view which strips customer_phone.
+      if (!data) {
+        const publicRes = await supabase
+          .from('public_queue_entries')
+          .select('*')
+          .eq('profile_id', profileId)
+          .gte('created_at', startOfDay.toISOString())
+          .order('token', { ascending: true });
+
+        if (!publicRes.error && Array.isArray(publicRes.data)) {
+          data = (publicRes.data as Array<Partial<QueueEntry>>).map((row) => ({
+            ...(row as QueueEntry),
+            customer_phone: row.customer_phone ?? '',
+          }));
+        } else {
+          // Graceful fallback if public_queue_entries migration has not been applied yet
+          const legacyRes = await supabase
+            .from('queue_entries')
+            .select('*')
+            .eq('profile_id', profileId)
+            .gte('created_at', startOfDay.toISOString())
+            .order('token', { ascending: true });
+          data = (legacyRes.data as QueueEntry[] | null) ?? null;
+          error = legacyRes.error;
+        }
+      }
 
       if (error || !Array.isArray(data)) {
         return localEntries;

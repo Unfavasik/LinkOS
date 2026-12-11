@@ -25,6 +25,7 @@ export interface TemplateServices {
   theme_mode?: 'light' | 'dark';
   text_colors?: ProfileTextColors;
   custom_texts?: ProfileCustomTexts;
+  sort_order?: number;
 }
 
 /**
@@ -146,6 +147,71 @@ export function templateBadge(t: { tags?: string[] | null; is_pro?: boolean | nu
 export function isProTemplate(t: { tags?: string[] | null; is_pro?: boolean | null }): boolean {
   if (t.is_pro === false) return false;
   return t.is_pro === true || (t.tags ?? []).includes('Pro');
+}
+
+/** Read numeric display position set by admin (1 = top). */
+export function getTemplateSortOrder(
+  t: { id: string; services?: TemplateServices | null },
+  overrides?: Record<string, TemplateOverride>,
+): number | null {
+  const fromOverride = overrides?.[t.id]?.services?.sort_order;
+  if (typeof fromOverride === 'number' && Number.isFinite(fromOverride)) return fromOverride;
+  const fromRow = t.services?.sort_order;
+  if (typeof fromRow === 'number' && Number.isFinite(fromRow)) return fromRow;
+  return null;
+}
+
+/** Sort templates by admin display order (ascending), falling back to popularity (descending) then original index. */
+export function sortTemplatesByAdminOrder<
+  T extends { id: string; popularity?: number | null; services?: unknown },
+>(list: T[], overrides?: Record<string, TemplateOverride>): T[] {
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const aSvc =
+        a.item.services && !Array.isArray(a.item.services)
+          ? (a.item.services as TemplateServices)
+          : null;
+      const bSvc =
+        b.item.services && !Array.isArray(b.item.services)
+          ? (b.item.services as TemplateServices)
+          : null;
+      const oa = getTemplateSortOrder({ id: a.item.id, services: aSvc }, overrides);
+      const ob = getTemplateSortOrder({ id: b.item.id, services: bSvc }, overrides);
+      if (oa !== null && ob !== null && oa !== ob) return oa - ob;
+      if (oa !== null && ob === null) return -1;
+      if (oa === null && ob !== null) return 1;
+      const pa = a.item.popularity ?? 0;
+      const pb = b.item.popularity ?? 0;
+      if (pa !== pb) return pb - pa;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
+/** Persist the exact admin display order (1 = top) into each template row's services.sort_order in Supabase. */
+export async function saveTemplatesOrder(
+  ordered: Array<{ id: string; services?: TemplateServices | null }>,
+): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { error: 'Supabase is not connected' };
+  const now = new Date().toISOString();
+  const results = await Promise.all(
+    ordered.map((row, idx) => {
+      const prev = row.services && typeof row.services === 'object' ? row.services : { tags: [], items: [] };
+      const nextServices: TemplateServices = {
+        ...prev,
+        tags: Array.isArray(prev.tags) ? prev.tags : [],
+        items: Array.isArray(prev.items) ? prev.items : [],
+        sort_order: idx + 1,
+      };
+      return supabase!
+        .from('templates')
+        .update({ services: nextServices, updated_at: now })
+        .eq('id', row.id);
+    }),
+  );
+  const firstErr = results.find((r) => r.error)?.error;
+  return firstErr ? { error: firstErr.message } : {};
 }
 
 /** Upsert editable fields of a template from the admin panel so both new and existing templates persist in Supabase. */

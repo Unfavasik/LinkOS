@@ -47,6 +47,8 @@ import {
   Type,
   RotateCcw,
   Smartphone,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
@@ -62,7 +64,13 @@ import {
   type TemplateOverride,
   type TemplateServices,
 } from '../../lib/templateService';
-import { fetchWebsite, updateWebsite } from '../../lib/websites';
+import {
+  fetchWebsite,
+  updateWebsite,
+  isSlugAvailable,
+  suggestSlugs,
+  slugify,
+} from '../../lib/websites';
 import { Profile, Product, ProfileTextColors, ProfileCustomTexts } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
@@ -181,11 +189,16 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     is_active: true,
     badge: '',
     rawTags: [] as string[],
+    sort_order: undefined as number | undefined,
   });
   const [tplMissing, setTplMissing] = useState(false);
 
   // Website-mode state: editing a user-owned website from the websites table
   const [websiteSlug, setWebsiteSlug] = useState('');
+  const [initialWebsiteSlug, setInitialWebsiteSlug] = useState('');
+  const [initialProfileUsername, setInitialProfileUsername] = useState('');
+  const [handleStatus, setHandleStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
+  const [handleSuggestions, setHandleSuggestions] = useState<string[]>([]);
   const [websiteStatus, setWebsiteStatus] = useState<'draft' | 'live' | null>(null);
   const [publishing, setPublishing] = useState(false);
 
@@ -250,6 +263,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         const catalogId = ownerProfile?.id ?? site.id;
         setFormData({ ...site.content, id: catalogId } as Profile);
         setWebsiteSlug(site.slug);
+        setInitialWebsiteSlug(site.slug);
         setWebsiteStatus(site.status);
         StorageService.getProducts(catalogId).then(setProducts).catch(() => {});
       })();
@@ -327,6 +341,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           is_active: o?.is_active ?? true,
           badge: templatePromoBadge({ tags: effectiveTags }) || '',
           rawTags: effectiveTags,
+          sort_order: typeof svc?.sort_order === 'number' ? svc.sort_order : undefined,
         });
       })();
       return () => {
@@ -335,10 +350,74 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     }
     if (outletCtx?.profile) {
       setFormData({ ...outletCtx.profile });
+      setInitialProfileUsername(outletCtx.profile.username || '');
       StorageService.getProducts(outletCtx.profile.id).then(setProducts).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateMode, templateId, outletCtx?.profile?.id]);
+
+  // Live Supabase availability check for page address / URL slug in Settings tab
+  const activeHandleValue = websiteMode ? websiteSlug : (formData?.username || '');
+  useEffect(() => {
+    if (templateMode || !canUseCustomDomain || !formData) {
+      setHandleStatus('same');
+      setHandleSuggestions([]);
+      return;
+    }
+    const raw = activeHandleValue.trim().toLowerCase();
+    const clean = websiteMode
+      ? (raw ? slugify(raw) : '')
+      : raw.replace(/^-+|-+$/g, '');
+    const baseline = (websiteMode ? initialWebsiteSlug : initialProfileUsername).trim().toLowerCase();
+    if (!clean || clean === baseline) {
+      setHandleStatus('same');
+      setHandleSuggestions([]);
+      return;
+    }
+    if (clean.length < 4) {
+      setHandleStatus('short');
+      setHandleSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    setHandleStatus('checking');
+    const timer = window.setTimeout(async () => {
+      const free = websiteMode
+        ? await isSlugAvailable(clean, {
+            excludeWebsiteId: websiteId,
+            currentSlug: initialWebsiteSlug,
+            excludeProfileId: outletCtx?.profile?.id,
+          })
+        : await StorageService.checkUsernameAvailability(clean, outletCtx?.profile?.id || formData.id);
+      if (cancelled) return;
+      setHandleStatus(free ? 'free' : 'taken');
+      if (!free) {
+        const nextSuggestions = websiteMode
+          ? await suggestSlugs(clean, {
+              excludeWebsiteId: websiteId,
+              excludeProfileId: outletCtx?.profile?.id,
+            })
+          : await StorageService.suggestAvailableUsernames(clean, outletCtx?.profile?.id || formData.id);
+        if (!cancelled) setHandleSuggestions(nextSuggestions);
+      } else {
+        setHandleSuggestions([]);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    activeHandleValue,
+    templateMode,
+    canUseCustomDomain,
+    websiteMode,
+    websiteId,
+    initialWebsiteSlug,
+    initialProfileUsername,
+    outletCtx?.profile?.id,
+    formData?.id,
+  ]);
 
   if (tplMissing) {
     return (
@@ -386,36 +465,71 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
   const liveUrl = websiteMode && websiteSlug ? `linkos.app/${websiteSlug}` : `linkos.in/${formData.username}`;
 
+  const handleBlocked =
+    !templateMode &&
+    canUseCustomDomain &&
+    (handleStatus === 'taken' || handleStatus === 'short' || handleStatus === 'checking');
+
   const handlePublish = async () => {
     if (!websiteId || !formData) return;
+    if (handleBlocked) {
+      triggerToast('Address Unavailable', 'Please choose an available page address before publishing.', 'error');
+      return;
+    }
     setPublishing(true);
-    // Publish always saves current edits first so live content matches the editor
-    await updateWebsite(websiteId, {
-      content: formData,
-      name: formData.business_name?.trim() || undefined,
-      status: websiteStatus === 'live' ? 'draft' : 'live',
-    });
-    setWebsiteStatus(websiteStatus === 'live' ? 'draft' : 'live');
-    setPublishing(false);
-    triggerToast(
-      websiteStatus === 'live' ? 'Unpublished' : 'Website Published!',
-      websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at linkos.app/${websiteSlug}`,
-    );
+    try {
+      const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
+      // Publish always saves current edits first so live content matches the editor
+      const updated = await updateWebsite(websiteId, {
+        content: formData,
+        name: formData.business_name?.trim() || undefined,
+        slug: nextSlug || undefined,
+        status: websiteStatus === 'live' ? 'draft' : 'live',
+      });
+      if (updated?.slug) {
+        setWebsiteSlug(updated.slug);
+        setInitialWebsiteSlug(updated.slug);
+        setHandleStatus('same');
+      }
+      setWebsiteStatus(websiteStatus === 'live' ? 'draft' : 'live');
+      triggerToast(
+        websiteStatus === 'live' ? 'Unpublished' : 'Website Published!',
+        websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at linkos.app/site/${updated?.slug || websiteSlug}`,
+      );
+    } catch (err: any) {
+      if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+        setHandleStatus('taken');
+        triggerToast('Address Taken', err.message, 'error');
+      } else {
+        triggerToast('Publish Failed', err?.message || 'Could not publish website.', 'error');
+      }
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const handleSave = async () => {
+    if (handleBlocked) {
+      triggerToast('Address Unavailable', 'Please choose an available page address before saving.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       if (websiteMode && websiteId && formData) {
+        const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
         // Save to the user's own website row — never the template library.
         const res = await updateWebsite(websiteId, {
           content: formData,
           name: formData.business_name?.trim() || undefined,
+          slug: nextSlug || undefined,
         });
         if (!res) {
           triggerToast('Save Failed', 'Could not save changes. Please try again.', 'error');
           return;
         }
+        setWebsiteSlug(res.slug);
+        setInitialWebsiteSlug(res.slug);
+        setHandleStatus('same');
         triggerToast('Saved Successfully!', 'Your changes are saved. Publish to make them live.');
         return;
       }
@@ -440,6 +554,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           theme_mode: formData.theme_mode,
           text_colors: formData.text_colors,
           custom_texts: formData.custom_texts,
+          ...(typeof tplMeta.sort_order === 'number' ? { sort_order: tplMeta.sort_order } : {}),
         };
         const nextTags = withPromoBadge(tplMeta.rawTags, tplMeta.badge || null);
         const res = await updateTemplate(templateId, {
@@ -475,12 +590,17 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       // so the live page keeps showing the same list after a save
       const payload = formData.service_tags?.length ? formData : { ...formData, service_tags: defaultTags };
       const updated = await StorageService.saveProfile(payload);
+      setInitialProfileUsername(updated.username || '');
+      setHandleStatus('same');
       outletCtx?.setProfile(updated);
       triggerToast('Saved Successfully!', 'Your changes are now live and updated.');
     } catch (err: any) {
       console.error('[v0] Failed to save profile:', err);
       if (err instanceof PlanLimitError) {
         triggerToast('Plan Limit Reached', err.message, 'error');
+      } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+        setHandleStatus('taken');
+        triggerToast('Address Taken', err.message, 'error');
       } else {
         triggerToast('Save Failed', 'Could not save changes. Please try again.', 'error');
       }
@@ -2498,31 +2618,124 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {/* ══════════ SETTINGS TAB ══════════ */}
       {activeTab === 'settings' && (
         <div className="mt-4 space-y-4">
-          <SectionCard title="Page Address">
-            {!canUseCustomDomain && (
-              <div className="mb-3">
-                <PlanLimitBanner
-                  compact
-                  title="Custom linkos.app URL requires Starter"
-                  description="Upgrade to Starter or Pro to edit your page handle."
-                  currentPlan={entitlements.planId}
-                  requiredPlan="starter"
+          {!templateMode && (
+            <SectionCard title="Page Address">
+              {!canUseCustomDomain && (
+                <div className="mb-3">
+                  <PlanLimitBanner
+                    compact
+                    title="Custom linkos.app URL requires Starter"
+                    description="Upgrade to Starter or Pro to edit your page handle."
+                    currentPlan={entitlements.planId}
+                    requiredPlan="starter"
+                  />
+                </div>
+              )}
+              <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">
+                {websiteMode ? 'URL Slug (your website URL)' : 'Username (your page URL)'}
+              </label>
+              <div
+                className={`flex items-center rounded-xl border overflow-hidden transition-colors ${
+                  !canUseCustomDomain
+                    ? 'border-[#E5E5EA] bg-[#F2F2F7] opacity-70'
+                    : handleStatus === 'taken'
+                    ? 'border-[#FF3B30] bg-white focus-within:ring-2 focus-within:ring-[#FF3B30]/20'
+                    : handleStatus === 'free'
+                    ? 'border-[#34C759]/60 bg-white focus-within:ring-2 focus-within:ring-[#007AFF]/20'
+                    : 'border-[#E5E5EA] bg-white focus-within:ring-2 focus-within:ring-[#007AFF]/20 focus-within:border-[#007AFF]'
+                }`}
+              >
+                <span className="px-3 h-11 inline-flex items-center bg-[#F2F2F7] text-[#6B7280] text-[13px] font-mono border-r border-[#E5E5EA] shrink-0">
+                  {websiteMode ? 'linkos.app/site/' : 'linkos.app/'}
+                </span>
+                <input
+                  type="text"
+                  value={websiteMode ? websiteSlug : formData.username}
+                  disabled={!canUseCustomDomain}
+                  onChange={(e) => {
+                    if (!canUseCustomDomain) return;
+                    if (websiteMode) {
+                      const cleaned = e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9-]/g, '')
+                        .replace(/--+/g, '-')
+                        .slice(0, 30);
+                      setWebsiteSlug(cleaned);
+                    } else {
+                      const cleaned = e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9_-]/g, '')
+                        .replace(/--+/g, '-')
+                        .slice(0, 30);
+                      set('username', cleaned);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (websiteMode && websiteSlug.trim()) {
+                      setWebsiteSlug(slugify(websiteSlug));
+                    }
+                  }}
+                  className="flex-1 min-w-0 px-3 h-11 font-mono text-[14px] text-[#1C1C1E] bg-transparent outline-none disabled:cursor-not-allowed"
                 />
               </div>
-            )}
-            <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5">Username (your page URL)</label>
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93]" />
-              <input
-                type="text"
-                value={formData.username}
-                disabled={!canUseCustomDomain}
-                onChange={(e) => canUseCustomDomain && set('username', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                className={`${inputCls} pl-10 disabled:opacity-65 disabled:cursor-not-allowed`}
-              />
-            </div>
-            <p className="mt-1.5 text-[13px] text-[#6B7280]">Your page: linkos.in/{formData.username || '…'}</p>
-          </SectionCard>
+
+              {canUseCustomDomain && (
+                <div className="mt-2 space-y-2">
+                  <div className="min-h-[18px] text-[12px]">
+                    {handleStatus === 'checking' && (
+                      <span className="text-[#8E8E93] inline-flex items-center gap-1.5">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Checking availability...
+                      </span>
+                    )}
+                    {handleStatus === 'free' && (
+                      <span className="text-[#34C759] font-semibold inline-flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        Available
+                      </span>
+                    )}
+                    {handleStatus === 'taken' && (
+                      <span className="text-[#FF3B30] font-semibold inline-flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        Already taken — choose another address
+                      </span>
+                    )}
+                    {handleStatus === 'short' && (
+                      <span className="text-[#FF9500] font-semibold inline-flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        Minimum 4 characters required
+                      </span>
+                    )}
+                  </div>
+
+                  {handleStatus === 'taken' && handleSuggestions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[12px] text-[#6B7280]">Available:</span>
+                      {handleSuggestions.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => (websiteMode ? setWebsiteSlug(s) : set('username', s))}
+                          className="px-2.5 py-1 rounded-lg border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] font-mono text-[12px] font-medium text-[#1C1C1E] transition-colors"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <p className="mt-1.5 text-[13px] text-[#6B7280]">
+                Your page:{' '}
+                <span className="font-mono text-[#1C1C1E]">
+                  {websiteMode
+                    ? `linkos.app/site/${websiteSlug || '…'}`
+                    : `linkos.app/${formData.username || '…'}`}
+                </span>
+              </p>
+            </SectionCard>
+          )}
 
           <SectionCard title="WhatsApp Booking Message">
             {!canUseBookingAndWhatsapp ? (
@@ -2570,8 +2783,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50"
+            disabled={saving || handleBlocked}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] h-11 text-[15px] font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save className="w-4 h-4 text-white" /> {saving ? 'Saving…' : 'Save Changes'}
           </button>

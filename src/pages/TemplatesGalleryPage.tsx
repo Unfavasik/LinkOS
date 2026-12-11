@@ -32,7 +32,8 @@ import {
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl';
 import { TEMPLATES, PageTemplate, TemplateCategory } from '../data/templates';
-import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../lib/templateService';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../lib/templateService';
+import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { StorageService } from '../lib/storage';
 import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
@@ -41,9 +42,11 @@ import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { coverFor } from '../data/templateCovers';
 import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import useSWR from 'swr';
 import type { Profile } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
+import { fetchMyWebsites } from '../lib/websites';
 
 const CATEGORY_PILLS: { label: string; icon: React.ElementType; match: TemplateCategory | 'All' }[] = [
   { label: 'All', icon: LayoutGrid, match: 'All' },
@@ -92,6 +95,8 @@ export const TemplatesGalleryPage: React.FC = () => {
   }, []);
   const [paywall, setPaywall] = useState<{ name: string; id: string } | null>(null);
   const { data: overrides } = useTemplateOverrides();
+  const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
+  const usedTemplateIds = useMemo(() => new Set(myWebsites.map((s) => s.template_id)), [myWebsites]);
   const { entitlements } = usePlanEntitlements(
     userProfile?.plan || StorageService.getActiveUser()?.plan
   );
@@ -101,7 +106,7 @@ export const TemplatesGalleryPage: React.FC = () => {
       navigate(templateLoginPath(t.id));
       return;
     }
-    if (isProTemplate(t) && !entitlements.canUsePremiumTemplates) {
+    if (!usedTemplateIds.has(t.id) && isProTemplate(t) && !entitlements.canUsePremiumTemplates) {
       setPaywall({ name: t.name, id: t.id });
       return;
     }
@@ -110,9 +115,12 @@ export const TemplatesGalleryPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = TEMPLATES
-      .filter((t) => overrides?.[t.id]?.is_active !== false)
-      .map((t) => mergeTemplate(t, overrides?.[t.id]));
+    const list = sortTemplatesByAdminOrder(
+      TEMPLATES
+        .filter((t) => overrides?.[t.id]?.is_active !== false)
+        .map((t) => mergeTemplate(t, overrides?.[t.id])),
+      overrides,
+    );
     return list.filter((t) => {
       const matchesCategory = category === 'All' || t.category === category;
       const pro = isProTemplate(t);
@@ -128,10 +136,7 @@ export const TemplatesGalleryPage: React.FC = () => {
     });
   }, [search, category, tierFilter, overrides]);
 
-  const popular = useMemo(
-    () => [...filtered].sort((a, b) => b.popularity - a.popularity).slice(0, 8),
-    [filtered]
-  );
+  const popular = useMemo(() => filtered.slice(0, 8), [filtered]);
 
   const proTemplates = useMemo(
     () => filtered.filter((t) => isProTemplate(t)),
@@ -242,17 +247,37 @@ export const TemplatesGalleryPage: React.FC = () => {
               )}
             </div>
 
-            <div className="shrink-0">
-              <SegmentedControl
-                label="Filter templates by plan tier"
-                size="sm"
-                value={tierFilter}
-                onChange={(val) => setTierFilter(val as 'all' | 'free' | 'pro')}
-              >
-                <SegmentedControlItem value="all" label="All Plans" />
-                <SegmentedControlItem value="free" label="Free" />
-                <SegmentedControlItem value="pro" label="Premium" />
-              </SegmentedControl>
+            <div
+              role="tablist"
+              aria-label="Filter templates by plan tier"
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-white p-1 self-start sm:self-auto"
+            >
+              {([
+                { value: 'all', label: 'All Plans' },
+                { value: 'free', label: 'Free' },
+                { value: 'pro', label: 'Premium' },
+              ] as const).map((item) => {
+                const active = tierFilter === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTierFilter(item.value)}
+                    className={`h-8 px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                      active
+                        ? item.value === 'pro'
+                          ? 'bg-[#FF9500] text-white shadow-2xs'
+                          : 'bg-[#111827] text-white shadow-2xs'
+                        : 'text-[#6B7280] hover:text-[#111827] hover:bg-[#F2F2F7]'
+                    }`}
+                  >
+                    {item.value === 'pro' && <Crown className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -342,6 +367,7 @@ export const TemplatesGalleryPage: React.FC = () => {
                   <TemplateCard
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
+                    inUse={usedTemplateIds.has(template.id)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -390,6 +416,7 @@ export const TemplatesGalleryPage: React.FC = () => {
                   <TemplateCard
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
+                    inUse={usedTemplateIds.has(template.id)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -418,6 +445,7 @@ export const TemplatesGalleryPage: React.FC = () => {
                   <TemplateCard
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
+                    inUse={usedTemplateIds.has(template.id)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -474,51 +502,51 @@ export const TemplatesGalleryPage: React.FC = () => {
   );
 };
 
-const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: () => void }> = ({ template, badge, onUse }) => {
+const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; inUse?: boolean; onUse: () => void }> = ({ template, badge, inUse, onUse }) => {
   const [liked, setLiked] = useState(false);
   const cover = template.cover_url || coverFor(template.id, template.category);
   const CategoryIcon = CATEGORY_ICONS[template.category] || LayoutGrid;
 
   return (
-    <div className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden transition-colors hover:border-[#C7C7CC]">
+    <div className="relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden transition-colors hover:border-[#C7C7CC]">
+      {isProTemplate(template) && <ProCornerRibbon />}
+
       <div className="relative">
-        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] bg-[#F2F2F7]">
+        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] bg-[#F2F2F7] overflow-hidden">
           {cover ? (
-            <img src={cover} alt={`${template.name} template`} className="w-full h-full object-cover" loading="lazy" />
+            <img
+              src={cover}
+              alt={`${template.name} template`}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
           ) : (
             <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
               <span className="text-2xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
             </div>
           )}
-          <div className="absolute top-2.5 left-2.5 right-11 flex items-center gap-1.5 flex-wrap pointer-events-none">
-            {isProTemplate(template) && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
-                <Crown className="w-2.5 h-2.5" /> Premium
-              </span>
-            )}
-            {badge && (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold shadow-xs ${
-                badge === 'Bestseller' || badge === 'Popular'
-                  ? 'bg-[#111827]/90 text-white'
-                  : badge === 'New'
-                  ? 'bg-[#007AFF] text-white'
-                  : badge === 'Hot'
-                  ? 'bg-[#FF3B30] text-white'
-                  : 'bg-[#AF52DE] text-white'
-              }`}>
-                {(badge === 'Bestseller' || badge === 'Popular') && <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />}
-                {badge === 'Hot' && <Flame className="w-2.5 h-2.5" />}
-                {badge}
-              </span>
-            )}
-          </div>
+          {(badge || inUse) && (
+            <div className="absolute top-3 left-3 right-24 z-10 pointer-events-none flex flex-wrap items-center gap-1.5">
+              {inUse && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
+                  In Use
+                </span>
+              )}
+              {badge && <PromoTagBadge badge={badge} />}
+            </div>
+          )}
         </Link>
         <button
           type="button"
           onClick={() => setLiked((v) => !v)}
           aria-label={liked ? 'Remove from favorites' : 'Save to favorites'}
           aria-pressed={liked}
-          className={`absolute top-2.5 right-2.5 p-1.5 rounded-full backdrop-blur-sm transition-colors ${liked ? 'bg-white text-[#FF3B30]' : 'bg-black/40 text-white/90 hover:text-white'}`}
+          className={`absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors shadow-xs ${
+            liked
+              ? 'bg-white border-white text-[#FF3B30]'
+              : 'bg-black/45 border-white/20 text-white/95 hover:bg-black/65'
+          }`}
         >
           <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-[#FF3B30]' : ''}`} />
         </button>
@@ -541,9 +569,13 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; onUse: ()
           <button
             type="button"
             onClick={onUse}
-            className="inline-flex h-9 items-center justify-center rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+            className={`inline-flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold transition-colors ${
+              inUse
+                ? 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] border border-[#D1D1D6]'
+                : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
+            }`}
           >
-            Use Template
+            {inUse ? 'Already Used' : 'Use Template'}
           </button>
         </div>
       </div>

@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ExternalLink, Eye, Globe, LayoutTemplate, Loader2, Settings,
-  Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock,
+  Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock, AlertCircle,
 } from 'lucide-react';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import {
   fetchWebsite, updateWebsite, setWebsiteStatus, deleteWebsite, websiteUrl,
+  isSlugAvailable, suggestSlugs, slugify,
 } from '../../lib/websites';
 import { getTemplateById } from '../../data/templates';
 import { StorageService } from '../../lib/storage';
@@ -32,6 +33,7 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 export const WebsiteManagePage: React.FC = () => {
   const { websiteId = '' } = useParams<{ websiteId: string }>();
   const navigate = useNavigate();
+  const { mutate: globalMutate } = useSWRConfig();
   const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
   const { entitlements } = usePlanEntitlements(
     outletCtx?.profile?.plan || StorageService.getActiveUser()?.plan
@@ -41,7 +43,10 @@ export const WebsiteManagePage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugStatus, setSlugStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
+  const [slugSuggestions, setSlugSuggestions] = useState<string[]>([]);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSaved, setSettingsSaved] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -51,8 +56,56 @@ export const WebsiteManagePage: React.FC = () => {
     if (site) {
       setName(site.name);
       setSlug(site.slug);
+      setSlugStatus('same');
+      setSlugSuggestions([]);
     }
   }, [site?.id, site?.name, site?.slug]);
+
+  // Live Supabase availability check whenever URL slug is edited
+  React.useEffect(() => {
+    if (!site || !entitlements.canUseCustomDomain) {
+      setSlugStatus('same');
+      setSlugSuggestions([]);
+      return;
+    }
+    const trimmed = slug.trim();
+    const clean = trimmed ? slugify(trimmed) : '';
+    if (clean === site.slug.trim().toLowerCase()) {
+      setSlugStatus('same');
+      setSlugSuggestions([]);
+      return;
+    }
+    if (clean.length < 4) {
+      setSlugStatus('short');
+      setSlugSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    setSlugStatus('checking');
+    setSettingsError(null);
+    const timer = window.setTimeout(async () => {
+      const free = await isSlugAvailable(clean, {
+        excludeWebsiteId: site.id,
+        currentSlug: site.slug,
+        excludeProfileId: outletCtx?.profile?.id,
+      });
+      if (cancelled) return;
+      setSlugStatus(free ? 'free' : 'taken');
+      if (!free) {
+        const nextSuggestions = await suggestSlugs(clean, {
+          excludeWebsiteId: site.id,
+          excludeProfileId: outletCtx?.profile?.id,
+        });
+        if (!cancelled) setSlugSuggestions(nextSuggestions);
+      } else {
+        setSlugSuggestions([]);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [slug, site?.id, site?.slug, entitlements.canUseCustomDomain, outletCtx?.profile?.id]);
 
   if (!site) {
     return <SkeletonWebsiteManage />;
@@ -75,21 +128,35 @@ export const WebsiteManagePage: React.FC = () => {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const slugBlocked =
+    entitlements.canUseCustomDomain &&
+    (slugStatus === 'taken' || slugStatus === 'checking' || slugStatus === 'short');
+
   const saveSettings = async () => {
+    if (slugBlocked) return;
     setSavingSettings(true);
     setSettingsError(null);
+    setSettingsSaved(false);
     try {
+      const nextSlug = entitlements.canUseCustomDomain
+        ? (slug.trim() ? slugify(slug.trim()) : site.slug)
+        : site.slug;
       await updateWebsite(site.id, {
         name: name.trim() || site.name,
-        slug: entitlements.canUseCustomDomain ? (slug.trim() || site.slug) : site.slug,
+        slug: nextSlug,
       });
+      setSettingsSaved(true);
+      window.setTimeout(() => setSettingsSaved(false), 2500);
       mutate();
     } catch (err) {
-      setSettingsError(
-        err instanceof PlanLimitError
-          ? err.message
-          : 'Could not save website settings. Please try again.'
-      );
+      if (err instanceof PlanLimitError) {
+        setSettingsError(err.message);
+      } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+        setSlugStatus('taken');
+        setSettingsError(err.message);
+      } else {
+        setSettingsError('Could not save website settings. Please try again.');
+      }
     } finally {
       setSavingSettings(false);
     }
@@ -340,16 +407,84 @@ export const WebsiteManagePage: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className={`mt-1.5 flex items-center h-11 rounded-xl border border-[#E5E5EA] px-3.5 ${!entitlements.canUseCustomDomain ? 'bg-[#F2F2F7] opacity-75' : ''}`}>
-              <span className="font-mono text-[13px] text-[#8E8E93]">linkos.app/</span>
+            <div
+              className={`mt-1.5 flex items-center h-11 rounded-xl border px-3.5 transition-colors ${
+                !entitlements.canUseCustomDomain
+                  ? 'border-[#E5E5EA] bg-[#F2F2F7] opacity-75'
+                  : slugStatus === 'taken'
+                  ? 'border-[#FF3B30] focus-within:ring-2 focus-within:ring-[#FF3B30]/20'
+                  : slugStatus === 'free'
+                  ? 'border-[#34C759]/60 focus-within:ring-2 focus-within:ring-[#007AFF]/30'
+                  : 'border-[#E5E5EA] focus-within:ring-2 focus-within:ring-[#007AFF]/30 focus-within:border-[#007AFF]'
+              }`}
+            >
+              <span className="font-mono text-[13px] text-[#8E8E93] shrink-0">linkos.app/</span>
               <input
                 id="ws-slug"
                 value={slug}
                 disabled={!entitlements.canUseCustomDomain}
-                onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                className="flex-1 font-mono text-[14px] text-[#1C1C1E] focus:outline-none bg-transparent disabled:cursor-not-allowed"
+                onChange={(e) => {
+                  const cleaned = e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9-]/g, '')
+                    .replace(/--+/g, '-')
+                    .slice(0, 30);
+                  setSlug(cleaned);
+                }}
+                onBlur={() => {
+                  if (slug.trim()) setSlug(slugify(slug));
+                }}
+                className="flex-1 min-w-0 font-mono text-[14px] text-[#1C1C1E] focus:outline-none bg-transparent disabled:cursor-not-allowed"
               />
             </div>
+
+            {entitlements.canUseCustomDomain && (
+              <div className="mt-2 space-y-2">
+                <div className="min-h-[18px] text-[12px]">
+                  {slugStatus === 'checking' && (
+                    <span className="text-[#8E8E93] inline-flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Checking availability...
+                    </span>
+                  )}
+                  {slugStatus === 'free' && (
+                    <span className="text-[#34C759] font-semibold inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      Available
+                    </span>
+                  )}
+                  {slugStatus === 'taken' && (
+                    <span className="text-[#FF3B30] font-semibold inline-flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      Already taken — choose another URL slug
+                    </span>
+                  )}
+                  {slugStatus === 'short' && (
+                    <span className="text-[#FF9500] font-semibold inline-flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      Minimum 4 characters required
+                    </span>
+                  )}
+                </div>
+
+                {slugStatus === 'taken' && slugSuggestions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[12px] text-[#6B7280]">Available:</span>
+                    {slugSuggestions.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setSlug(s)}
+                        className="px-2.5 py-1 rounded-lg border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] font-mono text-[12px] font-medium text-[#1C1C1E] transition-colors"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {!entitlements.canUseCustomDomain && (
               <div className="mt-3">
                 <PlanLimitBanner
@@ -364,15 +499,23 @@ export const WebsiteManagePage: React.FC = () => {
             {settingsError && (
               <p className="mt-3 text-[13px] font-medium text-[#FF3B30]">{settingsError}</p>
             )}
-            <button
-              type="button"
-              onClick={saveSettings}
-              disabled={savingSettings}
-              className="mt-4 inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] disabled:opacity-60"
-            >
-              {savingSettings && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-              Save Settings
-            </button>
+            <div className="mt-4 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={saveSettings}
+                disabled={savingSettings || slugBlocked}
+                className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] disabled:opacity-55 disabled:cursor-not-allowed"
+              >
+                {savingSettings && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                Save Settings
+              </button>
+              {settingsSaved && (
+                <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#34C759]">
+                  <Check className="w-4 h-4" />
+                  Saved
+                </span>
+              )}
+            </div>
           </div>
           <div className="rounded-2xl border border-[#FF3B30]/30 bg-white p-5">
             <div className="flex items-center gap-3">
@@ -387,6 +530,7 @@ export const WebsiteManagePage: React.FC = () => {
               onClick={async () => {
                 if (window.confirm(`Delete "${site.name}"? This cannot be undone.`)) {
                   await deleteWebsite(site.id);
+                  await globalMutate('my-websites');
                   navigate('/dashboard/websites');
                 }
               }}

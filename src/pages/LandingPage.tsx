@@ -18,6 +18,9 @@ import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { InteractiveStorefrontPhone } from '../components/landing/InteractiveStorefrontPhone';
+import { useTemplateOverrides, sortTemplatesByAdminOrder, isProTemplate, templatePromoBadge } from '../lib/templateService';
+import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
+import { getTemplateById } from '../data/templates';
 import { TopicCapabilitiesGrid } from '../components/landing/TopicCapabilitiesGrid';
 import {
   ScrollProgressBar,
@@ -264,10 +267,33 @@ export const LandingPage: React.FC = () => {
     navigate('/signup');
   };
 
+  const { data: templateOverrides } = useTemplateOverrides();
+
   const visibleTemplates = useMemo(() => {
-    if (templateFilter === 'all') return FEATURED_TEMPLATES;
-    return FEATURED_TEMPLATES.filter((t) => t.filter === templateFilter);
-  }, [templateFilter]);
+    const merged = sortTemplatesByAdminOrder(
+      FEATURED_TEMPLATES
+        .filter((t) => templateOverrides?.[t.id]?.is_active !== false)
+        .map((t) => {
+          const o = templateOverrides?.[t.id];
+          const base = getTemplateById(t.id);
+          const mergedTags = Array.isArray(o?.tags) ? o.tags : base?.tags ?? [];
+          const pro = isProTemplate({ is_pro: o?.is_pro ?? base?.is_pro, tags: mergedTags });
+          const promo = templatePromoBadge({ tags: mergedTags });
+          return {
+            ...t,
+            title: o?.name || t.title,
+            description: o?.description || t.description,
+            img: o?.cover_url || t.img,
+            popularity: o?.popularity ?? 100,
+            isPro: pro,
+            promoBadge: promo,
+          };
+        }),
+      templateOverrides,
+    );
+    if (templateFilter === 'all') return merged;
+    return merged.filter((t) => t.filter === templateFilter);
+  }, [templateFilter, templateOverrides]);
 
   const featuredLead = visibleTemplates[0];
   const featuredRest = visibleTemplates.slice(1);
@@ -620,10 +646,11 @@ export const LandingPage: React.FC = () => {
                     <Card3D maxTilt={3.5} className="w-full flex">
                       <Link
                         to={featuredLead.detailTo}
-                        className={`group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col ${
+                        className={`relative group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col ${
                           featuredRest.length > 0 ? '' : 'lg:grid lg:grid-cols-12'
                         }`}
                       >
+                        {featuredLead.isPro && <ProCornerRibbon />}
                         <div
                           className={`relative bg-[#F2F2F7] overflow-hidden ${
                             featuredRest.length > 0 ? 'aspect-[16/10]' : 'lg:col-span-7 min-h-[260px]'
@@ -635,6 +662,11 @@ export const LandingPage: React.FC = () => {
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
+                          {featuredLead.promoBadge && (
+                            <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                              <PromoTagBadge badge={featuredLead.promoBadge} />
+                            </div>
+                          )}
                         </div>
                         <div
                           className={`p-6 flex flex-col justify-between flex-1 ${
@@ -679,15 +711,21 @@ export const LandingPage: React.FC = () => {
                         >
                           <Link
                             to={tpl.detailTo}
-                            className="group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] grid grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)]"
+                            className="relative group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] grid grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)]"
                           >
-                            <div className="bg-[#F2F2F7] overflow-hidden">
+                            {tpl.isPro && <ProCornerRibbon size="sm" />}
+                            <div className="relative bg-[#F2F2F7] overflow-hidden">
                               <img
                                 src={tpl.img}
                                 alt={`${tpl.title} template preview`}
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
                               />
+                              {tpl.promoBadge && (
+                                <div className="absolute top-2 left-2 z-10 pointer-events-none">
+                                  <PromoTagBadge badge={tpl.promoBadge} size="sm" />
+                                </div>
+                              )}
                             </div>
                             <div className="p-4 flex flex-col justify-between min-w-0">
                               <div>

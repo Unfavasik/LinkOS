@@ -20,10 +20,11 @@ import useSWR from 'swr';
 import { TEMPLATES, TEMPLATE_CATEGORIES, type PageTemplate } from '../../data/templates';
 import { fetchMyWebsites, isSlugAvailable, slugify, suggestSlugs } from '../../lib/websites';
 import { StorageService } from '../../lib/storage';
-import { isProTemplate, mergeTemplate, templatePromoBadge, useTemplateOverrides } from '../../lib/templateService';
+import { isProTemplate, mergeTemplate, sortTemplatesByAdminOrder, templatePromoBadge, useTemplateOverrides } from '../../lib/templateService';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import type { Profile } from '../../types';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
+import { ProCornerRibbon, PromoTagBadge } from '../../components/templates/TemplateBadges';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
 import { ProPaywallModal } from '../../components/templates/ProPaywallModal';
 import { IosIcon } from '../../components/common/IosIcon';
@@ -88,38 +89,59 @@ export const CreateWebsitePage: React.FC = () => {
     setSavedRows(await fetchSavedTemplates(user.id));
   };
 
+  const existingByTemplate = useMemo(
+    () => new Map(existingSites.map((s) => [s.template_id, s])),
+    [existingSites],
+  );
   const atWebsiteLimit =
     entitlements.websiteLimit !== null && existingSites.length >= entitlements.websiteLimit;
   const upgradeTarget = nextUpgradeTier(entitlements.planId) || 'pro';
 
-  const slugPreview = useMemo(() => slugify(name.trim() || 'my-website'), [name]);
+  const slugPreview = useMemo(() => (name.trim() ? slugify(name.trim()) : ''), [name]);
   const [slugTaken, setSlugTaken] = useState(false);
   const [checkingSlug, setCheckingSlug] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
   useEffect(() => {
     const clean = name.trim();
-    if (!clean) {
+    if (!clean || slugPreview.length < 4) {
       setSlugTaken(false);
       setSuggestions([]);
       setCheckingSlug(false);
       return;
     }
+    let cancelled = false;
     setCheckingSlug(true);
     const timer = window.setTimeout(async () => {
-      const taken = !(await isSlugAvailable(slugPreview));
-      setSlugTaken(taken);
-      setSuggestions(taken ? await suggestSlugs(clean) : []);
+      const available = await isSlugAvailable(slugPreview, {
+        excludeProfileId: userProfile?.id,
+      });
+      if (cancelled) return;
+      setSlugTaken(!available);
+      if (!available) {
+        const nextSuggestions = await suggestSlugs(clean, {
+          excludeProfileId: userProfile?.id,
+        });
+        if (!cancelled) setSuggestions(nextSuggestions);
+      } else {
+        setSuggestions([]);
+      }
       setCheckingSlug(false);
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [name, slugPreview]);
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [name, slugPreview, userProfile?.id]);
 
   // Same active template catalog & admin overrides as the Templates page
   const mergedTemplates = useMemo(
     () =>
-      TEMPLATES.filter((t) => overrides?.[t.id]?.is_active !== false).map((t) =>
-        mergeTemplate(t, overrides?.[t.id]),
+      sortTemplatesByAdminOrder(
+        TEMPLATES.filter((t) => overrides?.[t.id]?.is_active !== false).map((t) =>
+          mergeTemplate(t, overrides?.[t.id]),
+        ),
+        overrides,
       ),
     [overrides],
   );
@@ -146,8 +168,9 @@ export const CreateWebsitePage: React.FC = () => {
   const previewCategory = userProfile?.category || 'Business';
 
   const launchTemplate = (picked: PageTemplate) => {
-    if (atWebsiteLimit) return;
-    if (isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
+    const alreadyUsed = existingByTemplate.has(picked.id);
+    if (!alreadyUsed && atWebsiteLimit) return;
+    if (!alreadyUsed && isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
       setPaywallTemplate(picked);
       return;
     }
@@ -170,8 +193,9 @@ export const CreateWebsitePage: React.FC = () => {
     nextParams.delete('template');
     setSearchParams(nextParams, { replace: true });
 
-    if (atWebsiteLimit) return;
-    if (isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
+    const alreadyUsed = existingByTemplate.has(picked.id);
+    if (!alreadyUsed && atWebsiteLimit) return;
+    if (!alreadyUsed && isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
       setPaywallTemplate(picked);
       return;
     }
@@ -183,12 +207,13 @@ export const CreateWebsitePage: React.FC = () => {
     setSearchParams,
     profileLoaded,
     mergedTemplates,
+    existingByTemplate,
     atWebsiteLimit,
     entitlements.canUsePremiumTemplates,
   ]);
 
   const create = () => {
-    if (!selected || atWebsiteLimit) return;
+    if (!selected) return;
     const picked = mergedTemplates.find((t) => t.id === selected) ?? null;
     if (!picked) return;
     launchTemplate(picked);
@@ -274,16 +299,34 @@ export const CreateWebsitePage: React.FC = () => {
                 placeholder="e.g. My Cafe, Anant Seat Covers, My Portfolio"
                 className="mt-2 w-full h-11 rounded-xl border border-[#E5E5EA] px-3.5 text-[15px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF]"
               />
-              <p className="mt-2 text-[13px] text-[#6B7280]">
-                Your URL will be <span className="font-mono text-[#1C1C1E]">linkos.app/{slugPreview}</span>
-                {checkingSlug && <span className="ml-2 text-[#8E8E93]">checking…</span>}
+              <p className="mt-2 text-[13px] text-[#6B7280] flex flex-wrap items-center gap-x-2 gap-y-1">
+                {slugPreview ? (
+                  <>
+                    <span>
+                      Your URL will be{' '}
+                      <span className="font-mono text-[#1C1C1E]">linkos.app/site/{slugPreview}</span>
+                    </span>
+                    {slugPreview.length < 4 ? (
+                      <span className="text-[#FF9500] font-medium">Minimum 4 characters</span>
+                    ) : checkingSlug ? (
+                      <span className="text-[#8E8E93]">Checking…</span>
+                    ) : !slugTaken ? (
+                      <span className="inline-flex items-center gap-1 text-[#34C759] font-semibold">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        Available
+                      </span>
+                    ) : null}
+                  </>
+                ) : (
+                  <span>A unique random page address will be generated automatically — you can customize it next.</span>
+                )}
               </p>
-              {slugTaken && !checkingSlug && (
-                <div className="mt-3 rounded-xl border border-[#FF9500]/30 bg-[#FF9500]/10 p-3.5">
-                  <p className="text-[13px] font-semibold text-[#1C1C1E]">
-                    linkos.app/{slugPreview} is already taken
+              {slugTaken && !checkingSlug && slugPreview.length >= 4 && (
+                <div className="mt-3 rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/5 p-3.5">
+                  <p className="text-[13px] font-semibold text-[#FF3B30]">
+                    linkos.app/site/{slugPreview} is already taken
                   </p>
-                  <p className="mt-0.5 text-[13px] text-[#3C3C43]">Tap a suggestion to use it:</p>
+                  <p className="mt-0.5 text-[13px] text-[#3C3C43]">Tap an available suggestion to use it:</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {suggestions.map((s) => (
                       <button
@@ -296,12 +339,9 @@ export const CreateWebsitePage: React.FC = () => {
                       </button>
                     ))}
                     {suggestions.length === 0 && (
-                      <span className="text-[13px] text-[#6B7280]">Loading suggestions…</span>
+                      <span className="text-[13px] text-[#6B7280]">Try a different name or add numbers.</span>
                     )}
                   </div>
-                  <p className="mt-2 text-[12px] text-[#6B7280]">
-                    You can still create — a free suffix will be added automatically.
-                  </p>
                 </div>
               )}
             </div>
@@ -370,6 +410,7 @@ export const CreateWebsitePage: React.FC = () => {
             <div className="mt-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
               {filtered.map((t, idx) => {
                 const isSelected = selected === t.id;
+                const usedSite = existingByTemplate.get(t.id);
                 const isPremiumLocked = isProTemplate(t) && !entitlements.canUsePremiumTemplates;
                 return (
                   <ScrollReveal
@@ -382,66 +423,73 @@ export const CreateWebsitePage: React.FC = () => {
                   >
                     <div
                       onClick={() => {
+                        if (usedSite) {
+                          launchTemplate(t);
+                          return;
+                        }
                         if (isPremiumLocked) {
                           setPaywallTemplate(t);
                           return;
                         }
                         setSelected(isSelected ? null : t.id);
                       }}
-                      className={`group relative rounded-2xl border-2 bg-white p-2.5 transition-all cursor-pointer ${
-                        isSelected
+                      className={`group relative overflow-hidden rounded-2xl border-2 bg-white p-2.5 transition-all cursor-pointer ${
+                        usedSite
+                          ? 'border-[#FF9500]/50 hover:border-[#FF9500]'
+                          : isSelected
                           ? 'border-[#007AFF] ring-2 ring-[#007AFF]/20 shadow-md'
                           : isPremiumLocked
                           ? 'border-[#E5E5EA] hover:border-[#FF9500]/60'
                           : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                       }`}
                     >
-                      <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-3.5rem)]">
-                        {isSelected ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#007AFF] text-white text-[11px] font-semibold shadow-xs">
-                            <Check className="w-3 h-3" />
-                            Selected
-                          </span>
-                        ) : isProTemplate(t) ? (
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-white shadow-xs ${
-                              isPremiumLocked ? 'bg-[#1C1C1E]/85' : 'bg-[#FF9500]'
-                            }`}
-                          >
-                            {isPremiumLocked ? <Lock className="w-3 h-3" /> : <Crown className="w-3 h-3" />}
-                            {isPremiumLocked ? 'Starter / Pro' : 'Premium'}
-                          </span>
-                        ) : null}
-                        {templatePromoBadge(t) && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#1C1C1E]/85 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
-                            {templatePromoBadge(t)}
-                          </span>
-                        )}
+                      {isProTemplate(t) && (
+                        <ProCornerRibbon size="sm" locked={isPremiumLocked} />
+                      )}
+
+                      <div className="relative">
+                        <div className="absolute top-2 left-2 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-4rem)] pointer-events-none">
+                          {usedSite && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
+                              <Check className="w-3 h-3 text-[#34C759]" />
+                              In Use
+                            </span>
+                          )}
+                          {isSelected && !usedSite && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#007AFF] text-white text-[10px] font-bold shadow-xs">
+                              <Check className="w-3 h-3" />
+                              Selected
+                            </span>
+                          )}
+                          {templatePromoBadge(t) && (
+                            <PromoTagBadge badge={templatePromoBadge(t)} size="sm" />
+                          )}
+                        </div>
+
+                        <TemplatePreview
+                          template={t}
+                          businessName={previewBusinessName}
+                          category={previewCategory}
+                          className="rounded-xl border border-[#E5E5EA]"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleToggleSave(t);
+                          }}
+                          aria-label={savedIds.has(t.id) ? `Remove ${t.name} from saved` : `Save ${t.name}`}
+                          title={savedIds.has(t.id) ? 'Saved — tap to remove' : 'Save template'}
+                          className={`absolute bottom-2 right-2 z-10 p-1.5 rounded-full backdrop-blur-md border shadow-xs transition-colors ${
+                            savedIds.has(t.id)
+                              ? 'bg-white border-[#FF3B30]/30 text-[#FF3B30]'
+                              : 'bg-white/90 border-[#E5E5EA] text-[#6B7280] hover:text-[#FF3B30]'
+                          }`}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${savedIds.has(t.id) ? 'fill-[#FF3B30]' : ''}`} />
+                        </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleToggleSave(t);
-                        }}
-                        aria-label={savedIds.has(t.id) ? `Remove ${t.name} from saved` : `Save ${t.name}`}
-                        title={savedIds.has(t.id) ? 'Saved — tap to remove' : 'Save template'}
-                        className={`absolute top-4 right-4 z-10 p-1.5 rounded-full backdrop-blur-sm border transition-colors ${
-                          savedIds.has(t.id)
-                            ? 'bg-[#FF3B30]/10 border-[#FF3B30]/30 text-[#FF3B30]'
-                            : 'bg-white/90 border-[#E5E5EA] text-[#8E8E93] hover:text-[#FF3B30]'
-                        }`}
-                      >
-                        <Heart className={`w-3.5 h-3.5 ${savedIds.has(t.id) ? 'fill-[#FF3B30]' : ''}`} />
-                      </button>
-
-                      <TemplatePreview
-                        template={t}
-                        businessName={previewBusinessName}
-                        category={previewCategory}
-                        className="rounded-xl border border-[#E5E5EA]"
-                      />
 
                       <div className="pt-2.5 px-0.5">
                         <div className="flex items-center justify-between gap-2">
@@ -466,12 +514,14 @@ export const CreateWebsitePage: React.FC = () => {
                               launchTemplate(t);
                             }}
                             className={`inline-flex items-center justify-center gap-1 h-8 rounded-lg text-[12px] font-semibold transition-colors ${
-                              isPremiumLocked
+                              usedSite
+                                ? 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] border border-[#D1D1D6]'
+                                : isPremiumLocked
                                 ? 'bg-[#FF9500] hover:bg-[#E08200] text-white'
                                 : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
                             }`}
                           >
-                            {isPremiumLocked ? 'Unlock' : 'Use Design'}
+                            {usedSite ? 'Already Used' : isPremiumLocked ? 'Unlock' : 'Use Design'}
                           </button>
                         </div>
                       </div>
@@ -513,7 +563,7 @@ export const CreateWebsitePage: React.FC = () => {
             template={wizardTemplate}
             existingProfile={userProfile}
             websiteMode
-            initialSlug={slugPreview}
+            initialSlug={name.trim() ? slugPreview : undefined}
             onWebsitePublished={(site) => {
               setWizardTemplate(null);
               navigate(`/dashboard/websites/${site.id}`);

@@ -16,6 +16,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { StorageService } from '../../lib/storage';
@@ -42,8 +43,8 @@ export const SettingsPage: React.FC = () => {
   const { entitlements } = usePlanEntitlements(profile?.plan);
 
   const [username, setUsername] = useState(profile?.username || '');
-  const [checking, setChecking] = useState(false);
-  const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
+  const [usernameStatus, setUsernameStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -94,39 +95,82 @@ export const SettingsPage: React.FC = () => {
     ? getDeletionCountdown(deletionReq.scheduled_purge_at)
     : null;
 
-  const handleCheckAvailability = async (val: string) => {
+  // Debounced live Supabase check whenever the user edits their public page handle
+  useEffect(() => {
+    if (!entitlements.canUseCustomDomain) {
+      setUsernameStatus('same');
+      setUsernameSuggestions([]);
+      return;
+    }
+    const clean = username.trim().toLowerCase().replace(/^-+|-+$/g, '');
+    const current = (profile?.username || '').trim().toLowerCase();
+    if (!clean || clean === current) {
+      setUsernameStatus('same');
+      setUsernameSuggestions([]);
+      return;
+    }
+    if (clean.length < 4) {
+      setUsernameStatus('short');
+      setUsernameSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    setUsernameStatus('checking');
+    const timer = window.setTimeout(async () => {
+      const avail = await StorageService.checkUsernameAvailability(clean, profile?.id);
+      if (cancelled) return;
+      setUsernameStatus(avail ? 'free' : 'taken');
+      if (!avail) {
+        const nextSuggestions = await StorageService.suggestAvailableUsernames(clean, profile?.id);
+        if (!cancelled) setUsernameSuggestions(nextSuggestions);
+      } else {
+        setUsernameSuggestions([]);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [username, profile?.id, profile?.username, entitlements.canUseCustomDomain]);
+
+  const handleUsernameChange = (val: string) => {
     if (!entitlements.canUseCustomDomain) return;
-    const clean = val.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const clean = val
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .replace(/--+/g, '-')
+      .slice(0, 30);
     setUsername(clean);
     setSaveError(null);
-    if (clean === profile?.username) {
-      setIsAvailable(true);
-      return;
-    }
-    if (clean.length < 3) {
-      setIsAvailable(null);
-      return;
-    }
-    setChecking(true);
-    const avail = await StorageService.checkUsernameAvailability(clean);
-    setIsAvailable(avail);
-    setChecking(false);
   };
 
   const handleSaveUsername = async () => {
-    if (!profile || !username || isAvailable === false || !entitlements.canUseCustomDomain) return;
+    const clean = username.trim().toLowerCase().replace(/^-+|-+$/g, '');
+    if (
+      !profile ||
+      !clean ||
+      usernameStatus !== 'free' ||
+      !entitlements.canUseCustomDomain
+    ) {
+      return;
+    }
     setSaveError(null);
     try {
-      const updated = await StorageService.saveProfile({ ...profile, username });
+      const updated = await StorageService.saveProfile({ ...profile, username: clean });
       setProfile(updated);
+      setUsername(updated.username);
+      setUsernameStatus('same');
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
-      setSaveError(
-        err instanceof PlanLimitError
-          ? err.message
-          : 'Could not update your page URL. Please try again.'
-      );
+      if (err instanceof PlanLimitError) {
+        setSaveError(err.message);
+      } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+        setUsernameStatus('taken');
+        setSaveError(err.message);
+      } else {
+        setSaveError('Could not update your page URL. Please try again.');
+      }
     }
   };
 
@@ -308,10 +352,14 @@ export const SettingsPage: React.FC = () => {
 
           <div className="max-w-md">
             <div
-              className={`flex rounded-xl border border-[#E5E5EA] overflow-hidden bg-white ${
-                entitlements.canUseCustomDomain
-                  ? 'focus-within:ring-2 focus-within:ring-[#007AFF]/25 focus-within:border-[#007AFF]'
-                  : 'opacity-70 bg-[#F2F2F7]'
+              className={`flex rounded-xl border overflow-hidden bg-white transition-colors ${
+                !entitlements.canUseCustomDomain
+                  ? 'border-[#E5E5EA] opacity-70 bg-[#F2F2F7]'
+                  : usernameStatus === 'taken'
+                  ? 'border-[#FF3B30] focus-within:ring-2 focus-within:ring-[#FF3B30]/20'
+                  : usernameStatus === 'free'
+                  ? 'border-[#34C759]/60 focus-within:ring-2 focus-within:ring-[#007AFF]/25'
+                  : 'border-[#E5E5EA] focus-within:ring-2 focus-within:ring-[#007AFF]/25 focus-within:border-[#007AFF]'
               }`}
             >
               <span className="inline-flex items-center px-3.5 bg-[#F2F2F7] text-[#6B7280] text-[13px] font-mono border-r border-[#E5E5EA]">
@@ -321,25 +369,38 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={username}
                 disabled={!entitlements.canUseCustomDomain}
-                onChange={(e) => handleCheckAvailability(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 text-[14px] font-medium text-[#1C1C1E] outline-hidden bg-transparent disabled:cursor-not-allowed"
+                onChange={(e) => handleUsernameChange(e.target.value)}
+                className="flex-1 min-w-0 px-3.5 py-2.5 text-[14px] font-mono font-medium text-[#1C1C1E] outline-hidden bg-transparent disabled:cursor-not-allowed"
               />
             </div>
 
             <div className="mt-2 flex items-center justify-between text-[13px]">
-              {checking ? (
-                <span className="text-[#8E8E93]">Verifying availability...</span>
-              ) : isAvailable === true ? (
-                <span className="text-[#34C759] font-medium flex items-center gap-1">
-                  <Check className="w-4 h-4" />
-                  Available
-                </span>
-              ) : isAvailable === false ? (
-                <span className="text-[#FF3B30] font-medium flex items-center gap-1">
-                  <AlertCircle className="w-4 h-4" />
-                  Already in use
-                </span>
-              ) : null}
+              <div className="min-h-[20px]">
+                {usernameStatus === 'checking' && (
+                  <span className="text-[#8E8E93] inline-flex items-center gap-1.5">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Checking availability...
+                  </span>
+                )}
+                {usernameStatus === 'free' && (
+                  <span className="text-[#34C759] font-medium flex items-center gap-1">
+                    <Check className="w-4 h-4" />
+                    Available
+                  </span>
+                )}
+                {usernameStatus === 'taken' && (
+                  <span className="text-[#FF3B30] font-medium flex items-center gap-1">
+                    <AlertCircle className="w-4 h-4" />
+                    Already taken
+                  </span>
+                )}
+                {usernameStatus === 'short' && (
+                  <span className="text-[#FF9500] font-medium flex items-center gap-1">
+                    <AlertCircle className="w-4 h-4" />
+                    Minimum 4 characters required
+                  </span>
+                )}
+              </div>
 
               {saveSuccess && (
                 <span className="text-[#34C759] font-semibold flex items-center gap-1">
@@ -348,6 +409,22 @@ export const SettingsPage: React.FC = () => {
                 </span>
               )}
             </div>
+
+            {usernameStatus === 'taken' && usernameSuggestions.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-[12px] text-[#6B7280]">Available:</span>
+                {usernameSuggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => handleUsernameChange(s)}
+                    className="px-2.5 py-1 rounded-lg border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] font-mono text-[12px] font-medium text-[#1C1C1E] transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {saveError && (
               <p className="mt-2 text-[13px] font-medium text-[#FF3B30]">{saveError}</p>
@@ -361,9 +438,7 @@ export const SettingsPage: React.FC = () => {
                 icon={<Save className="w-4 h-4" />}
                 isDisabled={
                   !entitlements.canUseCustomDomain ||
-                  checking ||
-                  isAvailable === false ||
-                  username === profile?.username
+                  usernameStatus !== 'free'
                 }
                 onClick={handleSaveUsername}
               />

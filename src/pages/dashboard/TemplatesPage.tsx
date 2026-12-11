@@ -21,13 +21,14 @@ import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { TEMPLATES, TEMPLATE_CATEGORIES, PageTemplate, TemplateCategory, getTemplateById } from '../../data/templates';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
+import { ProCornerRibbon, PromoTagBadge } from '../../components/templates/TemplateBadges';
 import { TemplateApplyWizard } from '../../components/templates/TemplateApplyWizard';
 import { ProPaywallModal } from '../../components/templates/ProPaywallModal';
 import { THEME_PALETTES, FONT_STACKS } from '../../lib/theme';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge } from '../../lib/templateService';
+import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../../lib/templateService';
 import { usePlanEntitlements, nextUpgradeTier } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { fetchMyWebsites } from '../../lib/websites';
@@ -49,6 +50,10 @@ export const TemplatesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') === 'saved' ? 'saved' : 'all';
 
+  const existingByTemplate = useMemo(
+    () => new Map(myWebsites.map((s) => [s.template_id, s])),
+    [myWebsites],
+  );
   const atWebsiteLimit =
     entitlements.websiteLimit !== null && myWebsites.length >= entitlements.websiteLimit;
 
@@ -92,8 +97,11 @@ export const TemplatesPage: React.FC = () => {
 
   const mergedTemplates = useMemo(
     () =>
-      TEMPLATES.filter((t) => overrides?.[t.id]?.is_active !== false).map((t) =>
-        mergeTemplate(t, overrides?.[t.id])
+      sortTemplatesByAdminOrder(
+        TEMPLATES.filter((t) => overrides?.[t.id]?.is_active !== false).map((t) =>
+          mergeTemplate(t, overrides?.[t.id])
+        ),
+        overrides,
       ),
     [overrides]
   );
@@ -117,6 +125,12 @@ export const TemplatesPage: React.FC = () => {
   }, [search, category, view, savedIds, mergedTemplates]);
 
   const handleLaunchTemplate = (tpl: PageTemplate) => {
+    const alreadyUsed = existingByTemplate.has(tpl.id);
+    if (alreadyUsed) {
+      setWizardTemplate(tpl);
+      setSelected(null);
+      return;
+    }
     if (isProTemplate(tpl) && !entitlements.canUsePremiumTemplates) {
       setSelected(null);
       setPaywall({ name: tpl.name, id: tpl.id });
@@ -256,6 +270,7 @@ export const TemplatesPage: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((template, idx) => {
             const isCurrent = profile?.template_id === template.id;
+            const usedSite = existingByTemplate.get(template.id);
             return (
               <ScrollReveal
                 key={template.id}
@@ -266,49 +281,55 @@ export const TemplatesPage: React.FC = () => {
                 margin="0px 0px 0px 0px"
               >
                 <div
-                  className={`group relative rounded-2xl border bg-white p-2.5 transition-colors hover:border-[#C7C7CC] ${
-                    isCurrent ? 'border-[#34C759] ring-1 ring-[#34C759]/40' : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
+                  className={`group relative overflow-hidden rounded-2xl border bg-white p-2.5 transition-colors hover:border-[#C7C7CC] ${
+                    usedSite
+                      ? 'border-[#FF9500]/55 hover:border-[#FF9500]'
+                      : isCurrent
+                      ? 'border-[#34C759] ring-1 ring-[#34C759]/40'
+                      : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                   }`}
                 >
-                  <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-3.5rem)]">
-                    {isCurrent && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#34C759] text-white text-[11px] font-semibold shadow-xs">
-                        <Check className="w-3 h-3" />
-                        Live
-                      </span>
-                    )}
-                    {isProTemplate(template) && !isCurrent && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold shadow-xs">
-                        <Crown className="w-3 h-3" />
-                        Premium
-                      </span>
-                    )}
-                    {templatePromoBadge(template) && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#1C1C1E]/85 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
-                        {templatePromoBadge(template)}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSave(template)}
-                    aria-label={savedIds.has(template.id) ? `Remove ${template.name} from saved` : `Save ${template.name}`}
-                    title={savedIds.has(template.id) ? 'Saved — tap to remove' : 'Save template'}
-                    className={`absolute top-4 right-4 z-10 p-1.5 rounded-full backdrop-blur-sm border transition-colors ${
-                      savedIds.has(template.id)
-                        ? 'bg-[#FF3B30]/10 border-[#FF3B30]/30 text-[#FF3B30]'
-                        : 'bg-white/90 border-[#E5E5EA] text-[#8E8E93] hover:text-[#FF3B30]'
-                    }`}
-                  >
-                    <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-[#FF3B30]' : ''}`} />
-                  </button>
+                  {isProTemplate(template) && <ProCornerRibbon size="sm" />}
 
-                  <TemplatePreview
-                    template={template}
-                    businessName={businessName}
-                    category={pageCategory}
-                    className="rounded-xl border border-[#E5E5EA]"
-                  />
+                  <div className="relative">
+                    <div className="absolute top-2 left-2 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-4rem)] pointer-events-none">
+                      {usedSite ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
+                          <Check className="w-3 h-3 text-[#34C759]" />
+                          In Use
+                        </span>
+                      ) : isCurrent ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#34C759] text-white text-[10px] font-bold shadow-xs">
+                          <Check className="w-3 h-3" />
+                          Live
+                        </span>
+                      ) : null}
+                      {templatePromoBadge(template) && (
+                        <PromoTagBadge badge={templatePromoBadge(template)} size="sm" />
+                      )}
+                    </div>
+
+                    <TemplatePreview
+                      template={template}
+                      businessName={businessName}
+                      category={pageCategory}
+                      className="rounded-xl border border-[#E5E5EA]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSave(template)}
+                      aria-label={savedIds.has(template.id) ? `Remove ${template.name} from saved` : `Save ${template.name}`}
+                      title={savedIds.has(template.id) ? 'Saved — tap to remove' : 'Save template'}
+                      className={`absolute bottom-2 right-2 z-10 p-1.5 rounded-full backdrop-blur-md border shadow-xs transition-colors ${
+                        savedIds.has(template.id)
+                          ? 'bg-white border-[#FF3B30]/30 text-[#FF3B30]'
+                          : 'bg-white/90 border-[#E5E5EA] text-[#6B7280] hover:text-[#FF3B30]'
+                      }`}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${savedIds.has(template.id) ? 'fill-[#FF3B30]' : ''}`} />
+                    </button>
+                  </div>
 
                   <div className="pt-2.5 px-0.5">
                     <div className="flex items-center justify-between gap-2">
@@ -337,9 +358,13 @@ export const TemplatesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelected(template)}
-                        className="inline-flex items-center justify-center gap-1 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors"
+                        className={`inline-flex items-center justify-center gap-1 h-8 rounded-lg text-[12px] font-semibold transition-colors ${
+                          usedSite
+                            ? 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] border border-[#D1D1D6]'
+                            : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
+                        }`}
                       >
-                        Use Design
+                        {usedSite ? 'Already Used' : 'Use Design'}
                       </button>
                     </div>
                   </div>
@@ -547,29 +572,38 @@ export const TemplatesPage: React.FC = () => {
               </div>
 
               {/* Sticky Bottom Action Bar — always visible, full-height primary CTA */}
-              <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 px-5 pt-3.5 pb-5 sm:py-4 border-t border-[#E5E5EA] bg-white">
-                <button
-                  type="button"
-                  onClick={() => handleLaunchTemplate(selected)}
-                  className="ios-pro-cta-btn w-full sm:w-auto sm:flex-1 shrink-0 min-h-[48px] h-12 px-5 rounded-2xl inline-flex items-center justify-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white whitespace-nowrap active:scale-[0.99] transition-transform cursor-pointer"
-                >
-                  <Rocket className="w-4 h-4 text-white shrink-0" />
-                  <span className="truncate">
-                    {isProTemplate(selected) && !entitlements.canUsePremiumTemplates
-                      ? 'Unlock Premium Template'
-                      : atWebsiteLimit
-                      ? 'Upgrade Plan to Add Website'
-                      : 'Create Website with This Template'}
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-white/90 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="w-full sm:w-auto shrink-0 min-h-[44px] h-11 sm:h-12 px-5 rounded-2xl border border-[#E5E5EA] bg-[#F7F8FA] hover:bg-[#ECEEF2] text-[14px] font-semibold text-[#4B5563] hover:text-[#111827] transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
+              <div className="shrink-0 flex flex-col gap-2.5 px-5 pt-3.5 pb-5 sm:py-4 border-t border-[#E5E5EA] bg-white">
+                {existingByTemplate.get(selected.id) && (
+                  <p className="text-[12.5px] font-medium text-[#B45309] bg-[#FF9500]/10 border border-[#FF9500]/25 rounded-xl px-3 py-2">
+                    You already created &ldquo;{existingByTemplate.get(selected.id)?.name}&rdquo; with this template. Delete that website first to reuse this template.
+                  </p>
+                )}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleLaunchTemplate(selected)}
+                    className="ios-pro-cta-btn w-full sm:w-auto sm:flex-1 shrink-0 min-h-[48px] h-12 px-5 rounded-2xl inline-flex items-center justify-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white whitespace-nowrap active:scale-[0.99] transition-transform cursor-pointer"
+                  >
+                    <Rocket className="w-4 h-4 text-white shrink-0" />
+                    <span className="truncate">
+                      {existingByTemplate.has(selected.id)
+                        ? 'Manage or Delete Existing Website'
+                        : isProTemplate(selected) && !entitlements.canUsePremiumTemplates
+                        ? 'Unlock Premium Template'
+                        : atWebsiteLimit
+                        ? 'Upgrade Plan to Add Website'
+                        : 'Create Website with This Template'}
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-white/90 shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className="w-full sm:w-auto shrink-0 min-h-[44px] h-11 sm:h-12 px-5 rounded-2xl border border-[#E5E5EA] bg-[#F7F8FA] hover:bg-[#ECEEF2] text-[14px] font-semibold text-[#4B5563] hover:text-[#111827] transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             </div>
           </div>,

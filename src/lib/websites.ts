@@ -100,6 +100,44 @@ export function templateContentSnapshot(
   } as Profile;
 }
 
+export const RESERVED_SLUGS = new Set([
+  'dashboard',
+  'login',
+  'signup',
+  'onboarding',
+  'api',
+  'admin',
+  'auth',
+  'settings',
+  'templates',
+  'pricing',
+  'site',
+  'features',
+  'about',
+  'contact',
+  'support',
+  'help',
+  'legal',
+  'privacy',
+  'terms',
+  'feedback',
+]);
+
+export interface SlugCheckOptions {
+  excludeWebsiteId?: string;
+  currentSlug?: string;
+  excludeProfileId?: string;
+}
+
+function randomSlugSuffix(length = 6): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
+
 export function slugify(base: string): string {
   return (
     base
@@ -109,40 +147,131 @@ export function slugify(base: string): string {
   );
 }
 
-/** Is this slug free on the /site/ namespace? Requires a signed-in builder. */
-export async function isSlugAvailable(slug: string): Promise<boolean> {
+/** Check global availability of a slug across BOTH Supabase `websites` and `profiles`. */
+export async function isSlugAvailable(
+  slug: string,
+  options?: SlugCheckOptions,
+): Promise<boolean> {
   const clean = slugify(slug);
-  if (clean.length < 4) return false;
+  if (!clean || clean.length < 4) return false;
+  if (RESERVED_SLUGS.has(clean)) return false;
+
+  // Editing an existing website and keeping its current slug is always allowed
+  if (options?.currentSlug && clean === slugify(options.currentSlug)) {
+    return true;
+  }
+
   if (!isSupabaseConfigured || !supabase) return false;
-  const { data } = await supabase.rpc('is_linkos_slug_available', { p_slug: clean });
-  return data === true;
+
+  // 1. Check `websites` table (RPC first, then table fallback)
+  let websiteChecked = false;
+  try {
+    const { data, error } = await supabase.rpc('is_linkos_slug_available', { p_slug: clean });
+    if (!error && typeof data === 'boolean') {
+      websiteChecked = true;
+      if (!data) {
+        if (options?.excludeWebsiteId) {
+          const { data: ownRow } = await supabase
+            .from('websites')
+            .select('id, slug')
+            .eq('id', options.excludeWebsiteId)
+            .maybeSingle();
+          if (!ownRow || String(ownRow.slug || '').toLowerCase() !== clean) {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      }
+    }
+  } catch {
+    // Try direct fallback lookup below
+  }
+
+  if (!websiteChecked) {
+    try {
+      const { data: rows, error } = await supabase
+        .from('public_websites')
+        .select('id')
+        .ilike('slug', clean)
+        .limit(5);
+      if (!error && Array.isArray(rows)) {
+        const taken = options?.excludeWebsiteId
+          ? rows.some((row) => row.id !== options.excludeWebsiteId)
+          : rows.length > 0;
+        if (taken) return false;
+      } else {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  // 2. Also ensure no other user's profile already uses this handle
+  const profileFree = await StorageService.checkUsernameAvailability(
+    clean,
+    options?.excludeProfileId,
+    { skipWebsiteCheck: true },
+  );
+  return profileFree;
 }
 
-/** Suggest up to 3 available slugs derived from the user's chosen name,
- *  e.g. "devasik" -> ["devasik-2", "devasik-cafe", "devasik-official"]. */
-export async function suggestSlugs(base: string): Promise<string[]> {
-  const clean = slugify(base);
-  if (clean.length < 4) return [];
-  const suffixes = ['-2', '-3', '-official', '-bd', '-online'];
-  const candidates = [`${clean}-2`, `${clean}-3`, `${clean}-official`, `${clean}-bd`, `${clean}-online`];
+/** Generate a readable random slug verified as globally available in Supabase. */
+export async function generateRandomAvailableSlug(
+  prefix = 'site',
+  options?: SlugCheckOptions,
+): Promise<string> {
+  const cleanPrefix =
+    prefix
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 12) || 'site';
+
+  for (let i = 0; i < 8; i++) {
+    const candidate = `${cleanPrefix}-${randomSlugSuffix(6)}`;
+    if (await isSlugAvailable(candidate, options)) {
+      return candidate;
+    }
+  }
+  return `${cleanPrefix}-${Date.now().toString(36).slice(-6)}${randomSlugSuffix(2)}`;
+}
+
+/** Suggest up to 3 globally available slugs derived from the user's chosen name. */
+export async function suggestSlugs(
+  base: string,
+  options?: SlugCheckOptions,
+): Promise<string[]> {
+  const clean = slugify(base).slice(0, 22);
+  if (!clean) return [];
+  const candidates = [
+    `${clean}-2`,
+    `${clean}-3`,
+    `${clean}-official`,
+    `${clean}-hq`,
+    `${clean}-online`,
+    `${clean}-${randomSlugSuffix(4)}`,
+    `${clean}-${randomSlugSuffix(4)}`,
+  ];
   const available: string[] = [];
   for (const candidate of candidates) {
-    if (await isSlugAvailable(candidate)) available.push(candidate);
+    if (candidate.length >= 4 && (await isSlugAvailable(candidate, options))) {
+      available.push(candidate);
+    }
     if (available.length >= 3) break;
   }
-  void suffixes;
   return available;
 }
 
-async function uniqueSlug(base: string): Promise<string> {
+async function uniqueSlug(base: string, options?: SlugCheckOptions): Promise<string> {
   const clean = slugify(base);
-  if (clean.length < 4) return `${clean}-${Date.now().toString(36)}`;
+  if (clean.length < 4) return generateRandomAvailableSlug(clean || 'site', options);
   if (!isSupabaseConfigured || !supabase) return `${clean}-${Date.now().toString(36)}`;
   let candidate = clean;
   for (let i = 0; i < 20; i++) {
-    const { data, error } = await supabase.rpc('is_linkos_slug_available', { p_slug: candidate });
-    if (!error && data === true) return candidate;
-    candidate = `${clean}-${Math.random().toString(36).slice(2, 6)}`;
+    if (await isSlugAvailable(candidate, options)) return candidate;
+    candidate = `${clean}-${randomSlugSuffix(4)}`;
   }
   return `${clean}-${Date.now().toString(36)}`;
 }
@@ -184,12 +313,37 @@ export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecor
   return toRecord(data);
 }
 
+export class DuplicateTemplateError extends Error {
+  existingWebsite: WebsiteRecord;
+  constructor(templateName: string, existingWebsite: WebsiteRecord) {
+    super(
+      `You already created a website ("${existingWebsite.name}") using the ${templateName} template. Please delete that website first before creating a new one with this template.`,
+    );
+    this.name = 'DuplicateTemplateError';
+    this.existingWebsite = existingWebsite;
+  }
+}
+
+export function findWebsiteByTemplate(
+  websites: WebsiteRecord[],
+  templateId: string,
+): WebsiteRecord | undefined {
+  return websites.find((w) => w.template_id === templateId);
+}
+
 async function assertCanCreateWebsite(templateId: string) {
   const profile = await StorageService.getCurrentUserProfile().catch(() => null);
   const entitlements = await getLivePlanEntitlements(
     profile?.plan || StorageService.getActiveUser()?.plan || 'free',
   );
   const existingSites = await fetchMyWebsites();
+
+  const existingForTemplate = findWebsiteByTemplate(existingSites, templateId);
+  if (existingForTemplate) {
+    const tplName = getTemplateById(templateId)?.name || templateId;
+    throw new DuplicateTemplateError(tplName, existingForTemplate);
+  }
+
   if (
     entitlements.websiteLimit !== null &&
     existingSites.length >= entitlements.websiteLimit
@@ -247,13 +401,31 @@ export async function createWebsiteFromContent(
   name: string,
   content: Profile,
   preferredSlug?: string,
+  options?: { strictSlug?: boolean },
 ): Promise<WebsiteRecord | null> {
   const uid = await currentUserId();
   const tpl = getTemplateById(templateId);
   if (!uid || !tpl || !supabase) return null;
-  const { entitlements } = await assertCanCreateWebsite(templateId);
+  const { profile, entitlements } = await assertCanCreateWebsite(templateId);
   const sanitizedContent = sanitizeWebsiteSnapshot(content, entitlements);
-  const slug = await uniqueSlug(preferredSlug?.trim() || name || tpl.name);
+
+  let slug: string;
+  if (preferredSlug?.trim() && options?.strictSlug) {
+    const clean = slugify(preferredSlug.trim());
+    if (clean.length < 4) {
+      throw new Error('Page address must be at least 4 characters.');
+    }
+    const available = await isSlugAvailable(clean, { excludeProfileId: profile?.id });
+    if (!available) {
+      throw new Error('This page address is already taken. Please choose another one.');
+    }
+    slug = clean;
+  } else {
+    slug = await uniqueSlug(preferredSlug?.trim() || name || tpl.name, {
+      excludeProfileId: profile?.id,
+    });
+  }
+
   const { data, error } = await supabase
     .from('websites')
     .insert({
@@ -266,10 +438,17 @@ export async function createWebsiteFromContent(
     })
     .select('*')
     .maybeSingle();
-  if (error || !data) {
-    console.log('[v0] createWebsiteFromContent Supabase insert failed:', error?.message);
+  if (error) {
+    if (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || '')) {
+      throw new Error('This page address is already taken. Please choose another one.');
+    }
+    if (error.code === 'P0001' && error.message) {
+      throw new Error(error.message);
+    }
+    console.log('[v0] createWebsiteFromContent Supabase insert failed:', error.message);
     return null;
   }
+  if (!data) return null;
   return toRecord(data);
 }
 
@@ -281,7 +460,7 @@ export async function createWebsiteFromTemplate(
   const tpl = getTemplateById(templateId);
   if (!uid || !tpl || !isSupabaseConfigured || !supabase) return null;
   const { profile, entitlements } = await assertCanCreateWebsite(templateId);
-  const slug = await uniqueSlug(name || tpl.name);
+  const slug = await uniqueSlug(name || tpl.name, { excludeProfileId: profile?.id });
   // Prefill content from the user's My Page profile so the new website
   // starts with the same business data the My Page editor shows.
   const rawContent = templateContentSnapshot(tpl, name || tpl.name, profile);
@@ -291,10 +470,17 @@ export async function createWebsiteFromTemplate(
     .insert({ owner_id: uid, template_id: tpl.id, name: name || tpl.name, slug, status: 'draft', content })
     .select('*')
     .maybeSingle();
-  if (error || !data) {
-    console.log('[v0] createWebsiteFromTemplate failed:', error?.message);
+  if (error) {
+    if (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || '')) {
+      throw new Error('This page address is already taken. Please choose another one.');
+    }
+    if (error.code === 'P0001' && error.message) {
+      throw new Error(error.message);
+    }
+    console.log('[v0] createWebsiteFromTemplate failed:', error.message);
     return null;
   }
+  if (!data) return null;
   return toRecord(data);
 }
 
@@ -312,17 +498,32 @@ export async function updateWebsite(
   );
 
   const safePatch = { ...patch };
-  if (
-    safePatch.slug &&
-    existing?.slug &&
-    safePatch.slug.trim().toLowerCase() !== existing.slug.trim().toLowerCase() &&
-    !entitlements.canUseCustomDomain
-  ) {
-    throw new PlanLimitError(
-      'Customizing your website URL requires the Starter or Pro plan.',
-      'FEATURE_LOCKED',
-      'starter',
-    );
+  if (safePatch.slug !== undefined) {
+    const cleanSlug = slugify(safePatch.slug);
+    const existingSlug = existing?.slug?.trim().toLowerCase() || '';
+    if (cleanSlug !== existingSlug) {
+      if (!entitlements.canUseCustomDomain) {
+        throw new PlanLimitError(
+          'Customizing your website URL requires the Starter or Pro plan.',
+          'FEATURE_LOCKED',
+          'starter',
+        );
+      }
+      if (cleanSlug.length < 4) {
+        throw new Error('URL slug must be at least 4 characters.');
+      }
+      const available = await isSlugAvailable(cleanSlug, {
+        excludeWebsiteId: id,
+        currentSlug: existing?.slug,
+        excludeProfileId: profile?.id,
+      });
+      if (!available) {
+        throw new Error('This URL slug is already taken. Please choose another one.');
+      }
+      safePatch.slug = cleanSlug;
+    } else if (existing?.slug) {
+      safePatch.slug = existing.slug;
+    }
   }
   if (safePatch.content) {
     safePatch.content = sanitizeWebsiteSnapshot(
@@ -338,10 +539,17 @@ export async function updateWebsite(
     .eq('id', id)
     .select('*')
     .maybeSingle();
-  if (error || !data) {
-    console.log('[v0] updateWebsite failed:', error?.message);
+  if (error) {
+    if (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || '')) {
+      throw new Error('This URL slug is already taken. Please choose another one.');
+    }
+    if (error.code === 'P0001' && error.message) {
+      throw new Error(error.message);
+    }
+    console.log('[v0] updateWebsite failed:', error.message);
     return null;
   }
+  if (!data) return null;
   return toRecord(data);
 }
 

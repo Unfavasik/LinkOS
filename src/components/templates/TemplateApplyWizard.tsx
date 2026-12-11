@@ -36,11 +36,23 @@ import {
   EyeOff,
   ChevronDown,
   Globe,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { Profile, Product, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
-import { createWebsiteFromContent, fetchMyWebsites, type WebsiteRecord } from '../../lib/websites';
+import {
+  createWebsiteFromContent,
+  deleteWebsite,
+  DuplicateTemplateError,
+  fetchMyWebsites,
+  findWebsiteByTemplate,
+  generateRandomAvailableSlug,
+  isSlugAvailable,
+  suggestSlugs,
+  type WebsiteRecord,
+} from '../../lib/websites';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 import { PageTemplate, TEMPLATE_CATEGORIES } from '../../data/templates';
 import { GoogleMapEmbed, buildMapQuery, isValidMapsLink } from '../common/GoogleMapEmbed';
@@ -203,18 +215,30 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   initialSlug,
 }) => {
   const navigate = useNavigate();
+  const { mutate: globalMutate } = useSWRConfig();
   const { entitlements } = usePlanEntitlements(
     existingProfile?.plan || StorageService.getActiveUser()?.plan
   );
-  const { data: myWebsites = [] } = useSWR(websiteMode ? 'my-websites' : null, fetchMyWebsites);
+  const { data: myWebsites = [], mutate: mutateMyWebsites } = useSWR(
+    websiteMode ? 'my-websites' : null,
+    fetchMyWebsites,
+  );
   const { data: templateOverrides } = useTemplateOverrides();
   const tplOverride = templateOverrides?.[template.id];
+  const existingTemplateSite = websiteMode
+    ? findWebsiteByTemplate(myWebsites, template.id)
+    : undefined;
   const atWebsiteLimit =
     websiteMode &&
+    !existingTemplateSite &&
     entitlements.websiteLimit !== null &&
     myWebsites.length >= entitlements.websiteLimit;
   const isLockedPremium = isProTemplate(template) && !entitlements.canUsePremiumTemplates;
   const productLimit = entitlements.productLimit;
+
+  const [confirmDeleteExisting, setConfirmDeleteExisting] = useState(false);
+  const [deletingExisting, setDeletingExisting] = useState(false);
+  const [deleteExistingError, setDeleteExistingError] = useState<string | null>(null);
 
   const [step, setStep] = useState(0);
   const [publishing, setPublishing] = useState(false);
@@ -233,12 +257,61 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const [businessName, setBusinessName] = useState(existingProfile?.business_name || '');
   const [category, setCategory] = useState(existingProfile?.category || template.category);
   const [description, setDescription] = useState(existingProfile?.description || '');
-  const [username, setUsername] = useState(initialSlug || existingProfile?.username || '');
-  const [usernameTouched, setUsernameTouched] = useState(Boolean(existingProfile));
-  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
+  const hasExplicitInitialSlug = Boolean(initialSlug?.trim());
+  const [username, setUsername] = useState(() => {
+    if (hasExplicitInitialSlug) return slugify(initialSlug!.trim());
+    if (!websiteMode && existingProfile?.username) return existingProfile.username;
+    return '';
+  });
+  const [usernameTouched, setUsernameTouched] = useState(
+    websiteMode || hasExplicitInitialSlug || Boolean(existingProfile?.username),
+  );
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'short' | 'checking' | 'taken' | 'free'>('idle');
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
+  const [randomizingSlug, setRandomizingSlug] = useState(false);
   const [showLinkosBranding, setShowLinkosBranding] = useState<boolean>(
     existingProfile?.show_branding !== false
   );
+
+  // Start with a verified unique random address in websiteMode (or when no handle exists yet)
+  useEffect(() => {
+    const needsInitialRandom =
+      (websiteMode && !hasExplicitInitialSlug) || (!websiteMode && !existingProfile?.username && !hasExplicitInitialSlug);
+    if (!needsInitialRandom) return;
+    let cancelled = false;
+    setRandomizingSlug(true);
+    setUsernameStatus('checking');
+    generateRandomAvailableSlug('site', { excludeProfileId: existingProfile?.id })
+      .then((rand) => {
+        if (cancelled) return;
+        setUsername(rand);
+        setUsernameTouched(true);
+        setUsernameStatus('free');
+        setUsernameSuggestions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRandomizingSlug(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [websiteMode, hasExplicitInitialSlug, existingProfile?.id, existingProfile?.username]);
+
+  const handleRandomizeAddress = async () => {
+    setRandomizingSlug(true);
+    setUsernameStatus('checking');
+    setUsernameSuggestions([]);
+    try {
+      const rand = await generateRandomAvailableSlug('site', {
+        excludeProfileId: existingProfile?.id,
+      });
+      setUsernameTouched(true);
+      setUsername(rand);
+      setUsernameStatus('free');
+    } finally {
+      setRandomizingSlug(false);
+    }
+  };
 
   // Scroll wizard content cleanly to top & keep active step pill visible when switching steps
   useEffect(() => {
@@ -375,32 +448,54 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   // Legacy flat fields kept in sync for older layouts
   const flatSocial = (key: string) => socials.find((s) => s.platform === key)?.url || '';
 
-  // Auto-slug username from business name until user edits it manually
+  // Auto-slug username from business name only in My Page mode if user hasn't touched it
   useEffect(() => {
-    if (!usernameTouched) {
+    if (!usernameTouched && !websiteMode) {
       setUsername(slugify(businessName));
     }
-  }, [businessName, usernameTouched]);
+  }, [businessName, usernameTouched, websiteMode]);
 
-  // Debounced username availability check
+  // Debounced live Supabase availability check across both websites and profiles
   useEffect(() => {
-    if (!username || username.length < 4) {
+    const clean = slugify(username);
+    if (!username.trim()) {
       setUsernameStatus('idle');
+      setUsernameSuggestions([]);
       return;
     }
+    if (clean.length < 4) {
+      setUsernameStatus('short');
+      setUsernameSuggestions([]);
+      return;
+    }
+    let cancelled = false;
     setUsernameStatus('checking');
     const t = setTimeout(async () => {
-      const free = await StorageService.checkUsernameAvailability(username, existingProfile?.id);
+      const free = websiteMode
+        ? await isSlugAvailable(clean, { excludeProfileId: existingProfile?.id })
+        : await StorageService.checkUsernameAvailability(clean, existingProfile?.id);
+      if (cancelled) return;
       setUsernameStatus(free ? 'free' : 'taken');
-    }, 400);
-    return () => clearTimeout(t);
-  }, [username, existingProfile?.id]);
+      if (!free) {
+        const nextSuggestions = websiteMode
+          ? await suggestSlugs(clean, { excludeProfileId: existingProfile?.id })
+          : await StorageService.suggestAvailableUsernames(clean, existingProfile?.id);
+        if (!cancelled) setUsernameSuggestions(nextSuggestions);
+      } else {
+        setUsernameSuggestions([]);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [username, existingProfile?.id, websiteMode]);
 
   const liveUrl = useMemo(
     () =>
       websiteMode && createdSite
         ? `${window.location.origin}/site/${createdSite.slug}`
-        : `${window.location.origin}/${username || 'your-business'}`,
+        : `${window.location.origin}/${slugify(username) || 'your-business'}`,
     [username, createdSite, websiteMode]
   );
 
@@ -420,7 +515,12 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const canProceed = () => {
     switch (step) {
       case 0:
-        return businessName.trim().length >= 2 && username.length >= 4 && usernameStatus === 'free';
+        return (
+          businessName.trim().length >= 2 &&
+          slugify(username).length >= 4 &&
+          usernameStatus === 'free' &&
+          !randomizingSlug
+        );
       case 2:
         return phone.trim().length >= 6;
       case 3:
@@ -657,16 +757,19 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
             };
           });
         const websiteContent = { ...profile, products: websiteProducts } as Profile;
+        const cleanSlug = slugify(username);
         const site = await createWebsiteFromContent(
           template.id,
           profile.business_name,
           websiteContent,
-          username.trim().toLowerCase(),
+          cleanSlug,
+          { strictSlug: true },
         );
         if (!site) {
           setPublishError('Website was not saved. Please sign in with Supabase and try again. Your data was not saved locally.');
           return;
         }
+        void globalMutate('my-websites');
         setCreatedSite(site);
         setPublishedProfile(profile);
         onWebsitePublished?.(site);
@@ -712,7 +815,13 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
       onPublished(saved);
     } catch (err) {
       console.error('Publish failed:', err);
-      if (err instanceof PlanLimitError) {
+      if (err instanceof DuplicateTemplateError) {
+        setPublishError(err.message);
+        void globalMutate('my-websites');
+      } else if (err instanceof PlanLimitError) {
+        setPublishError(err.message);
+      } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+        setUsernameStatus('taken');
         setPublishError(err.message);
       } else if (websiteMode) {
         setPublishError('Website could not be saved to Supabase. Please check your connection and try again.');
@@ -774,6 +883,145 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   const progressPct = Math.round(((step + 1) / STEPS.length) * 100);
   const activeStepMeta = STEPS[step];
+
+  if (existingTemplateSite) {
+    const handleDeleteAndReuse = async () => {
+      setDeletingExisting(true);
+      setDeleteExistingError(null);
+      try {
+        const ok = await deleteWebsite(existingTemplateSite.id);
+        if (!ok) {
+          setDeleteExistingError('Could not delete the existing website. Please try again.');
+          return;
+        }
+        setConfirmDeleteExisting(false);
+        await mutateMyWebsites();
+        await globalMutate('my-websites');
+      } catch {
+        setDeleteExistingError('Could not delete the existing website. Please try again.');
+      } finally {
+        setDeletingExisting(false);
+      }
+    };
+
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5"
+        onClick={onClose}
+      >
+        <div
+          className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] relative"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-3 sm:hidden" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F2F2F7] text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#E5E5EA] flex items-center justify-center transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="w-12 h-12 rounded-2xl bg-[#FF9500]/12 text-[#FF9500] flex items-center justify-center">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+
+          <h2 className="mt-4 text-[19px] font-bold tracking-[-0.02em] text-[#111827]">
+            Template Already In Use
+          </h2>
+          <p className="mt-1.5 text-[14px] text-[#3C3C43] leading-[1.45]">
+            You already created a website using{' '}
+            <span className="font-semibold text-[#111827]">{template.name}</span>. Delete your existing website first if you want to create a new one with this template.
+          </p>
+
+          <div className="mt-4 rounded-xl border border-[#E5E5EA] bg-[#F8F9FB] p-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">
+                {existingTemplateSite.name}
+              </p>
+              <p className="text-[12px] font-mono text-[#6B7280] truncate">
+                linkos.app/site/{existingTemplateSite.slug}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                existingTemplateSite.status === 'live'
+                  ? 'bg-[#34C759]/12 text-[#15803D]'
+                  : 'bg-[#FF9500]/12 text-[#B45309]'
+              }`}
+            >
+              {existingTemplateSite.status === 'live' ? 'Live' : 'Draft'}
+            </span>
+          </div>
+
+          {deleteExistingError && (
+            <p className="mt-3 text-[13px] font-medium text-[#FF3B30]">{deleteExistingError}</p>
+          )}
+
+          <div className="mt-5 space-y-2.5">
+            {!confirmDeleteExisting ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteExisting(true)}
+                className="w-full h-11 rounded-xl bg-[#FF3B30] hover:bg-[#E0332A] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Trash2 className="w-4 h-4 text-white" />
+                Delete Existing Website &amp; Reuse
+              </button>
+            ) : (
+              <div className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/6 p-3 space-y-2.5">
+                <p className="text-[13px] font-semibold text-[#B91C1C]">
+                  Permanently delete &ldquo;{existingTemplateSite.name}&rdquo;? This cannot be undone.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={deletingExisting}
+                    onClick={() => setConfirmDeleteExisting(false)}
+                    className="h-9 rounded-lg border border-[#E5E5EA] bg-white text-[13px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7] disabled:opacity-60"
+                  >
+                    Keep Site
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingExisting}
+                    onClick={() => void handleDeleteAndReuse()}
+                    className="h-9 rounded-lg bg-[#FF3B30] hover:bg-[#E0332A] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    {deletingExisting && <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />}
+                    Confirm Delete
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate(`/dashboard/websites/${existingTemplateSite.id}`);
+                }}
+                className="h-10 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5 text-[#007AFF]" />
+                Manage Site
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-xl border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#ECEEF2] text-[13px] font-semibold text-[#4B5563] transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   if (isLockedPremium || atWebsiteLimit) {
     return createPortal(
@@ -1085,21 +1333,41 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
                 {/* Group 2: Website Address */}
                 <div className="p-4 sm:p-5 rounded-2xl bg-[#F8F9FB] border border-[#E5E5EA] space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-xl bg-[#34C759]/12 text-[#34C759] flex items-center justify-center shrink-0">
-                      <Globe className="w-4 h-4" />
-                    </span>
-                    <div>
-                      <label className="block text-[15px] font-bold text-[#1C1C1E] leading-tight" htmlFor="page-addr">
-                        Your page address <span className="text-[#FF3B30]">*</span>
-                      </label>
-                      <p className="text-[12px] text-[#6B7280]">
-                        Unique link customers open to view your site
-                      </p>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-[#34C759]/12 text-[#34C759] flex items-center justify-center shrink-0">
+                        <Globe className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <label className="block text-[15px] font-bold text-[#1C1C1E] leading-tight" htmlFor="page-addr">
+                          Your page address <span className="text-[#FF3B30]">*</span>
+                        </label>
+                        <p className="text-[12px] text-[#6B7280]">
+                          Randomly generated for you — edit anytime to customize
+                        </p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRandomizeAddress()}
+                      disabled={randomizingSlug}
+                      title="Generate a new random address"
+                      className="shrink-0 inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[12px] font-semibold text-[#1C1C1E] disabled:opacity-60 transition-colors"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 text-[#007AFF] ${randomizingSlug ? 'animate-spin' : ''}`} />
+                      Random
+                    </button>
                   </div>
 
-                  <div className="flex items-center rounded-xl border border-[#D1D1D6] overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#007AFF]/20 focus-within:border-[#007AFF] transition-all">
+                  <div
+                    className={`flex items-center rounded-xl border overflow-hidden bg-white focus-within:ring-2 transition-all ${
+                      usernameStatus === 'taken'
+                        ? 'border-[#FF3B30] focus-within:ring-[#FF3B30]/20 focus-within:border-[#FF3B30]'
+                        : usernameStatus === 'free'
+                        ? 'border-[#34C759]/60 focus-within:ring-[#007AFF]/20 focus-within:border-[#007AFF]'
+                        : 'border-[#D1D1D6] focus-within:ring-[#007AFF]/20 focus-within:border-[#007AFF]'
+                    }`}
+                  >
                     <span className="px-3.5 h-11 inline-flex items-center text-[13px] font-mono text-[#6B7280] bg-[#F2F2F7] border-r border-[#E5E5EA] shrink-0">
                       {websiteMode ? 'linkos.app/site/' : 'linkos.app/'}
                     </span>
@@ -1109,10 +1377,18 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                       value={username}
                       onChange={(e) => {
                         setUsernameTouched(true);
-                        setUsername(slugify(e.target.value));
+                        const cleaned = e.target.value
+                          .toLowerCase()
+                          .replace(/[^a-z0-9-]/g, '')
+                          .replace(/--+/g, '-')
+                          .slice(0, 30);
+                        setUsername(cleaned);
                       }}
-                      placeholder="your-business"
-                      className="flex-1 min-w-0 px-3 h-11 text-[15px] sm:text-[14px] text-[#1C1C1E] bg-white focus:outline-none"
+                      onBlur={() => {
+                        if (username.trim()) setUsername(slugify(username));
+                      }}
+                      placeholder="site-a7k3m9"
+                      className="flex-1 min-w-0 px-3 h-11 font-mono text-[15px] sm:text-[14px] text-[#1C1C1E] bg-white focus:outline-none"
                     />
                   </div>
 
@@ -1124,16 +1400,42 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                         </p>
                       )}
                       {usernameStatus === 'taken' && (
-                        <p className="text-[#FF3B30] font-semibold">This address is taken</p>
+                        <p className="text-[#FF3B30] font-semibold inline-flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" /> Already taken — try another address
+                        </p>
+                      )}
+                      {usernameStatus === 'short' && (
+                        <p className="text-[#FF9500] font-semibold inline-flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" /> Minimum 4 characters required
+                        </p>
                       )}
                       {usernameStatus === 'checking' && (
                         <p className="text-[#8E8E93] inline-flex items-center gap-1.5">
-                          <Loader2 className="w-3 h-3 animate-spin" /> Checking...
+                          <Loader2 className="w-3 h-3 animate-spin" /> Checking availability...
                         </p>
                       )}
                     </div>
                     <span className="text-[11px] text-[#8E8E93]">Letters, numbers &amp; hyphens</span>
                   </div>
+
+                  {usernameStatus === 'taken' && usernameSuggestions.length > 0 && (
+                    <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-[#6B7280]">Available:</span>
+                      {usernameSuggestions.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => {
+                            setUsernameTouched(true);
+                            setUsername(s);
+                          }}
+                          className="px-2.5 py-1 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] font-mono text-[12px] font-medium text-[#1C1C1E] transition-colors"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Group 3: Linkos Branding Visibility (Pro Show/Hide Control) */}

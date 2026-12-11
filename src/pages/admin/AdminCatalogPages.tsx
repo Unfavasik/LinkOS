@@ -13,6 +13,14 @@ import {
   Eye,
   Camera,
   Plus,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpToLine,
+  ArrowUpDown,
+  ListOrdered,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
@@ -21,10 +29,14 @@ import {
   templatePromoBadge,
   withPromoBadge,
   isProTemplate,
+  sortTemplatesByAdminOrder,
+  saveTemplatesOrder,
+  type TemplateServices,
 } from '../../lib/templateService';
 import { coverFor } from '../../data/templateCovers';
 import { StorageService } from '../../lib/storage';
 import { UploadProgressBar, useUploadProgress } from '../../components/UploadProgressBar';
+import { ProCornerRibbon, PromoTagBadge } from '../../components/templates/TemplateBadges';
 import {
   PageHeader,
   Badge,
@@ -57,6 +69,7 @@ interface TemplateRow {
   popularity: number | null;
   is_pro: boolean | null;
   is_active: boolean | null;
+  services?: TemplateServices | null;
   created_at: string;
 }
 
@@ -64,14 +77,15 @@ async function fetchTemplates(): Promise<TemplateRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data, error } = await supabase
     .from('templates')
-    .select('id, name, category, description, accent_color, cover_url, preview_url, tags, popularity, is_pro, is_active, created_at')
+    .select('id, name, category, description, accent_color, cover_url, preview_url, tags, popularity, is_pro, is_active, services, created_at')
     .order('popularity', { ascending: false })
     .limit(200);
   if (error) throw error;
-  return (data ?? []) as TemplateRow[];
+  return sortTemplatesByAdminOrder((data ?? []) as TemplateRow[]);
 }
 
 type AdminTemplateFilter = 'all' | 'pro' | 'free' | 'disabled';
+type AdminTemplateViewMode = 'grid' | 'list';
 
 export const AdminTemplatesPage: React.FC<{ proOnly?: boolean }> = ({ proOnly = false }) => {
   const { data: templates, error, mutate } = useSWR('admin-templates', fetchTemplates, { refreshInterval: 60_000 });
@@ -79,10 +93,16 @@ export const AdminTemplatesPage: React.FC<{ proOnly?: boolean }> = ({ proOnly = 
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<AdminTemplateFilter>(proOnly ? 'pro' : 'all');
+  const [viewMode, setViewMode] = useState<AdminTemplateViewMode>('list');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [promoteId, setPromoteId] = useState('');
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const syncedRef = useRef(false);
+  const touchDragIdRef = useRef<string | null>(null);
+  const dragOverIdRef = useRef<string | null>(null);
   const uploadProgress = useUploadProgress();
 
   useEffect(() => {
@@ -222,6 +242,115 @@ export const AdminTemplatesPage: React.FC<{ proOnly?: boolean }> = ({ proOnly = 
     }
   };
 
+  /** Commit a reordered visible list back into the master template list and save to Supabase. */
+  const commitVisibleOrder = async (nextVisibleRows: TemplateRow[], successMessage?: string) => {
+    if (!templates || templates.length === 0) return;
+    const prevMaster = templates;
+    const visibleIds = new Set(rows.map((r) => r.id));
+    let visibleIdx = 0;
+    const mergedMaster = prevMaster.map((item) => {
+      if (visibleIds.has(item.id)) {
+        const replacement = nextVisibleRows[visibleIdx++];
+        return replacement || item;
+      }
+      return item;
+    });
+
+    const stampedMaster: TemplateRow[] = mergedMaster.map((item, idx) => ({
+      ...item,
+      services: {
+        ...(item.services || {}),
+        tags: Array.isArray(item.services?.tags) ? item.services!.tags : [],
+        items: Array.isArray(item.services?.items) ? item.services!.items : [],
+        sort_order: idx + 1,
+      },
+    }));
+
+    setSavingOrder(true);
+    // Optimistic instant update in admin UI
+    mutate(stampedMaster, false);
+    try {
+      const res = await saveTemplatesOrder(stampedMaster);
+      if (res.error) throw new Error(res.error);
+      await globalMutate('template-overrides');
+      flashNotice('success', successMessage || 'Display order saved — users now see this order.');
+    } catch (e: any) {
+      mutate(prevMaster, false);
+      flashNotice('error', e?.message || 'Could not save template order.');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const reorderByIds = (sourceId: string, targetId: string) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    const fromIdx = rows.findIndex((r) => r.id === sourceId);
+    const toIdx = rows.findIndex((r) => r.id === targetId);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const next = [...rows];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    void commitVisibleOrder(next, `"${moved.name || moved.id}" moved to position #${toIdx + 1}.`);
+  };
+
+  const moveRowByStep = (id: string, delta: -1 | 1) => {
+    const idx = rows.findIndex((r) => r.id === id);
+    const targetIdx = idx + delta;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    void commitVisibleOrder(next, `"${moved.name || moved.id}" moved to #${targetIdx + 1}.`);
+  };
+
+  const moveRowToTop = (id: string) => {
+    const idx = rows.findIndex((r) => r.id === id);
+    if (idx <= 0) return;
+    const next = [...rows];
+    const [moved] = next.splice(idx, 1);
+    next.unshift(moved);
+    void commitVisibleOrder(next, `"${moved.name || moved.id}" pinned to #1 Top for all users.`);
+  };
+
+  // Touch & pointer drag handlers so mobile admins can drag rows smoothly by the grip handle
+  const startPointerDrag = (id: string, e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    touchDragIdRef.current = id;
+    dragOverIdRef.current = id;
+    setDraggingId(id);
+    setDragOverId(id);
+
+    const onMove = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const rowEl = el?.closest?.('[data-template-row-id]') as HTMLElement | null;
+      const overId = rowEl?.getAttribute('data-template-row-id');
+      if (overId && overId !== dragOverIdRef.current) {
+        dragOverIdRef.current = overId;
+        setDragOverId(overId);
+      }
+    };
+
+    const onEnd = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      const src = touchDragIdRef.current;
+      const dst = dragOverIdRef.current;
+      touchDragIdRef.current = null;
+      dragOverIdRef.current = null;
+      setDraggingId(null);
+      setDragOverId(null);
+      if (src && dst && src !== dst) {
+        reorderByIds(src, dst);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
   return (
     <div>
       <UploadProgressBar
@@ -315,14 +444,70 @@ export const AdminTemplatesPage: React.FC<{ proOnly?: boolean }> = ({ proOnly = 
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/templates/pro')}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF9500]/35 bg-[#FF9500]/10 hover:bg-[#FF9500]/18 text-[13px] font-semibold text-[#B45309] transition-colors"
-          >
-            <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-            Open Pro Templates Page
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* View Switcher: Order List vs Grid Cards */}
+            <div className="inline-flex items-center rounded-xl bg-white border border-[#E5E5EA] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                  viewMode === 'list' ? 'bg-[#111827] text-white' : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
+                }`}
+              >
+                <ListOrdered className="w-3.5 h-3.5" aria-hidden="true" />
+                Order List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                  viewMode === 'grid' ? 'bg-[#111827] text-white' : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                Cards
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/templates/pro')}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF9500]/35 bg-[#FF9500]/10 hover:bg-[#FF9500]/18 text-[13px] font-semibold text-[#B45309] transition-colors whitespace-nowrap"
+            >
+              <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+              Pro Page
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pro page view switcher */}
+      {proOnly && (
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <p className="text-[12px] text-[#6B7280]">
+            Drag rows or tap <strong className="text-[#111827]">Top</strong> / arrows to order Pro templates.
+          </p>
+          <div className="inline-flex items-center rounded-xl bg-white border border-[#E5E5EA] p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'list' ? 'bg-[#111827] text-white' : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
+              }`}
+            >
+              <ListOrdered className="w-3.5 h-3.5" aria-hidden="true" />
+              Order List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                viewMode === 'grid' ? 'bg-[#111827] text-white' : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+              Cards
+            </button>
+          </div>
         </div>
       )}
 
@@ -360,168 +545,404 @@ export const AdminTemplatesPage: React.FC<{ proOnly?: boolean }> = ({ proOnly = 
             }
           />
         </div>
+      ) : viewMode === 'list' ? (
+        <div className={`${PANEL} overflow-hidden`}>
+          {/* Reorder list header */}
+          <div className="px-4 py-3 border-b border-[#E5E5EA] bg-[#FAFAFC] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <ArrowUpDown className="w-4 h-4 text-[#007AFF] shrink-0" aria-hidden="true" />
+              <p className="text-[13px] font-medium text-[#3C3C43]">
+                Drag by handle or tap <span className="font-semibold text-[#111827]">Top / Up / Down</span> — position <span className="font-semibold text-[#111827] tabular-nums">#1</span> shows first to users.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] shrink-0">
+              {savingOrder ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" aria-hidden="true" />
+                  Saving order…
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
+                  Auto-saved
+                </>
+              )}
+            </span>
+          </div>
+
+          <ul className="divide-y divide-[#E5E5EA]" role="list" aria-label="Reorderable templates list">
+            {rows.map((t, idx) => {
+              const isPro = isProTemplate(t);
+              const promoBadge = templatePromoBadge(t);
+              const coverSrc = t.cover_url?.trim() || coverFor(t.id, t.category || 'Business');
+              const isBusy = busyId === t.id || savingOrder;
+              const isDragging = draggingId === t.id;
+              const isDropTarget = dragOverId === t.id && draggingId !== null && draggingId !== t.id;
+              const isFirst = idx === 0;
+              const isLast = idx === rows.length - 1;
+
+              return (
+                <li
+                  key={t.id}
+                  data-template-row-id={t.id}
+                  draggable={!savingOrder}
+                  onDragStart={(e) => {
+                    setDraggingId(t.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', t.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverId !== t.id) setDragOverId(t.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const srcId = draggingId || e.dataTransfer.getData('text/plain');
+                    setDraggingId(null);
+                    setDragOverId(null);
+                    if (srcId && srcId !== t.id) reorderByIds(srcId, t.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggingId(null);
+                    setDragOverId(null);
+                  }}
+                  className={`px-3 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors select-none ${
+                    isDragging
+                      ? 'bg-[#007AFF]/[0.07] opacity-80'
+                      : 'bg-white hover:bg-[#F9FAFB]'
+                  } ${isDropTarget ? 'border-t-2 border-t-[#007AFF]' : ''}`}
+                >
+                  {/* Left: drag handle + rank + thumbnail + info */}
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onPointerDown={(e) => startPointerDrag(t.id, e)}
+                      aria-label={`Drag to reorder ${t.name || t.id}`}
+                      title="Drag to reorder"
+                      className="touch-none cursor-grab active:cursor-grabbing w-9 h-10 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 transition-colors"
+                    >
+                      <GripVertical className="w-4 h-4" aria-hidden="true" />
+                    </button>
+
+                    <div
+                      className={`w-10 text-center shrink-0 tabular-nums font-bold ${
+                        isFirst ? 'text-[#007AFF]' : 'text-[#6B7280]'
+                      }`}
+                    >
+                      <span className="text-[14px] block leading-none">#{idx + 1}</span>
+                      {isFirst && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#007AFF] block mt-0.5">
+                          Top
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="relative w-16 h-10 rounded-lg overflow-hidden bg-[#18181B] border border-[#E5E5EA] shrink-0">
+                      <img
+                        src={coverSrc}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="text-[14px] font-semibold text-[#111827] truncate">
+                          {t.name || 'Untitled'}
+                        </p>
+                        {t.is_active === false && (
+                          <span className="text-[11px] font-semibold text-[#DC2626] shrink-0">Hidden</span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[12px] text-[#6B7280]">
+                        <span>{t.category || 'General'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className={isPro ? 'font-semibold text-[#B45309]' : ''}>
+                          {isPro ? 'Pro' : 'Free'}
+                        </span>
+                        {promoBadge && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-medium text-[#007AFF]">{promoBadge}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: one-tap Top / Up / Down + Quick Pro / Edit */}
+                  <div className="flex items-center justify-between sm:justify-end gap-1.5 pl-11 sm:pl-0 shrink-0">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={isFirst || isBusy}
+                        onClick={() => moveRowToTop(t.id)}
+                        title="Move to #1 Top"
+                        aria-label={`Move ${t.name || t.id} to top`}
+                        className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border border-[#007AFF]/30 bg-[#007AFF]/[0.08] hover:bg-[#007AFF]/15 text-[#007AFF] text-[12px] font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                      >
+                        <ArrowUpToLine className="w-3.5 h-3.5" aria-hidden="true" />
+                        Top
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isFirst || isBusy}
+                        onClick={() => moveRowByStep(t.id, -1)}
+                        title="Move up"
+                        aria-label={`Move ${t.name || t.id} up`}
+                        className="w-9 h-9 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ArrowUp className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isLast || isBusy}
+                        onClick={() => moveRowByStep(t.id, 1)}
+                        title="Move down"
+                        aria-label={`Move ${t.name || t.id} down`}
+                        className="w-9 h-9 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="h-5 w-px bg-[#E5E5EA] mx-0.5 hidden sm:block" aria-hidden="true" />
+
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => togglePro(t)}
+                        title={isPro ? 'Switch to Free' : 'Mark as Pro'}
+                        className={`h-9 px-2.5 rounded-lg border text-[12px] font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-50 whitespace-nowrap ${
+                          isPro
+                            ? 'bg-[#FF9500]/12 border-[#FF9500]/40 text-[#B45309] hover:bg-[#FF9500]/20'
+                            : 'bg-[#F2F2F7] border-[#E5E5EA] text-[#3C3C43] hover:bg-[#E5E5EA]'
+                        }`}
+                      >
+                        <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="hidden md:inline">{isPro ? 'Pro' : 'Free'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
+                        className="h-9 px-3 rounded-lg text-[12px] font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {rows.map((t, idx) => {
             const isPro = isProTemplate(t);
             const promoBadge = templatePromoBadge(t);
             const coverSrc = t.cover_url?.trim() || coverFor(t.id, t.category || 'Business');
-            const isBusy = busyId === t.id;
+            const isBusy = busyId === t.id || savingOrder;
+            const isDragging = draggingId === t.id;
+            const isDropTarget = dragOverId === t.id && draggingId !== null && draggingId !== t.id;
+            const isFirst = idx === 0;
 
             return (
-              <ScrollReveal
+              <div
                 key={t.id}
-                direction={idx % 3 === 0 ? 'left' : idx % 3 === 2 ? 'right' : 'down'}
-                distance={24}
-                delay={(idx % 3) * 0.04}
-                amount={0.08}
-                margin="0px 0px 0px 0px"
+                data-template-row-id={t.id}
+                draggable={!savingOrder}
+                onDragStart={(e) => {
+                  setDraggingId(t.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', t.id);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dragOverId !== t.id) setDragOverId(t.id);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const srcId = draggingId || e.dataTransfer.getData('text/plain');
+                  setDraggingId(null);
+                  setDragOverId(null);
+                  if (srcId && srcId !== t.id) reorderByIds(srcId, t.id);
+                }}
+                onDragEnd={() => {
+                  setDraggingId(null);
+                  setDragOverId(null);
+                }}
+                className={`${PANEL} relative overflow-hidden flex flex-col h-full transition-all ${
+                  isDragging ? 'opacity-65 scale-[0.99]' : ''
+                } ${isDropTarget ? 'ring-2 ring-[#007AFF]' : ''}`}
               >
-                <div className={`${PANEL} overflow-hidden flex flex-col h-full`}>
-                  {/* Cover image preview + quick cover change */}
-                  <div className="relative aspect-[16/9] w-full bg-[#18181B] overflow-hidden group">
-                    <img
-                      src={coverSrc}
-                      alt={`${t.name || t.id} cover`}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                {isPro && <ProCornerRibbon />}
 
-                    {/* Top badges */}
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {isPro && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-bold shadow-sm">
-                            <Crown className="w-3 h-3" aria-hidden="true" /> Pro
-                          </span>
-                        )}
-                        {promoBadge && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 text-[#111827] text-[11px] font-bold shadow-sm">
-                            <Sparkles className="w-3 h-3 text-[#007AFF]" aria-hidden="true" /> {promoBadge}
-                          </span>
-                        )}
-                      </div>
-                      <Badge tone={t.is_active === false ? 'red' : 'green'}>
-                        {t.is_active === false ? 'Off' : 'Active'}
-                      </Badge>
-                    </div>
+                {/* Cover image preview + quick cover change */}
+                <div className="relative aspect-[16/9] w-full bg-[#18181B] overflow-hidden group">
+                  <img
+                    src={coverSrc}
+                    alt={`${t.name || t.id} cover`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-                    {/* Quick Cover Upload Button + Avatar */}
-                    <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {t.preview_url?.trim() ? (
-                          <img
-                            src={t.preview_url.trim()}
-                            alt=""
-                            aria-hidden="true"
-                            className="w-9 h-9 rounded-full object-cover ring-2 ring-white/85 shrink-0 bg-white"
-                          />
-                        ) : (
-                          <span
-                            className="w-9 h-9 rounded-full ring-2 ring-white/85 flex items-center justify-center text-[13px] font-bold text-white shrink-0"
-                            style={{ background: t.accent_color || '#007AFF' }}
-                          >
-                            {(t.name || 'T').charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-bold text-white truncate drop-shadow-xs">
-                            {t.name || 'Untitled'}
-                          </p>
-                          <p className="text-[11px] text-white/80 truncate">{t.category || 'General'}</p>
-                        </div>
-                      </div>
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur text-white text-[11px] font-semibold cursor-pointer transition-colors shrink-0">
-                        <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                        Cover
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          disabled={isBusy}
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) uploadCoverForTemplate(t, f);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                    </div>
+                  {/* Top-left: rank + upgraded promo badge + off state */}
+                  <div className="absolute top-2.5 left-2.5 right-24 flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-black/70 backdrop-blur text-white text-[11px] font-bold tabular-nums cursor-grab"
+                      title="Drag card to reorder"
+                    >
+                      <GripVertical className="w-3 h-3 opacity-80" aria-hidden="true" />
+                      #{idx + 1}
+                    </span>
+                    {promoBadge && <PromoTagBadge badge={promoBadge} size="sm" />}
+                    {t.is_active === false && (
+                      <Badge tone="red">Hidden</Badge>
+                    )}
                   </div>
 
-                  {/* Body + Inline Pro & Badge controls */}
-                  <div className="p-4 flex flex-col flex-1">
-                    {t.description && (
-                      <p className="text-[13px] leading-[1.45] text-[#3C3C43] line-clamp-2">{t.description}</p>
-                    )}
+                  {/* Quick Cover Upload Button + Avatar */}
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {t.preview_url?.trim() ? (
+                        <img
+                          src={t.preview_url.trim()}
+                          alt=""
+                          aria-hidden="true"
+                          className="w-9 h-9 rounded-full object-cover ring-2 ring-white/85 shrink-0 bg-white"
+                        />
+                      ) : (
+                        <span
+                          className="w-9 h-9 rounded-full ring-2 ring-white/85 flex items-center justify-center text-[13px] font-bold text-white shrink-0"
+                          style={{ background: t.accent_color || '#007AFF' }}
+                        >
+                          {(t.name || 'T').charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-bold text-white truncate drop-shadow-xs">
+                          {t.name || 'Untitled'}
+                        </p>
+                        <p className="text-[11px] text-white/80 truncate">{t.category || 'General'}</p>
+                      </div>
+                    </div>
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur text-white text-[11px] font-semibold cursor-pointer transition-colors shrink-0">
+                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                      Cover
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={isBusy}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) uploadCoverForTemplate(t, f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
 
-                    {/* Quick Tier & Badge Controls */}
-                    <div className="mt-3 grid grid-cols-2 gap-2">
+                {/* Body + Inline Pro & Badge controls */}
+                <div className="p-4 flex flex-col flex-1">
+                  {t.description && (
+                    <p className="text-[13px] leading-[1.45] text-[#3C3C43] line-clamp-2">{t.description}</p>
+                  )}
+
+                  {/* Quick Tier & Badge Controls */}
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => togglePro(t)}
+                      className={`h-9 px-2.5 rounded-xl border text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${
+                        isPro
+                          ? 'bg-[#FF9500]/12 border-[#FF9500]/40 text-[#B45309] hover:bg-[#FF9500]/20'
+                          : 'bg-[#F2F2F7] border-[#E5E5EA] text-[#3C3C43] hover:bg-[#E5E5EA]'
+                      }`}
+                    >
+                      <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      {isPro ? 'Pro Tier' : 'Set as Pro'}
+                    </button>
+
+                    <select
+                      aria-label={`Badge for ${t.name || t.id}`}
+                      disabled={isBusy}
+                      value={promoBadge || ''}
+                      onChange={(e) => updateBadge(t, e.target.value)}
+                      className="h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-2.5 text-[12px] font-semibold text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:bg-white transition-colors disabled:opacity-50"
+                    >
+                      <option value="">No Badge</option>
+                      {PROMO_BADGES.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Footer actions + Move to Top */}
+                  <div className="mt-auto pt-3 mt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        disabled={isBusy}
-                        onClick={() => togglePro(t)}
-                        className={`h-9 px-2.5 rounded-xl border text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${
-                          isPro
-                            ? 'bg-[#FF9500]/12 border-[#FF9500]/40 text-[#B45309] hover:bg-[#FF9500]/20'
-                            : 'bg-[#F2F2F7] border-[#E5E5EA] text-[#3C3C43] hover:bg-[#E5E5EA]'
-                        }`}
+                        disabled={isFirst || isBusy}
+                        onClick={() => moveRowToTop(t.id)}
+                        title="Move to #1 Top"
+                        className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-[#007AFF]/30 bg-[#007AFF]/[0.08] hover:bg-[#007AFF]/15 text-[#007AFF] text-[11px] font-semibold disabled:opacity-35 transition-colors whitespace-nowrap"
                       >
-                        <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        {isPro ? 'Pro Tier' : 'Set as Pro'}
+                        <ArrowUpToLine className="w-3 h-3" aria-hidden="true" />
+                        Top
                       </button>
-
-                      <select
-                        aria-label={`Badge for ${t.name || t.id}`}
-                        disabled={isBusy}
-                        value={promoBadge || ''}
-                        onChange={(e) => updateBadge(t, e.target.value)}
-                        className="h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-2.5 text-[12px] font-semibold text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:bg-white transition-colors disabled:opacity-50"
+                      <button
+                        type="button"
+                        disabled={isFirst || isBusy}
+                        onClick={() => moveRowByStep(t.id, -1)}
+                        aria-label={`Move ${t.name || t.id} up`}
+                        className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] flex items-center justify-center disabled:opacity-35 transition-colors"
                       >
-                        <option value="">No Badge</option>
-                        {PROMO_BADGES.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
+                        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
                     </div>
-
-                    {/* Footer actions */}
-                    <div className="mt-auto pt-3 mt-3 border-t border-[#E5E5EA] flex items-center justify-between gap-2">
-                      <span className="text-[12px] text-[#6B7280] tabular-nums">Pop: {t.popularity ?? 0}</span>
-                      <div className="flex items-center gap-1.5">
-                        <a
-                          href={`/templates/preview/${t.id}`}
-                          className="p-2 rounded-lg border border-[#E5E5EA] bg-white text-[#3C3C43] hover:bg-[#F2F2F7] transition-colors"
-                          title="Preview live template"
-                          aria-label={`Preview ${t.name || t.id}`}
-                        >
-                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
-                          className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] transition-colors"
-                        >
-                          <span className="inline-flex items-center gap-1">
-                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                            Edit Studio
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleActive(t)}
-                          disabled={isBusy}
-                          className="px-2.5 py-1.5 rounded-lg text-[12px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
-                        >
-                          {t.is_active === false ? 'Enable' : 'Hide'}
-                        </button>
-                      </div>
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={`/templates/preview/${t.id}`}
+                        className="p-2 rounded-lg border border-[#E5E5EA] bg-white text-[#3C3C43] hover:bg-[#F2F2F7] transition-colors"
+                        title="Preview live template"
+                        aria-label={`Preview ${t.name || t.id}`}
+                      >
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/admin/templates/${t.id}/edit`)}
+                        className="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#007AFF] text-white hover:bg-[#0066D6] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          Edit Studio
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(t)}
+                        disabled={isBusy}
+                        className="px-2.5 py-1.5 rounded-lg text-[12px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
+                      >
+                        {t.is_active === false ? 'Enable' : 'Hide'}
+                      </button>
                     </div>
                   </div>
                 </div>
-              </ScrollReveal>
+              </div>
             );
           })}
         </div>

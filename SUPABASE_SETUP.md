@@ -1,159 +1,212 @@
-# LinkOS — Supabase Setup Rules (সম্পূর্ণ গাইড)
+# LinkOS — Complete Supabase Setup & Server-Side Security Guide
 
-এই ফাইলে LinkOS প্রজেক্টের Supabase সেটআপের **সব নিয়ম, টেবিল, আর করণীয়** লেখা আছে।
-নতুন কেউ সেটআপ করলে বা কিছু কাজ না করলে এই ফাইল ফলো করুন।
+এই গাইডে LinkOS অ্যাপের **সমস্ত ডেটাবেস টেবিল, মাইগ্রেশন ফাইল, সার্ভার-সাইড সিকিউরিটি ট্রিগার, RLS পলিসি, Storage বাকেট, Auth সেটিংস এবং Verification কুয়েরি** ধাপে ধাপে দেওয়া আছে।
 
----
-
-## ১. কাঠামো (Architecture) — কীভাবে অ্যাপ Supabase ব্যবহার করে
-
-- LinkOS হলো React + Vite SPA; browser app `@supabase/supabase-js` দিয়ে Supabase Auth ও database-এ যায়।
-- ব্যবহারকারীর পরিচয় verified Supabase session থেকে আসে; admin/support/owner capability `admins` টেবিলের সক্রিয় role থেকে যাচাই হয়। localStorage বা profile-এর `role` authorization নয়।
-- **RLS সব public application table-এ চালু রাখতে হবে।** anon/publishable key public; তা কখনো private table access-এর বিকল্প নয়। access নির্ধারণ করে table grants ও RLS policies।
-- Service-role/secret key browser bundle-এ দেওয়া যাবে না।
-
-> **মূল নিয়ম:** কোনো troubleshooting-এর জন্য RLS বন্ধ করবেন না। সমস্যা হলে Supabase logs, session, grants এবং policy predicates যাচাই করুন।
+সমস্ত গুরুত্বপূর্ণ ওয়ার্কফ্লো (প্ল্যান লিমিট, এক টেমপ্লেটে একবারই ওয়েবসাইট, গ্লোবাল ইউনিক ইউআরএল/ইউজারনেম, Pro ব্র্যান্ডিং লক, অ্যাডমিন রোল কন্ট্রোল, স্যালন লাইভ কিউ/অর্ডার ভ্যালিডেশন, ফাইল আপলোড আইসোলেশন) **সরাসরি Supabase PostgreSQL সার্ভারে এনফোর্স করা হয়েছে**, তাই কেউ ব্রাউজার DevTools বা সরাসরি REST API কল করেও নিয়ম ভাঙতে বা ডেটা হ্যাক করতে পারবে না।
 
 ---
 
-## ২. Environment Variables (প্রজেক্টে আগে থেকেই সেট করা)
+## ১. Environment Variables (`.env` / Hosting)
 
-| Variable | কাজ |
-|---|---|
-| `SUPABASE_URL` | প্রজেক্টের REST API ঠিকানা |
-| `SUPABASE_PUBLISHABLE_KEY` | ব্রাউজার (anon) কী — অ্যাপ এটা দিয়ে চলে |
-| `SUPABASE_SECRET_KEY` | সার্ভিস কী — শুধু স্ক্রিপ্ট/টেস্টে, কখনো ব্রাউজারে নয় |
-| `SUPABASE_JWKS_URL` | JWT ভেরিফিকেশন (ভবিষ্যতের জন্য) |
-| `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` | ডেভ রিডাইরেক্ট |
+লোকাল ডেভেলপমেন্টের জন্য `.env` ফাইলে এবং Production হোস্টিংয়ে (Vercel / Netlify / Cloudflare) শুধুমাত্র নিচের দুটি **পাবলিক** ভ্যারিয়েবল সেট করুন:
 
-এগুলো Vercel ইন্টিগ্রেশন থেকে অটো ইনজেক্ট হয় — **আলাদা করে যোগ করতে হয় না।**
-
----
-
-## ৩. ব্যবহৃত public table (১৯টি) এবং প্রতিটির কাজ
-
-| টেবিল | কাজ | কে লেখে |
-|---|---|---|
-| `templates` | টেমপ্লেট ক্যাটালগ — নাম, বর্ণনা, কভার, অ্যাভাটার, badge, Pro ফ্ল্যাগ | অ্যাডমিন প্যানেল |
-| `admins` | কোন ইমেইল অ্যাডমিন (`is_active = true`) | অ্যাডমিন প্যানেল |
-| `admin_invites` | নতুন অ্যাডমিন ইনভাইট | অ্যাডমিন প্যানেল |
-| `profiles` | **প্রতিটি ইউজারের পুরো সাইট ডেটা** — নাম, লোগো, কভার, সার্ভিস, রঙ, টেমপ্লেট, প্ল্যান, publish স্টেট | ইউজার (Use this Template / এডিটর) |
-| `products` | ইউজারের প্রোডাক্ট/মেনু আইটেম | ইউজার |
-| `orders` | অর্ডার | ইউজার |
-| `customers` | কাস্টমার লিস্ট | ইউজার |
-| `links` | ইউজারের লিংক | ইউজার |
-| `queue_entries` | কিউ সিস্টেমের এন্ট্রি | ইউজার |
-| `analytics_events` | ভিজিট/ক্লিক ট্র্যাকিং | অ্যাপ অটো |
-| `user_profiles` | Auth user-এর role/display metadata | ইউজার নিজের; owner/admin role নিয়ন্ত্রণ করে |
-| `support_tickets` | ইউজার সাপোর্ট অনুরোধ ও উত্তর | ইউজার, support/admin |
-| `feedback` | রেটিং/ফিডব্যাক ও staff response | ইউজার, support/admin |
-| `guides` | সহায়ক প্রকাশিত কনটেন্ট | অ্যাডমিন |
-| `announcements` | প্রকাশিত ঘোষণা | অ্যাডমিন |
-| `websites` | template দিয়ে বানানো live/draft website | মালিক, admin |
-| `user_notifications` | broadcast বা নির্দিষ্ট user notification | owner/admin |
-| `needle_chats` | user-এর assistant chat data | নিজ user, owner/admin read |
-| `saved_templates` | user-এর saved template তালিকা | নিজ user |
-
----
-
-## ৪. RLS নিয়ম — সবচেয়ে গুরুত্বপূর্ণ ধাপ
-
-### Production security state
-
-- 2026-09-26-এ LinkOS-এর ১৯টি public application table-এ RLS enable করা হয়েছে।
-- Anonymous visitor কেবল প্রকাশিত business content পড়তে পারে এবং সীমিত public workflows—analytics, order, queue, feedback, guest support-ticket—submit করতে পারে। private data সরাসরি পড়তে পারে না।
-- Signed-in user নিজের profile ও ব্যবসার data-তে সীমাবদ্ধ। Admin/support/owner access `admins` টেবিলের active role অনুযায়ী আলাদা।
-- `storage.objects`-এ পুরোনো unrestricted `allow all object access` policy সরিয়ে public logo/product read ও user-UUID-folder scoped write বসানো হয়েছে।
-
-### নতুন/পরিবর্তিত database install
-
-Migration files-ই authoritative; Supabase Dashboard-এ গিয়ে RLS disable করার কোনো manual SQL চালাবেন না। Existing project-এ `supabase/migrations/20260925_linkos_least_privilege_rls.sql` apply হয়েছে। Fresh setup-এ project-এর documented Supabase migration workflow দিয়ে migrations apply করুন এবং `README`/release notes-এর sequence অনুসরণ করুন।
-
-### GRANT ও RLS একসাথে
-
-- GRANT privilege শুধু operation চালানোর সামর্থ্য দেয়; RLS প্রতিটি row-তে অনুমতি যাচাই করে। দুইটিই মিলতে হবে।
-- RLS বন্ধ করা **সমাধান নয়**—anon key দিয়ে private row leak বা overwrite হতে পারে।
-- RLS failure হলে `auth.uid()`, session email, table grants, column grants, policy predicates এবং Supabase logs যাচাই করুন। Admin role app cache/email allowlist দিয়ে সেট করবেন না।
-
-### যাচাই
-
-```sql
-select c.relname as table_name,
-       c.relrowsecurity as rls_enabled,
-       c.relforcerowsecurity as rls_forced
-from pg_class c
-join pg_namespace n on n.oid = c.relnamespace
-where n.nspname = 'public' and c.relkind = 'r'
-  and c.relname = any(array[
-    'profiles','user_profiles','products','links','analytics_events','customers',
-    'orders','queue_entries','admins','admin_invites','support_tickets','feedback',
-    'templates','guides','announcements','websites','user_notifications',
-    'needle_chats','saved_templates'
-  ])
-order by c.relname;
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_PUBLIC_KEY
 ```
 
-১৯টি application table-এই `rls_enabled = true` প্রত্যাশিত। Policy/grant audit ছাড়া কোনো table-এ RLS disable করবেন না।
+> **সতর্কতা (গুরুত্বপূর্ণ):**
+> - **কখনই** `service_role` key বা database password ফ্রন্টএন্ড কোড, `.env` (`VITE_*`), বা GitHub-এ রাখবেন না।
+> - শুধুমাত্র `anon` (publishable) key ফ্রন্টএন্ডে থাকবে; সমস্ত সুরক্ষা Supabase-এর **RLS + FORCE RLS + PostgreSQL Triggers** দিয়ে সার্ভার-সাইডে পরিচালিত হবে।
 
 ---
 
-## ৫. `templates` টেবিল — স্কিমা ও নিয়ম
+## ২. ডেটাবেস Schema ও সমস্ত Migration ফাইল চালানোর সঠিক ক্রম
 
-### কলাম
-`id, name, category, description, tags (jsonb array), theme, accent_color, button_style, font_family, layout, popularity, is_pro, industry_id, queue_type, queue_label, services, preview_url, cover_url, is_active, created_at, updated_at`
+আপনি দুটি উপায়ে সমস্ত মাইগ্রেশন আপনার Supabase প্রোজেক্টে অ্যাপ্লাই করতে পারেন।
 
-### নিয়ম
-1. **শুধু ৩টি টেমপ্লেট থাকবে** — অন্য কোনো রো যোগ করবেন না:
+### উপায় A: Supabase CLI দিয়ে এক কমান্ডে (Recommended)
 
-| id | নাম | ক্যাটাগরি |
-|---|---|---|
-| `cafe-pro` | Urban Brew Café | Food & Cafe |
-| `autocare-pro` | AutoCare Service Centre | Services |
-| `godi-royal` | Rofik Godi Centre | Retail |
+```bash
+# ১. Supabase CLI লগইন ও প্রোজেক্ট লিঙ্ক করুন
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
 
-2. **`id` কোডের টেমপ্লেট id-র সাথে মিলতে হবে** (`src/data/templates.ts`) — না মিললে প্রিভিউতে অ্যাডমিনের এডিট দেখাবে না।
-3. **`tags` কলাম দুই কাজ করে:**
-   - Badge tag: `Bestseller` / `New` / `Pro` / `Hot` — গ্যালারি কার্ডে রঙিন ব্যাজ
-   - সার্চ ট্যাগ: `cafe`, `car seat covers` ইত্যাদি
-   - অ্যাডমিন এডিটর badge বদলালে সার্চ ট্যাগ অক্ষত থাকে — হাতে এডিট করলে দুটোই একসাথে রাখুন।
-4. **`Pro` badge ��া `is_pro = true`** মানে free ইউজারকে প্রিমিয়াম কিনতে হবে (paywall)।
-5. **`is_active = false`** করলে টেমপ্লেট গ্যালারি থেকে হাইড হয়ে যায়।
-6. **`cover_url`** = কার্ড + প্রিভিউ হিরো ব্যাকগ্রাউন্ড, **`preview_url`** = গোল অ্যাভাটার/লোগো।
+# ২. আগে থেকে বেস স্কিমা না থাকলে SQL Editor-এ supabase/schema.sql একবার চালান,
+#    তারপর সমস্ত মাইগ্রেশন একসাথে পুশ করুন:
+npx supabase db push
+```
 
-### অ্যাডমিন এডিট → ইউজার প্রিভিউ কীভাবে যায়
-- অ্যাডমিন প্যানেল (`/admin/templates` → Edit) সেভ করলে `templates` টেবিল আপডেট হয়।
-- ইউজারের গ্যালারি/প্রিভিউ পেজ SWR (`template-overrides` কী) দিয়ে টেবিল থেকে ওভাররাইড টেনে লোকাল টেমপ্লেটের উপর মার্জ করে — তাই অ্যাডমিন বদলালে ইউজারের প্রিভিউতে সাথে সাথে নতুন ভার্সন দেখায়।
+### উপায় B: Supabase Dashboard → SQL Editor দিয়ে ম্যানুয়ালি
 
----
+**নতুন (ফ্রেশ) প্রোজেক্ট হলে** প্রথমে `supabase/schema.sql` চালান। এরপর নিচের তালিকা অনুযায়ী **ঠিক এই সিরিয়ালে** প্রতিটি মাইগ্রেশন ফাইল SQL Editor-এ চালান (আগের কোনো মাইগ্রেশন ইতিমধ্যে চালানো থাকলে শুধু বাকি নতুনগুলো চালালেই হবে — সব ফাইলই নিরাপদে পুনরায় চালানো যায় / idempotent):
 
-## ৬. `profiles` টেবিল — ইউজারের সাইট (অ্যাডমিন টেমপ্লেট এডিট এটায় ঢোকে না)
-
-- ইউজার "Use this Template" চাপলে টেমপ্লেটের ডেটা **কপি হয়ে** তার `profiles` রো-তে চলে যায় (নিজের নাম, লোগো, রঙসহ)।
-- পরে অ্যাডমিন টেমপ্লেট যতই বদলাক, **পাবলিশড ইউজার সাইট কখনো বদলাবে না** — শুধু প্রিভিউ বদলায়। এটা ইচ্ছাকৃত নিয়ম।
-- গুরুত্বপূর্ণ কলাম: `user_id` (মালিক), `template_id`, `plan` (free/premium — Pro আনলক), `is_published`, `is_suspended`, `accent_color`, `logo_url`, `cover_url`।
-
----
-
-## ৭. অ্যাডমিন চেনার নিয়ম
-
-- Admin access কেবল authenticated Supabase session-এর সাথে মেলা `admins` row এবং `is_active = true` থেকে আসে। Roles: `owner`, `admin`, `support`।
-- `owner` admin membership/invite পরিচালনা করতে পারে; `admin` operational/catalog/content data পরিচালনা করে; `support` support tickets/feedback-এ সীমিত।
-- নিজের `admins.role`, `profiles.role` বা localStorage edit করে privilege পাওয়া যায় না। Browser/email allowlist authorization নয়।
-- Admin যোগ করতে app-এর `/admin` → People → Admins invitation flow ব্যবহার করুন; সরাসরি client-side SQL/anon key দিয়ে privilege grant করবেন না।
-
----
-
-## ৮. নতুন প্রজেক্টে পুরো সেটআপ চেকলিস্ট
-
-1. ☐ Supabase প্রজেক্ট তৈরি ও environment variables সংযুক্ত করুন।
-2. ☐ Repository migration workflow দিয়ে সব `supabase/migrations` apply করুন।
-3. ☐ `supabase/schema.sql` ও migration sequence-এর সাথে schema মিলিয়ে নিন।
-4. ☐ ১৯টি LinkOS public application table-এ RLS enabled আছে নিশ্চিত করুন; **RLS disable করবেন না**।
-5. ☐ `templates`-এ প্রত্যাশিত seed rows আছে যাচাই করুন।
-6. ☐ Owner account/admin invite-টি authenticated invite flow দিয়ে স্থাপন করুন।
-7. ☐ Anonymous, signed-in user, support, admin ও owner role test করুন; private data cross-account দেখা যায় কি না যাচাই করুন।
-8. ☐ Public website, checkout/order, queue, feedback, uploads ও dashboard CRUD-এ smoke test চালান।
+| ক্রম | ফাইল (`supabase/migrations/...`) | কী কাজ করে (Server-Side) |
+|---:|---|---|
+| ০ | `supabase/schema.sql` | বেস টেবিল তৈরি (`profiles`, `plan_catalog`, `user_profiles`, `products`, `links`, `analytics_events`, `customers`, `orders`, `queue_entries`, `admins`, `admin_invites`, `support_tickets`, `feedback`, `templates`, `guides`, `announcements`, `websites`, `user_notifications`, `needle_chats`, `saved_templates`) |
+| ১ | `20260921_fix_queue_view_and_optimize_auth_rls.sql` | `queue_status` ভিউয়ে `security_invoker` ও `security_barrier` চালু এবং ওয়েবসাইট RLS অপ্টিমাইজেশন |
+| ২ | `20260921_force_rls_on_all_linkos_public_tables.sql` | সমস্ত পাবলিক টেবিলে `FORCE ROW LEVEL SECURITY` চালু |
+| ৩ | `20260922_needle_profile_fields.sql` | প্রোফাইলে `social_links` ও `whatsapp_enabled` কলাম যোগ |
+| ৪ | `20260925_linkos_least_privilege_rls.sql` | Least-privilege RLS, `is_linkos_owner` / `is_linkos_manager` / `is_linkos_staff` RBAC হেল্পার, অ্যাডমিন ইনভাইট রিডিম, সাপোর্ট টিকিট ও প্রোফাইল ফিল্ড গার্ড |
+| ৫ | `20260926_align_template_catalog.sql` | স্ট্যান্ডার্ড টেমপ্লেট ক্যাটালগ সিড ও অ্যালাইনমেন্ট |
+| ৬ | `20260926_revoke_unneeded_linkos_function_execute.sql` | ইন্টারনাল ট্রিগার ফাংশন থেকে পাবলিক `EXECUTE` অ্যাক্সেস বাতিল এবং `public_profiles` ও `public_websites` সিকিউরিটি-ব্যারিয়ার ভিউ |
+| ৭ | `20261207_separate_account_and_page_usernames.sql` | অ্যাকাউন্ট ইউজারনেম (`user_profiles`) ও পেজ ইউজারনেম (`profiles`) আলাদা ও চেক RPC |
+| ৮ | `20261209_fix_auth_user_profile_trigger_context.sql` | নতুন সাইনআপে `auth.users` ট্রিগার কনটেক্সট ফিক্স |
+| ৯ | `20261210_admin_account_visibility.sql` | ভেরিফায়েড স্টাফদের জন্য অ্যাডমিন প্যানেলে ইউজার তালিকা দেখার পলিসি |
+| ১০ | `20261210_admin_assign_user_plan.sql` | শুধুমাত্র `owner`/`admin`-এর জন্য ইউজারের প্ল্যান পরিবর্তনের নিরাপদ `admin_assign_user_plan` RPC |
+| ১১ | `20261210_configurable_plan_catalog.sql` | ডাইনামিক `plan_catalog` টেবিল (Free / Starter / Pro) ও প্রাইসিং/কোটা ম্যানেজমেন্ট |
+| ১২ | `20261210_global_maintenance_mode.sql` | গ্লোবাল মেইনটেনেন্স মোড (`system_settings`) — শুধু `owner`/`admin` পরিবর্তন করতে পারবে |
+| ১৩ | `20261210_website_analytics_visibility.sql` | ওয়েবসাইট-লেভেল অ্যানালিটিক্স হেল্পার (`owns_linkos_website`, `is_public_linkos_website_id`) |
+| ১৪ | `20261210162400_add_monthly_plan_discount.sql` | প্ল্যান ক্যাটালগে মান্থলি ডিসকাউন্ট কলাম |
+| ১৫ | `20261210162900_starter_three_websites.sql` | Starter প্ল্যানে ৩টি ওয়েবসাইট লিমিট আপডেট |
+| ১৬ | `20261210163400_normalize_plan_features.sql` | প্ল্যান ফিচার লিস্ট নরমালাইজেশন |
+| ১৭ | `20261210163700_restore_free_plan_benefits.sql` | Free প্ল্যান বেনিফিট অ্যালাইনমেন্ট |
+| ১৮ | `20261210163900_remove_free_website_feature_copy.sql` | Free প্ল্যান ফিচার টেক্সট ক্লিনআপ |
+| ১৯ | `20261210164200_remove_plan_storage_quotas.sql` | স্টোরেজ কোটা কপি ক্লিনআপ |
+| ২০ | `20261210170000_enforce_plan_limits.sql` | সার্ভার-সাইডে প্ল্যান কোটা, প্রো টেমপ্লেট ও কাস্টম স্লাগ এনফোর্সমেন্ট |
+| ২১ | `20261210180000_account_deletion_requests.sql` | ৭-দিনের গ্রেস পিরিয়ড সহ `account_deletion_requests` টেবিল ও ইউজার ক্যানসেল/রিকোয়েস্ট RPC |
+| ২২ | `20261211_salon_template_and_queue.sql` | স্যালন টেমপ্লেট (`salon-pro`), `queue_entries.customer_photo`, `service_price`, ও `orders.customer_photo` / `token` |
+| **২৩** | **`20261211180000_server_side_workflow_hardening.sql`** | **সম্পূর্ণ সার্ভার-সাইড অ্যান্টি-হ্যাক হার্ডেনিং (নিচে বিস্তারিত দেখুন)** |
 
 ---
 
-*সর্বশেষ আপডেট: ২৬ সেপ্টেম্বর ২০২৬ — ১৯টি public table-এ RLS, least-privilege policies, ও role-based access hardening।*
+## ৩. সার্ভার-সাইডে কী কী সুরক্ষা (Anti-Tamper Rules) চালু করা হয়েছে?
+
+`20261211180000_server_side_workflow_hardening.sql` চালানোর পর নিচের প্রতিটি নিয়ম **PostgreSQL ডাটাবেস লেভেলে** লক হয়ে যাবে:
+
+1. **সকল ২২+ টেবিলে RLS + FORCE RLS:** কোনো টেবিলই আনঅথরাইজড ইউজার বা অ্যাকাউন্টের বাইরে রিড/রাইট করা যাবে না।
+2. **এক টেমপ্লেটে একবারই ওয়েবসাইট (One Website Per Template):** একই ইউজার একই `template_id` দিয়ে দ্বিতীয় ওয়েবসাইট তৈরি করতে চাইলে ডাটাবেস ট্রিগার ও ইউনিক ইনডেক্স তা ব্লক করবে। আগে পুরোনো ওয়েবসাইট ডিলিট করতে হবে।
+3. **গ্লোবাল ইউনিক পেজ অ্যাড্রেস ও রিজার্ভড নাম ব্লক:** `websites.slug`, `profiles.username`, এবং `user_profiles.username` — তিন টেবিল জুড়ে ইউনিকনেস ডাটাবেস ট্রিগার দিয়ে এনফোর্স করা হয়। কেউ অন্য ইউজারের নাম বা সিস্টেম রুট (`admin`, `dashboard`, `login`, `api`, `site`, `pricing`, `templates` ইত্যাদি) নিতে পারবে না।
+4. **প্ল্যান ও রোল স্পুফিং প্রতিরোধ:** সাধারণ ইউজার কখনোই নিজের `plan`, `role`, `verified`, `is_suspended`, বা `owner_id` পরিবর্তন করতে পারবে না। শুধু ভেরিফায়েড `owner` / `admin` `admin_assign_user_plan` RPC দিয়ে প্ল্যান বদলাতে পারবে।
+5. **প্ল্যান কোটা, প্রো টেমপ্লেট ও ব্র্যান্ডিং লক:**
+   - Free / Starter / Pro ওয়েবসাইট ও প্রোডাক্ট কোটা সরাসরি `public.plan_catalog` থেকে যাচাই হয়।
+   - Pro মার্ক করা টেমপ্লেট (`templates.is_pro = true`) ফ্রি ইউজার API কল করেও ব্যবহার করতে পারবে না।
+   - যে প্ল্যানে `"Remove Linkos branding"` নেই, সেই ইউজার `show_branding = false` পাঠালেও সার্ভার তা জোর করে `true` করে দেয় (সেভ ও পাবলিক ভিউ দুটোতেই)।
+   - যে প্ল্যানে ডিসকাউন্ট নেই, সেই ইউজারের প্রোডাক্টের `discount_pct` ও `offer_price` সার্ভার অটোমেটিক `null` করে দেয়।
+6. **কাস্টমারের ফোন নম্বর প্রাইভেসি (`public_queue_entries`):**
+   - স্যালন ওয়েবসাইটের পাবলিক ভিজিটররা `public_queue_entries` ভিউ থেকে লাইভ লাইন ও নিজের টোকেন নম্বর দেখতে পাবে, কিন্তু অন্য কাস্টমারের `customer_phone` কখনোই দেখতে পারবে না।
+   - শুধুমাত্র স্যালন ওনার (নিজের ড্যাশবোর্ডে) এবং ভেরিফায়েড স্টাফ সম্পূর্ণ `queue_entries` ও `orders` দেখতে পারবে।
+7. **স্যালন কিউ ও অর্ডার অ্যান্টি-ট্যাম্পারিং:**
+   - পাবলিক ভিজিটর বুকিং করলে স্ট্যাটাস সার্ভার থেকে বাধ্যতামূলক `waiting` (queue) ও `pending` (order) সেট হয়।
+   - একই সময়ে দুজন বুকিং করলেও `pg_advisory_xact_lock` দিয়ে সার্ভার অটোমেটিক সিরিয়াল টোকেন নম্বর দেয় (ডুপ্লিকেট টোকেন হবে না)।
+   - কাস্টমারের ছবি শুধুমাত্র বৈধ `https://`, `/`, বা ছোট `data:image/(webp|jpeg|png);base64` (সর্বোচ্চ ~350KB) হতে হবে — ক্ষতিকর স্ক্রিপ্ট URL ব্লক হবে।
+   - লাইভ `/site/<slug>` ওয়েবসাইটের `website.id` দিয়ে বুকিং, অর্ডার ও অ্যানালিটিক্স সম্পূর্ণ সাপোর্টেড।
+8. **Storage UUID ফোল্ডার আইসোলেশন:**
+   - লগইন করা ইউজার শুধুমাত্র নিজের `{auth.uid()}/...` ফোল্ডারেই ছবি/ভিডিও আপলোড, আপডেট বা ডিলিট করতে পারবে। অন্য কারো ফাইল মুছতে বা বদলাতে পারবে না।
+9. **৭-দিনের অ্যাকাউন্ট ডিলিট পার্জ ফিক্স:**
+   - `purge_expired_account_deletions()` সঠিকভাবে `queue_entries`, `orders`, `customers`, `analytics_events`, `products`, `links`, `websites`, `profiles`, `user_profiles`, `saved_templates`, `user_notifications`, `support_tickets`, `needle_chats` এবং `auth.users` পরিষ্কার করে।
+10. **Least-Privilege Function Grants:** সমস্ত ইন্টারনাল ট্রিগার ও পার্জ ফাংশন থেকে `public`, `anon`, `authenticated` এর `EXECUTE` অনুমতি বাতিল করা হয়েছে।
+
+---
+
+## ৪. Supabase Dashboard-এ যে ম্যানুয়াল সেটিংসগুলো করতে হবে
+
+SQL মাইগ্রেশন চালানোর পর **Supabase Dashboard**-এ নিচের ৫টি ধাপ অবশ্যই কনফিগার করুন:
+
+### ধাপ ৪.১ — Storage Buckets তৈরি করুন
+
+**Dashboard → Storage → New bucket** এ গিয়ে নিচের বাকেটগুলো তৈরি করুন:
+
+| Bucket Name | Public Bucket? | File Size Limit | Allowed MIME Types |
+|---|---:|---:|---|
+| `logos` | **ON (Public)** | `5 MB` | `image/jpeg, image/png, image/webp, image/svg+xml` |
+| `products` | **ON (Public)** | `100 MB` *(ভিডিও সাপোর্ট থাকলে)* অথবা `10 MB` | `image/jpeg, image/png, image/webp, image/svg+xml, video/mp4, video/webm` |
+| `avatars` | **ON (Public)** | `5 MB` | `image/jpeg, image/png, image/webp` |
+| `covers` | **ON (Public)** | `10 MB` | `image/jpeg, image/png, image/webp` |
+| `site-assets` | **ON (Public)** | `10 MB` | `image/jpeg, image/png, image/webp, image/svg+xml` |
+
+> নোট: Upload/Update/Delete-এর জন্য RLS পলিসি ইতিমধ্যেই `20261211180000_server_side_workflow_hardening.sql` দ্বারা `storage.objects`-এ সেট হয়ে গেছে। Dashboard থেকে নতুন কোনো "Allow all" পলিসি যোগ করবেন না।
+
+### ধাপ ৪.২ — Authentication সেটিংস
+
+**Dashboard → Authentication → URL Configuration:**
+- **Site URL:** আপনার লাইভ ডোমেইন দিন (যেমন `https://linkos.app`)।
+- **Redirect URLs:** নিচের URL গুলো যোগ করুন:
+  - `https://YOUR_DOMAIN/**`
+  - `http://localhost:3000/**` (লোকাল টেস্টিংয়ের জন্য)
+
+**Dashboard → Authentication → Providers → Email:**
+- **Confirm email:** `ON` রাখুন (যাতে ভুয়া ইমেইল দিয়ে স্প্যাম অ্যাকাউন্ট তৈরি না হয়)।
+- **Secure email change:** `ON` রাখুন।
+- **Minimum password length:** অন্তত `8` অক্ষর সেট করুন।
+
+**Dashboard → Authentication → Rate Limits:**
+- ডিফল্ট rate limit চালু রাখুন (ব্রুট-ফোর্স লগইন ও OTP স্প্যাম আটকানোর জন্য)।
+
+### ধাপ ৪.৩ — প্রথম Owner (Super Admin) অ্যাকাউন্ট যুক্ত করুন
+
+প্রথমে আপনার নিজের ইমেইল দিয়ে LinkOS অ্যাপে সাধারণ ইউজার হিসেবে Sign Up করুন। তারপর **SQL Editor**-এ নিচের কুয়েরিটি একবার চালিয়ে নিজেকে `owner` বানান (`your-email@example.com` এর জায়গায় নিজের ইমেইল দিন):
+
+```sql
+insert into public.admins (email, role, is_active, display_name)
+values ('your-email@example.com', 'owner', true, 'Owner')
+on conflict (email) do update
+set role = 'owner', is_active = true, updated_at = now();
+```
+
+> এরপর থেকে আপনি `/admin` প্যানেল থেকে অন্য `admin` বা `support` স্টাফদের ইনভাইট করতে পারবেন — তাদের আর ম্যানুয়ালি SQL চালাতে হবে না।
+
+### ধাপ ৪.৪ — ৭-দিনের অ্যাকাউন্ট ডিলিট অটো-পার্জ (`pg_cron`) চালু করুন
+
+ইউজার Delete Account রিকোয়েস্ট দিলে ৭ দিন পর ডেটা স্বয়ংক্রিয়ভাবে মুছতে চাইলে:
+
+1. **Dashboard → Database → Extensions** এ গিয়ে `pg_cron` এনাবল করুন।
+2. **SQL Editor**-এ নিচের কমান্ডটি একবার চালান (প্রতিদিন রাত ৩টায় চলবে):
+
+```sql
+select cron.schedule(
+  'linkos-purge-expired-accounts',
+  '0 3 * * *',
+  $$select public.purge_expired_account_deletions();$$
+);
+```
+
+### ধাপ ৪.৫ — (ঐচ্ছিক) Database Backups ও Leaked Password Protection
+
+- **Dashboard → Database → Backups:** Pro প্ল্যান থাকলে Daily Backup / PITR চালু রাখুন।
+- **Dashboard → Authentication → Settings → Security:** **Leaked Password Protection** (HaveIBeenPwned চেক) চালু রাখুন।
+
+---
+
+## ৫. সবকিছু ঠিকমতো বসেছে কিনা যাচাই করার SQL (Verification Checklist)
+
+মাইগ্রেশন চালানোর পর **SQL Editor**-এ নিচের কুয়েরিটি চালান। প্রতিটি চেকের ফলাফল নিচে দেওয়া প্রত্যাশিত আউটপুটের সাথে মিলিয়ে নিন:
+
+```sql
+-- ১. কোনো পাবলিক টেবিলে RLS বা FORCE RLS বাদ পড়েছে কিনা চেক করুন (ফলাফল ০ রো হওয়া উচিত)
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+  and rowsecurity = false;
+
+-- ২. সমস্ত টেবিলে FORCE RLS (relforcerowsecurity = true) চালু আছে কিনা চেক করুন
+select c.relname as table_name, c.relrowsecurity as rls_on, c.relforcerowsecurity as force_rls_on
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relkind = 'r'
+order by c.relname;
+
+-- ৩. গুরুত্বপূর্ণ অ্যান্টি-ট্যাম্পার ট্রিগারগুলো অ্যাক্টিভ আছে কিনা চেক করুন
+select event_object_table as table_name, trigger_name
+from information_schema.triggers
+where trigger_schema = 'public'
+order by event_object_table, trigger_name;
+
+-- ৪. প্রাইভেসি-সেফ পাবলিক ভিউ ও টেমপ্লেট সংখ্যা চেক করুন
+select table_name as view_name
+from information_schema.views
+where table_schema = 'public'
+  and table_name in ('public_profiles', 'public_websites', 'public_queue_entries');
+
+select id, name, category, is_pro, is_active from public.templates order by id;
+
+-- ৫. আপনার Owner অ্যাডমিন রো ঠিক আছে কিনা চেক করুন
+select email, role, is_active from public.admins;
+```
+
+**সব ঠিক থাকলে:**
+- কুয়েরি ১-এ **০টি রো** আসবে।
+- কুয়েরি ২-এ সমস্ত LinkOS টেবিলে `rls_on = true` এবং `force_rls_on = true` দেখাবে।
+- কুয়েরি ৩-এ `enforce_website_plan_limits_trg`, `guard_linkos_profile_fields_trg`, `enforce_product_plan_limits_trg`, `guard_linkos_public_queue_insert_trg`, `guard_linkos_public_order_insert_trg`, এবং `guard_linkos_feedback_fields_trg` দেখাবে।
+- কুয়েরি ৪-এ ৩টি সিকিউর ভিউ (`public_profiles`, `public_websites`, `public_queue_entries`) এবং সমস্ত টেমপ্লেট (`salon-pro` সহ) দেখাবে।
