@@ -22,6 +22,7 @@ import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { QueueWidget } from './QueueWidget';
 import { LinkosBrand } from '../common/LinkOsLogo';
+import { ScrollReveal } from '../landing/ScrollMotion';
 import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 import {
   TerminalLayout, EditorialLayout, StorybookLayout, AuroraLayout, SwissLayout,
@@ -31,6 +32,14 @@ import {
   CafeProLayout, GarageProLayout, GodiProLayout,
 } from './DesignLanguageLayouts';
 import { SalonProLayout } from './SalonProLayout';
+import { ClothingRailLayout } from './ClothingRailLayout';
+import {
+  IosClinicGlassLayout,
+  IosBoutiqueGlassLayout,
+  IosEstateGlassLayout,
+  IosStudioGlassLayout,
+  IosFitnessGlassLayout,
+} from './IosGlassTemplates';
 
 interface TemplateSiteProps {
   profile: Profile;
@@ -177,17 +186,24 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('embed') === '1';
 
+  const navigateEmbed = (path: string) => {
+    window.parent?.postMessage(
+      { type: 'linkos:navigate', path },
+      window.location.origin,
+    );
+  };
+
   return (
-    <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,#F4F4F5)]">
+    <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,rgba(128,128,128,0.16))]">
       {profile && (
-        <div className={`${showLinkosBranding ? 'mb-4' : ''} flex flex-col items-center gap-1 px-4`}>
-          <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)]">
+        <div className={`${showLinkosBranding ? 'mb-3.5' : ''} flex flex-col items-center gap-0.5 px-4`}>
+          <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)] opacity-85">
             Owner: {profile.business_name}
           </p>
           {profile.email && (
             <a
               href={`mailto:${profile.email}`}
-              className="text-[11px] opacity-70 hover:opacity-100 hover:underline transition-opacity"
+              className="text-[11px] opacity-65 hover:opacity-100 hover:underline transition-opacity"
             >
               {profile.email}
             </a>
@@ -195,17 +211,12 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
         </div>
       )}
       {showLinkosBranding && (
-        <>
+        <div className="max-w-md mx-auto w-full px-4 flex items-center justify-between gap-3">
           {isEmbeddedPreview ? (
             <button
               type="button"
-              onClick={() => {
-                window.parent?.postMessage(
-                  { type: 'linkos:navigate', path: '/' },
-                  window.location.origin,
-                );
-              }}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
+              onClick={() => navigateEmbed('/')}
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
             >
               <span>Powered by</span>
               <LinkosBrand tone="current" className="h-[1.15em]" />
@@ -213,16 +224,121 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
           ) : (
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-75 hover:opacity-100 transition-opacity group"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity"
             >
               <span>Powered by</span>
               <LinkosBrand tone="current" className="h-[1.15em]" />
             </Link>
           )}
-          <p className="text-[10px] opacity-55 mt-1">Create your free mobile business page in 3 minutes</p>
-        </>
+
+          {isEmbeddedPreview ? (
+            <button
+              type="button"
+              onClick={() => navigateEmbed('/templates')}
+              className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity cursor-pointer whitespace-nowrap"
+            >
+              Create your own page →
+            </button>
+          ) : (
+            <Link
+              to="/templates"
+              className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity whitespace-nowrap"
+            >
+              Create your own page →
+            </Link>
+          )}
+        </div>
       )}
     </footer>
+  );
+}
+
+function TemplateStickyNav({
+  profile,
+  onShare,
+  hasLinks,
+}: {
+  profile: Profile;
+  onShare: () => void;
+  hasLinks: boolean;
+}) {
+  const navItems = [
+    { id: 'tpl-top', label: 'Overview' },
+    { id: 'tpl-catalog', label: 'Catalog' },
+    { id: 'tpl-services', label: 'Services' },
+    ...(hasLinks ? [{ id: 'tpl-links', label: 'Links' }] : []),
+    { id: 'tpl-reviews', label: 'Reviews' },
+    { id: 'tpl-info', label: 'Contact' },
+  ];
+
+  const scrollTo = (id: string) => {
+    if (typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-[var(--lk-border,#E4E4E7)] bg-[var(--lk-surface,#ffffff)]/90 backdrop-blur-md">
+      <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => scrollTo('tpl-top')}
+          className="flex items-center gap-2 min-w-0 text-left"
+        >
+          {profile.logo_url?.trim() ? (
+            <img
+              src={profile.logo_url.trim()}
+              alt={profile.business_name}
+              className="w-7 h-7 rounded-lg object-cover border border-[var(--lk-border,#E4E4E7)] shrink-0"
+            />
+          ) : (
+            <span className="w-7 h-7 rounded-lg bg-[var(--lk-accent,#007AFF)] text-[var(--lk-accent-text,#fff)] text-xs font-bold flex items-center justify-center shrink-0">
+              {profile.business_name.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="text-[13.5px] font-semibold tracking-tight text-[var(--lk-text,#18181B)] truncate">
+            {profile.business_name}
+          </span>
+        </button>
+
+        <nav
+          aria-label={`${profile.business_name} sections`}
+          className="hidden sm:flex items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        >
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollTo(item.id)}
+              className="px-2.5 py-1 rounded-lg text-[12px] font-medium text-[var(--lk-sub,#71717A)] hover:text-[var(--lk-text,#18181B)] hover:bg-black/[0.04] transition-colors whitespace-nowrap"
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          onClick={onShare}
+          aria-label="Share page"
+          className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[var(--lk-border,#E4E4E7)] text-[11.5px] font-semibold text-[var(--lk-text,#18181B)] hover:opacity-80 transition-opacity shrink-0"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span className="hidden xs:inline">Share</span>
+        </button>
+      </div>
+      <div className="sm:hidden border-t border-[var(--lk-border,#E4E4E7)]/60 px-3 py-1.5 flex items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => scrollTo(item.id)}
+            className="shrink-0 px-2.5 py-1 rounded-md text-[11.5px] font-medium text-[var(--lk-sub,#71717A)] hover:text-[var(--lk-text,#18181B)]"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </header>
   );
 }
 
@@ -279,27 +395,40 @@ function ClassicLayout({ profile, products, links, reviews, onSelectProduct, onS
   const initials = profile.business_name.charAt(0).toUpperCase();
   return (
     <div className="flex flex-col min-h-full">
-      <ProfileBlock profile={profile} onShare={onShare} initials={initials} />
-      <div className="px-4 max-w-md mx-auto w-full">
-        <ActionRow profile={profile} shape={profile.button_style} />
+      <TemplateStickyNav profile={profile} onShare={onShare} hasLinks={links.length > 0} />
+      <div id="tpl-top" className="scroll-mt-20">
+        <ProfileBlock profile={profile} onShare={onShare} initials={initials} />
+        <div className="px-4 max-w-md mx-auto w-full">
+          <ActionRow profile={profile} shape={profile.button_style} />
+        </div>
       </div>
       <QueueSection profile={profile} />
-      <section className="px-4 py-5 mt-2 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
-        <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
-      </section>
-      <ServicesCard profile={profile} />
-      {links.length > 0 && (
-        <section className="py-2 max-w-md mx-auto w-full px-4">
-          <SectionTitle>{profile.custom_texts?.contact_heading || 'Social & Online Profiles'}</SectionTitle>
-          <LinksList links={links} profile={profile} />
+      <ScrollReveal direction="up" distance={20}>
+        <section id="tpl-catalog" className="px-4 py-5 mt-2 max-w-md mx-auto w-full scroll-mt-20">
+          <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
+          <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
         </section>
+      </ScrollReveal>
+      <ScrollReveal direction="up" distance={20} delay={0.04}>
+        <div id="tpl-services" className="scroll-mt-20">
+          <ServicesCard profile={profile} />
+        </div>
+      </ScrollReveal>
+      {links.length > 0 && (
+        <ScrollReveal direction="up" distance={20} delay={0.05}>
+          <section id="tpl-links" className="py-2 max-w-md mx-auto w-full px-4 scroll-mt-20">
+            <SectionTitle>{profile.custom_texts?.contact_heading || 'Social & Online Profiles'}</SectionTitle>
+            <LinksList links={links} profile={profile} />
+          </section>
+        </ScrollReveal>
       )}
-      <div className="max-w-md mx-auto w-full px-4">
-        <ReviewsSection reviews={reviews} />
-        <div className="py-3"><BusinessInfoCard profile={profile} /></div>
-        <ShareCard profile={profile} onShare={onShare} />
-      </div>
+      <ScrollReveal direction="up" distance={20} delay={0.06}>
+        <div id="tpl-reviews" className="max-w-md mx-auto w-full px-4 scroll-mt-20">
+          <ReviewsSection reviews={reviews} />
+          <div id="tpl-info" className="py-3 scroll-mt-20"><BusinessInfoCard profile={profile} /></div>
+          <ShareCard profile={profile} onShare={onShare} />
+        </div>
+      </ScrollReveal>
       <SiteFooter profile={profile} />
     </div>
   );
@@ -363,8 +492,9 @@ function ProfileBlock({ profile, onShare, initials }: { profile: Profile; onShar
 function BannerLayout({ profile, products, links, reviews, onSelectProduct, onShare }: TemplateSiteProps) {
   return (
     <div className="flex flex-col min-h-full">
+      <TemplateStickyNav profile={profile} onShare={onShare} hasLinks={links.length > 0} />
       {/* Accent hero band */}
-      <div className="relative px-5 pt-12 pb-16 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)]">
+      <div id="tpl-top" className="relative px-5 pt-10 pb-16 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)] scroll-mt-20">
         <button
           type="button"
           onClick={onShare}
@@ -405,22 +535,32 @@ function BannerLayout({ profile, products, links, reviews, onSelectProduct, onSh
       </div>
       <QueueSection profile={profile} />
 
-      <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
-        <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
-      </section>
-      <ServicesCard profile={profile} />
-      {links.length > 0 && (
-        <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>{profile.custom_texts?.contact_heading || 'Find Us Online'}</SectionTitle>
-          <LinksList links={links} profile={profile} />
+      <ScrollReveal direction="up" distance={20}>
+        <section id="tpl-catalog" className="px-4 py-6 max-w-md mx-auto w-full scroll-mt-20">
+          <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
+          <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
         </section>
+      </ScrollReveal>
+      <ScrollReveal direction="up" distance={20} delay={0.04}>
+        <div id="tpl-services" className="scroll-mt-20">
+          <ServicesCard profile={profile} />
+        </div>
+      </ScrollReveal>
+      {links.length > 0 && (
+        <ScrollReveal direction="up" distance={20} delay={0.05}>
+          <section id="tpl-links" className="px-4 pb-2 max-w-md mx-auto w-full scroll-mt-20">
+            <SectionTitle>{profile.custom_texts?.contact_heading || 'Find Us Online'}</SectionTitle>
+            <LinksList links={links} profile={profile} />
+          </section>
+        </ScrollReveal>
       )}
-      <div className="max-w-md mx-auto w-full px-4">
-        <ReviewsSection reviews={reviews} />
-        <div className="py-3"><BusinessInfoCard profile={profile} /></div>
-        <ShareCard profile={profile} onShare={onShare} />
-      </div>
+      <ScrollReveal direction="up" distance={20} delay={0.06}>
+        <div id="tpl-reviews" className="max-w-md mx-auto w-full px-4 scroll-mt-20">
+          <ReviewsSection reviews={reviews} />
+          <div id="tpl-info" className="py-3 scroll-mt-20"><BusinessInfoCard profile={profile} /></div>
+          <ShareCard profile={profile} onShare={onShare} />
+        </div>
+      </ScrollReveal>
       <SiteFooter profile={profile} />
     </div>
   );
@@ -430,8 +570,9 @@ function BannerLayout({ profile, products, links, reviews, onSelectProduct, onSh
 function SplitLayout({ profile, products, links, reviews, onSelectProduct, onShare }: TemplateSiteProps) {
   return (
     <div className="flex flex-col min-h-full">
+      <TemplateStickyNav profile={profile} onShare={onShare} hasLinks={links.length > 0} />
       {/* Split hero: identity left, info card right */}
-      <div className="grid sm:grid-cols-2 gap-0 border-b border-[var(--lk-border,#E4E4E7)]">
+      <div id="tpl-top" className="grid sm:grid-cols-2 gap-0 border-b border-[var(--lk-border,#E4E4E7)] scroll-mt-20">
         <div className="p-6 sm:p-8 flex flex-col justify-center">
           {profile.logo_url?.trim() ? (
             <img src={profile.logo_url.trim()} alt={profile.business_name} className="w-12 h-12 rounded-xl object-cover mb-3" />
@@ -496,20 +637,31 @@ function SplitLayout({ profile, products, links, reviews, onSelectProduct, onSha
       </div>
       <QueueSection profile={profile} />
 
-      <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
-        <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
-      </section>
-      {links.length > 0 && (
-        <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>{profile.custom_texts?.contact_heading || 'Online Profiles'}</SectionTitle>
-          <LinksList links={links} profile={profile} />
+      <ScrollReveal direction="up" distance={20}>
+        <section id="tpl-catalog" className="px-4 py-6 max-w-md mx-auto w-full scroll-mt-20">
+          <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
+          <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
         </section>
+      </ScrollReveal>
+      <ScrollReveal direction="up" distance={20} delay={0.03}>
+        <div id="tpl-services" className="scroll-mt-20">
+          <ServicesCard profile={profile} />
+        </div>
+      </ScrollReveal>
+      {links.length > 0 && (
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
+          <section id="tpl-links" className="px-4 pb-2 max-w-md mx-auto w-full scroll-mt-20">
+            <SectionTitle>{profile.custom_texts?.contact_heading || 'Online Profiles'}</SectionTitle>
+            <LinksList links={links} profile={profile} />
+          </section>
+        </ScrollReveal>
       )}
-      <div className="max-w-md mx-auto w-full px-4">
-        <ReviewsSection reviews={reviews} />
-        <div className="py-3"><BusinessInfoCard profile={profile} /></div>
-      </div>
+      <ScrollReveal direction="up" distance={20} delay={0.05}>
+        <div id="tpl-reviews" className="max-w-md mx-auto w-full px-4 scroll-mt-20">
+          <ReviewsSection reviews={reviews} />
+          <div id="tpl-info" className="py-3 scroll-mt-20"><BusinessInfoCard profile={profile} /></div>
+        </div>
+      </ScrollReveal>
       <SiteFooter profile={profile} />
     </div>
   );
@@ -519,7 +671,8 @@ function SplitLayout({ profile, products, links, reviews, onSelectProduct, onSha
 function MinimalLayout({ profile, products, links, reviews, onSelectProduct, onShare }: TemplateSiteProps) {
   return (
     <div className="flex flex-col min-h-full">
-      <div className="px-5 sm:px-8 pt-14 pb-8 max-w-xl mx-auto w-full">
+      <TemplateStickyNav profile={profile} onShare={onShare} hasLinks={links.length > 0} />
+      <div id="tpl-top" className="px-5 sm:px-8 pt-12 pb-8 max-w-xl mx-auto w-full scroll-mt-20">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)]">
@@ -561,56 +714,62 @@ function MinimalLayout({ profile, products, links, reviews, onSelectProduct, onS
       <QueueSection profile={profile} />
 
       {/* Products as editorial list rows */}
-      <section className="px-5 sm:px-8 pb-6 max-w-xl mx-auto w-full">
-        <div className="border-t border-[var(--lk-border,#E4E4E7)] pt-5">
-          <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)] mb-2">
-            Catalog — {products.length}
-          </h2>
-        </div>
-        {products.length === 0 ? (
-          <p className="py-6 text-xs text-[var(--lk-sub,#71717A)]">No products published yet.</p>
-        ) : (
-          <div className="divide-y divide-[var(--lk-border,#F4F4F5)]">
-            {products.map((product, idx) => (
-              <button
-                key={`${product.id}-${idx}`}
-                type="button"
-                onClick={() => onSelectProduct(product)}
-                className="w-full py-4 flex items-center justify-between gap-4 text-left group"
-              >
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-[var(--lk-text,#18181B)] group-hover:opacity-70 transition-opacity">
-                    {product.name}
-                  </h3>
-                  {product.description && (
-                    <p className="text-xs text-[var(--lk-sub,#71717A)] mt-0.5 line-clamp-1">{product.description}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-bold text-[var(--lk-text,#18181B)]">
-                    {product.currency === 'INR' ? '₹' : product.currency === 'USD' ? '$' : ''}{product.price}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[var(--lk-sub,#A1A1AA)] group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </button>
-            ))}
+      <ScrollReveal direction="up" distance={20}>
+        <section id="tpl-catalog" className="px-5 sm:px-8 pb-6 max-w-xl mx-auto w-full scroll-mt-20">
+          <div className="border-t border-[var(--lk-border,#E4E4E7)] pt-5">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)] mb-2">
+              Catalog — {products.length}
+            </h2>
           </div>
-        )}
-      </section>
+          {products.length === 0 ? (
+            <p className="py-6 text-xs text-[var(--lk-sub,#71717A)]">No products published yet.</p>
+          ) : (
+            <div className="divide-y divide-[var(--lk-border,#F4F4F5)]">
+              {products.map((product, idx) => (
+                <button
+                  key={`${product.id}-${idx}`}
+                  type="button"
+                  onClick={() => onSelectProduct(product)}
+                  className="w-full py-4 flex items-center justify-between gap-4 text-left group"
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-[var(--lk-text,#18181B)] group-hover:opacity-70 transition-opacity">
+                      {product.name}
+                    </h3>
+                    {product.description && (
+                      <p className="text-xs text-[var(--lk-sub,#71717A)] mt-0.5 line-clamp-1">{product.description}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-bold text-[var(--lk-text,#18181B)]">
+                      {product.currency === 'INR' ? '₹' : product.currency === 'USD' ? '$' : ''}{product.price}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[var(--lk-sub,#A1A1AA)] group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      </ScrollReveal>
 
       {links.length > 0 && (
-        <section className="px-5 sm:px-8 pb-6 max-w-xl mx-auto w-full">
-          <div className="border-t border-[var(--lk-border,#E4E4E7)] pt-5">
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)] mb-3">Elsewhere</h2>
-            <LinksList links={links} profile={profile} />
-          </div>
-        </section>
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
+          <section id="tpl-links" className="px-5 sm:px-8 pb-6 max-w-xl mx-auto w-full scroll-mt-20">
+            <div className="border-t border-[var(--lk-border,#E4E4E7)] pt-5">
+              <h2 className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--lk-sub,#A1A1AA)] mb-3">Elsewhere</h2>
+              <LinksList links={links} profile={profile} />
+            </div>
+          </section>
+        </ScrollReveal>
       )}
 
-      <div className="px-5 sm:px-8 pb-4 max-w-xl mx-auto w-full">
-        <ReviewsSection reviews={reviews} />
-        <div className="py-3"><BusinessInfoCard profile={profile} /></div>
-      </div>
+      <ScrollReveal direction="up" distance={20} delay={0.05}>
+        <div id="tpl-reviews" className="px-5 sm:px-8 pb-4 max-w-xl mx-auto w-full scroll-mt-20">
+          <ReviewsSection reviews={reviews} />
+          <div id="tpl-info" className="py-3 scroll-mt-20"><BusinessInfoCard profile={profile} /></div>
+        </div>
+      </ScrollReveal>
       <SiteFooter profile={profile} />
     </div>
   );
@@ -620,8 +779,9 @@ function MinimalLayout({ profile, products, links, reviews, onSelectProduct, onS
 function BoldLayout({ profile, products, links, reviews, onSelectProduct, onShare }: TemplateSiteProps) {
   return (
     <div className="flex flex-col min-h-full">
+      <TemplateStickyNav profile={profile} onShare={onShare} hasLinks={links.length > 0} />
       {/* Oversized accent header */}
-      <div className="px-5 pt-12 pb-8 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)]">
+      <div id="tpl-top" className="px-5 pt-10 pb-8 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)] scroll-mt-20">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-black uppercase tracking-[0.3em] opacity-80">
             {profile.custom_texts?.tagline || profile.category}
@@ -649,32 +809,38 @@ function BoldLayout({ profile, products, links, reviews, onSelectProduct, onShar
       {/* Category strip */}
       <div className="px-5 py-2.5 bg-[var(--lk-bg,#FAFAFA)] border-b border-[var(--lk-border,#E4E4E7)] overflow-x-auto [scrollbar-width:none]">
         <div className="flex gap-4 text-[10px] font-black uppercase tracking-[0.2em] text-[var(--lk-sub,#71717A)] whitespace-nowrap">
-          <span>Products</span>
+          <a href="#tpl-catalog" className="hover:text-[var(--lk-text,#18181B)]">Products</a>
           <span>·</span>
-          <span>Contact</span>
+          <a href="#tpl-info" className="hover:text-[var(--lk-text,#18181B)]">Contact</a>
           <span>·</span>
-          <span>Location</span>
+          <a href="#tpl-info" className="hover:text-[var(--lk-text,#18181B)]">Location</a>
           <span>·</span>
-          <span>Reviews</span>
+          <a href="#tpl-reviews" className="hover:text-[var(--lk-text,#18181B)]">Reviews</a>
         </div>
       </div>
       <QueueSection profile={profile} />
 
-      <section className="px-4 py-6 max-w-md mx-auto w-full">
-        <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
-        <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
-      </section>
-      {links.length > 0 && (
-        <section className="px-4 pb-2 max-w-md mx-auto w-full">
-          <SectionTitle>{profile.custom_texts?.contact_heading || 'Follow & Connect'}</SectionTitle>
-          <LinksList links={links} profile={profile} />
+      <ScrollReveal direction="up" distance={20}>
+        <section id="tpl-catalog" className="px-4 py-6 max-w-md mx-auto w-full scroll-mt-20">
+          <SectionTitle count={products.length}>{profile.custom_texts?.services_heading || 'Products & Catalog'}</SectionTitle>
+          <ProductGrid profile={profile} products={products} onSelectProduct={onSelectProduct} />
         </section>
+      </ScrollReveal>
+      {links.length > 0 && (
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
+          <section id="tpl-links" className="px-4 pb-2 max-w-md mx-auto w-full scroll-mt-20">
+            <SectionTitle>{profile.custom_texts?.contact_heading || 'Follow & Connect'}</SectionTitle>
+            <LinksList links={links} profile={profile} />
+          </section>
+        </ScrollReveal>
       )}
-      <div className="max-w-md mx-auto w-full px-4">
-        <ReviewsSection reviews={reviews} />
-        <div className="py-3"><BusinessInfoCard profile={profile} /></div>
-        <ShareCard profile={profile} onShare={onShare} />
-      </div>
+      <ScrollReveal direction="up" distance={20} delay={0.05}>
+        <div id="tpl-reviews" className="max-w-md mx-auto w-full px-4 scroll-mt-20">
+          <ReviewsSection reviews={reviews} />
+          <div id="tpl-info" className="py-3 scroll-mt-20"><BusinessInfoCard profile={profile} /></div>
+          <ShareCard profile={profile} onShare={onShare} />
+        </div>
+      </ScrollReveal>
       <SiteFooter profile={profile} />
     </div>
   );
@@ -740,6 +906,18 @@ const TemplateSiteLayout: React.FC<TemplateSiteProps> = (props) => {
       return <GodiProLayout {...props} />;
     case 'salon':
       return <SalonProLayout {...props} />;
+    case 'clothing-rail':
+      return <ClothingRailLayout {...props} />;
+    case 'ios-clinic':
+      return <IosClinicGlassLayout {...props} />;
+    case 'ios-boutique':
+      return <IosBoutiqueGlassLayout {...props} />;
+    case 'ios-estate':
+      return <IosEstateGlassLayout {...props} />;
+    case 'ios-studio':
+      return <IosStudioGlassLayout {...props} />;
+    case 'ios-fitness':
+      return <IosFitnessGlassLayout {...props} />;
     case 'classic':
     default:
       return <ClassicLayout {...props} />;

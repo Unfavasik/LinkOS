@@ -292,23 +292,6 @@ export const TemplatesPage: React.FC = () => {
                   {isProTemplate(template) && <ProCornerRibbon size="sm" />}
 
                   <div className="relative">
-                    <div className="absolute top-2 left-2 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-4rem)] pointer-events-none">
-                      {usedSite ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
-                          <Check className="w-3 h-3 text-[#34C759]" />
-                          In Use
-                        </span>
-                      ) : isCurrent ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#34C759] text-white text-[10px] font-bold shadow-xs">
-                          <Check className="w-3 h-3" />
-                          Live
-                        </span>
-                      ) : null}
-                      {templatePromoBadge(template) && (
-                        <PromoTagBadge badge={templatePromoBadge(template)} size="sm" />
-                      )}
-                    </div>
-
                     <TemplatePreview
                       template={template}
                       businessName={businessName}
@@ -332,11 +315,25 @@ export const TemplatesPage: React.FC = () => {
                   </div>
 
                   <div className="pt-2.5 px-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
-                        {template.name}
-                      </h3>
-                      <span className="text-[12px] text-[#6B7280] shrink-0">{template.category}</span>
+                    <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                      {template.name}
+                    </h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                      {templatePromoBadge(template) && (
+                        <PromoTagBadge badge={templatePromoBadge(template)} size="sm" />
+                      )}
+                      {usedSite ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 h-[22px] rounded-md bg-[#1C1C1E] text-white text-[10px] font-bold">
+                          <Check className="w-2.5 h-2.5 text-[#34C759]" />
+                          In Use
+                        </span>
+                      ) : isCurrent ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 h-[22px] rounded-md bg-[#34C759] text-white text-[10px] font-bold">
+                          <Check className="w-2.5 h-2.5" />
+                          Live
+                        </span>
+                      ) : null}
+                      <span className="text-[11.5px] text-[#6B7280] truncate">{template.category}</span>
                     </div>
                     {view === 'saved' &&
                       (() => {

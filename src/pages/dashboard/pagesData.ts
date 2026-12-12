@@ -1,5 +1,6 @@
 import { Profile } from '../../types';
 import { getTemplateById } from '../../data/templates';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 export interface DashboardPageEntry {
   id: string;
@@ -30,7 +31,7 @@ export function buildPagesFromProfile(profile: Profile | null): DashboardPageEnt
         name: profile.business_name || 'My Business',
         category: profile.category || 'General Business',
         cover: profile.cover_url || profile.avatar_url || profile.logo_url || '/images/cafe/cover.webp',
-        link: `linkos.in/${profile.username || 'mybusiness'}`,
+        link: displaySlugUrl(profile.username || 'mybusiness'),
         status: 'Active',
         views: '—',
         clicks: '—',

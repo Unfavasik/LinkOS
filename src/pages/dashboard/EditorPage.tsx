@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
+import { getAppHost, displaySlugUrl } from '../../lib/siteConfig';
 import { getTemplateById } from '../../data/templates';
 import { coverFor } from '../../data/templateCovers';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -257,15 +258,24 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           navigate('/dashboard/websites');
           return;
         }
-        // Products are shared with My Page — keyed by the owner's profile id,
-        // so the website editor shows (and saves to) the same catalog.
         const ownerProfile = outletCtx?.profile ?? (await StorageService.getCurrentUserProfile());
         const catalogId = ownerProfile?.id ?? site.id;
+        const contentSnapshot = site.content as (Profile & { products?: Product[] }) | null;
+        const snapshotProducts = Array.isArray(contentSnapshot?.products)
+          ? contentSnapshot.products.map((p) => ({
+              ...p,
+              profile_id: p.profile_id || catalogId,
+            }))
+          : [];
         setFormData({ ...site.content, id: catalogId } as Profile);
         setWebsiteSlug(site.slug);
         setInitialWebsiteSlug(site.slug);
         setWebsiteStatus(site.status);
-        StorageService.getProducts(catalogId).then(setProducts).catch(() => {});
+        if (snapshotProducts.length > 0) {
+          setProducts(snapshotProducts);
+        } else {
+          StorageService.getProducts(catalogId).then(setProducts).catch(() => {});
+        }
       })();
       return () => {
         cancelled = true;
@@ -463,7 +473,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const set = (field: keyof Profile, value: any) =>
     setFormData((prev) => (prev ? { ...prev, [field]: value } : null));
 
-  const liveUrl = websiteMode && websiteSlug ? `linkos.app/${websiteSlug}` : `linkos.in/${formData.username}`;
+  const liveUrl = websiteMode && websiteSlug ? displaySlugUrl(websiteSlug) : displaySlugUrl(formData.username || '');
 
   const handleBlocked =
     !templateMode &&
@@ -479,9 +489,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     setPublishing(true);
     try {
       const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
-      // Publish always saves current edits first so live content matches the editor
+      // Publish always saves current edits first (including product images & pricing)
       const updated = await updateWebsite(websiteId, {
-        content: formData,
+        content: { ...formData, products } as Profile,
         name: formData.business_name?.trim() || undefined,
         slug: nextSlug || undefined,
         status: websiteStatus === 'live' ? 'draft' : 'live',
@@ -494,7 +504,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       setWebsiteStatus(websiteStatus === 'live' ? 'draft' : 'live');
       triggerToast(
         websiteStatus === 'live' ? 'Unpublished' : 'Website Published!',
-        websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at linkos.app/site/${updated?.slug || websiteSlug}`,
+        websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at ${displaySlugUrl(updated?.slug || websiteSlug)}`,
       );
     } catch (err: any) {
       if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
@@ -517,9 +527,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     try {
       if (websiteMode && websiteId && formData) {
         const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
-        // Save to the user's own website row — never the template library.
+        // Save to the user's own website row (including product images & pricing).
         const res = await updateWebsite(websiteId, {
-          content: formData,
+          content: { ...formData, products } as Profile,
           name: formData.business_name?.trim() || undefined,
           slug: nextSlug || undefined,
         });
@@ -650,7 +660,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       updated_at: new Date().toISOString(),
     };
     try {
-      const saved = templateMode ? p : await StorageService.saveProduct(p);
+      const saved = templateMode || websiteMode ? p : await StorageService.saveProduct(p);
       setProducts((prev) => [...prev, saved]);
       setNewProdName('');
       setNewProdPrice('');
@@ -669,12 +679,33 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       ? { ...updates, offer_price: undefined, discount_pct: undefined }
       : updates;
     setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...safeUpdates } : p))
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const merged = { ...p, ...safeUpdates };
+        if (canUseDiscounts && ('offer_price' in safeUpdates || 'price' in safeUpdates)) {
+          const base = Number(merged.price) || 0;
+          const offer = Number(merged.offer_price) || 0;
+          merged.discount_pct =
+            offer > 0 && base > 0 && offer < base
+              ? Math.round((1 - offer / base) * 100)
+              : undefined;
+        }
+        return merged;
+      })
     );
-    if (!templateMode && formData) {
+    if (!templateMode && !websiteMode && formData) {
       const existing = products.find((p) => p.id === id);
       if (existing) {
-        await StorageService.saveProduct({ ...existing, ...safeUpdates }).catch(() => {});
+        const merged = { ...existing, ...safeUpdates };
+        if (canUseDiscounts && ('offer_price' in safeUpdates || 'price' in safeUpdates)) {
+          const base = Number(merged.price) || 0;
+          const offer = Number(merged.offer_price) || 0;
+          merged.discount_pct =
+            offer > 0 && base > 0 && offer < base
+              ? Math.round((1 - offer / base) * 100)
+              : undefined;
+        }
+        await StorageService.saveProduct(merged).catch(() => {});
       }
     }
   };
@@ -719,7 +750,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       updated_at: new Date().toISOString(),
     };
     try {
-      const saved = templateMode ? newProd : await StorageService.saveProduct(newProd);
+      const saved = templateMode || websiteMode ? newProd : await StorageService.saveProduct(newProd);
       setProducts((prev) => [...prev, saved]);
     } catch (err) {
       triggerToast(
@@ -754,7 +785,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         ...updates,
       };
       try {
-        const saved = templateMode ? newProd : await StorageService.saveProduct(newProd);
+        const saved = templateMode || websiteMode ? newProd : await StorageService.saveProduct(newProd);
         setProducts([saved]);
       } catch (err) {
         triggerToast(
@@ -794,7 +825,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       updated_at: new Date().toISOString(),
     };
     try {
-      const saved = templateMode ? p : await StorageService.saveProduct(p);
+      const saved = templateMode || websiteMode ? p : await StorageService.saveProduct(p);
       setProducts((prev) => [...prev, saved]);
       setNewSvcName('');
       setNewSvcPrice('');
@@ -843,6 +874,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     cafe: ['Dine-in', 'Takeaway', 'Home Delivery', 'Birthday & Event Bookings', 'Custom Orders', 'Free WiFi'],
     garage: ['Engine Diagnostics', 'Oil Change', 'Brake Service', 'Wheel Alignment', 'Car Wash & Detailing', 'AC Service'],
     salon: ['Precision Haircuts', 'Beard Styling', 'Keratin & Hair Spa', 'Bridal & Groom Prep', 'Hot Towel Shave', 'Sanitized Tools'],
+    'clothing-rail': ['Tailored Fit & Alterations', 'Express Dispatch', 'Gift Packaging', 'Easy 7-Day Exchange'],
   };
   const templateLayout = getTemplateById(formData.template_id || '')?.layout;
   const defaultTags = DEFAULT_TAGS_BY_LAYOUT[templateLayout || ''] || DEFAULT_TAGS_BY_LAYOUT.cafe;
@@ -857,7 +889,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
 
   const removeProduct = async (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
-    if (!templateMode) await StorageService.deleteProduct(id).catch(() => {});
+    if (!templateMode && !websiteMode) await StorageService.deleteProduct(id).catch(() => {});
   };
 
   const addCustomButton = () => {
@@ -2406,7 +2438,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               </button>
             )}
             <a
-              href={templateMode ? `/templates/preview/${templateId}` : websiteMode ? `/site/${websiteSlug}` : `/${formData.username}`}
+              href={templateMode ? `/templates/preview/${templateId}` : websiteMode ? `/${websiteSlug}` : `/${formData.username}`}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] h-11 text-[15px] font-semibold text-[#1C1C1E] transition-colors"
             >
               {templateMode ? 'Preview Template' : 'View Live Page'} <ExternalLink className="w-4 h-4 text-[#007AFF]" />
@@ -2624,7 +2656,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <div className="mb-3">
                   <PlanLimitBanner
                     compact
-                    title="Custom linkos.app URL requires Starter"
+                    title="Custom page address requires Starter"
                     description="Upgrade to Starter or Pro to edit your page handle."
                     currentPlan={entitlements.planId}
                     requiredPlan="starter"
@@ -2646,7 +2678,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 }`}
               >
                 <span className="px-3 h-11 inline-flex items-center bg-[#F2F2F7] text-[#6B7280] text-[13px] font-mono border-r border-[#E5E5EA] shrink-0">
-                  {websiteMode ? 'linkos.app/site/' : 'linkos.app/'}
+                  {getAppHost()}/
                 </span>
                 <input
                   type="text"
@@ -2730,8 +2762,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 Your page:{' '}
                 <span className="font-mono text-[#1C1C1E]">
                   {websiteMode
-                    ? `linkos.app/site/${websiteSlug || '…'}`
-                    : `linkos.app/${formData.username || '…'}`}
+                    ? displaySlugUrl(websiteSlug || '…')
+                    : displaySlugUrl(formData.username || '…')}
                 </span>
               </p>
             </SectionCard>

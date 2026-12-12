@@ -42,6 +42,7 @@ import {
 import useSWR, { useSWRConfig } from 'swr';
 import { Profile, Product, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { getAppHost, displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import {
   createWebsiteFromContent,
   deleteWebsite,
@@ -177,6 +178,44 @@ const SALON_DEMO_SOCIAL: SocialDraft[] = [
   { platform: 'website', url: '', enabled: false },
 ];
 
+const CLOTHING_DEMO_GALLERY = [
+  '/images/collage/clothing.webp',
+  '/images/cards/retail.webp',
+  '/images/templates/studio.webp',
+];
+
+const CLOTHING_DEMO_PRODUCTS: ProductDraft[] = [
+  { name: 'Handloom Oxford Shirt', price: '2890', offerPrice: '2490', offerOn: true, category: 'Shirts', description: 'Tailored long-staple cotton shirt with mother-of-pearl buttons.', image: '', available: true },
+  { name: 'Merino Crewneck Sweater', price: '3690', offerPrice: '3290', offerOn: true, category: 'Knitwear', description: 'Fine 100% Australian merino wool with ribbed collar and cuffs.', image: '', available: true },
+  { name: 'Selvedge Field Jacket', price: '4990', offerPrice: '', offerOn: false, category: 'Outerwear', description: 'Structured cotton canvas jacket with four utility pockets.', image: '', available: true },
+  { name: 'Heavyweight Loopback Hoodie', price: '3190', offerPrice: '2790', offerOn: true, category: 'Hoodies', description: '420 GSM organic French terry hoodie with matte drawcords.', image: '', available: true },
+  { name: 'Heavy Cotton Atelier Tee', price: '1490', offerPrice: '', offerOn: false, category: 'Tees', description: '260 GSM combed jersey crew tee in a relaxed boxy block.', image: '', available: true },
+  { name: 'Structured Wool Trench', price: '6990', offerPrice: '6290', offerOn: true, category: 'Coats', description: 'Double-faced wool coat with horn buttons and storm welt.', image: '', available: true },
+];
+
+const CLOTHING_DEMO_SERVICES: ServiceDraft[] = [
+  { name: 'Tailored Fit & Alterations', description: 'Complimentary sleeve and hem tailoring on every order.', icon: 'sparkles', enabled: true },
+  { name: 'Express Dispatch', description: 'Same-day dispatch across India with tracked courier.', icon: 'bike', enabled: true },
+  { name: 'Gift Packaging', description: 'Signature linen garment bag and handwritten note.', icon: 'bag', enabled: true },
+  { name: 'Easy 7-Day Exchange', description: 'Hassle-free size swap from your doorstep.', icon: 'settings', enabled: true },
+];
+
+const CLOTHING_DEMO_REVIEWS: ReviewDraft[] = [
+  { author_name: 'Meera Kapoor', rating: 5, text: 'The Handloom Oxford Shirt drapes effortlessly and the fabric weight feels genuinely luxury.', date: '2 days ago' },
+  { author_name: 'Kabir Malhotra', rating: 5, text: 'Ordered the Merino Crewneck and Selvedge Jacket — impeccable stitching and fast delivery.', date: '1 week ago' },
+];
+
+const CLOTHING_DEMO_SOCIAL: SocialDraft[] = [
+  { platform: 'instagram', url: 'https://instagram.com/vastraatelier', enabled: true },
+  { platform: 'whatsapp', url: 'https://wa.me/919876543210', enabled: true },
+  { platform: 'facebook', url: '', enabled: false },
+  { platform: 'youtube', url: '', enabled: false },
+  { platform: 'twitter', url: '', enabled: false },
+  { platform: 'linkedin', url: '', enabled: false },
+  { platform: 'tiktok', url: '', enabled: false },
+  { platform: 'website', url: '', enabled: false },
+];
+
 const QUICK_ACTIONS = ['WhatsApp', 'Call', 'Directions', 'Email'];
 
 const slugify = (value: string) =>
@@ -252,6 +291,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   const isCafe = template.layout === 'cafe';
   const isSalon = template.layout === 'salon';
+  const isClothingRail = template.layout === 'clothing-rail';
 
   // ---- Step 0: Business ----
   const [businessName, setBusinessName] = useState(existingProfile?.business_name || '');
@@ -346,7 +386,9 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         ? SALON_DEMO_GALLERY
         : isCafe
           ? CAFE_DEMO_GALLERY
-          : [],
+          : isClothingRail
+            ? CLOTHING_DEMO_GALLERY
+            : [],
   );
   const [bio, setBio] = useState(
     existingProfile?.bio ||
@@ -354,7 +396,9 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         ? 'Luxury haircuts, beard sculpting, and hair spa with live queue tracking. Book your chair online and skip the wait.'
         : isCafe
           ? 'Great coffee, delicious food and a cozy ambience. Your everyday escape.'
-          : ''),
+          : isClothingRail
+            ? 'Small-batch seasonal garments cut from organic cotton, handloom oxford, and fine merino wool.'
+            : ''),
   );
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -376,18 +420,20 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
   // ---- Step 3: Products ----
   const [productDrafts, setProductDrafts] = useState<ProductDraft[]>(
-    existingProfile && !isSalon
+    existingProfile && !isSalon && !isClothingRail
       ? [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
       : isSalon
         ? SALON_DEMO_PRODUCTS
         : isCafe
           ? CAFE_DEMO_PRODUCTS
-          : [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
+          : isClothingRail
+            ? CLOTHING_DEMO_PRODUCTS
+            : [{ name: '', price: '', offerPrice: '', offerOn: false, category: '', description: '', image: '', available: true }]
   );
   // Prefill the Products step with the user's existing My Page catalog so
   // Create Website starts from everything they already added.
   useEffect(() => {
-    if (!existingProfile?.id) return;
+    if (!existingProfile?.id || isClothingRail) return;
     let cancelled = false;
     StorageService.getProducts(existingProfile.id).then((items) => {
       if (cancelled || items.length === 0) return;
@@ -407,41 +453,52 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [existingProfile?.id]);
+  }, [existingProfile?.id, isClothingRail]);
   const [productCategories, setProductCategories] = useState<string[]>(
-    isSalon ? ['Haircut', 'Beard & Grooming', 'Spa & Facial'] : isCafe ? ['Drinks', 'Food', 'Desserts'] : []
+    isSalon
+      ? ['Haircut', 'Beard & Grooming', 'Spa & Facial']
+      : isCafe
+        ? ['Drinks', 'Food', 'Desserts']
+        : isClothingRail
+          ? ['Shirts', 'Knitwear', 'Outerwear', 'Hoodies', 'Tees', 'Coats']
+          : []
   );
   const [productFilter, setProductFilter] = useState('All');
   const csvInputRef = useRef<HTMLInputElement>(null);
 
   // ---- Step 4: Services ----
   const [services, setServices] = useState<ServiceDraft[]>(
-    existingProfile?.service_details?.length && !isSalon
+    existingProfile?.service_details?.length && !isSalon && !isClothingRail
       ? existingProfile.service_details.map((s) => ({ name: s.name, description: s.description, icon: s.icon || 'sparkles', enabled: s.enabled }))
       : isSalon
         ? SALON_DEMO_SERVICES
         : isCafe
           ? CAFE_DEMO_SERVICES
-          : []
+          : isClothingRail
+            ? CLOTHING_DEMO_SERVICES
+            : []
   );
 
   // ---- Step 5: Reviews ----
   const [reviewMode, setReviewMode] = useState<'add' | 'import'>('add');
   const [reviews, setReviews] = useState<ReviewDraft[]>(
-    existingProfile?.reviews?.length && !isSalon
+    existingProfile?.reviews?.length && !isSalon && !isClothingRail
       ? existingProfile.reviews.map((r) => ({ author_name: r.author_name, rating: r.rating, text: r.text, date: r.date }))
       : isSalon
         ? SALON_DEMO_REVIEWS
         : isCafe
           ? CAFE_DEMO_REVIEWS
-          : []
+          : isClothingRail
+            ? CLOTHING_DEMO_REVIEWS
+            : []
   );
 
   // ---- Step 6: Social links ----
   const [socials, setSocials] = useState<SocialDraft[]>(() => {
-    if (existingProfile?.social_links?.length && !isSalon) return existingProfile.social_links;
+    if (existingProfile?.social_links?.length && !isSalon && !isClothingRail) return existingProfile.social_links;
     if (isSalon) return SALON_DEMO_SOCIAL;
     if (isCafe) return CAFE_DEMO_SOCIAL;
+    if (isClothingRail) return CLOTHING_DEMO_SOCIAL;
     return SOCIAL_PLATFORMS.map((p) => ({ platform: p.key, url: '', enabled: false }));
   });
 
@@ -494,8 +551,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const liveUrl = useMemo(
     () =>
       websiteMode && createdSite
-        ? `${window.location.origin}/site/${createdSite.slug}`
-        : `${window.location.origin}/${slugify(username) || 'your-business'}`,
+        ? fullSlugUrl(createdSite.slug)
+        : fullSlugUrl(slugify(username) || 'your-business'),
     [username, createdSite, websiteMode]
   );
 
@@ -750,6 +807,10 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
               available: draft.available,
               featured: false,
               sort_order: 100 + i,
+              offer_price:
+                entitlements.canUseDiscounts && draft.offerOn && offer > 0 && offer < price
+                  ? offer
+                  : undefined,
               discount_pct:
                 entitlements.canUseDiscounts && draft.offerOn && offer > 0 && offer < price
                   ? Math.round((1 - offer / price) * 100)
@@ -941,7 +1002,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                 {existingTemplateSite.name}
               </p>
               <p className="text-[12px] font-mono text-[#6B7280] truncate">
-                linkos.app/site/{existingTemplateSite.slug}
+                {displaySlugUrl(existingTemplateSite.slug)}
               </p>
             </div>
             <span
@@ -1068,7 +1129,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   /* Success screen */
   if (publishedProfile) {
     const liveHref =
-      websiteMode && createdSite ? `/site/${createdSite.slug}` : `/${publishedProfile.username}`;
+      websiteMode && createdSite ? `/${createdSite.slug}` : `/${publishedProfile.username}`;
     return createPortal(
       <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
         <div className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
@@ -1369,7 +1430,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     }`}
                   >
                     <span className="px-3.5 h-11 inline-flex items-center text-[13px] font-mono text-[#6B7280] bg-[#F2F2F7] border-r border-[#E5E5EA] shrink-0">
-                      {websiteMode ? 'linkos.app/site/' : 'linkos.app/'}
+                      {getAppHost()}/
                     </span>
                     <input
                       id="page-addr"
@@ -1393,29 +1454,29 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-[12px]">
-                    <div className="min-h-[18px]">
+                    <div className="min-h-[18px] min-w-0">
                       {usernameStatus === 'free' && (
-                        <p className="text-[#34C759] font-semibold inline-flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Available
+                        <p className="text-[12px] leading-snug text-[#34C759] font-semibold inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} /> Available
                         </p>
                       )}
                       {usernameStatus === 'taken' && (
-                        <p className="text-[#FF3B30] font-semibold inline-flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" /> Already taken — try another address
+                        <p className="text-[12px] leading-snug text-[#FF3B30] font-semibold inline-flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" /> Already taken — try another address
                         </p>
                       )}
                       {usernameStatus === 'short' && (
-                        <p className="text-[#FF9500] font-semibold inline-flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5" /> Minimum 4 characters required
+                        <p className="text-[12px] leading-snug text-[#FF9500] font-semibold inline-flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" /> Minimum 4 characters required
                         </p>
                       )}
                       {usernameStatus === 'checking' && (
-                        <p className="text-[#8E8E93] inline-flex items-center gap-1.5">
-                          <Loader2 className="w-3 h-3 animate-spin" /> Checking availability...
+                        <p className="text-[12px] leading-snug text-[#8E8E93] inline-flex items-center gap-1.5">
+                          <Loader2 className="w-3 h-3 shrink-0 animate-spin" /> Checking availability...
                         </p>
                       )}
                     </div>
-                    <span className="text-[11px] text-[#8E8E93]">Letters, numbers &amp; hyphens</span>
+                    <span className="text-[11px] text-[#8E8E93] shrink-0">Letters, numbers &amp; hyphens</span>
                   </div>
 
                   {usernameStatus === 'taken' && usernameSuggestions.length > 0 && (

@@ -39,6 +39,7 @@ import {
 } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
 import { fetchMyWebsites, findWebsiteByTemplate } from '../lib/websites';
+import { displaySlugUrl } from '../lib/siteConfig';
 
 const FEATURES: Array<{ icon: React.ElementType; color: IosIconColor; label: string }> = [
   { icon: Smartphone, color: 'blue', label: 'Fully Responsive' },
@@ -315,7 +316,7 @@ export const TemplateDetailPage: React.FC = () => {
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
                       <span className="ml-2 text-[11px] font-mono text-white/55 truncate">
-                        linkos.app/{template.id}
+                        {displaySlugUrl(template.id)}
                       </span>
                     </div>
                   ) : (

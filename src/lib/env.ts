@@ -22,11 +22,11 @@ function readPublicEnv(key: string): string {
 }
 
 function resolveAppUrl(): string {
-  const configured = readPublicEnv('VITE_APP_URL');
-  if (configured) return configured.replace(/\/$/, '');
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin.replace(/\/$/, '');
+    return window.location.origin.replace(/\/+$/, '');
   }
+  const configured = readPublicEnv('VITE_APP_URL') || readPublicEnv('VITE_SITE_URL');
+  if (configured) return configured.replace(/\/+$/, '');
   return '';
 }
 

@@ -15,6 +15,7 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { SkeletonCardGrid } from '../../components/common/Skeleton';
 import { usePlanEntitlements, nextUpgradeTier, planDisplayName } from '../../lib/planLimits';
+import { displaySlugUrl } from '../../lib/siteConfig';
 import type { Profile } from '../../types';
 
 const timeAgo = (iso: string) => {
@@ -56,7 +57,7 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
               <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {site.template_name}
             </p>
-            <p className="mt-1 font-mono text-[12px] text-[#007AFF] truncate">linkos.app/{site.slug}</p>
+            <p className="mt-1 font-mono text-[12px] text-[#007AFF] truncate">{displaySlugUrl(site.slug)}</p>
           </div>
           <div className="relative shrink-0">
             <button
@@ -137,9 +138,9 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
           </Link>
           {site.status === 'live' && (
             <a
-              href={`/site/${site.slug}`}
+              href={`/${site.slug}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#30B0C7]" />

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Check, Download, Printer, ExternalLink, QrCode as QrIcon } from 'lucide-react';
 import { Profile } from '../../types';
+import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 
 interface QrCodeCardProps {
   profile: Profile;
@@ -13,7 +14,8 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
   const [copied, setCopied] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
-  const fullUrl = `${window.location.origin}/${profile.username}`;
+  const fullUrl = fullSlugUrl(profile.username);
+  const shortUrl = displaySlugUrl(profile.username);
 
   useEffect(() => {
     QRCode.toDataURL(fullUrl, {
@@ -64,7 +66,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
           </div>
         )}
         <span className="text-xs font-mono text-zinc-500 mt-2 truncate max-w-[140px]">
-          linkos.app/{profile.username}
+          {shortUrl}
         </span>
       </div>
     );
@@ -117,7 +119,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
             Scan to view products & WhatsApp
           </p>
           <div className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 bg-zinc-100 rounded-full text-xs font-mono text-zinc-800">
-            <span>linkos.app/{profile.username}</span>
+            <span>{shortUrl}</span>
           </div>
         </div>
       </div>

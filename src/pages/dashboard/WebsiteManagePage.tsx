@@ -17,6 +17,7 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { SkeletonWebsiteManage } from '../../components/common/Skeleton';
+import { getAppHost, fullSlugUrl } from '../../lib/siteConfig';
 import type { Profile } from '../../types';
 
 const SECTIONS: { id: 'overview' | 'content' | 'design' | 'analytics' | 'seo' | 'settings'; label: string; icon: React.ElementType; color: IosIconColor }[] = [
@@ -50,7 +51,7 @@ export const WebsiteManagePage: React.FC = () => {
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const { data: site, mutate } = useSWR(['website', websiteId], () => fetchWebsite(websiteId));
+  const { data: site, isLoading, mutate } = useSWR(['website', websiteId], () => fetchWebsite(websiteId));
 
   React.useEffect(() => {
     if (site) {
@@ -107,8 +108,30 @@ export const WebsiteManagePage: React.FC = () => {
     };
   }, [slug, site?.id, site?.slug, entitlements.canUseCustomDomain, outletCtx?.profile?.id]);
 
-  if (!site) {
+  if (isLoading) {
     return <SkeletonWebsiteManage />;
+  }
+
+  if (!site) {
+    return (
+      <div className="p-6 max-w-lg mx-auto my-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
+        <div className="w-12 h-12 rounded-2xl bg-[#F2F2F7] mx-auto flex items-center justify-center text-[#8E8E93] mb-3">
+          <Globe className="w-6 h-6" />
+        </div>
+        <h1 className="text-[18px] font-bold text-[#1C1C1E]">Website Not Found</h1>
+        <p className="mt-1 text-[14px] text-[#6B7280]">
+          This website does not exist or you do not have permission to manage it.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/websites')}
+          className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to My Websites
+        </button>
+      </div>
+    );
   }
 
   const tpl = getTemplateById(site.template_id);
@@ -200,7 +223,7 @@ export const WebsiteManagePage: React.FC = () => {
                   onClick={copyUrl}
                   className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[13px] text-[#007AFF] hover:underline"
                 >
-                  linkos.app/{site.slug}
+                  {url}
                   {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
@@ -218,9 +241,9 @@ export const WebsiteManagePage: React.FC = () => {
             </button>
             {isLive && (
               <a
-                href={`/site/${site.slug}`}
+                href={`/${site.slug}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7]"
               >
                 <ExternalLink className="w-4 h-4 text-[#30B0C7]" />
@@ -367,8 +390,8 @@ export const WebsiteManagePage: React.FC = () => {
               <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">SEO Preview</h2>
             </div>
             <div className="mt-3 rounded-xl border border-[#E5E5EA] p-3.5">
-              <p className="text-[15px] font-medium text-[#007AFF] truncate">{site.content?.business_name || site.name} — linkos.app/{site.slug}</p>
-              <p className="mt-0.5 text-[13px] text-[#34C759]">https://linkos.app/{site.slug}</p>
+              <p className="text-[15px] font-medium text-[#007AFF] truncate">{site.content?.business_name || site.name} — {url}</p>
+              <p className="mt-0.5 text-[13px] text-[#34C759]">{fullSlugUrl(site.slug)}</p>
               <p className="mt-1 text-[14px] text-[#3C3C43]">{site.content?.description || site.content?.bio || 'No description set yet.'}</p>
             </div>
             <p className="mt-3 text-[13px] text-[#6B7280]">
@@ -418,7 +441,7 @@ export const WebsiteManagePage: React.FC = () => {
                   : 'border-[#E5E5EA] focus-within:ring-2 focus-within:ring-[#007AFF]/30 focus-within:border-[#007AFF]'
               }`}
             >
-              <span className="font-mono text-[13px] text-[#8E8E93] shrink-0">linkos.app/</span>
+              <span className="font-mono text-[13px] text-[#8E8E93] shrink-0">{getAppHost()}/</span>
               <input
                 id="ws-slug"
                 value={slug}
@@ -490,7 +513,7 @@ export const WebsiteManagePage: React.FC = () => {
                 <PlanLimitBanner
                   compact
                   title="Custom URL slugs require Starter"
-                  description="Upgrade to Starter or Pro to edit your linkos.app/yourname address."
+                  description={`Upgrade to Starter or Pro to edit your ${getAppHost()}/yourname address.`}
                   currentPlan={entitlements.planId}
                   requiredPlan="starter"
                 />

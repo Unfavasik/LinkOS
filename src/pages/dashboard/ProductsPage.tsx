@@ -41,6 +41,7 @@ export const ProductsPage: React.FC = () => {
     name: '',
     description: '',
     price: '',
+    offer_price: '',
     currency: '₹',
     image_url: '',
     category: '',
@@ -79,6 +80,7 @@ export const ProductsPage: React.FC = () => {
       name: '',
       description: '',
       price: '',
+      offer_price: '',
       currency: '₹',
       image_url:
         'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=600&auto=format&fit=crop&q=80',
@@ -96,6 +98,12 @@ export const ProductsPage: React.FC = () => {
       name: p.name,
       description: p.description || '',
       price: p.price.toString(),
+      offer_price:
+        typeof p.offer_price === 'number' && p.offer_price > 0
+          ? p.offer_price.toString()
+          : p.discount_pct && p.price > 0
+            ? String(Math.round(p.price * (1 - p.discount_pct / 100)))
+            : '',
       currency: p.currency || '₹',
       image_url: p.image_url || '',
       category: p.category || '',
@@ -140,12 +148,24 @@ export const ProductsPage: React.FC = () => {
     if (!profile) return;
     setSaveError('');
 
+    const basePrice = parseFloat(formData.price) || 0;
+    const rawOffer = parseFloat(formData.offer_price) || 0;
+    const validOffer =
+      entitlements.canUseDiscounts && rawOffer > 0 && rawOffer < basePrice
+        ? rawOffer
+        : undefined;
+
     const productPayload: Product = {
       id: editingProduct ? editingProduct.id : `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       profile_id: profile.id,
       name: formData.name,
       description: formData.description,
-      price: parseFloat(formData.price) || 0,
+      price: basePrice,
+      offer_price: validOffer,
+      discount_pct:
+        validOffer && basePrice > 0
+          ? Math.round((1 - validOffer / basePrice) * 100)
+          : undefined,
       currency: formData.currency,
       image_url: formData.image_url,
       category: formData.category,
@@ -298,10 +318,26 @@ export const ProductsPage: React.FC = () => {
                       {product.description}
                     </p>
                     <div className="flex items-center gap-2.5 mt-1.5 text-[13px]">
-                      <span className="font-semibold text-[#111827] tabular-nums">
-                        {product.currency}
-                        {product.price.toLocaleString()}
-                      </span>
+                      {entitlements.canUseDiscounts &&
+                      typeof product.offer_price === 'number' &&
+                      product.offer_price > 0 &&
+                      product.offer_price < product.price ? (
+                        <span className="inline-flex items-baseline gap-1.5 font-semibold text-[#111827] tabular-nums">
+                          <span>
+                            {product.currency}
+                            {product.offer_price.toLocaleString()}
+                          </span>
+                          <span className="text-[12px] text-[#8E8E93] line-through font-normal">
+                            {product.currency}
+                            {product.price.toLocaleString()}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-[#111827] tabular-nums">
+                          {product.currency}
+                          {product.price.toLocaleString()}
+                        </span>
+                      )}
                       {product.category && (
                         <span className="text-[12px] text-[#6B7280]">
                           · {product.category}
@@ -406,7 +442,7 @@ export const ProductsPage: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Price (INR ₹)
@@ -421,6 +457,24 @@ export const ProductsPage: React.FC = () => {
                   />
                 </div>
                 <div>
+                  <label className="flex items-center gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
+                    <span>Offer Price (₹)</span>
+                    {!entitlements.canUseDiscounts && (
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                        <Lock className="w-3 h-3" /> Pro
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="number"
+                    disabled={!entitlements.canUseDiscounts}
+                    value={entitlements.canUseDiscounts ? formData.offer_price : ''}
+                    onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })}
+                    placeholder={entitlements.canUseDiscounts ? 'Optional' : 'Pro plan'}
+                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white disabled:bg-[#F2F2F7] disabled:opacity-65 disabled:cursor-not-allowed"
+                  />
+                </div>
+                <div>
                   <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Category Tag
                   </label>
@@ -428,7 +482,7 @@ export const ProductsPage: React.FC = () => {
                     type="text"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    placeholder="e.g. Interior / Seat Covers"
+                    placeholder="e.g. Shirts / Covers"
                     className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
                   />
                 </div>

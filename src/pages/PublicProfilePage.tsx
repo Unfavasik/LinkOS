@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MessageCircle, Phone, Share2, QrCode as QrIcon } from 'lucide-react';
+import { MessageCircle, Phone, Share2, QrCode as QrIcon, ArrowRight, ChevronRight } from 'lucide-react';
 import { Profile, Product, LinkItem, Review } from '../types';
 import { StorageService } from '../lib/storage';
+import { resolvePublicSlug } from '../lib/websites';
+import { displaySlugUrl, fullSlugUrl, isValidPublicSlug, normalizePublicSlug } from '../lib/siteConfig';
 import { DEMO_REVIEWS } from '../data/demoData';
 import { SeoHead } from '../components/common/SeoHead';
+import { IosIcon } from '../components/common/IosIcon';
 import { TemplateSite } from '../components/profile/TemplateSite';
 import { SkeletonPublicSite } from '../components/common/Skeleton';
 import { ProductDetailModal } from '../components/profile/ProductDetailModal';
@@ -18,6 +21,7 @@ import {
 
 export const PublicProfilePage: React.FC = () => {
   const { username = 'anant' } = useParams<{ username: string }>();
+  const cleanSlug = normalizePublicSlug(username);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [links, setLinks] = useState<LinkItem[]>([]);
@@ -67,23 +71,61 @@ export const PublicProfilePage: React.FC = () => {
 
     async function loadData() {
       setLoading(true);
+      setProfile(null);
+      setProducts([]);
+      setLinks([]);
+      if (!isValidPublicSlug(cleanSlug)) {
+        if (isMounted) setLoading(false);
+        return;
+      }
       try {
-        const prof = await StorageService.getProfileByUsername(username);
-        if (prof && isMounted) {
-          setProfile(prof);
-          const [prods, lnks] = await Promise.all([
-            StorageService.getProducts(prof.id),
-            StorageService.getLinks(prof.id),
+        const resolved = await resolvePublicSlug(cleanSlug);
+        if (!isMounted || !resolved) return;
+
+        if (resolved.kind === 'website') {
+          const site = resolved.website;
+          const siteProf = {
+            ...site.content,
+            id: site.id,
+            owner_profile_id: site.content?.id || site.id,
+            username: site.slug,
+          } as Profile & { products?: Product[] };
+          setProfile(siteProf);
+          const [fetchedProds, fetchedLinks] = await Promise.all([
+            StorageService.getProducts(site.id).catch(() => []),
+            StorageService.getLinks(site.id).catch(() => []),
           ]);
           if (isMounted) {
-            setProducts(prods);
-            setLinks(lnks);
-            // Record Page View
-            StorageService.recordAnalyticsEvent(prof.id, 'page_view', {
+            const resolvedProds =
+              fetchedProds.length > 0
+                ? fetchedProds
+                : Array.isArray(siteProf.products)
+                  ? siteProf.products
+                  : [];
+            setProducts(resolvedProds);
+            setLinks(fetchedLinks);
+            StorageService.recordAnalyticsEvent(site.id, 'page_view', {
               referrer: document.referrer || 'direct',
               path: window.location.pathname,
-            });
+            }).catch(() => {});
           }
+          return;
+        }
+
+        const prof = resolved.profile;
+        setProfile(prof);
+        const [prods, lnks] = await Promise.all([
+          StorageService.getProducts(prof.id),
+          StorageService.getLinks(prof.id),
+        ]);
+        if (isMounted) {
+          setProducts(prods);
+          setLinks(lnks);
+          // Record Page View
+          StorageService.recordAnalyticsEvent(prof.id, 'page_view', {
+            referrer: document.referrer || 'direct',
+            path: window.location.pathname,
+          }).catch(() => {});
         }
       } catch (err) {
         console.error('Error loading public profile:', err);
@@ -97,7 +139,7 @@ export const PublicProfilePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [username]);
+  }, [cleanSlug]);
 
   if (loading) {
     return <SkeletonPublicSite />;
@@ -105,27 +147,37 @@ export const PublicProfilePage: React.FC = () => {
 
   if (!effectiveProfile) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-4 text-zinc-400">
-          <QrIcon className="w-8 h-8" />
-        </div>
-        <h1 className="text-xl font-bold text-zinc-900 mb-1">Business Page Not Found</h1>
-        <p className="text-sm text-zinc-500 max-w-sm mb-6">
-          The business username "<span className="font-mono text-zinc-800">{username}</span>" doesn't have an active page yet or may have been renamed.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Link
-            to="/anant"
-            className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800 transition-colors"
-          >
-            View Demo Business (Urban Brew Café)
-          </Link>
-          <Link
-            to="/templates"
-            className="px-5 py-2.5 rounded-xl border border-zinc-300 bg-white text-zinc-800 text-xs font-semibold hover:bg-zinc-50 transition-colors"
-          >
-            Claim linkos.app/{username}
-          </Link>
+      <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col items-center justify-center p-5">
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+          <div className="flex justify-center">
+            <IosIcon icon={QrIcon} color="gray" size="feature" />
+          </div>
+          <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+            404 · Site Not Found
+          </p>
+          <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
+            Business Page Not Found
+          </h1>
+          <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
+            No published site lives at &ldquo;<span className="font-mono text-[#1C1C1E] break-all">{displaySlugUrl(cleanSlug || username)}</span>&rdquo; yet, or it may be unpublished or suspended.
+          </p>
+
+          <div className="mt-6 space-y-2.5">
+            <Link
+              to="/"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              <span>Back to Linkos</span>
+              <ArrowRight className="w-4 h-4 text-white" />
+            </Link>
+            <Link
+              to={`/signup?username=${encodeURIComponent(cleanSlug || username)}`}
+              className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              <span className="truncate">Claim {displaySlugUrl(cleanSlug || username)}</span>
+              <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -133,7 +185,7 @@ export const PublicProfilePage: React.FC = () => {
 
   const pageTitle = `${effectiveProfile.business_name} — ${effectiveProfile.category || 'Official Business Page'}`;
   const pageDescription = effectiveProfile.description || `Official page for ${effectiveProfile.business_name}. Browse products, location, WhatsApp, and contact details.`;
-  const canonical = `${window.location.origin}/${effectiveProfile.username}`;
+  const canonical = fullSlugUrl(effectiveProfile.username);
 
   return (
     <div

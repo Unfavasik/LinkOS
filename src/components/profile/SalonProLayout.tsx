@@ -27,6 +27,7 @@ import { usePlanEntitlements } from '../../lib/planLimits';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
 import { SiteFooter } from './TemplateSite';
+import { ScrollReveal } from '../landing/ScrollMotion';
 
 interface SalonProLayoutProps {
   profile: Profile;
@@ -554,9 +555,38 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
         </div>
       </header>
 
+      {/* ---------------- STICKY STUDIO MENU ---------------- */}
+      <nav
+        aria-label={`${profile.business_name} sections`}
+        className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+          isDark ? 'bg-[#0E0E10]/90 border-white/[0.08]' : 'bg-[#FAF9F6]/90 border-black/[0.08]'
+        }`}
+      >
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 h-11 flex items-center gap-4 overflow-x-auto [scrollbar-width:none]">
+          {[
+            { id: 'salon-queue', label: 'Live Queue' },
+            { id: 'salon-services', label: 'Services' },
+            { id: 'salon-booking', label: 'Book Chair' },
+            ...(gallery.length > 0 ? [{ id: 'salon-gallery', label: 'Lookbook' }] : []),
+            { id: 'salon-hours', label: 'Hours & Location' },
+          ].map((navItem) => (
+            <button
+              key={navItem.id}
+              type="button"
+              onClick={() => document.getElementById(navItem.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="shrink-0 py-1 text-[12px] font-semibold opacity-75 hover:opacity-100 transition-opacity whitespace-nowrap"
+              style={{ color: headingColor }}
+            >
+              {navItem.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       <main className="max-w-2xl mx-auto w-full px-4 sm:px-6 py-7 space-y-8 flex-1">
         {/* ---------------- LIVE QUEUE BOARD ---------------- */}
-        <section className={`rounded-2xl border p-4 sm:p-5 ${cardBg}`}>
+        <ScrollReveal direction="up" distance={20}>
+          <section id="salon-queue" className={`rounded-2xl border p-4 sm:p-5 scroll-mt-14 ${cardBg}`}>
           <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-dashed border-current/10">
             <div>
               <p
@@ -792,9 +822,11 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
             </div>
           )}
         </section>
+        </ScrollReveal>
 
         {/* ---------------- SERVICES MENU ---------------- */}
-        <section>
+        <ScrollReveal direction="up" distance={20}>
+        <section id="salon-services" className="scroll-mt-14">
           <div className="flex items-end justify-between mb-4">
             <div>
               <p
@@ -884,12 +916,14 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
             })}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ---------------- BOOKING FORM (NAME + PHONE + PHOTO) ---------------- */}
+        <ScrollReveal direction="up" distance={20}>
         <section
           ref={bookingSectionRef}
           id="salon-booking"
-          className={`rounded-2xl border p-5 sm:p-6 scroll-mt-6 ${cardBg}`}
+          className={`rounded-2xl border p-5 sm:p-6 scroll-mt-14 ${cardBg}`}
         >
           <div className="flex items-start justify-between gap-3 pb-4 border-b border-dashed border-current/10">
             <div>
@@ -1038,7 +1072,7 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 onChange={handlePhotoUpload}
                 className="hidden"
               />
@@ -1164,10 +1198,12 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
             </button>
           </form>
         </section>
+        </ScrollReveal>
 
         {/* ---------------- STUDIO GALLERY ---------------- */}
         {gallery.length > 0 && (
-          <section>
+          <ScrollReveal direction="up" distance={20}>
+          <section id="salon-gallery" className="scroll-mt-14">
             <div className="mb-3.5">
               <p
                 className="text-[10px] font-bold uppercase tracking-[0.22em]"
@@ -1197,9 +1233,11 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
               ))}
             </div>
           </section>
+          </ScrollReveal>
         )}
 
         {/* ---------------- SPECIALTIES ---------------- */}
+        <ScrollReveal direction="up" distance={20}>
         <section className={`rounded-2xl border p-5 ${cardBg}`}>
           <div className="flex items-center gap-2 mb-3.5">
             <Sparkles className="w-4 h-4" style={{ color: accent }} />
@@ -1224,9 +1262,11 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
             ))}
           </ul>
         </section>
+        </ScrollReveal>
 
         {/* ---------------- HOURS & LOCATION ---------------- */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <ScrollReveal direction="up" distance={20}>
+        <section id="salon-hours" className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 scroll-mt-14">
           <div className={`rounded-2xl border p-5 ${cardBg}`}>
             <h3
               className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-3"
@@ -1284,6 +1324,7 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
             </button>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ---------------- SOCIAL LINKS ---------------- */}
         {links.length > 0 && (

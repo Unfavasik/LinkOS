@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Copy, Check, MessageCircle, QrCode as QrIcon } from 'lucide-react';
+import { X, Copy, Check, MessageCircle, QrCode as QrIcon, Share2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { fullSlugUrl } from '../../lib/siteConfig';
+import { IosIcon } from '../common/IosIcon';
 
 interface ShareModalProps {
   profile: Profile;
@@ -15,14 +17,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({ profile, isOpen, onClose
   const [qrUrl, setQrUrl] = useState<string>('');
   const [showQr, setShowQr] = useState(false);
 
-  const fullUrl = `${window.location.origin}/${profile.username}`;
+  const fullUrl = fullSlugUrl(profile.username);
 
   useEffect(() => {
     if (isOpen) {
       QRCode.toDataURL(fullUrl, {
         width: 320,
         margin: 1.5,
-        color: { dark: '#18181B', light: '#FFFFFF' },
+        color: { dark: '#111827', light: '#FFFFFF' },
       }).then(setQrUrl).catch(console.error);
     }
   }, [isOpen, fullUrl]);
@@ -39,41 +41,49 @@ export const ShareModal: React.FC<ShareModalProps> = ({ profile, isOpen, onClose
   const handleWhatsAppShare = () => {
     StorageService.recordAnalyticsEvent(profile.id, 'share_click', { method: 'whatsapp' });
     const text = `Check out ${profile.business_name} on LinkOS: ${fullUrl}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+      aria-label="Share business page"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in"
     >
       <div
-        className="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl border border-zinc-200 text-center"
+        className="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl border border-[#E5E5EA] text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-          <h3 className="text-sm font-bold text-zinc-900">Share Business Page</h3>
+        <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA]">
+          <div className="flex items-center gap-2.5">
+            <IosIcon icon={Share2} color="blue" size="compact" />
+            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              Share Business Page
+            </h3>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
-            className="p-1 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100"
+            className="p-1.5 rounded-full text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="mt-4">
-          <div className="flex items-center justify-between p-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs font-mono text-zinc-700 select-all mb-4">
+          <div className="flex items-center justify-between p-3 bg-[#F2F2F7] border border-[#E5E5EA] rounded-xl text-[13px] font-mono text-[#1C1C1E] select-all mb-4">
             <span className="truncate mr-2">{fullUrl}</span>
             <button
               type="button"
               onClick={handleCopy}
-              className="p-1.5 rounded-md hover:bg-zinc-200 text-zinc-600 transition-colors shrink-0"
+              className="p-1.5 rounded-lg bg-white border border-[#E5E5EA] hover:bg-[#F9F9FB] text-[#007AFF] transition-colors shrink-0"
+              aria-label="Copy link"
               title="Copy"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
 
@@ -81,26 +91,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({ profile, isOpen, onClose
             <button
               type="button"
               onClick={handleWhatsAppShare}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] font-medium text-xs border border-[#25D366]/20 transition-colors"
+              className="flex items-center justify-center gap-2 h-11 px-3 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white font-semibold text-[14px] transition-colors"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>Share WhatsApp</span>
+              <MessageCircle className="w-4 h-4 text-white" />
+              <span>WhatsApp</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowQr(!showQr)}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 font-medium text-xs border border-zinc-200 transition-colors"
+              className="flex items-center justify-center gap-2 h-11 px-3 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] font-medium text-[14px] border border-[#E5E5EA] transition-colors"
             >
-              <QrIcon className="w-4 h-4" />
+              <QrIcon className="w-4 h-4 text-[#007AFF]" />
               <span>{showQr ? 'Hide QR' : 'Show QR'}</span>
             </button>
           </div>
 
           {showQr && qrUrl?.trim() && (
-            <div className="mt-4 p-3 bg-zinc-50 rounded-xl border border-zinc-200 inline-block animate-in fade-in zoom-in-95">
-              <img src={qrUrl.trim()} alt="QR Code" className="w-44 h-44 object-contain mx-auto" />
-              <p className="text-[10px] text-zinc-400 mt-1">Scan with any phone camera</p>
+            <div className="mt-4 p-3.5 bg-[#F2F2F7] rounded-2xl border border-[#E5E5EA] inline-block animate-in fade-in zoom-in-95">
+              <img src={qrUrl.trim()} alt="QR Code" className="w-44 h-44 object-contain mx-auto rounded-lg bg-white p-1.5" />
+              <p className="text-[12px] text-[#6B7280] mt-2">Scan with any phone camera</p>
             </div>
           )}
         </div>

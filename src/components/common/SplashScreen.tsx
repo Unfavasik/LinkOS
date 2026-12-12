@@ -48,7 +48,6 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 1033 320"
       width="100%"
-      height="auto"
       role="img"
       aria-label="Linkos Animated Logo"
       className={`linkos-splash-svg block select-none overflow-visible ${className}`}

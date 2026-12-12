@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { displaySlugUrl } from '../../lib/siteConfig';
 import {
   Activity,
   BadgeCheck,
@@ -328,7 +329,7 @@ const ThemeDeckPreview: React.FC<{ interactive?: boolean; isStage?: boolean }> =
         })}
       </div>
       <div className="rounded-xl border border-white/92 bg-white/86 backdrop-blur-xl px-3.5 py-2.5 flex items-center justify-between text-[11.5px]">
-        <span className="font-mono text-[#1C1C1E] truncate">linkos.app/{active.handle}</span>
+        <span className="font-mono text-[#1C1C1E] truncate">{displaySlugUrl(active.handle)}</span>
         <span className="font-semibold text-[#007AFF] shrink-0">{active.accent}</span>
       </div>
     </div>
@@ -680,7 +681,7 @@ const QrStandeePreview: React.FC<{ interactive?: boolean; isStage?: boolean }> =
         <QrCode className="w-full h-full text-white" strokeWidth={1.6} />
       </div>
       <p className="mt-2.5 text-[13px] font-bold text-[#111827]">Scan for Live Menu</p>
-      <p className="mt-0.5 font-mono text-[10.5px] text-[#007AFF]">linkos.app/urbanbrew</p>
+      <p className="mt-0.5 font-mono text-[10.5px] text-[#007AFF]">{displaySlugUrl('urbanbrew')}</p>
       {interactive && (
         <button
           type="button"

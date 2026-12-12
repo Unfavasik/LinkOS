@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User, X } from 'lucide-react';
 import { submitSupportTicket, type SupportTicket } from '../../lib/supportTickets';
 import { StorageService } from '../../lib/storage';
+import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { supabase } from '../../lib/supabase';
 import { IosIcon } from '../common/IosIcon';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
@@ -90,30 +91,44 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
 
   const canSubmit = name.trim() !== '' && email.trim() !== '' && category !== '' && message.trim() !== '';
 
+  const [fileUrl, setFileUrl] = useState('');
+
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] || null;
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) {
-      setFileError('File is too large. Maximum size is 5MB.');
+    const isImage = isSupportedImageFile(f);
+    const maxBytes = isImage ? getMaxRawImageBytes() : 5 * 1024 * 1024;
+    if (f.size > maxBytes) {
+      setFileError(isImage ? 'Image is too large. Maximum size is 20MB.' : 'File is too large. Maximum size is 5MB.');
       e.target.value = '';
       return;
     }
     setFileError('');
     try {
-      await attachUp.runFile(f, 'Processing attachment…', async (report) => {
-        await new Promise<void>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onprogress = (ev) => {
-            if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
-          };
-          reader.onload = () => resolve();
-          reader.onerror = () => reject(new Error('Could not read file'));
-          reader.readAsArrayBuffer(f);
+      if (isImage) {
+        const uploadedUrl = await attachUp.runFile(f, 'Converting image to WebP…', (report) =>
+          StorageService.uploadImage(f, 'products', report),
+        );
+        const baseName = f.name.replace(/\.[^.]+$/, '') || 'attachment';
+        setFile(new File([f], `${baseName}.webp`, { type: 'image/webp' }));
+        setFileUrl(uploadedUrl);
+      } else {
+        await attachUp.runFile(f, 'Processing attachment…', async (report) => {
+          await new Promise<void>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onprogress = (ev) => {
+              if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
+            };
+            reader.onload = () => resolve();
+            reader.onerror = () => reject(new Error('Could not read file'));
+            reader.readAsArrayBuffer(f);
+          });
         });
-      });
-      setFile(f);
-    } catch {
-      setFileError('Could not process this file. Please try again.');
+        setFile(f);
+        setFileUrl('');
+      }
+    } catch (err: any) {
+      setFileError(err?.message || 'Could not process this file. Please try again.');
     } finally {
       e.target.value = '';
     }
@@ -131,7 +146,11 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
       const fullMessage = [
         message.trim(),
         relatedTemplate.trim() ? `Related template: ${relatedTemplate.trim()}` : '',
-        file ? `Attachment: ${file.name}` : '',
+        fileUrl && /^https?:\/\//i.test(fileUrl)
+          ? `Attachment (WebP): ${fileUrl}`
+          : file
+          ? `Attachment: ${file.name}`
+          : '',
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -274,7 +293,10 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
               </span>
               <button
                 type="button"
-                onClick={() => setFile(null)}
+                onClick={() => {
+                  setFile(null);
+                  setFileUrl('');
+                }}
                 aria-label="Remove attachment"
                 className="w-7 h-7 rounded-full bg-white border border-[#E5E5EA] flex items-center justify-center text-[#8E8E93] shrink-0"
               >

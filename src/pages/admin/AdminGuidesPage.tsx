@@ -173,7 +173,7 @@ const StepEditor: React.FC<{
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/svg+xml"
+            accept="image/*"
             onChange={(e) => handleFile(e.target.files?.[0])}
             className="sr-only"
             aria-label={`Upload image for step ${index + 1}`}
@@ -434,7 +434,7 @@ export const AdminGuidesPage: React.FC = () => {
                 <input
                   ref={heroFileRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  accept="image/*"
                   onChange={(e) => handleHeroFile(e.target.files?.[0])}
                   className="sr-only"
                   aria-label="Upload hero image"

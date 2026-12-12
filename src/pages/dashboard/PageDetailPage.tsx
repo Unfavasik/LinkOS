@@ -78,8 +78,9 @@ export const PageDetailPage: React.FC = () => {
     };
   }, [profile]);
 
+  const pageSlug = page.link.replace(/^(https?:\/\/)?[^/]+\//i, '');
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/${page.link.replace('linkos.in/', '')}`);
+    navigator.clipboard.writeText(`https://${page.link}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -173,7 +174,7 @@ export const PageDetailPage: React.FC = () => {
             </button>
             <div className="mt-3 flex items-center gap-2">
               <a
-                href={`/${page.link.replace('linkos.in/', '')}`}
+                href={`/${pageSlug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-3.5 h-9 text-[13px] font-semibold text-white transition-colors"

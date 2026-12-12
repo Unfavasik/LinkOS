@@ -38,6 +38,7 @@ import {
 import { sendNotification } from '../../lib/userNotifications';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 /* ---------- Inquiries / Leads ---------- */
 
@@ -651,7 +652,7 @@ export const AdminNotificationsPage: React.FC = () => {
                         <span className="block text-[14px] font-semibold text-[#1C1C1E] truncate">
                           {u.business_name || 'Unnamed business'}
                         </span>
-                        {u.username && <span className="block text-[12px] text-[#6B7280] truncate">linkos.in/{u.username}</span>}
+                        {u.username && <span className="block text-[12px] text-[#6B7280] truncate">{displaySlugUrl(u.username)}</span>}
                       </span>
                       {recipient === u.id && <Badge tone="green">Selected</Badge>}
                     </button>

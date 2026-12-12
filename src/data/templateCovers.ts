@@ -17,6 +17,7 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   'sushi-slate': '/images/cards/sushi.png',
   'juice-bar': '/images/cards/juice.png',
   // Retail
+  'vastra-rail-apparel': '/images/collage/clothing.webp',
   'boutique-rose': '/images/cards/retail.webp',
   'market-green': '/images/cards/market.png',
   'denim-indigo': '/images/cards/retail.webp',
@@ -71,6 +72,12 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   'terminal-green': '/images/resources/growth-tips.png',
   'cloud-slate': '/images/resources/growth-tips.png',
   'circuit-violet': '/images/cards/portfolio.png',
+  // Apple iOS Classic Glass Series
+  'ios-clinic-glass': '/images/cards/clinic.webp',
+  'ios-boutique-glass': '/images/cards/retail.webp',
+  'ios-estate-glass': '/images/cards/estate.png',
+  'ios-studio-glass': '/images/cards/office.png',
+  'ios-fitness-glass': '/images/cards/gym.webp',
 };
 
 const CATEGORY_FALLBACKS: Record<string, string> = {
@@ -79,6 +86,8 @@ const CATEGORY_FALLBACKS: Record<string, string> = {
   Fitness: '/images/cards/gym.webp',
   Retail: '/images/cards/retail.webp',
   Health: '/images/cards/clinic.webp',
+  'Real Estate': '/images/cards/estate.png',
+  Tech: '/images/cards/office.png',
   Education: '/images/cards/education.png',
   Creative: '/images/cards/portfolio.png',
   Business: '/images/cards/office.png',

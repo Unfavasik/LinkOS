@@ -70,6 +70,7 @@ import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
 import { SPLASH_SKIP_ONCE_KEY, SplashScreen } from './components/common/SplashScreen';
 import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
+import { isPlatformHost } from './lib/siteConfig';
 
 /**
  * SPA navigations preserve the previous scroll offset, which can make a
@@ -196,6 +197,24 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
 };
 
 export default function App() {
+  const customDomainHost =
+    typeof window !== 'undefined' && !isPlatformHost(window.location.hostname)
+      ? window.location.hostname
+      : '';
+
+  if (customDomainHost) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
+          </Routes>
+        </BrowserRouter>
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
@@ -220,10 +239,10 @@ export default function App() {
           <Route path="/legal" element={<LegalPage />} />
           <Route path="/delete-account" element={<DeleteAccountPage standalone />} />
           <Route path="/help" element={<HelpCenterPage />} />
-          <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/help/contact" element={<ContactSupportPage />} />
           <Route path="/help/tickets" element={<MyTicketsPage />} />
           <Route path="/help/feedback" element={<FeedbackPage />} />
+          <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />
           <Route path="/admin" element={<AdminRoute />}>
             <Route index element={<AdminDashboardPage />} />

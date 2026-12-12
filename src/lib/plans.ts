@@ -28,7 +28,7 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalogEntry[] = [
     id: 'starter', name: 'Starter', tagline: 'For small businesses',
     monthly_price: 299, monthly_discount_percent: 0, yearly_price: 2870, discount_percent: 20,
     website_limit: 3, product_limit: null,
-    features: ['Custom domain (linkos.app/yourname)', 'Remove Linkos branding', 'Contact & location', 'Photo gallery', 'Basic analytics', 'Premium templates'],
+    features: ['Custom page address (/yourname)', 'Remove Linkos branding', 'Contact & location', 'Photo gallery', 'Basic analytics', 'Premium templates'],
     is_active: true, sort_order: 1,
   },
   {

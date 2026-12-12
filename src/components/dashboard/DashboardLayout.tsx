@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
@@ -177,7 +178,7 @@ export const DashboardLayout: React.FC = () => {
   }
 
   const username = profile?.username || '';
-  const fullPageUrl = `${window.location.origin}/${username}`;
+  const fullPageUrl = fullSlugUrl(username);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(fullPageUrl);
@@ -401,7 +402,7 @@ export const DashboardLayout: React.FC = () => {
           <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/60 border border-white/85 text-[13px] text-[#6B7280] max-w-sm truncate">
             <span className="font-medium">Your Page:</span>
             <span className="font-mono font-semibold text-[#1C1C1E] truncate">
-              linkos.in/{username}
+              {displaySlugUrl(username)}
             </span>
           </div>
 
@@ -617,7 +618,7 @@ export const DashboardLayout: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-[11px] font-medium text-[#6B7280]">Your live page</p>
                         <p className="font-mono text-[13px] font-semibold text-[#1C1C1E] truncate">
-                          linkos.in/{username}
+                          {displaySlugUrl(username)}
                         </p>
                       </div>
                       <button

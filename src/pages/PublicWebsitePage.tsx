@@ -1,13 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Globe } from 'lucide-react';
-import { fetchLiveWebsiteBySlug } from '../lib/websites';
+import { Globe, ArrowRight, ChevronRight } from 'lucide-react';
+import { fetchLiveWebsiteBySlug, resolvePublicCustomDomain } from '../lib/websites';
 import { StorageService } from '../lib/storage';
+import {
+  displaySlugUrl,
+  fullSlugUrl,
+  getAppOrigin,
+  isValidPublicSlug,
+  normalizePublicSlug,
+} from '../lib/siteConfig';
 import { TemplateSite } from '../components/profile/TemplateSite';
 import { SkeletonPublicSite } from '../components/common/Skeleton';
 import { ProductDetailModal } from '../components/profile/ProductDetailModal';
 import { ShareModal } from '../components/profile/ShareModal';
 import { SeoHead } from '../components/common/SeoHead';
+import { IosIcon } from '../components/common/IosIcon';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../lib/theme';
 import { DEMO_REVIEWS } from '../data/demoData';
 import {
@@ -17,10 +25,10 @@ import {
 } from '../lib/planLimits';
 import type { Profile, Product, LinkItem, Review } from '../types';
 
-/** Public renderer for user-created websites (websites table, /site/:slug).
+/** Public renderer for user-created websites (/site/:slug or external custom domains).
  *  Reuses the same TemplateSite renderer as profile pages, fed from the
  *  website's own content snapshot. */
-export const PublicWebsitePage: React.FC = () => {
+export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customDomain }) => {
   const { slug = '' } = useParams<{ slug: string }>();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,11 +71,22 @@ export const PublicWebsitePage: React.FC = () => {
     return reviews;
   }, [entitlements.canUseReviews, profile?.reviews, reviews]);
 
+  const cleanSlug = normalizePublicSlug(slug);
+  const normalizedDomain = (customDomain || '').trim().toLowerCase().replace(/:\d+$/, '');
+
   useEffect(() => {
     let isMounted = true;
     (async () => {
       setLoading(true);
-      const site = await fetchLiveWebsiteBySlug(slug);
+      setProfile(null);
+      setProducts([]);
+      if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
+        if (isMounted) setLoading(false);
+        return;
+      }
+      const site = normalizedDomain
+        ? await resolvePublicCustomDomain(normalizedDomain)
+        : await fetchLiveWebsiteBySlug(cleanSlug);
       if (site && isMounted) {
         const prof = {
           ...site.content,
@@ -82,13 +101,16 @@ export const PublicWebsitePage: React.FC = () => {
         const resolvedProds =
           fetchedProds.length > 0
             ? fetchedProds
-            : Array.isArray(prof.products)
+            : Array.isArray(prof.products) && prof.products.length > 0
               ? prof.products
-              : [];
+              : prof.owner_profile_id && prof.owner_profile_id !== site.id
+                ? await StorageService.getProducts(prof.owner_profile_id).catch(() => [])
+                : [];
         if (isMounted) setProducts(resolvedProds);
         StorageService.recordAnalyticsEvent(site.id, 'page_view', {
           referrer: document.referrer || 'direct',
           path: window.location.pathname,
+          ...(normalizedDomain ? { custom_domain: normalizedDomain } : {}),
         }).catch(() => {});
       }
       if (isMounted) setLoading(false);
@@ -96,33 +118,70 @@ export const PublicWebsitePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [cleanSlug, normalizedDomain]);
 
   if (loading) {
     return <SkeletonPublicSite />;
   }
 
   if (!effectiveProfile) {
+    const requestedLabel = normalizedDomain || displaySlugUrl(cleanSlug || slug);
+    const platformHomeHref = normalizedDomain ? getAppOrigin() || '/' : '/';
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-4 text-zinc-400">
-          <Globe className="w-8 h-8" />
+      <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col items-center justify-center p-5">
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+          <div className="flex justify-center">
+            <IosIcon icon={Globe} color="gray" size="feature" />
+          </div>
+          <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+            404 · Site Not Found
+          </p>
+          <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
+            {normalizedDomain ? 'Domain Not Connected' : 'Website Not Found'}
+          </h1>
+          <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
+            {normalizedDomain
+              ? `The domain "${normalizedDomain}" is not verified or connected to a live published Linkos website yet.`
+              : `No published website lives at "${requestedLabel}" — it may be unpublished, suspended, or the address may be incorrect.`}
+          </p>
+
+          <div className="mt-6 space-y-2.5">
+            {normalizedDomain ? (
+              <a
+                href={platformHomeHref}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              >
+                <span>Back to Linkos</span>
+                <ArrowRight className="w-4 h-4 text-white" />
+              </a>
+            ) : (
+              <Link
+                to="/"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              >
+                <span>Back to Linkos</span>
+                <ArrowRight className="w-4 h-4 text-white" />
+              </Link>
+            )}
+            {!normalizedDomain && (
+              <Link
+                to="/templates"
+                className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              >
+                <span>Explore Templates</span>
+                <ChevronRight className="w-4 h-4 text-[#C7C7CC]" />
+              </Link>
+            )}
+          </div>
         </div>
-        <h1 className="text-xl font-bold text-zinc-900 mb-1">Website Not Found</h1>
-        <p className="text-sm text-zinc-500 max-w-sm mb-6">
-          No published website lives at <span className="font-mono text-zinc-800">linkos.app/{slug}</span> — it may be a draft or the address may be wrong.
-        </p>
-        <Link
-          to="/templates"
-          className="px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-800 transition-colors"
-        >
-          Browse Templates
-        </Link>
       </div>
     );
   }
 
   const mode = effectiveProfile.theme_mode || 'light';
+  const canonical = normalizedDomain
+    ? `https://${normalizedDomain}`
+    : fullSlugUrl(cleanSlug || slug);
 
   return (
     <div
@@ -135,7 +194,8 @@ export const PublicWebsitePage: React.FC = () => {
       <SeoHead
         title={`${effectiveProfile.business_name} — ${effectiveProfile.category || 'Official Business Page'}`}
         description={effectiveProfile.description || `Official page for ${effectiveProfile.business_name}.`}
-        canonicalUrl={`${window.location.origin}/site/${slug}`}
+        ogImage={effectiveProfile.logo_url || effectiveProfile.cover_url}
+        canonicalUrl={canonical}
       />
       <TemplateSite
         profile={effectiveProfile}

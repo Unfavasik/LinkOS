@@ -8,6 +8,7 @@ import { ProductDetailModal } from '../profile/ProductDetailModal';
 import { SkeletonPublicSite } from '../common/Skeleton';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../../lib/theme';
 import { DEMO_REVIEWS } from '../../data/demoData';
+import { displaySlugUrl } from '../../lib/siteConfig';
 import type { Profile, Product, LinkItem, Review } from '../../types';
 
 /** Live preview of a user website (draft or live) rendered with the same
@@ -62,33 +63,33 @@ export const WebsitePreviewModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#E5E5EA] overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Toolbar */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200 bg-white shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#E5E5EA] bg-white shrink-0">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-zinc-900 truncate">{site?.name || 'Preview'}</p>
-            <p className="text-[11px] text-zinc-500 font-mono truncate">linkos.app/{site?.slug}</p>
+            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{site?.name || 'Preview'}</p>
+            <p className="text-[12px] text-[#007AFF] font-mono truncate">{site?.slug ? displaySlugUrl(site.slug) : ''}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {site && (
               <Link
                 to={`/dashboard/websites/${site.id}/edit`}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zinc-900 text-[11px] font-bold text-white hover:bg-zinc-800 transition-colors"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-[#007AFF] text-[12px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Pencil className="w-3.5 h-3.5 text-white" />
                 Edit
               </Link>
             )}
             {site?.status === 'live' && (
               <a
-                href={`/site/${site.slug}`}
+                href={`/${site.slug}`}
                 target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-zinc-300 text-[11px] font-bold text-zinc-700 hover:bg-zinc-50 transition-colors"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#007AFF]" />
                 Visit
               </a>
             )}
@@ -96,7 +97,7 @@ export const WebsitePreviewModal: React.FC<{
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="p-2 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              className="p-2 rounded-xl text-[#8E8E93] hover:bg-[#F2F2F7] hover:text-[#1C1C1E] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -104,11 +105,11 @@ export const WebsitePreviewModal: React.FC<{
         </div>
 
         {/* Phone-frame preview */}
-        <div className="flex-1 overflow-y-auto bg-zinc-100 p-4">
+        <div className="flex-1 overflow-y-auto bg-[#F2F2F7] p-4">
           {loading ? (
             <SkeletonPublicSite compact />
           ) : profile ? (
-            <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-[6px] border-zinc-900 overflow-hidden shadow-xl bg-white">
+            <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-[6px] border-[#1C1C1E] overflow-hidden shadow-xl bg-white">
               <div
                 style={{
                   ...(getProfileThemeVars(profile) as React.CSSProperties),

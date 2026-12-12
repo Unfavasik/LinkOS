@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { MessageCircle, Phone, Navigation, Share2, ChevronRight, Star, Clock, MapPin, ArrowUpRight, Users, ShieldCheck, ShoppingBag, Crown, Info, Settings, Check, Camera, Play, Mail, Instagram, Plus, Wrench, Hammer, Cog, BadgeCheck, Bookmark, Car, Menu, Search, Heart, CalendarCheck, Home, LayoutGrid, Images, ArrowRight, Infinity as InfinityIcon, Link2 } from 'lucide-react';
 import { Profile, Product } from '../../types';
 import { LinksList } from './LinksList';
@@ -7,6 +8,7 @@ import { BusinessInfoCard } from './BusinessInfoCard';
 import { ActionRow, QueueSection, ShareCard, SiteFooter, OwnerBadge } from './TemplateSite';
 import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { LinkosBrand } from '../common/LinkOsLogo';
+import { ScrollReveal } from '../landing/ScrollMotion';
 import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 
 /* eslint-disable react-refresh/only-export-components */
@@ -22,10 +24,115 @@ interface LayoutProps {
 
 const inr = (p: Product) => `${p.currency === 'INR' ? '₹' : p.currency === 'USD' ? '$' : ''}${p.price}`;
 
+function DesignEmbedLink({
+  path,
+  className,
+  children,
+}: {
+  path: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const isEmbedded =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('embed') === '1';
+
+  if (isEmbedded) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          window.parent?.postMessage({ type: 'linkos:navigate', path }, window.location.origin);
+        }}
+        className={`cursor-pointer ${className || ''}`}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <Link to={path} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function DesignStickyNav({
+  profile,
+  onShare,
+  dark = false,
+  accentHex = '#007AFF',
+  maxWidthClass = 'max-w-lg',
+}: {
+  profile: Profile;
+  onShare: () => void;
+  dark?: boolean;
+  accentHex?: string;
+  maxWidthClass?: string;
+}) {
+  const scrollTo = (id: string) => {
+    if (typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <header
+      className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+        dark
+          ? 'bg-black/75 border-white/10 text-white'
+          : 'bg-white/85 border-black/10 text-zinc-900'
+      }`}
+    >
+      <div className={`${maxWidthClass} mx-auto px-4 h-11 flex items-center justify-between gap-3`}>
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="flex items-center gap-2 min-w-0 text-left"
+        >
+          <span
+            className="w-6 h-6 rounded-md text-[11px] font-bold flex items-center justify-center text-white shrink-0"
+            style={{ backgroundColor: accentHex }}
+          >
+            {profile.business_name.charAt(0).toUpperCase()}
+          </span>
+          <span className="text-[13px] font-semibold tracking-tight truncate">
+            {profile.business_name}
+          </span>
+        </button>
+
+        <nav
+          aria-label={`${profile.business_name} menu`}
+          className="flex items-center gap-2.5 text-[11.5px] font-medium opacity-80"
+        >
+          <button type="button" onClick={() => scrollTo('dl-catalog')} className="hover:opacity-100">
+            Catalog
+          </button>
+          <button type="button" onClick={() => scrollTo('dl-info')} className="hover:opacity-100">
+            Reviews
+          </button>
+          <button type="button" onClick={() => scrollTo('dl-info')} className="hover:opacity-100">
+            Contact
+          </button>
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label="Share page"
+            className="p-1.5 rounded-md hover:bg-current/10 transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
 /* ================= TERMINAL — "terminal war room" ================= */
 export function TerminalLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#0A0F0A] text-[#C8E6C9] font-mono text-[13px]">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#4CAF50" />
       <div className="max-w-lg mx-auto px-4 py-6">
         <div className="flex items-center gap-1.5 border-b border-[#1E3321] pb-3 text-[10px] text-[#4CAF50]">
           <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" /><span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" /><span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
@@ -44,17 +151,21 @@ export function TerminalLayout({ profile, products, links, reviews, onSelectProd
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="border border-[#1E3321] hover:bg-[#132013] py-2.5 text-center text-[11px] text-[#4CAF50]">[ map ]</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="pt-6">
-          <p className="text-[10px] text-[#4CAF50] opacity-70">// ──── catalog ────</p>
-          {products.length === 0 ? <p className="py-4 opacity-50 text-xs">empty set</p> : products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full flex items-center justify-between py-2.5 border-b border-[#132013] hover:bg-[#132013] px-2 text-left">
-              <span className="text-[#C8E6C9]">&gt; {p.name}</span>
-              <span className="text-[#FFBD2E]">{inr(p)}</span>
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="pt-6 scroll-mt-14">
+            <p className="text-[10px] text-[#4CAF50] opacity-70">// ──── catalog ────</p>
+            {products.length === 0 ? <p className="py-4 opacity-50 text-xs">empty set</p> : products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full flex items-center justify-between py-2.5 border-b border-[#132013] hover:bg-[#132013] px-2 text-left">
+                <span className="text-[#C8E6C9]">&gt; {p.name}</span>
+                <span className="text-[#FFBD2E]">{inr(p)}</span>
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="pt-6"><p className="text-[10px] text-[#4CAF50] opacity-70">// links</p><LinksList links={links} profile={profile} /></section>}
-        <div className="pt-6"><ReviewsSection reviews={reviews} /><BusinessInfoCard profile={profile} /></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="pt-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><BusinessInfoCard profile={profile} /></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -66,6 +177,7 @@ export function EditorialLayout({ profile, products, links, reviews, onSelectPro
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   return (
     <div className="min-h-full bg-[#F7F2E9] text-[#1A1611] font-serif">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#B08D4F" maxWidthClass="max-w-xl" />
       <div className="max-w-xl mx-auto px-5">
         <div className="pt-8 pb-4 border-b-2 border-[#1A1611] text-center">
           <p className="text-[10px] uppercase tracking-[0.3em] text-[#8A7B63]">{today}</p>
@@ -80,18 +192,22 @@ export function EditorialLayout({ profile, products, links, reviews, onSelectPro
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-2.5 text-center text-[11px] uppercase tracking-widest hover:bg-[#1A1611] hover:text-[#F7F2E9] transition-colors">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="py-6">
-          <h2 className="text-[11px] uppercase tracking-[0.3em] text-[#8A7B63] border-b border-[#1A1611]/25 pb-2">The Catalogue — No. {products.length}</h2>
-          {products.map((p, i) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full flex items-baseline gap-4 py-4 border-b border-[#1A1611]/15 text-left hover:bg-[#1A1611]/[0.03]">
-              <span className="text-sm font-bold text-[#B08D4F] w-8">{String(i + 1).padStart(2, '0')}</span>
-              <span className="flex-1 min-w-0"><span className="block text-lg leading-snug">{p.name}</span>{p.description && <span className="block text-xs text-[#8A7B63] mt-0.5 line-clamp-1">{p.description}</span>}</span>
-              <span className="text-base font-bold">{inr(p)}</span>
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="py-6 scroll-mt-14">
+            <h2 className="text-[11px] uppercase tracking-[0.3em] text-[#8A7B63] border-b border-[#1A1611]/25 pb-2">The Catalogue — No. {products.length}</h2>
+            {products.map((p, i) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full flex items-baseline gap-4 py-4 border-b border-[#1A1611]/15 text-left hover:bg-[#1A1611]/[0.03] transition-colors">
+                <span className="text-sm font-bold text-[#B08D4F] w-8">{String(i + 1).padStart(2, '0')}</span>
+                <span className="flex-1 min-w-0"><span className="block text-lg leading-snug">{p.name}</span>{p.description && <span className="block text-xs text-[#8A7B63] mt-0.5 line-clamp-1">{p.description}</span>}</span>
+                <span className="text-base font-bold">{inr(p)}</span>
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="py-4 border-t border-[#1A1611]/25"><h2 className="text-[11px] uppercase tracking-[0.3em] text-[#8A7B63] mb-3">Correspondence</h2><LinksList links={links} profile={profile} /></section>}
-        <div className="py-4"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="py-4 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -102,7 +218,8 @@ export function EditorialLayout({ profile, products, links, reviews, onSelectPro
 export function StorybookLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FBF6EE] text-[#3E2F23] font-serif">
-      <div className="max-w-md mx-auto px-4 py-10 text-center">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#9C6B2F" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-4 py-8 text-center">
         <div className="w-20 h-20 rounded-full mx-auto bg-[#E8D9C3] border-4 border-white shadow-lg flex items-center justify-center text-2xl font-bold text-[#9C6B2F]">{profile.business_name.charAt(0)}</div>
         <h1 className="mt-4 text-3xl leading-tight">{profile.business_name}</h1>
         <p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#A98B67]">{profile.category}</p>
@@ -114,19 +231,23 @@ export function StorybookLayout({ profile, products, links, reviews, onSelectPro
         </div>
         <QueueSection profile={profile} />
         <div className="my-8 text-[#D9C6A5] text-xl tracking-[1em] pl-2">✻ ✻ ✻</div>
-        <section className="space-y-4 text-left">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] rounded-3xl p-5 shadow-[0_10px_30px_-12px_rgba(156,107,47,0.25)] border border-[#F0E4D0] text-left hover:-translate-y-0.5 transition-transform">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-lg">{p.name}</h3>
-                <span className="text-[#9C6B2F] font-bold">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs text-[#A98B67] mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="space-y-4 text-left scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] rounded-3xl p-5 shadow-[0_10px_30px_-12px_rgba(156,107,47,0.25)] border border-[#F0E4D0] text-left hover:-translate-y-0.5 transition-transform">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg">{p.name}</h3>
+                  <span className="text-[#9C6B2F] font-bold">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs text-[#A98B67] mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8 text-left"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8 text-left"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 text-left scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -139,7 +260,8 @@ export function AuroraLayout({ profile, products, links, reviews, onSelectProduc
     <div className="min-h-full bg-[#0B0614] text-white relative overflow-hidden">
       <div className="absolute -top-24 -left-16 w-72 h-72 rounded-full bg-[#7C3AED]/40 blur-[90px]" />
       <div className="absolute top-40 -right-20 w-72 h-72 rounded-full bg-[#DB2777]/30 blur-[100px]" />
-      <div className="relative max-w-md mx-auto px-4 py-12">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#7C3AED" maxWidthClass="max-w-md" />
+      <div className="relative max-w-md mx-auto px-4 py-8">
         <div className="flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.3em] text-white/60">{profile.category}</span>
           <button type="button" onClick={onShare} aria-label="Share page" className="p-2 rounded-full bg-white/10 backdrop-blur border border-white/15"><Share2 className="w-3.5 h-3.5" /></button>
@@ -152,16 +274,20 @@ export function AuroraLayout({ profile, products, links, reviews, onSelectProduc
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/10 backdrop-blur border border-white/15 py-3 text-center text-xs font-semibold hover:bg-white/20">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-8 space-y-3">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-2xl bg-white/[0.06] backdrop-blur border border-white/10 p-4 text-left hover:bg-white/[0.12] transition-colors">
-              <div className="flex items-center justify-between"><h3 className="font-semibold">{p.name}</h3><span className="text-[#C4B5FD] font-bold">{inr(p)}</span></div>
-              {p.description && <p className="text-xs text-white/60 mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-8 space-y-3 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-2xl bg-white/[0.06] backdrop-blur border border-white/10 p-4 text-left hover:bg-white/[0.12] hover:-translate-y-0.5 transition-all">
+                <div className="flex items-center justify-between"><h3 className="font-semibold">{p.name}</h3><span className="text-[#C4B5FD] font-bold">{inr(p)}</span></div>
+                {p.description && <p className="text-xs text-white/60 mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -172,6 +298,7 @@ export function AuroraLayout({ profile, products, links, reviews, onSelectProduc
 export function SwissLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-white dark:bg-[#111B2E] text-[#111111]">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#E4032E" maxWidthClass="max-w-xl" />
       <div className="max-w-xl mx-auto">
         <div className="grid grid-cols-3 border-b-2 border-[#111111]">
           <div className="col-span-2 p-5 border-r-2 border-[#111111]">
@@ -188,20 +315,24 @@ export function SwissLayout({ profile, products, links, reviews, onSelectProduct
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-4 text-center text-[11px] font-bold uppercase tracking-widest hover:bg-[#E4032E] hover:text-white transition-colors">Directions</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="p-5">
-          <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#E4032E] mb-4">Catalog / {products.length}</h2>
-          <div className="grid grid-cols-2 gap-px bg-[#111111] border border-[#111111]">
-            {products.map((p) => (
-              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white p-4 text-left hover:bg-[#E4032E] hover:text-white transition-colors group">
-                <span className="text-[9px] font-bold uppercase tracking-widest opacity-50">{String(products.indexOf(p) + 1).padStart(2, '0')}</span>
-                <h3 className="font-bold text-sm leading-tight mt-1">{p.name}</h3>
-                <span className="block mt-2 text-lg font-black">{inr(p)}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="p-5 scroll-mt-14">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#E4032E] mb-4">Catalog / {products.length}</h2>
+            <div className="grid grid-cols-2 gap-px bg-[#111111] border border-[#111111]">
+              {products.map((p) => (
+                <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white p-4 text-left hover:bg-[#E4032E] hover:text-white transition-colors group">
+                  <span className="text-[9px] font-bold uppercase tracking-widest opacity-50">{String(products.indexOf(p) + 1).padStart(2, '0')}</span>
+                  <h3 className="font-bold text-sm leading-tight mt-1">{p.name}</h3>
+                  <span className="block mt-2 text-lg font-black">{inr(p)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="px-5 pb-4"><LinksList links={links} profile={profile} /></section>}
-        <div className="px-5 pb-6"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="px-5 pb-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -212,7 +343,8 @@ export function SwissLayout({ profile, products, links, reviews, onSelectProduct
 export function VelvetLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#0D0B08] text-[#E9DFC8] font-serif">
-      <div className="max-w-md mx-auto px-5 py-12">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#C9A96A" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-5 py-8">
         <div className="text-center">
           <div className="inline-flex items-center gap-3 text-[#C9A96A] text-[10px] uppercase tracking-[0.4em]">
             <span className="w-8 h-px bg-[#C9A96A]/60" />{profile.category}<span className="w-8 h-px bg-[#C9A96A]/60" />
@@ -227,23 +359,27 @@ export function VelvetLayout({ profile, products, links, reviews, onSelectProduc
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#0D0B08] py-3.5 text-center text-[11px] uppercase tracking-[0.2em] hover:bg-[#1A150D]">Locate</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-10">
-          <h2 className="text-center text-[10px] uppercase tracking-[0.4em] text-[#C9A96A]">The Menu</h2>
-          <div className="mt-5 space-y-1">
-            {products.map((p) => (
-              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full py-3.5 text-left group">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] group-hover:text-[#C9A96A] transition-colors">{p.name}</span>
-                  <span className="flex-1 border-b border-dotted border-[#C9A96A]/40" />
-                  <span className="text-[#C9A96A]">{inr(p)}</span>
-                </div>
-                {p.description && <p className="text-[11px] text-[#8D8168] mt-0.5 italic">{p.description}</p>}
-              </button>
-            ))}
-          </div>
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-10 scroll-mt-14">
+            <h2 className="text-center text-[10px] uppercase tracking-[0.4em] text-[#C9A96A]">The Menu</h2>
+            <div className="mt-5 space-y-1">
+              {products.map((p) => (
+                <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full py-3.5 text-left group">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[15px] group-hover:text-[#C9A96A] transition-colors">{p.name}</span>
+                    <span className="flex-1 border-b border-dotted border-[#C9A96A]/40" />
+                    <span className="text-[#C9A96A]">{inr(p)}</span>
+                  </div>
+                  {p.description && <p className="text-[11px] text-[#8D8168] mt-0.5 italic">{p.description}</p>}
+                </button>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -254,6 +390,7 @@ export function VelvetLayout({ profile, products, links, reviews, onSelectProduc
 export function BonfireLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FFF8F0] dark:bg-[#16213A] text-[#2D1F14]">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#C2410C" maxWidthClass="max-w-md" />
       <div className="bg-gradient-to-br from-[#7C2D12] via-[#9A3412] to-[#C2410C] text-[#FFF8F0] px-5 pt-10 pb-14 rounded-b-[2.5rem]">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between">
@@ -269,17 +406,21 @@ export function BonfireLayout({ profile, products, links, reviews, onSelectProdu
           <ActionRow profile={profile} shape="pill" />
         </div>
         <QueueSection profile={profile} />
-        <section className="pt-6 space-y-3">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] border border-[#F5E6D3] rounded-2xl p-4 flex items-center gap-4 text-left shadow-sm hover:shadow-md transition-shadow">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FDBA74] to-[#EA580C] text-white flex items-center justify-center font-black">{p.name.charAt(0)}</span>
-              <span className="flex-1 min-w-0"><span className="block font-bold text-sm">{p.name}</span>{p.description && <span className="block text-xs text-[#A0785A] mt-0.5 line-clamp-1">{p.description}</span>}</span>
-              <span className="font-black text-[#C2410C]">{inr(p)}</span>
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="pt-6 space-y-3 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] border border-[#F5E6D3] rounded-2xl p-4 flex items-center gap-4 text-left shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+                <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FDBA74] to-[#EA580C] text-white flex items-center justify-center font-black">{p.name.charAt(0)}</span>
+                <span className="flex-1 min-w-0"><span className="block font-bold text-sm">{p.name}</span>{p.description && <span className="block text-xs text-[#A0785A] mt-0.5 line-clamp-1">{p.description}</span>}</span>
+                <span className="font-black text-[#C2410C]">{inr(p)}</span>
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="pt-6"><LinksList links={links} profile={profile} /></section>}
-        <div className="py-6"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="py-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -290,8 +431,9 @@ export function BonfireLayout({ profile, products, links, reviews, onSelectProdu
 export function DarkroomLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#0C0C0D] text-[#EDEDED]">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#3F3F46" />
       <div className="max-w-lg mx-auto">
-        <div className="px-5 pt-14 pb-8">
+        <div className="px-5 pt-10 pb-8">
           <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.35em] text-white/50">
             <span>{profile.category}</span>
             <button type="button" onClick={onShare} aria-label="Share page" className="hover:text-white"><Share2 className="w-4 h-4" /></button>
@@ -305,24 +447,28 @@ export function DarkroomLayout({ profile, products, links, reviews, onSelectProd
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#0C0C0D] py-4 text-center text-[11px] uppercase tracking-widest hover:bg-[#161617]">Find Us</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="px-5 py-10">
-          <h2 className="text-[10px] uppercase tracking-[0.35em] text-white/40 mb-6">Selected Work — {products.length}</h2>
-          <div className="space-y-8">
-            {products.map((p, i) => (
-              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-left group">
-                <div className="aspect-[4/3] rounded-lg bg-gradient-to-br from-[#1C1C1E] via-[#232326] to-[#161618] border border-white/10 flex items-center justify-center overflow-hidden">
-                  {p.image_url?.trim() ? <img src={p.image_url.trim()} alt={p.name} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" /> : <span className="text-5xl font-light text-white/15">{String(i + 1).padStart(2, '0')}</span>}
-                </div>
-                <div className="mt-3 flex items-baseline justify-between">
-                  <h3 className="text-lg font-light">{p.name}</h3>
-                  <span className="text-white/60 text-sm">{inr(p)}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="px-5 py-10 scroll-mt-14">
+            <h2 className="text-[10px] uppercase tracking-[0.35em] text-white/40 mb-6">Selected Work — {products.length}</h2>
+            <div className="space-y-8">
+              {products.map((p, i) => (
+                <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-left group">
+                  <div className="aspect-[4/3] rounded-lg bg-gradient-to-br from-[#1C1C1E] via-[#232326] to-[#161618] border border-white/10 flex items-center justify-center overflow-hidden">
+                    {p.image_url?.trim() ? <img src={p.image_url.trim()} alt={p.name} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" /> : <span className="text-5xl font-light text-white/15">{String(i + 1).padStart(2, '0')}</span>}
+                  </div>
+                  <div className="mt-3 flex items-baseline justify-between">
+                    <h3 className="text-lg font-light">{p.name}</h3>
+                    <span className="text-white/60 text-sm">{inr(p)}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="px-5 pb-6"><LinksList links={links} profile={profile} /></section>}
-        <div className="px-5 pb-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="px-5 pb-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -333,6 +479,7 @@ export function DarkroomLayout({ profile, products, links, reviews, onSelectProd
 export function GraphiteLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#F4F4F5] text-[#27272A]">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#18181B" maxWidthClass="max-w-xl" />
       <div className="max-w-xl mx-auto">
         <div className="bg-[#18181B] text-[#D4D4D8] px-5 py-3 flex items-center justify-between">
           <span className="font-mono text-[10px] uppercase tracking-[0.25em]">{profile.category} / spec-sheet</span>
@@ -348,22 +495,26 @@ export function GraphiteLayout({ profile, products, links, reviews, onSelectProd
           </div>
         </div>
         <QueueSection profile={profile} />
-        <section className="p-5">
-          <table className="w-full text-sm bg-white dark:bg-[#111B2E] border border-[#E4E4E7]">
-            <thead><tr className="bg-[#FAFAFA] border-b border-[#E4E4E7] font-mono text-[10px] uppercase text-[#71717A]"><th className="text-left px-3 py-2 font-medium">Item</th><th className="text-left px-3 py-2 font-medium hidden sm:table-cell">Note</th><th className="text-right px-3 py-2 font-medium">Price</th></tr></thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id} onClick={() => onSelectProduct(p)} className="border-b border-[#F4F4F5] last:border-0 hover:bg-[#FAFAFA] cursor-pointer">
-                  <td className="px-3 py-3 font-semibold">{p.name}</td>
-                  <td className="px-3 py-3 text-xs text-[#71717A] hidden sm:table-cell">{p.description || '—'}</td>
-                  <td className="px-3 py-3 text-right font-mono">{inr(p)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="p-5 scroll-mt-14">
+            <table className="w-full text-sm bg-white dark:bg-[#111B2E] border border-[#E4E4E7]">
+              <thead><tr className="bg-[#FAFAFA] border-b border-[#E4E4E7] font-mono text-[10px] uppercase text-[#71717A]"><th className="text-left px-3 py-2 font-medium">Item</th><th className="text-left px-3 py-2 font-medium hidden sm:table-cell">Note</th><th className="text-right px-3 py-2 font-medium">Price</th></tr></thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id} onClick={() => onSelectProduct(p)} className="border-b border-[#F4F4F5] last:border-0 hover:bg-[#FAFAFA] cursor-pointer">
+                    <td className="px-3 py-3 font-semibold">{p.name}</td>
+                    <td className="px-3 py-3 text-xs text-[#71717A] hidden sm:table-cell">{p.description || '—'}</td>
+                    <td className="px-3 py-3 text-right font-mono">{inr(p)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="px-5 pb-4"><LinksList links={links} profile={profile} /></section>}
-        <div className="px-5 pb-6"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="px-5 pb-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -374,6 +525,7 @@ export function GraphiteLayout({ profile, products, links, reviews, onSelectProd
 export function BentoLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#EDEBE6] text-[#1C1B1A]">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#1C1B1A" />
       <div className="max-w-lg mx-auto p-3 space-y-3">
         <div className="bg-[#1C1B1A] text-[#F5F4F0] rounded-3xl p-6 relative overflow-hidden">
           <button type="button" onClick={onShare} aria-label="Share page" className="absolute top-4 right-4 p-2 rounded-full bg-white/10"><Share2 className="w-3.5 h-3.5" /></button>
@@ -388,21 +540,23 @@ export function BentoLayout({ profile, products, links, reviews, onSelectProduct
         </div>
         <QueueSection profile={profile} />
         {products.length > 0 && (
-          <section className="grid grid-cols-2 gap-3">
-            {products.slice(0, 2).map((p) => (
-              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white rounded-3xl p-5 text-left hover:-translate-y-0.5 transition-transform shadow-sm">
-                <span className="text-2xl font-black text-[#D6D2C8]">{String(products.indexOf(p) + 1)}</span>
-                <h3 className="font-bold text-sm mt-2 leading-snug">{p.name}</h3>
-                <span className="block mt-1 text-[#8A8578] font-bold text-sm">{inr(p)}</span>
-              </button>
-            ))}
-            {products.slice(2).map((p) => (
-              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="col-span-2 bg-white dark:bg-[#111B2E] rounded-3xl p-4 flex items-center justify-between text-left hover:-translate-y-0.5 transition-transform shadow-sm">
-                <span className="font-bold text-sm">{p.name}</span>
-                <span className="font-black">{inr(p)}</span>
-              </button>
-            ))}
-          </section>
+          <ScrollReveal direction="up" distance={18}>
+            <section id="dl-catalog" className="grid grid-cols-2 gap-3 scroll-mt-14">
+              {products.slice(0, 2).map((p) => (
+                <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white rounded-3xl p-5 text-left hover:-translate-y-0.5 transition-transform shadow-sm">
+                  <span className="text-2xl font-black text-[#D6D2C8]">{String(products.indexOf(p) + 1)}</span>
+                  <h3 className="font-bold text-sm mt-2 leading-snug">{p.name}</h3>
+                  <span className="block mt-1 text-[#8A8578] font-bold text-sm">{inr(p)}</span>
+                </button>
+              ))}
+              {products.slice(2).map((p) => (
+                <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="col-span-2 bg-white dark:bg-[#111B2E] rounded-3xl p-4 flex items-center justify-between text-left hover:-translate-y-0.5 transition-transform shadow-sm">
+                  <span className="font-bold text-sm">{p.name}</span>
+                  <span className="font-black">{inr(p)}</span>
+                </button>
+              ))}
+            </section>
+          </ScrollReveal>
         )}
         {(() => {
           const fallbackTags = ['Dine-in', 'Takeaway', 'Home Delivery', 'Birthday & Event Bookings', 'Custom Orders', 'Free WiFi'];
@@ -428,7 +582,9 @@ export function BentoLayout({ profile, products, links, reviews, onSelectProduct
           );
         })()}
         {links.length > 0 && <section className="bg-white rounded-3xl p-4 shadow-sm"><LinksList links={links} profile={profile} /></section>}
-        <div className="bg-white rounded-3xl p-4 shadow-sm"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="bg-white rounded-3xl p-4 shadow-sm scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -439,6 +595,7 @@ export function BentoLayout({ profile, products, links, reviews, onSelectProduct
 export function BlueprintLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#EEF3F8] text-[#12314E] relative" style={{ backgroundImage: 'linear-gradient(#D7E3EF 1px, transparent 1px), linear-gradient(90deg, #D7E3EF 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#3E6B96" />
       <div className="max-w-lg mx-auto p-5">
         <div className="border-2 border-dashed border-[#3E6B96] bg-white/80 backdrop-blur-sm p-6">
           <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[#3E6B96]">
@@ -454,20 +611,24 @@ export function BlueprintLayout({ profile, products, links, reviews, onSelectPro
           </div>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-4 space-y-3">
-          {products.map((p, i) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full border border-[#3E6B96] bg-white/80 p-4 text-left hover:bg-white transition-colors">
-              <div className="flex items-center justify-between font-mono">
-                <span className="text-[10px] uppercase tracking-widest text-[#3E6B96]">FIG. {String(i + 1).padStart(2, '0')}</span>
-                <span className="font-black">{inr(p)}</span>
-              </div>
-              <h3 className="font-bold mt-1">{p.name}</h3>
-              {p.description && <p className="text-xs text-[#4A6B8A] mt-0.5">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-4 space-y-3 scroll-mt-14">
+            {products.map((p, i) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full border border-[#3E6B96] bg-white/80 p-4 text-left hover:bg-white transition-colors">
+                <div className="flex items-center justify-between font-mono">
+                  <span className="text-[10px] uppercase tracking-widest text-[#3E6B96]">FIG. {String(i + 1).padStart(2, '0')}</span>
+                  <span className="font-black">{inr(p)}</span>
+                </div>
+                <h3 className="font-bold mt-1">{p.name}</h3>
+                {p.description && <p className="text-xs text-[#4A6B8A] mt-0.5">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-4 border border-[#3E6B96] bg-white/80 p-4"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-4 border border-[#3E6B96] bg-white/80 p-4"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-4 border border-[#3E6B96] bg-white/80 p-4 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -478,6 +639,7 @@ export function BlueprintLayout({ profile, products, links, reviews, onSelectPro
 export function BrutalLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FFFDF5] dark:bg-[#16213A] text-black">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#000000" />
       <div className="max-w-lg mx-auto p-4">
         <div className="border-[3px] border-black bg-[#FFD02F] p-6 shadow-[8px_8px_0_#000]">
           <div className="flex items-center justify-between">
@@ -493,19 +655,23 @@ export function BrutalLayout({ profile, products, links, reviews, onSelectProduc
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="border-[3px] border-black bg-white dark:bg-[#111B2E] py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#000]">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-6 space-y-4">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full border-[3px] border-black bg-white dark:bg-[#111B2E] p-4 text-left shadow-[6px_6px_0_#000] hover:shadow-[2px_2px_0_#000] hover:translate-x-1 hover:translate-y-1 transition-all">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-black uppercase text-lg leading-none">{p.name}</h3>
-                <span className="bg-black text-white px-2 py-1 font-black text-sm">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs font-bold mt-2 text-[#444]">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-6 space-y-4 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full border-[3px] border-black bg-white dark:bg-[#111B2E] p-4 text-left shadow-[6px_6px_0_#000] hover:shadow-[2px_2px_0_#000] hover:translate-x-1 hover:translate-y-1 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-black uppercase text-lg leading-none">{p.name}</h3>
+                  <span className="bg-black text-white px-2 py-1 font-black text-sm">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs font-bold mt-2 text-[#444]">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-6"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-6"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -516,7 +682,8 @@ export function BrutalLayout({ profile, products, links, reviews, onSelectProduc
 export function NotebookLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FDFBF4] text-[#2B2B33]" style={{ backgroundImage: 'repeating-linear-gradient(transparent, transparent 31px, #E8E4D8 31px, #E8E4D8 32px)' }}>
-      <div className="max-w-md mx-auto px-6 py-10" style={{ borderLeft: '2px solid #E5B8B0' }}>
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#9B4F44" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-6 py-8" style={{ borderLeft: '2px solid #E5B8B0' }}>
         <div className="flex items-center justify-between">
           <span className="text-[11px] uppercase tracking-[0.2em] text-[#9B4F44] font-bold">{profile.category}</span>
           <button type="button" onClick={onShare} aria-label="Share page" className="text-[11px] underline text-[#6B6B75]">share</button>
@@ -529,20 +696,24 @@ export function NotebookLayout({ profile, products, links, reviews, onSelectProd
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 border-2 border-[#2B2B33] rounded text-xs font-bold -rotate-1 bg-white">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-8 space-y-5">
-          {products.map((p, i) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-left group">
-              <div className="flex items-baseline gap-3">
-                <span className="text-[#9B4F44] font-bold text-sm">{i + 1}.</span>
-                <span className="font-bold group-hover:underline underline-offset-4">{p.name}</span>
-                <span className="ml-auto font-bold text-[#2B2B33]/70">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs text-[#6B6B75] mt-0.5 pl-6">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-8 space-y-5 scroll-mt-14">
+            {products.map((p, i) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-left group">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-[#9B4F44] font-bold text-sm">{i + 1}.</span>
+                  <span className="font-bold group-hover:underline underline-offset-4">{p.name}</span>
+                  <span className="ml-auto font-bold text-[#2B2B33]/70">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs text-[#6B6B75] mt-0.5 pl-6">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -553,7 +724,8 @@ export function NotebookLayout({ profile, products, links, reviews, onSelectProd
 export function StickerLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FFF4D8] dark:bg-amber-500/15 text-[#1F2937]">
-      <div className="max-w-md mx-auto px-4 py-10">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#F97316" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-4 py-8">
         <div className="relative bg-white dark:bg-[#111B2E] border-4 border-[#1F2937] rounded-[2rem] p-6 text-center shadow-[6px_6px_0_#1F2937]">
           <button type="button" onClick={onShare} aria-label="Share page" className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-[#F97316] border-4 border-[#1F2937] text-white flex items-center justify-center -rotate-12"><Share2 className="w-4 h-4" /></button>
           <div className="w-16 h-16 mx-auto rounded-full bg-[#F97316] border-4 border-[#1F2937] flex items-center justify-center text-2xl font-black text-white">{profile.business_name.charAt(0)}</div>
@@ -566,19 +738,23 @@ export function StickerLayout({ profile, products, links, reviews, onSelectProdu
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#FACC15] border-4 border-[#1F2937] rounded-2xl py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#1F2937] -rotate-1 active:rotate-0">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-8 space-y-4">
-          {products.map((p, i) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className={`w-full bg-white dark:bg-[#111B2E] border-4 border-[#1F2937] rounded-3xl p-4 text-left shadow-[5px_5px_0_#1F2937] hover:-translate-y-1 transition-transform ${i % 2 ? 'rotate-[0.5deg]' : '-rotate-[0.5deg]'}`}>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-black uppercase">{p.name}</h3>
-                <span className="bg-[#F97316] text-white border-2 border-[#1F2937] rounded-full px-3 py-1 text-sm font-black">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs font-semibold text-[#6B7280] mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-8 space-y-4 scroll-mt-14">
+            {products.map((p, i) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className={`w-full bg-white dark:bg-[#111B2E] border-4 border-[#1F2937] rounded-3xl p-4 text-left shadow-[5px_5px_0_#1F2937] hover:-translate-y-1 transition-transform ${i % 2 ? 'rotate-[0.5deg]' : '-rotate-[0.5deg]'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-black uppercase">{p.name}</h3>
+                  <span className="bg-[#F97316] text-white border-2 border-[#1F2937] rounded-full px-3 py-1 text-sm font-black">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs font-semibold text-[#6B7280] mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -589,7 +765,8 @@ export function StickerLayout({ profile, products, links, reviews, onSelectProdu
 export function LinenLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#F5F1EA] text-[#4A4238] font-serif">
-      <div className="max-w-md mx-auto px-6 py-16">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#4A4238" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-6 py-12">
         <div className="text-center">
           <p className="text-[10px] uppercase tracking-[0.5em] text-[#A89C8A]">{profile.category}</p>
           <h1 className="mt-5 text-4xl font-light tracking-wide leading-snug">{profile.business_name}</h1>
@@ -603,17 +780,21 @@ export function LinenLayout({ profile, products, links, reviews, onSelectProduct
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-3.5 border border-[#C9BBA4] text-center">Visit</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-14 space-y-10">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-center group">
-              <h3 className="text-xl font-light group-hover:italic transition-all">{p.name}</h3>
-              <p className="mt-1 text-xs uppercase tracking-[0.25em] text-[#A89C8A]">{inr(p)}</p>
-              {p.description && <p className="mt-2 text-xs text-[#7A6F5F] leading-relaxed">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-14 space-y-10 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full text-center group">
+                <h3 className="text-xl font-light group-hover:italic transition-all">{p.name}</h3>
+                <p className="mt-1 text-xs uppercase tracking-[0.25em] text-[#A89C8A]">{inr(p)}</p>
+                {p.description && <p className="mt-2 text-xs text-[#7A6F5F] leading-relaxed">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-14"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-12"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-12 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -624,7 +805,8 @@ export function LinenLayout({ profile, products, links, reviews, onSelectProduct
 export function CandyLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FDF2F6] text-[#3D2C35]">
-      <div className="max-w-md mx-auto px-4 py-10">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#F472B6" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-4 py-8">
         <div className="text-center">
           <div className="w-20 h-20 mx-auto rounded-[2rem] rotate-6 bg-gradient-to-br from-[#F9A8D4] to-[#C4B5FD] border-4 border-white shadow-lg flex items-center justify-center text-2xl font-black text-white">{profile.business_name.charAt(0)}</div>
           <h1 className="mt-4 text-3xl font-black tracking-tight">{profile.business_name}</h1>
@@ -638,19 +820,23 @@ export function CandyLayout({ profile, products, links, reviews, onSelectProduct
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#6EE7B7] text-[#064E3B] text-xs font-black py-3.5 shadow-[0_4px_0_#059669] active:translate-y-1 active:shadow-none text-center">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-8 space-y-3">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] rounded-[1.75rem] p-4 text-left border-2 border-[#F9A8D4]/40 hover:border-[#F9A8D4] transition-colors">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-black">{p.name}</h3>
-                <span className="rounded-full bg-[#FDF2F6] border border-[#F9A8D4] px-3 py-1 text-sm font-black text-[#BE185D]">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs text-[#8A6B7A] mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-8 space-y-3 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full bg-white dark:bg-[#111B2E] rounded-[1.75rem] p-4 text-left border-2 border-[#F9A8D4]/40 hover:border-[#F9A8D4] hover:-translate-y-0.5 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-black">{p.name}</h3>
+                  <span className="rounded-full bg-[#FDF2F6] border border-[#F9A8D4] px-3 py-1 text-sm font-black text-[#BE185D]">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs text-[#8A6B7A] mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -661,7 +847,8 @@ export function CandyLayout({ profile, products, links, reviews, onSelectProduct
 export function MonoLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-white dark:bg-[#111B2E] text-black">
-      <div className="max-w-xl mx-auto px-6 py-16">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#000000" maxWidthClass="max-w-xl" />
+      <div className="max-w-xl mx-auto px-6 py-12">
         <div className="flex items-baseline justify-between">
           <h1 className="text-5xl font-black tracking-[-0.04em] leading-none">{profile.business_name}</h1>
           <button type="button" onClick={onShare} aria-label="Share page" className="shrink-0 ml-4"><ArrowUpRight className="w-6 h-6" /></button>
@@ -673,16 +860,20 @@ export function MonoLayout({ profile, products, links, reviews, onSelectProduct,
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-8 decoration-2">Directions</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-14">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full py-6 border-t border-black/10 flex items-baseline justify-between text-left hover:bg-black hover:text-white px-2 -mx-2 transition-colors">
-              <span className="text-2xl font-black tracking-tight">{p.name}</span>
-              <span className="text-lg font-bold">{inr(p)}</span>
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-14 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full py-6 border-t border-black/10 flex items-baseline justify-between text-left hover:bg-black hover:text-white px-2 -mx-2 transition-colors">
+                <span className="text-2xl font-black tracking-tight">{p.name}</span>
+                <span className="text-lg font-bold">{inr(p)}</span>
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-10 border-t border-black/10 pt-6"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-10"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-10 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -693,7 +884,8 @@ export function MonoLayout({ profile, products, links, reviews, onSelectProduct,
 export function DuskLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#171334] text-[#EDEAF7]">
-      <div className="max-w-md mx-auto px-5 py-12">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#F2A65A" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-5 py-8">
         <div className="flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.35em] text-[#9D93D0]">{profile.category}</span>
           <button type="button" onClick={onShare} aria-label="Share page" className="text-[#9D93D0] hover:text-white"><Share2 className="w-4 h-4" /></button>
@@ -706,19 +898,23 @@ export function DuskLayout({ profile, products, links, reviews, onSelectProduct,
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-white/10 border border-white/15 py-3 text-center text-xs font-bold">Map</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-10 space-y-2">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-xl bg-[#221C4A] border border-[#372E6E] p-4 text-left hover:border-[#F2A65A]/60 transition-colors">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold">{p.name}</h3>
-                <span className="text-[#F2A65A] font-black">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs text-[#9D93D0] mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-10 space-y-2 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-xl bg-[#221C4A] border border-[#372E6E] p-4 text-left hover:border-[#F2A65A]/60 hover:-translate-y-0.5 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-bold">{p.name}</h3>
+                  <span className="text-[#F2A65A] font-black">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs text-[#9D93D0] mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -729,7 +925,8 @@ export function DuskLayout({ profile, products, links, reviews, onSelectProduct,
 export function ForestLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#122B1D] text-[#EDE8DC]">
-      <div className="max-w-md mx-auto px-5 py-12">
+      <DesignStickyNav profile={profile} onShare={onShare} dark accentHex="#2E5A3C" maxWidthClass="max-w-md" />
+      <div className="max-w-md mx-auto px-5 py-8">
         <div className="flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.3em] text-[#8FB996]">{profile.category}</span>
           <button type="button" onClick={onShare} aria-label="Share page" className="text-[#8FB996] hover:text-white"><Share2 className="w-4 h-4" /></button>
@@ -745,19 +942,23 @@ export function ForestLayout({ profile, products, links, reviews, onSelectProduc
           <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#2E5A3C] py-3 text-center text-xs font-bold">Visit</a>
         </div>
         <QueueSection profile={profile} />
-        <section className="mt-10 space-y-3">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-2xl bg-[#1E4029]/60 border border-[#2E5A3C] p-4 text-left hover:bg-[#1E4029] transition-colors">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold text-[#DCE8D5]">{p.name}</h3>
-                <span className="text-[#A7C4A0] font-black">{inr(p)}</span>
-              </div>
-              {p.description && <p className="text-xs text-[#8FB996] mt-1">{p.description}</p>}
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="mt-10 space-y-3 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="w-full rounded-2xl bg-[#1E4029]/60 border border-[#2E5A3C] p-4 text-left hover:bg-[#1E4029] hover:-translate-y-0.5 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-bold text-[#DCE8D5]">{p.name}</h3>
+                  <span className="text-[#A7C4A0] font-black">{inr(p)}</span>
+                </div>
+                {p.description && <p className="text-xs text-[#8FB996] mt-1">{p.description}</p>}
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="mt-8"><LinksList links={links} profile={profile} /></section>}
-        <div className="mt-8"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="mt-8 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -768,6 +969,7 @@ export function ForestLayout({ profile, products, links, reviews, onSelectProduc
 export function MarketLayout({ profile, products, links, reviews, onSelectProduct, onShare }: LayoutProps) {
   return (
     <div className="min-h-full bg-[#FBEF3F] text-[#1A1A1A]">
+      <DesignStickyNav profile={profile} onShare={onShare} accentHex="#D7263D" maxWidthClass="max-w-md" />
       <div className="bg-[#D7263D] text-white px-5 pt-8 pb-10">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between">
@@ -783,17 +985,21 @@ export function MarketLayout({ profile, products, links, reviews, onSelectProduc
           <ActionRow profile={profile} shape="sharp" />
         </div>
         <QueueSection profile={profile} />
-        <section className="py-6 grid grid-cols-2 gap-3">
-          {products.map((p) => (
-            <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white border-4 border-[#1A1A1A] rounded-xl p-3 text-left shadow-[4px_4px_0_#1A1A1A] hover:-translate-y-1 transition-transform">
-              <span className="inline-block bg-[#2E933C] text-white text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm">Fresh</span>
-              <h3 className="font-black uppercase text-sm mt-2 leading-tight">{p.name}</h3>
-              <span className="block mt-1.5 text-xl font-black text-[#D7263D]">{inr(p)}</span>
-            </button>
-          ))}
-        </section>
+        <ScrollReveal direction="up" distance={18}>
+          <section id="dl-catalog" className="py-6 grid grid-cols-2 gap-3 scroll-mt-14">
+            {products.map((p) => (
+              <button key={p.id} type="button" onClick={() => onSelectProduct(p)} className="bg-white border-4 border-[#1A1A1A] rounded-xl p-3 text-left shadow-[4px_4px_0_#1A1A1A] hover:-translate-y-1 transition-transform">
+                <span className="inline-block bg-[#2E933C] text-white text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm">Fresh</span>
+                <h3 className="font-black uppercase text-sm mt-2 leading-tight">{p.name}</h3>
+                <span className="block mt-1.5 text-xl font-black text-[#D7263D]">{inr(p)}</span>
+              </button>
+            ))}
+          </section>
+        </ScrollReveal>
         {links.length > 0 && <section className="pb-4"><LinksList links={links} profile={profile} /></section>}
-        <div className="pb-6"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        <ScrollReveal direction="up" distance={18} delay={0.04}>
+          <div id="dl-info" className="pb-6 scroll-mt-14"><ReviewsSection reviews={reviews} /><div className="py-3"><BusinessInfoCard profile={profile} /></div></div>
+        </ScrollReveal>
         <SiteFooter profile={profile} />
       </div>
     </div>
@@ -949,7 +1155,8 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
 
       <div className="px-4 max-w-lg mx-auto w-full pb-8">
         {/* Menu */}
-        <section id="menu" className="pt-5 scroll-mt-14">
+        <ScrollReveal direction="up" distance={20}>
+          <section id="menu" className="pt-5 scroll-mt-14">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold flex items-center gap-1.5"><ShoppingBag className="w-4 h-4 text-emerald-400" /> Popular Items</h2>
             <a href="#menu" className="text-[11px] font-semibold text-sky-400">View All →</a>
@@ -999,8 +1206,10 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
             )}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* About + Services */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section id="about" className="pt-3 grid sm:grid-cols-2 gap-3 scroll-mt-14">
           <div className="rounded-2xl bg-[#121924] border border-white/5 p-4">
             <div className="flex items-center justify-between">
@@ -1025,6 +1234,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
             </ul>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Hours + Location */}
         <section className="pt-3 grid sm:grid-cols-2 gap-3">
@@ -1064,6 +1274,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
         </section>
 
         {/* Gallery */}
+        <ScrollReveal direction="up" distance={20}>
         <section id="gallery" className="pt-5 scroll-mt-14">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold flex items-center gap-1.5"><Camera className="w-4 h-4 text-sky-400" /> Photo Gallery</h2>
@@ -1085,8 +1296,10 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Reviews */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section id="reviews" className="pt-5 scroll-mt-14">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold flex items-center gap-1.5"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> Customer Reviews</h2>
@@ -1109,6 +1322,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Contact chips */}
         <section id="contact" className="pt-5 grid sm:grid-cols-3 gap-2.5 scroll-mt-14">
@@ -1141,11 +1355,13 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
         <footer className="mt-6 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-[11px] text-zinc-500">
           <OwnerBadge profile={profile} />
           {shouldShowLinkosBranding(profile, entitlements) && (
-            <div className="flex items-center justify-between w-full">
-              <span className="inline-flex items-center gap-1">
-                Powered by <LinkosBrand tone="light" />
-              </span>
-              <a href="/templates" className="font-semibold text-sky-400 hover:text-sky-300">Create your own page →</a>
+            <div className="flex items-center justify-between w-full gap-3 pt-1">
+              <DesignEmbedLink path="/" className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors">
+                <span className="text-zinc-400">Powered by</span> <LinkosBrand tone="light" />
+              </DesignEmbedLink>
+              <DesignEmbedLink path="/templates" className="font-semibold text-[#007AFF] hover:underline whitespace-nowrap">
+                Create your own page →
+              </DesignEmbedLink>
             </div>
           )}
         </footer>
@@ -1369,6 +1585,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
 
       <div className="max-w-lg mx-auto px-4 w-full" id="g-top">
         {/* ── Our Services ── */}
+        <ScrollReveal direction="up" distance={20}>
         <section id="g-services" className="mt-4 rounded-2xl bg-blue-50 dark:bg-blue-500/10/70 border border-blue-100 dark:border-blue-500/20 p-4 scroll-mt-16">
           <div className="flex items-start justify-between">
             <div className="flex items-start gap-2">
@@ -1403,8 +1620,10 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
             })}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── About + Why Choose Us ── */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section className="mt-3 grid sm:grid-cols-2 gap-3">
           <div className="rounded-2xl bg-blue-50 dark:bg-blue-500/10/70 border border-blue-100 dark:border-blue-500/20 p-4">
             <div className="flex items-center justify-between">
@@ -1440,6 +1659,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
             </ul>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Hours / Location / Contact ── */}
         <section id="g-contact" className="mt-3 grid sm:grid-cols-3 gap-3 scroll-mt-16">
@@ -1506,6 +1726,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
         </section>
 
         {/* ── Photo Gallery ── */}
+        <ScrollReveal direction="up" distance={20}>
         <section id="g-gallery" className="mt-4 scroll-mt-16">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1529,8 +1750,10 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
             )}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Customer Reviews ── */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section id="g-reviews" className="mt-4 scroll-mt-16">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1563,6 +1786,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── CTA banner ── */}
         <section className="mt-4 mb-2">
@@ -1587,11 +1811,13 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
         <footer className="mt-2 pb-6 pt-4 border-t border-slate-200 dark:border-white/10 flex flex-col items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <OwnerBadge profile={profile} />
           {shouldShowLinkosBranding(profile, entitlements) && (
-            <div className="flex items-center justify-between w-full">
-              <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+            <div className="flex items-center justify-between w-full gap-3 pt-1">
+              <DesignEmbedLink path="/" className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:opacity-90 transition-opacity">
                 <span className="text-slate-500 dark:text-slate-400">Powered by</span> <LinkosBrand />
-              </span>
-              <a href="/templates" className="font-semibold text-blue-600 hover:text-blue-500">Create your own page →</a>
+              </DesignEmbedLink>
+              <DesignEmbedLink path="/templates" className="font-semibold text-[#007AFF] hover:underline whitespace-nowrap">
+                Create your own page →
+              </DesignEmbedLink>
             </div>
           )}
         </footer>
@@ -1685,11 +1911,11 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
           <button type="button" aria-label="Menu" className="p-1.5 -ml-1.5 text-white/90">
             <Menu className="w-6 h-6" />
           </button>
-          <a href="/" className="flex items-center min-w-0">
+          <DesignEmbedLink path="/" className="flex items-center min-w-0">
             <span className="text-[17px] font-bold tracking-[-0.04em] leading-none text-white">
               Link<span className="font-medium text-zinc-400">OS</span>
             </span>
-          </a>
+          </DesignEmbedLink>
           <div className="ml-auto flex items-center gap-1.5">
             <button type="button" aria-label="Search" className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors">
               <Search className="w-5 h-5" />
@@ -1839,6 +2065,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
         </section>
 
         {/* ── Products & Services ── */}
+        <ScrollReveal direction="up" distance={20}>
         <section id="gd-products" className="mt-6 scroll-mt-32">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold flex items-center gap-2">
@@ -1867,6 +2094,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
             })}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Trust stats ── */}
         <section className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1889,6 +2117,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
         </section>
 
         {/* ── About ── */}
+        <ScrollReveal direction="up" distance={20}>
         <section id="gd-about" className="mt-4 grid sm:grid-cols-2 gap-3 scroll-mt-32">
           <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
             <h3 className="text-sm font-extrabold">About {profile.business_name}</h3>
@@ -1903,8 +2132,10 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
             <img src={GODI_DEFAULTS.shop} alt={`${profile.business_name} shop`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Gallery ── */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section id="gd-gallery" className="mt-6 scroll-mt-32">
           <h3 className="text-base font-extrabold flex items-center gap-2">
             <Images className="w-5 h-5 text-[#E8C87A]" /> Gallery
@@ -1917,8 +2148,10 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Reviews ── */}
+        <ScrollReveal direction="up" distance={20} delay={0.04}>
         <section id="gd-reviews" className="mt-6 scroll-mt-32">
           <h3 className="text-base font-extrabold flex items-center gap-2">
             <Star className="w-5 h-5 text-[#E8C87A] fill-[#E8C87A]" /> Customer Reviews
@@ -1947,6 +2180,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* ── Contact / hours / location ── */}
         <section id="gd-contact" className="mt-6 grid sm:grid-cols-2 gap-3 scroll-mt-32">
@@ -2002,14 +2236,15 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
         <footer className="mt-4 pb-24 pt-5 border-t border-white/10 flex flex-col items-center gap-2 text-center">
           <OwnerBadge profile={profile} />
           {shouldShowLinkosBranding(profile, entitlements) && (
-            <>
-              <a href="/" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/70 transition-colors group">
+            <div className="flex items-center justify-between w-full gap-3 pt-1 text-xs">
+              <DesignEmbedLink path="/" className="inline-flex items-center gap-1.5 text-white/75 hover:text-white transition-colors">
                 <span>Powered by</span>
                 <LinkosBrand tone="light" className="h-[1.15em]" />
-              </a>
-              <p className="text-[10px] text-white/40">Create your free mobile business page in 3 minutes</p>
-              <a href="/templates" className="text-[11px] font-semibold text-[#E8C87A] hover:underline">Create your own page →</a>
-            </>
+              </DesignEmbedLink>
+              <DesignEmbedLink path="/templates" className="font-semibold text-[#007AFF] hover:underline whitespace-nowrap">
+                Create your own page →
+              </DesignEmbedLink>
+            </div>
           )}
         </footer>
       </div>

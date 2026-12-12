@@ -431,7 +431,17 @@ button, input, textarea, select {
 }
 
 .ios-glass-hero-text {
-  text-shadow: 0 2px 16px rgba(10, 30, 68, 0.38);
+  color: #FFFFFF;
+  text-shadow: 0 2px 16px rgba(10, 30, 68, 0.45);
+}
+
+.ios-glass-photo-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 22, 46, 0.08) 0%,
+    rgba(10, 22, 46, 0.36) 52%,
+    rgba(10, 22, 46, 0.86) 100%
+  ) !important;
 }
 
 .ios-glass-showcase {

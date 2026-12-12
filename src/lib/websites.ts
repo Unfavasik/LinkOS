@@ -9,6 +9,12 @@ import {
   sanitizeProductForPlan,
   sanitizeProfileForPlan,
 } from './planLimits';
+import {
+  RESERVED_PUBLIC_SLUGS,
+  displaySlugUrl,
+  isValidPublicSlug,
+  normalizePublicSlug,
+} from './siteConfig';
 import type { Product, Profile } from '../types';
 
 export interface WebsiteRecord {
@@ -100,28 +106,7 @@ export function templateContentSnapshot(
   } as Profile;
 }
 
-export const RESERVED_SLUGS = new Set([
-  'dashboard',
-  'login',
-  'signup',
-  'onboarding',
-  'api',
-  'admin',
-  'auth',
-  'settings',
-  'templates',
-  'pricing',
-  'site',
-  'features',
-  'about',
-  'contact',
-  'support',
-  'help',
-  'legal',
-  'privacy',
-  'terms',
-  'feedback',
-]);
+export const RESERVED_SLUGS = RESERVED_PUBLIC_SLUGS;
 
 export interface SlugCheckOptions {
   excludeWebsiteId?: string;
@@ -303,14 +288,85 @@ export async function fetchWebsite(id: string): Promise<WebsiteRecord | null> {
 
 export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecord | null> {
   if (!isSupabaseConfigured || !supabase) return null;
+  const clean = normalizePublicSlug(slug);
+  if (!isValidPublicSlug(clean)) return null;
   const { data, error } = await supabase
     .from('public_websites')
     .select('*')
-    .eq('slug', slug)
+    .ilike('slug', clean)
     .eq('status', 'live')
     .maybeSingle();
   if (error || !data) return null;
   return toRecord(data);
+}
+
+export type ResolvedPublicSlug =
+  | { kind: 'website'; website: WebsiteRecord }
+  | { kind: 'profile'; profile: Profile };
+
+/**
+ * Resolve any public root slug (`/<slug>`) safely.
+ * Calls the server-side `resolve_linkos_public_slug` RPC first (which reads only
+ * published/non-suspended rows from security-barrier views), falling back to
+ * `public_websites` + `public_profiles` when the migration has not been applied yet.
+ */
+export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublicSlug | null> {
+  const clean = normalizePublicSlug(rawSlug);
+  if (!isValidPublicSlug(clean)) return null;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
+        p_slug: clean,
+      });
+      if (!error && data && typeof data === 'object') {
+        const payload = data as { kind?: string; data?: Record<string, unknown> };
+        if (payload.kind === 'website' && payload.data) {
+          return { kind: 'website', website: toRecord(payload.data) };
+        }
+        if (payload.kind === 'profile' && payload.data) {
+          return { kind: 'profile', profile: payload.data as unknown as Profile };
+        }
+      }
+      if (!error && data === null) {
+        return null;
+      }
+    } catch {
+      // Fallback to direct view lookups if RPC is not deployed yet
+    }
+  }
+
+  const site = await fetchLiveWebsiteBySlug(clean);
+  if (site) return { kind: 'website', website: site };
+
+  const prof = await StorageService.getProfileByUsername(clean);
+  if (prof) return { kind: 'profile', profile: prof };
+
+  return null;
+}
+
+/**
+ * Resolve an external custom domain hostname (e.g. `myshop.in`) to a live
+ * published website via the server-side `resolve_linkos_custom_domain` RPC.
+ */
+export async function resolvePublicCustomDomain(rawHost: string): Promise<WebsiteRecord | null> {
+  const cleanHost = (rawHost || '').trim().toLowerCase().replace(/:\d+$/, '');
+  if (!cleanHost || !isSupabaseConfigured || !supabase) return null;
+
+  try {
+    const { data, error } = await supabase.rpc('resolve_linkos_custom_domain', {
+      p_domain: cleanHost,
+    });
+    if (!error && data && typeof data === 'object') {
+      const payload = data as { kind?: string; data?: Record<string, unknown> };
+      if (payload.kind === 'website' && payload.data) {
+        return toRecord(payload.data);
+      }
+    }
+  } catch {
+    // RPC not deployed yet or domain not verified
+  }
+  return null;
 }
 
 export class DuplicateTemplateError extends Error {
@@ -569,7 +625,7 @@ export async function deleteWebsite(id: string): Promise<boolean> {
 }
 
 export function websiteUrl(w: Pick<WebsiteRecord, 'slug'>): string {
-  return `linkos.app/${w.slug}`;
+  return displaySlugUrl(w.slug);
 }
 
 export function summarize(w: WebsiteRecord): WebsiteSummary {

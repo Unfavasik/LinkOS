@@ -2,6 +2,8 @@ import React from 'react';
 import { MessageCircle, Sparkles } from 'lucide-react';
 import { Product, Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { usePlanEntitlements } from '../../lib/planLimits';
+import { effectiveProductPrice, formatCurrencySymbol } from '../../lib/clothingRail';
 
 interface ProductCardProps {
   product: Product;
@@ -14,17 +16,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   profile,
   onSelectProduct,
 }) => {
+  const { entitlements } = usePlanEntitlements(profile.plan);
+  const symbol = formatCurrencySymbol(product.currency);
+  const effective = entitlements.canUseDiscounts ? effectiveProductPrice(product) : product.price;
+  const hasDiscount = effective < product.price && product.price > 0;
+  const savingsPct = hasDiscount ? Math.round(((product.price - effective) / product.price) * 100) : 0;
+
   const handleEnquire = (e: React.MouseEvent) => {
     e.stopPropagation();
     StorageService.recordAnalyticsEvent(profile.id, 'product_click', {
       product_id: product.id,
       product_name: product.name,
-      price: product.price,
+      price: effective,
     });
 
     if (!profile.whatsapp) return;
     const cleanNumber = profile.whatsapp.replace(/[^0-9]/g, '');
-    const text = `Hi ${profile.business_name}! I am interested in: *${product.name}* (Price: ${product.currency}${product.price.toLocaleString()}). Could you share more details?`;
+    const text = `Hi ${profile.business_name}! I am interested in: *${product.name}* (Price: ${symbol}${effective.toLocaleString('en-IN')}). Could you share more details?`;
     const url = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -41,7 +49,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div
       onClick={handleCardClick}
-      className="group relative flex flex-col bg-[var(--lk-surface,#fff)] rounded-xl border border-[var(--lk-border,#E4E4E7)] overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer text-left"
+      className="group relative flex flex-col bg-[var(--lk-surface,#fff)] rounded-2xl border border-[var(--lk-border,#E4E4E7)] overflow-hidden shadow-2xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer text-left"
     >
       {/* Product Image */}
       <div className="relative aspect-4/3 sm:aspect-16/10 w-full overflow-hidden bg-zinc-100">
@@ -58,13 +66,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         )}
 
-        {/* Featured Tag */}
-        {product.featured && (
+        {/* Discount or Featured Tag */}
+        {savingsPct > 0 ? (
+          <div className="absolute top-2.5 left-2.5 inline-flex items-center px-2 py-0.5 rounded-md bg-[#FF3B30] text-white text-[11px] font-bold shadow-xs tabular-nums">
+            -{savingsPct}%
+          </div>
+        ) : product.featured ? (
           <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-900/90 backdrop-blur-xs text-white text-[11px] font-medium shadow-xs">
             <Sparkles className="w-3 h-3 text-amber-400" />
             <span>Featured</span>
           </div>
-        )}
+        ) : null}
 
         {/* Category Pill */}
         {product.category && (
@@ -80,10 +92,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <h3 className="text-sm font-semibold text-[var(--lk-text,#18181B)] group-hover:opacity-80 line-clamp-1">
             {product.name}
           </h3>
-          <span className="text-sm font-bold text-[var(--lk-text,#18181B)] whitespace-nowrap">
-            {product.currency}
-            {product.price.toLocaleString()}
-          </span>
+          <div className="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+            <span className="text-sm font-bold text-[var(--lk-text,#18181B)] whitespace-nowrap">
+              {symbol}
+              {effective.toLocaleString('en-IN')}
+            </span>
+            {hasDiscount && (
+              <span className="text-[11px] text-[var(--lk-sub,#8E8E93)] line-through">
+                {symbol}
+                {product.price.toLocaleString('en-IN')}
+              </span>
+            )}
+          </div>
         </div>
 
         {product.description && (

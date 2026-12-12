@@ -25,6 +25,7 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
 import { SkeletonAnalyticsDashboard } from '../../components/common/Skeleton';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 const RANGE_CONFIG: Record<
   '7d' | '30d' | 'all',
@@ -404,7 +405,7 @@ export const AnalyticsPage: React.FC = () => {
 
           <div className="p-3.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[#3C3C43] text-[13px] flex items-center gap-2.5">
             <IosIcon icon={CheckCircle2} color="green" size="compact" />
-            <span>Mobile optimization is active on linkos.app/{profile?.username}.</span>
+            <span>Mobile optimization is active on {displaySlugUrl(profile?.username || '')}.</span>
           </div>
         </div>
         </ScrollReveal>

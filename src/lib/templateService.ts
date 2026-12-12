@@ -2,6 +2,7 @@ import useSWR from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { PageTemplate, TEMPLATES } from '../data/templates';
 import { Product, ServiceItem, ProfileTextColors, ProfileCustomTexts } from '../types';
+import { buildTemplatePreviewData } from './templateDemoData';
 
 export const PROMO_BADGES = ['Bestseller', 'New', 'Hot', 'Popular', 'Trending'] as const;
 export type PromoBadge = (typeof PROMO_BADGES)[number];
@@ -252,51 +253,52 @@ export async function syncBaseTemplatesToSupabase(existingIds: string[]): Promis
   if (missing.length === 0) return false;
 
   const now = new Date().toISOString();
-  const rows = missing.map((t) => ({
-    id: t.id,
-    name: t.name,
-    description: t.description,
-    category: t.category,
-    theme: t.theme,
-    accent_color: t.accent_color,
-    button_style: t.button_style,
-    font_family: t.font_family,
-    layout: t.layout,
-    cover_url: t.cover_url ?? null,
-    preview_url: t.preview_url ?? null,
-    popularity: t.popularity,
-    is_pro: t.is_pro,
-    is_active: true,
-    tags: t.tags,
-    services: t.services?.length
-      ? {
-          tags: ['Master Stylists', 'Sanitized Tools', 'Live Queue Tokens', 'Premium Products', 'AC Lounge', 'Zero Wait Booking'],
-          items: t.services.map((s, idx) => ({
-            id: `${t.id}_svc_${idx + 1}`,
-            profile_id: `tpl_${t.id}`,
-            name: s.name,
-            description: `${s.minutes} min session`,
-            price: s.price,
-            currency: '₹',
-            image_url: idx % 3 === 0 ? '/images/salon/haircut.jpg' : idx % 3 === 1 ? '/images/salon/beard.jpg' : '/images/salon/spa.jpg',
-            category: 'Salon Services',
-            available: true,
-            featured: idx === 0,
-            sort_order: idx + 1,
-            created_at: now,
-            updated_at: now,
-          })),
-          queue_services: t.services,
-          gallery: ['/images/salon/cover.jpg', '/images/salon/haircut.jpg', '/images/salon/beard.jpg', '/images/salon/spa.jpg'],
-          business_hours: [
-            { days: 'Mon - Sat', hours: '9:30 AM – 9:30 PM' },
-            { days: 'Sunday', hours: '10:00 AM – 8:30 PM' },
-          ],
-        }
-      : null,
-    created_at: now,
-    updated_at: now,
-  }));
+  const rows = missing.map((t) => {
+    const preview = buildTemplatePreviewData(t);
+    const items = preview.products.map((item, idx) => ({
+      ...item,
+      id: `${t.id}_item_${idx + 1}`,
+      profile_id: `tpl_${t.id}`,
+      sort_order: idx + 1,
+      created_at: now,
+      updated_at: now,
+    }));
+
+    return {
+      id: t.id,
+      name: t.name,
+      description: t.description,
+      category: t.category,
+      theme: t.theme,
+      accent_color: t.accent_color,
+      button_style: t.button_style,
+      font_family: t.font_family,
+      layout: t.layout,
+      cover_url: t.cover_url ?? preview.profile.cover_url ?? null,
+      preview_url: t.preview_url ?? preview.profile.logo_url ?? null,
+      popularity: t.popularity,
+      is_pro: t.is_pro,
+      is_active: true,
+      tags: t.tags,
+      services: {
+        tags: preview.profile.service_tags ?? [],
+        items,
+        ...(t.services?.length ? { queue_services: t.services } : {}),
+        gallery: preview.profile.gallery ?? [],
+        business_hours: preview.profile.business_hours ?? [],
+        bio: preview.profile.bio,
+        phone: preview.profile.phone,
+        whatsapp: preview.profile.whatsapp,
+        email: preview.profile.email,
+        address: preview.profile.address,
+        city: preview.profile.city,
+        state: preview.profile.state,
+        instagram: preview.profile.instagram,
+      },
+      created_at: now,
+      updated_at: now,
+    };
+  });
 
   const { error } = await supabase.from('templates').upsert(rows, { onConflict: 'id' });
   if (error) {

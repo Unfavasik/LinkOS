@@ -563,9 +563,9 @@ export const AdminPagesPage: React.FC = () => {
                       <td className={TD}>
                         {site.status === 'live' ? (
                           <a
-                            href={`/site/${site.slug}`}
+                            href={`/${site.slug}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[#007AFF] hover:underline text-[13px] font-semibold"
                           >
                             Open <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

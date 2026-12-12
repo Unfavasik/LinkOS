@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ImagePlus, Paperclip, Send, X } from 'lucide-react';
 import { submitFeedback, type FeedbackType } from '../../lib/feedback';
+import { StorageService } from '../../lib/storage';
+import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
 const TYPES: { value: FeedbackType; label: string }[] = [
@@ -23,6 +25,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [screenshot, setScreenshot] = useState('');
+  const [screenshotUrl, setScreenshotUrl] = useState('');
   const [screenshotError, setScreenshotError] = useState('');
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -32,27 +35,26 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
   const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setScreenshotError('Screenshot must be under 5MB.');
+    if (!isSupportedImageFile(file)) {
+      setScreenshotError('Please choose a valid image file.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > getMaxRawImageBytes()) {
+      setScreenshotError('Screenshot must be under 20MB.');
       e.target.value = '';
       return;
     }
     setScreenshotError('');
     try {
-      await screenshotUp.runFile(file, 'Processing screenshot…', async (report) => {
-        await new Promise<void>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onprogress = (ev) => {
-            if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
-          };
-          reader.onload = () => resolve();
-          reader.onerror = () => reject(new Error('Could not read file'));
-          reader.readAsDataURL(file);
-        });
-      });
-      setScreenshot(file.name);
-    } catch {
-      setScreenshotError('Could not process this screenshot. Please try another file.');
+      const uploadedUrl = await screenshotUp.runFile(file, 'Converting to WebP…', (report) =>
+        StorageService.uploadImage(file, 'products', report),
+      );
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'screenshot';
+      setScreenshot(`${baseName}.webp`);
+      setScreenshotUrl(uploadedUrl);
+    } catch (err: any) {
+      setScreenshotError(err?.message || 'Could not process this screenshot. Please try another image.');
     } finally {
       e.target.value = '';
     }
@@ -71,7 +73,18 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
     setError('');
     setSubmitting(true);
     try {
-      await submitFeedback({ feedback_type: type, message: message.trim(), rating: null, subject, email });
+      const attachmentNote = screenshotUrl && /^https?:\/\//i.test(screenshotUrl)
+        ? `\n\nScreenshot (WebP): ${screenshotUrl}`
+        : screenshot
+        ? `\n\nScreenshot: ${screenshot}`
+        : '';
+      await submitFeedback({
+        feedback_type: type,
+        message: `${message.trim()}${attachmentNote}`,
+        rating: null,
+        subject,
+        email,
+      });
       const d = new Date();
       const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
       onSuccess(`#FB-${ymd}-${Math.floor(1000 + Math.random() * 9000)}`);
@@ -157,7 +170,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
             >
               <ImagePlus className="w-6 h-6 text-blue-500" aria-hidden="true" />
               <span className="text-[12px] font-semibold text-slate-700">Click to upload or drag and drop</span>
-              <span className="text-[10.5px] text-slate-400">PNG, JPG, GIF (Max 5MB)</span>
+              <span className="text-[10.5px] text-slate-400">Any image format — auto-saved as WebP</span>
               <input
                 id="fb-screenshot"
                 type="file"
@@ -181,7 +194,10 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
                 </span>
                 <button
                   type="button"
-                  onClick={() => setScreenshot('')}
+                  onClick={() => {
+                    setScreenshot('');
+                    setScreenshotUrl('');
+                  }}
                   aria-label="Remove screenshot"
                   className="text-slate-400 hover:text-slate-600 shrink-0"
                 >

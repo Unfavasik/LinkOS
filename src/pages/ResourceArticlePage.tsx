@@ -10,6 +10,7 @@ import { RESOURCE_ARTICLES, type ArticleStep } from '../data/resources';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { getAppHost } from '../lib/siteConfig';
 
 export const ScreenshotFrame: React.FC<{ src: string; alt: string; caption?: string; children?: React.ReactNode }> = ({
   src,
@@ -24,7 +25,7 @@ export const ScreenshotFrame: React.FC<{ src: string; alt: string; caption?: str
         <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" aria-hidden="true" />
         <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" aria-hidden="true" />
         <span className="ml-2 flex-1 max-w-[220px] h-5 rounded-md bg-[#F2F2F7] flex items-center px-2 text-[10px] font-medium text-[#6B7280] truncate">
-          linkos.app
+          {getAppHost()}
         </span>
       </div>
       <img src={src} alt={alt} className="w-full block" loading="lazy" />

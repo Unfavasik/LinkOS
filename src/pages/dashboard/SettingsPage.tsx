@@ -28,6 +28,7 @@ import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitError, shouldShowLinkosBranding, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { getAppHost, getConfiguredPlatformHost } from '../../lib/siteConfig';
 import {
   DELETION_GRACE_DAYS,
   getDeletionCountdown,
@@ -343,8 +344,8 @@ export const SettingsPage: React.FC = () => {
           {!entitlements.canUseCustomDomain && (
             <PlanLimitBanner
               compact
-              title="Custom linkos.app URL requires Starter"
-              description="Upgrade to Starter or Pro to claim and customize your linkos.app/yourname address."
+              title="Custom page URL requires Starter"
+              description={`Upgrade to Starter or Pro to claim and customize your ${getAppHost()}/yourname address.`}
               currentPlan={entitlements.planId}
               requiredPlan="starter"
             />
@@ -363,7 +364,7 @@ export const SettingsPage: React.FC = () => {
               }`}
             >
               <span className="inline-flex items-center px-3.5 bg-[#F2F2F7] text-[#6B7280] text-[13px] font-mono border-r border-[#E5E5EA]">
-                linkos.app/
+                {getAppHost()}/
               </span>
               <input
                 type="text"
@@ -495,7 +496,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between text-[13px] text-[#3C3C43] font-mono">
                   <span>Host: @ / www</span>
-                  <span>cname.linkos.app</span>
+                  <span>{getConfiguredPlatformHost()}</span>
                 </div>
               </div>
 

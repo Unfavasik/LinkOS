@@ -37,6 +37,7 @@ import {
   SpotlightCard,
 } from '../components/ui/inspira';
 import { StorageService } from '../lib/storage';
+import { getAppHost, displaySlugUrl } from '../lib/siteConfig';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -216,12 +217,12 @@ const HERO_FLIP_WORDS = [
 ];
 
 const LIVE_SHOPS_MARQUEE = [
-  { name: 'Urban Brew Café', category: 'Café & Bakery', handle: 'linkos.app/urbanbrew' },
-  { name: 'Glow Beauty Studio', category: 'Salon & Wellness', handle: 'linkos.app/glowstudio' },
-  { name: 'DriveHub Auto Care', category: 'Detailing & Service', handle: 'linkos.app/drivehub' },
-  { name: 'Kala Craft House', category: 'Boutique & Gifts', handle: 'linkos.app/kalacraft' },
-  { name: 'Rofik Godi Centre', category: 'Retail Showroom', handle: 'linkos.app/rofikgodi' },
-  { name: 'CarePlus Dental', category: 'Local Clinic', handle: 'linkos.app/careplus' },
+  { name: 'Urban Brew Café', category: 'Café & Bakery', handle: 'urbanbrew' },
+  { name: 'Glow Beauty Studio', category: 'Salon & Wellness', handle: 'glowstudio' },
+  { name: 'DriveHub Auto Care', category: 'Detailing & Service', handle: 'drivehub' },
+  { name: 'Kala Craft House', category: 'Boutique & Gifts', handle: 'kalacraft' },
+  { name: 'Rofik Godi Centre', category: 'Retail Showroom', handle: 'rofikgodi' },
+  { name: 'CarePlus Dental', category: 'Local Clinic', handle: 'careplus' },
 ];
 
 export const LandingPage: React.FC = () => {
@@ -361,8 +362,8 @@ export const LandingPage: React.FC = () => {
                     <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
                       <BorderBeam duration={8} />
                       <label htmlFor="hero-handle" className="relative z-10 flex-1 flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
-                        <span className="text-[14px] font-mono font-medium text-[#6B7280] select-none shrink-0">
-                          linkos.app/
+                        <span className="text-[13px] font-mono font-medium text-[#6B7280] select-none shrink-0">
+                          {getAppHost()}/
                         </span>
                         <input
                           id="hero-handle"
@@ -400,7 +401,7 @@ export const LandingPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 text-[#6B7280]"
                           >
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
-                            Checking linkos.app/{cleanHandle}...
+                            Checking {displaySlugUrl(cleanHandle)}...
                           </motion.span>
                         ) : handleState === 'available' ? (
                           <motion.span
@@ -412,7 +413,7 @@ export const LandingPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 text-[#248A3D] font-medium"
                           >
                             <Check className="w-4 h-4" />
-                            linkos.app/{cleanHandle} is available to claim
+                            {displaySlugUrl(cleanHandle)} is available to claim
                           </motion.span>
                         ) : handleState === 'taken' ? (
                           <motion.span
@@ -424,7 +425,7 @@ export const LandingPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
                           >
                             <AlertCircle className="w-4 h-4" />
-                            linkos.app/{cleanHandle} is already taken — try another name
+                            {displaySlugUrl(cleanHandle)} is already taken — try another name
                           </motion.span>
                         ) : (
                           <motion.div
@@ -558,7 +559,7 @@ export const LandingPage: React.FC = () => {
                       <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
                       <span className="text-[#6B7280]">{shop.category}</span>
                       <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
-                      <span className="font-mono text-[12px] text-[#007AFF]">{shop.handle}</span>
+                      <span className="font-mono text-[12px] text-[#007AFF]">{displaySlugUrl(shop.handle)}</span>
                     </div>
                   ))}
                 </Marquee>

@@ -31,6 +31,7 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
 import { nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 export const CreateWebsitePage: React.FC = () => {
   const navigate = useNavigate();
@@ -304,7 +305,7 @@ export const CreateWebsitePage: React.FC = () => {
                   <>
                     <span>
                       Your URL will be{' '}
-                      <span className="font-mono text-[#1C1C1E]">linkos.app/site/{slugPreview}</span>
+                      <span className="font-mono text-[#1C1C1E]">{displaySlugUrl(slugPreview)}</span>
                     </span>
                     {slugPreview.length < 4 ? (
                       <span className="text-[#FF9500] font-medium">Minimum 4 characters</span>
@@ -324,7 +325,7 @@ export const CreateWebsitePage: React.FC = () => {
               {slugTaken && !checkingSlug && slugPreview.length >= 4 && (
                 <div className="mt-3 rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/5 p-3.5">
                   <p className="text-[13px] font-semibold text-[#FF3B30]">
-                    linkos.app/site/{slugPreview} is already taken
+                    {displaySlugUrl(slugPreview)} is already taken
                   </p>
                   <p className="mt-0.5 text-[13px] text-[#3C3C43]">Tap an available suggestion to use it:</p>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -448,24 +449,6 @@ export const CreateWebsitePage: React.FC = () => {
                       )}
 
                       <div className="relative">
-                        <div className="absolute top-2 left-2 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-4rem)] pointer-events-none">
-                          {usedSite && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
-                              <Check className="w-3 h-3 text-[#34C759]" />
-                              In Use
-                            </span>
-                          )}
-                          {isSelected && !usedSite && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#007AFF] text-white text-[10px] font-bold shadow-xs">
-                              <Check className="w-3 h-3" />
-                              Selected
-                            </span>
-                          )}
-                          {templatePromoBadge(t) && (
-                            <PromoTagBadge badge={templatePromoBadge(t)} size="sm" />
-                          )}
-                        </div>
-
                         <TemplatePreview
                           template={t}
                           businessName={previewBusinessName}
@@ -492,11 +475,26 @@ export const CreateWebsitePage: React.FC = () => {
                       </div>
 
                       <div className="pt-2.5 px-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
-                            {t.name}
-                          </h3>
-                          <span className="text-[12px] text-[#6B7280] shrink-0">{t.category}</span>
+                        <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                          {t.name}
+                        </h3>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                          {templatePromoBadge(t) && (
+                            <PromoTagBadge badge={templatePromoBadge(t)} size="sm" />
+                          )}
+                          {usedSite && (
+                            <span className="inline-flex items-center gap-1 px-1.5 h-[22px] rounded-md bg-[#1C1C1E] text-white text-[10px] font-bold">
+                              <Check className="w-2.5 h-2.5 text-[#34C759]" />
+                              In Use
+                            </span>
+                          )}
+                          {isSelected && !usedSite && (
+                            <span className="inline-flex items-center gap-1 px-1.5 h-[22px] rounded-md bg-[#007AFF] text-white text-[10px] font-bold">
+                              <Check className="w-2.5 h-2.5" />
+                              Selected
+                            </span>
+                          )}
+                          <span className="text-[11.5px] text-[#6B7280] truncate">{t.category}</span>
                         </div>
                         <div className="mt-2.5 grid grid-cols-[1fr_1.4fr] gap-2">
                           <Link

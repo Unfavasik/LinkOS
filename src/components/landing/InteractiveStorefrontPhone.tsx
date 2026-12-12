@@ -18,6 +18,7 @@ import {
 } from '@astryxdesign/core/SegmentedControl';
 import { LinkOsLogo } from '../common/LinkOsLogo';
 import { ContainerScroll } from '../ui/container-scroll-animation';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -196,8 +197,8 @@ export const InteractiveStorefrontPhone: React.FC = () => {
           {/* Phone browser bar */}
           <div className="flex items-center justify-between px-4 pt-3 pb-2 bg-[#0B0F14] border-b border-white/8">
             <LinkOsLogo size="sm" tone="light" />
-            <span className="font-mono text-[10px] text-zinc-400 truncate max-w-[138px]">
-              linkos.app/{preset.handle}
+            <span className="font-mono text-[10px] text-zinc-400 truncate max-w-[152px]">
+              {displaySlugUrl(preset.handle)}
             </span>
             <div className="flex items-center gap-2 text-zinc-400">
               <button
@@ -211,7 +212,7 @@ export const InteractiveStorefrontPhone: React.FC = () => {
               <button
                 type="button"
                 aria-label="Preview share"
-                onClick={() => triggerToast(`Copied linkos.app/${preset.handle}`)}
+                onClick={() => triggerToast(`Copied ${displaySlugUrl(preset.handle)}`)}
                 className="hover:text-white transition-colors"
               >
                 <Share2 className="w-3.5 h-3.5" />

@@ -28,6 +28,7 @@ import {
 } from '../components/landing/ScrollMotion';
 import { ScrollCountUp } from '../components/ui/scroll-count-up';
 import { Footer } from '../components/ui/footer-section';
+import { displaySlugUrl } from '../lib/siteConfig';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -136,7 +137,7 @@ const MERCHANT_SPOTLIGHTS: Record<SpotlightId, MerchantSpotlight> = {
     image: '/images/about/cafe-cover.webp',
     outcome: '+68% direct WhatsApp orders in 30 days',
     quote: 'Table QR standees replaced our printed menus overnight. Guests browse photos and send exact orders straight to the counter.',
-    handle: 'linkos.app/urbanbrew',
+    handle: 'urbanbrew',
     rating: '4.9',
     reviewCount: 184,
     templateTo: '/templates/detail/cafe-pro',
@@ -151,7 +152,7 @@ const MERCHANT_SPOTLIGHTS: Record<SpotlightId, MerchantSpotlight> = {
     image: '/images/cards/salon.webp',
     outcome: '2.4× more bookings from Google Maps',
     quote: 'Clients review our haircut and bridal rates before messaging, saving our front desk hours every single week.',
-    handle: 'linkos.app/glowstudio',
+    handle: 'glowstudio',
     rating: '4.8',
     reviewCount: 142,
     templateTo: '/templates',
@@ -166,7 +167,7 @@ const MERCHANT_SPOTLIGHTS: Record<SpotlightId, MerchantSpotlight> = {
     image: '/images/cards/car.webp',
     outcome: '140+ counter QR scans every week',
     quote: 'Drivers scan our bay sticker, compare detailing packages with transparent prices, and reserve a weekend slot in two taps.',
-    handle: 'linkos.app/drivehub',
+    handle: 'drivehub',
     rating: '4.9',
     reviewCount: 96,
     templateTo: '/templates/detail/autocare-pro',
@@ -477,7 +478,7 @@ export default function AboutPage() {
 
                       {/* Top metadata row */}
                       <div className="relative p-5 flex items-center justify-between gap-2 text-[12px] text-white/90">
-                        <span className="font-mono tracking-tight">{spotlight.handle}</span>
+                        <span className="font-mono tracking-tight">{displaySlugUrl(spotlight.handle)}</span>
                         <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                           <Star className="w-3.5 h-3.5 fill-[#FF9500] text-[#FF9500]" />
                           {spotlight.rating}

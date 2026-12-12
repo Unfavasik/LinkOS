@@ -25,6 +25,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { Skeleton, SkeletonListRows, SkeletonStatGrid } from '../../components/common/Skeleton';
+import { displaySlugUrl } from '../../lib/siteConfig';
 
 const formatMetric = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value));
 
@@ -370,7 +371,7 @@ const MyWebsitesSection: React.FC = () => {
                   </span>
                 </div>
                 <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                  {site.template_name} · <span className="font-mono text-[#007AFF]">linkos.app/{site.slug}</span>
+                  {site.template_name} · <span className="font-mono text-[#007AFF]">{displaySlugUrl(site.slug)}</span>
                 </p>
               </div>
               <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />

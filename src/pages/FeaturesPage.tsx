@@ -12,6 +12,7 @@ import { GlassCapabilityVisual } from '../components/ui/GlassCapabilityVisual';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
 import { SpotlightCard } from '../components/ui/inspira';
+import { displaySlugUrl } from '../lib/siteConfig';
 
 const HERO_STATS = [
   { value: '50+', label: 'Professional Templates', cls: 'text-[#007AFF]' },
@@ -64,7 +65,7 @@ const EditorCollage = () => (
     <div className="w-[420px] rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E5E5EA] bg-[#F9F9FB]">
         <span className="text-[12px] font-semibold text-[#1C1C1E]">Your Business</span>
-        <span className="text-[11px] text-[#6B7280] font-mono">linkos.app/urbanbrew</span>
+        <span className="text-[11px] text-[#6B7280] font-mono">{displaySlugUrl('urbanbrew')}</span>
       </div>
       <div className="p-4 space-y-3">
         <div className="rounded-xl overflow-hidden border border-[#E5E5EA]">
@@ -106,7 +107,7 @@ const EditorCollage = () => (
     {/* link chip */}
     <div className="absolute -bottom-5 right-2 z-10 flex items-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-3.5 py-2">
       <IosIcon icon={Link2} color="blue" size="compact" />
-      <span className="text-[12px] font-semibold text-[#1C1C1E]">linkos.app/yourname</span>
+      <span className="text-[12px] font-semibold text-[#1C1C1E]">{displaySlugUrl('yourname')}</span>
     </div>
   </div>
 );

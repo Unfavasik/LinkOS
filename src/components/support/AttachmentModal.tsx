@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CloudUpload, FileText, FileVideo, Paperclip, Plus, X } from 'lucide-react';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
+import { ensureWebp, isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 
-const MAX_SIZE = 5 * 1024 * 1024; // 5MB per file
+const MAX_SIZE = 5 * 1024 * 1024; // 5MB per non-image file
 
 const FILE_TYPES = [
   { label: 'Images', accept: 'image/*', icon: FileText },
@@ -71,41 +72,56 @@ export const AttachmentModal: React.FC<{
 
   const addFiles = async (incoming: FileList | File[] | null) => {
     if (!incoming) return;
-    const next: File[] = [];
+    const rawFiles: File[] = [];
     for (const f of Array.from(incoming)) {
-      if (f.size > MAX_SIZE) {
-        setError(`"${f.name}" is larger than 5MB. Please choose a smaller file.`);
+      const isImage = isSupportedImageFile(f);
+      const limit = isImage ? getMaxRawImageBytes() : MAX_SIZE;
+      if (f.size > limit) {
+        setError(`"${f.name}" is larger than ${isImage ? '20MB' : '5MB'}. Please choose a smaller file.`);
         continue;
       }
-      next.push(f);
+      rawFiles.push(f);
     }
-    if (next.length) {
+    if (rawFiles.length) {
       setError('');
+      const converted: File[] = [];
       await up.run(
-        `Processing ${next.length} file${next.length === 1 ? '' : 's'}…`,
+        `Processing ${rawFiles.length} file${rawFiles.length === 1 ? '' : 's'}…`,
         async (report) => {
-          for (let i = 0; i < next.length; i++) {
-            const file = next[i];
-            await new Promise<void>((resolve) => {
-              const reader = new FileReader();
-              reader.onprogress = (ev) => {
-                if (ev.lengthComputable) {
-                  report(Math.round(((i + ev.loaded / ev.total) / next.length) * 95));
-                }
-              };
-              reader.onload = () => resolve();
-              reader.onerror = () => resolve();
-              reader.readAsArrayBuffer(file);
-            });
-            report(Math.round(((i + 1) / next.length) * 95));
+          for (let i = 0; i < rawFiles.length; i++) {
+            const file = rawFiles[i];
+            if (isSupportedImageFile(file)) {
+              try {
+                const webpFile = await ensureWebp(file);
+                converted.push(webpFile);
+              } catch (err: any) {
+                setError(err?.message || `Could not convert "${file.name}" to WebP.`);
+              }
+            } else {
+              await new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onprogress = (ev) => {
+                  if (ev.lengthComputable) {
+                    report(Math.round(((i + ev.loaded / ev.total) / rawFiles.length) * 95));
+                  }
+                };
+                reader.onload = () => resolve();
+                reader.onerror = () => resolve();
+                reader.readAsArrayBuffer(file);
+              });
+              converted.push(file);
+            }
+            report(Math.round(((i + 1) / rawFiles.length) * 95));
           }
         },
-        next.length === 1 ? next[0].name : `${next.length} files`,
+        rawFiles.length === 1 ? rawFiles[0].name : `${rawFiles.length} files`,
       );
-      setFiles((prev) => {
-        const seen = new Set(prev.map((p) => `${p.name}:${p.size}`));
-        return [...prev, ...next.filter((n) => !seen.has(`${n.name}:${n.size}`))];
-      });
+      if (converted.length) {
+        setFiles((prev) => {
+          const seen = new Set(prev.map((p) => `${p.name}:${p.size}`));
+          return [...prev, ...converted.filter((n) => !seen.has(`${n.name}:${n.size}`))];
+        });
+      }
     }
   };
 
