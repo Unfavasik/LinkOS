@@ -44,6 +44,10 @@ export interface UserProfileRow {
   instagram_url?: string | null;
   youtube_url?: string | null;
   social_links?: SocialLinksJson | null;
+  signup_persona?: string | null;
+  signup_interests?: string[] | null;
+  referral_source?: string | null;
+  onboarding_completed_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }

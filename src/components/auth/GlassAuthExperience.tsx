@@ -39,6 +39,7 @@ import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { verifyAdmin } from '../../lib/adminAuth';
 import { ScrollReveal } from '../landing/ScrollMotion';
+import { AnimatedSuccessCheckmark } from './AnimatedSuccessCheckmark';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -235,6 +236,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const [persona, setPersona] = useState<string | null>(null);
   const [interests, setInterests] = useState<string[]>([]);
   const [heardAbout, setHeardAbout] = useState('');
+  const [signedUpUserId, setSignedUpUserId] = useState<string | null>(null);
+  const [savingPreferences, setSavingPreferences] = useState(false);
 
   // Status state
   const [error, setError] = useState<string | null>(null);
@@ -332,12 +335,21 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             email: data.user.email || cleanEmail,
             username: (data.user.user_metadata as { username?: string } | null)?.username || undefined,
           });
+          const userMeta = (data.user.user_metadata ?? {}) as {
+            full_name?: string;
+            username?: string;
+            persona?: string;
+            interests?: string[];
+            heard_from?: string;
+          };
           void StorageService.syncSignupDetails({
             userId: data.user.id,
             email: data.user.email || cleanEmail,
-            displayName:
-              (data.user.user_metadata as { full_name?: string } | null)?.full_name || undefined,
-            username: (data.user.user_metadata as { username?: string } | null)?.username || undefined,
+            displayName: userMeta.full_name || undefined,
+            username: userMeta.username || undefined,
+            persona: userMeta.persona || undefined,
+            interests: Array.isArray(userMeta.interests) ? userMeta.interests : undefined,
+            heardFrom: userMeta.heard_from || undefined,
           });
 
           setStage('verifying');
@@ -453,6 +465,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
           displayName: fullName.trim() || undefined,
           username: derivedUsername,
         });
+        setSignedUpUserId(data.user.id);
         const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
         if (adminRoute) {
           navigate(safePostAuthPath(searchParams.get('redirect'), '/admin'));
@@ -583,36 +596,60 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         {mode === 'signup' && signupStep === 3 ? (
           /* ---------------- Post-Signup Step 3: Account Ready (Glass) ---------------- */
           <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 14, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
             className="ios-glass-card mx-auto w-full max-w-[540px] p-6 sm:p-8 lg:p-10 text-center"
             aria-label="Account ready"
           >
-            <div className="ios-glass-squircle--success mx-auto flex items-center justify-center">
-              <Check className="h-8 w-8 text-white" strokeWidth={2.75} aria-hidden="true" />
-            </div>
+            <AnimatedSuccessCheckmark />
 
-            <h1 className="mt-5 text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1C1C1E]">
+            <motion.h1
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-3 text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1C1C1E]"
+            >
               You&apos;re all set
-            </h1>
-            <p className="mt-2 text-[15px] leading-[1.45] text-[#6E6E73]">
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-2 text-[15px] leading-[1.45] text-[#6E6E73]"
+            >
               Your Linkos account is ready. Pick a template or jump straight into your workspace.
-            </p>
+            </motion.p>
 
-            <div className="mt-6 overflow-hidden rounded-[18px] border border-white/80 bg-white/55 text-left divide-y divide-black/[0.06]">
-              {SUCCESS_FEATURES.map(({ icon, color, title, sub }) => (
-                <div key={title} className="flex items-center gap-3.5 px-4 py-3.5">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.34, delay: 0.36, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-6 overflow-hidden rounded-[18px] border border-white/80 bg-white/55 text-left divide-y divide-black/[0.06]"
+            >
+              {SUCCESS_FEATURES.map(({ icon, color, title, sub }, idx) => (
+                <motion.div
+                  key={title}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.28, delay: 0.4 + idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center gap-3.5 px-4 py-3.5"
+                >
                   <IosIcon icon={icon} color={color} size="row" />
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">{title}</p>
                     <p className="text-[13px] text-[#6E6E73]">{sub}</p>
                   </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
 
-            <div className="mt-6 space-y-3">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.52, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-6 space-y-3"
+            >
               <button
                 type="button"
                 onClick={() => navigate('/dashboard/websites/new')}
@@ -628,7 +665,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               >
                 Browse Templates
               </button>
-            </div>
+            </motion.div>
           </motion.section>
         ) : mode === 'signup' && signupStep === 2 ? (
           /* ---------------- Post-Signup Step 2: Preferences (Glass) ---------------- */
@@ -734,19 +771,38 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  void StorageService.saveSignupPreferences({
-                    persona: persona || undefined,
-                    interests,
-                    heardFrom: heardAbout || undefined,
-                  });
-                  setSignupStep(3);
+                onClick={async () => {
+                  if (savingPreferences) return;
+                  setSavingPreferences(true);
+                  try {
+                    await StorageService.saveSignupPreferences({
+                      userId: signedUpUserId || undefined,
+                      email: email.toLowerCase().trim() || undefined,
+                      displayName: fullName.trim() || undefined,
+                      username: username.trim() || undefined,
+                      persona: persona || undefined,
+                      interests,
+                      heardFrom: heardAbout || undefined,
+                    });
+                  } finally {
+                    setSavingPreferences(false);
+                    setSignupStep(3);
+                  }
                 }}
-                disabled={!persona}
+                disabled={!persona || savingPreferences}
                 className="ios-glass-cta inline-flex items-center justify-center gap-2 px-7 text-[15px] font-semibold"
               >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {savingPreferences ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </div>
           </motion.section>

@@ -67,6 +67,7 @@ npx supabase db push
 | ২১ | `20261210180000_account_deletion_requests.sql` | ৭-দিনের গ্রেস পিরিয়ড সহ `account_deletion_requests` টেবিল ও ইউজার ক্যানসেল/রিকোয়েস্ট RPC |
 | ২২ | `20261211_salon_template_and_queue.sql` | স্যালন টেমপ্লেট (`salon-pro`), `queue_entries.customer_photo`, `service_price`, ও `orders.customer_photo` / `token` |
 | **২৩** | **`20261211180000_server_side_workflow_hardening.sql`** | **সম্পূর্ণ সার্ভার-সাইড অ্যান্টি-হ্যাক হার্ডেনিং (নিচে বিস্তারিত দেখুন)** |
+| **২৪** | **`20261212150000_user_signup_onboarding_data.sql`** | **`user_profiles` টেবিলে `signup_persona`, `signup_interests`, `referral_source`, `onboarding_completed_at` কলাম যোগ, `auth.users` মেটাডেটা সিঙ্ক ট্রিগার, পুরোনো ইউজারদের ব্যাকফিল এবং সার্ভার-সাইড ইনপুট ভ্যালিডেশন (Admin User View-এ দেখানোর জন্য)** |
 
 ---
 

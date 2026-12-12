@@ -16,6 +16,10 @@ import {
 import { getTemplateById } from '../data/templates';
 import { fetchTemplateOverrides, isProTemplate, mergeTemplate } from './templateService';
 import { buildOrderInsertCandidates, dedupeSortOrdersDesc } from './orderScope';
+import {
+  buildSocialLinksOnboardingFallback,
+  normalizeSignupOnboarding,
+} from './signupOnboarding';
 
 const STORAGE_KEYS = {
   PROFILES: 'linkos_profiles_v1',
@@ -719,6 +723,25 @@ export const StorageService = {
     if (!isSupabaseConfigured || !supabase) return;
     try {
       const row = toUserProfilesRow(profile);
+      // Preserve any _signup_* fallback keys already stored in social_links.
+      const { data: currentRow } = await supabase
+        .from('user_profiles')
+        .select('social_links')
+        .eq('user_id', profile.user_id)
+        .maybeSingle();
+      const existingSocial =
+        currentRow && currentRow.social_links && typeof currentRow.social_links === 'object'
+          ? (currentRow.social_links as Record<string, string | undefined>)
+          : null;
+      if (existingSocial) {
+        const mergedSocial = { ...(row.social_links ?? {}) };
+        for (const key of ['_signup_persona', '_signup_interests', '_signup_referral', '_signup_completed_at']) {
+          if (existingSocial[key] && !mergedSocial[key]) {
+            mergedSocial[key] = existingSocial[key];
+          }
+        }
+        row.social_links = mergedSocial;
+      }
       const { error } = await supabase
         .from('user_profiles')
         .upsert(row, { onConflict: 'user_id' });
@@ -739,12 +762,29 @@ export const StorageService = {
     email: string;
     displayName?: string;
     username?: string;
+    persona?: string;
+    interests?: string[];
+    heardFrom?: string;
   }): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
     try {
+      const normalizedOnboarding = normalizeSignupOnboarding(
+        {
+          persona: details.persona,
+          interests: details.interests,
+          heardFrom: details.heardFrom,
+        },
+        new Date().toISOString(),
+      );
+      const hasOnboarding = Boolean(
+        normalizedOnboarding.signup_persona ||
+          normalizedOnboarding.signup_interests.length > 0 ||
+          normalizedOnboarding.referral_source,
+      );
+
       const existing = await supabase
         .from('user_profiles')
-        .select('user_id, display_name, username')
+        .select('user_id, display_name, username, social_links')
         .eq('user_id', details.userId)
         .maybeSingle();
       if (existing.error) {
@@ -752,52 +792,198 @@ export const StorageService = {
         return;
       }
       if (existing.data) {
-        if ((!existing.data.display_name && details.displayName) || (!existing.data.username && details.username)) {
+        const updatePayload: Record<string, unknown> = {};
+        if (!existing.data.display_name && details.displayName) updatePayload.display_name = details.displayName;
+        if (!existing.data.username && details.username) updatePayload.username = details.username;
+        if (hasOnboarding) {
+          if (normalizedOnboarding.signup_persona) updatePayload.signup_persona = normalizedOnboarding.signup_persona;
+          if (normalizedOnboarding.signup_interests.length > 0) {
+            updatePayload.signup_interests = normalizedOnboarding.signup_interests;
+          }
+          if (normalizedOnboarding.referral_source) updatePayload.referral_source = normalizedOnboarding.referral_source;
+          if (normalizedOnboarding.onboarding_completed_at) {
+            updatePayload.onboarding_completed_at = normalizedOnboarding.onboarding_completed_at;
+          }
+        }
+        if (Object.keys(updatePayload).length > 0) {
           const { error } = await supabase
             .from('user_profiles')
-            .update({
-              ...(details.displayName ? { display_name: details.displayName } : {}),
-              ...(details.username ? { username: details.username } : {}),
-            })
+            .update(updatePayload)
             .eq('user_id', details.userId);
-          if (error) console.warn('[v0] user_profiles display_name update failed:', error.message);
+          if (error && /signup_persona|signup_interests|referral_source|onboarding_completed_at|column/i.test(error.message || '')) {
+            const fallbackPayload: Record<string, unknown> = {};
+            if (!existing.data.display_name && details.displayName) fallbackPayload.display_name = details.displayName;
+            if (!existing.data.username && details.username) fallbackPayload.username = details.username;
+            if (hasOnboarding) {
+              fallbackPayload.social_links = buildSocialLinksOnboardingFallback(
+                (existing.data.social_links as Record<string, string | undefined> | null) ?? null,
+                normalizedOnboarding,
+              );
+            }
+            if (Object.keys(fallbackPayload).length > 0) {
+              await supabase.from('user_profiles').update(fallbackPayload).eq('user_id', details.userId);
+            }
+          } else if (error) {
+            console.warn('[v0] user_profiles display_name update failed:', error.message);
+          }
         }
         return;
       }
-      const { error } = await supabase.from('user_profiles').insert({
+      const insertPayload: Record<string, unknown> = {
         user_id: details.userId,
         email: details.email,
         display_name: details.displayName || null,
         username: details.username || null,
         role: 'user',
-      });
-      if (error) console.warn('[v0] user_profiles signup insert failed:', error.message);
+      };
+      if (hasOnboarding) {
+        insertPayload.signup_persona = normalizedOnboarding.signup_persona;
+        insertPayload.signup_interests = normalizedOnboarding.signup_interests;
+        insertPayload.referral_source = normalizedOnboarding.referral_source;
+        insertPayload.onboarding_completed_at = normalizedOnboarding.onboarding_completed_at;
+      }
+      const { error } = await supabase.from('user_profiles').insert(insertPayload);
+      if (error && /signup_persona|signup_interests|referral_source|onboarding_completed_at|column/i.test(error.message || '')) {
+        const fallbackInsert: Record<string, unknown> = {
+          user_id: details.userId,
+          email: details.email,
+          display_name: details.displayName || null,
+          username: details.username || null,
+          role: 'user',
+        };
+        if (hasOnboarding) {
+          fallbackInsert.social_links = buildSocialLinksOnboardingFallback(null, normalizedOnboarding);
+        }
+        const retry = await supabase.from('user_profiles').insert(fallbackInsert);
+        if (retry.error) console.warn('[v0] user_profiles signup fallback insert failed:', retry.error.message);
+      } else if (error) {
+        console.warn('[v0] user_profiles signup insert failed:', error.message);
+      }
     } catch (err) {
       console.warn('[v0] user_profiles signup sync error:', err);
     }
   },
 
   /**
-   * Persist the onboarding preferences (step 2 of sign-up) onto the auth
-   * user's metadata. Runs after the account exists, so the session can update
-   * its own metadata. Best-effort: failures never block the flow.
+   * Persist the onboarding preferences (step 2 of sign-up) onto both
+   * auth.users metadata AND public.user_profiles so Admin Panel -> Users -> View
+   * can read them immediately. Best-effort: failures never block the flow.
    */
   async saveSignupPreferences(prefs: {
+    userId?: string;
+    email?: string;
+    displayName?: string;
+    username?: string;
     persona?: string;
     interests?: string[];
     heardFrom?: string;
   }): Promise<void> {
     if (!isSupabaseConfigured || !supabase) return;
-    const data: Record<string, unknown> = {};
-    if (prefs.persona) data.persona = prefs.persona;
-    if (prefs.interests?.length) data.interests = prefs.interests;
-    if (prefs.heardFrom) data.heard_from = prefs.heardFrom;
-    if (!Object.keys(data).length) return;
+    const nowIso = new Date().toISOString();
+    const normalized = normalizeSignupOnboarding(
+      {
+        persona: prefs.persona,
+        interests: prefs.interests,
+        heardFrom: prefs.heardFrom,
+      },
+      nowIso,
+    );
+    const metaData: Record<string, unknown> = {};
+    if (normalized.signup_persona) metaData.persona = normalized.signup_persona;
+    if (normalized.signup_interests.length > 0) metaData.interests = normalized.signup_interests;
+    if (normalized.referral_source) metaData.heard_from = normalized.referral_source;
+    if (!Object.keys(metaData).length) return;
+
+    let targetUserId = prefs.userId || null;
+    let targetEmail = prefs.email || null;
+    let targetDisplayName = prefs.displayName || null;
+    let targetUsername = prefs.username || null;
+
     try {
-      const { error } = await supabase.auth.updateUser({ data });
-      if (error) console.warn('[v0] signup preferences save failed:', error.message);
+      const { data: updatedAuth, error } = await supabase.auth.updateUser({ data: metaData });
+      if (error) {
+        console.warn('[v0] signup preferences auth metadata save failed:', error.message);
+      } else if (updatedAuth?.user) {
+        targetUserId = targetUserId || updatedAuth.user.id;
+        targetEmail = targetEmail || updatedAuth.user.email || null;
+        const meta = (updatedAuth.user.user_metadata ?? {}) as Record<string, unknown>;
+        targetDisplayName = targetDisplayName || (typeof meta.full_name === 'string' ? meta.full_name : null);
+        targetUsername = targetUsername || (typeof meta.username === 'string' ? meta.username : null);
+      }
     } catch (err) {
-      console.warn('[v0] signup preferences save error:', err);
+      console.warn('[v0] signup preferences auth metadata error:', err);
+    }
+
+    try {
+      if (!targetUserId) {
+        const { data: sessionData } = await supabase.auth.getUser();
+        targetUserId = sessionData.user?.id || null;
+        targetEmail = targetEmail || sessionData.user?.email || null;
+      }
+      if (!targetUserId) return;
+
+      const { data: existingRow } = await supabase
+        .from('user_profiles')
+        .select('user_id, social_links')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+
+      const onboardingColumns = {
+        signup_persona: normalized.signup_persona,
+        signup_interests: normalized.signup_interests,
+        referral_source: normalized.referral_source,
+        onboarding_completed_at: normalized.onboarding_completed_at,
+        updated_at: nowIso,
+      };
+
+      let saveErr: { message?: string } | null = null;
+      if (existingRow) {
+        const res = await supabase
+          .from('user_profiles')
+          .update(onboardingColumns)
+          .eq('user_id', targetUserId);
+        saveErr = res.error;
+      } else {
+        const res = await supabase.from('user_profiles').insert({
+          user_id: targetUserId,
+          email: targetEmail,
+          display_name: targetDisplayName,
+          username: targetUsername,
+          role: 'user',
+          ...onboardingColumns,
+        });
+        saveErr = res.error;
+      }
+
+      if (
+        saveErr &&
+        /signup_persona|signup_interests|referral_source|onboarding_completed_at|column/i.test(saveErr.message || '')
+      ) {
+        const mergedSocial = buildSocialLinksOnboardingFallback(
+          (existingRow?.social_links as Record<string, string | undefined> | null) ?? null,
+          normalized,
+        );
+        if (existingRow) {
+          await supabase
+            .from('user_profiles')
+            .update({ social_links: mergedSocial, updated_at: nowIso })
+            .eq('user_id', targetUserId);
+        } else {
+          await supabase.from('user_profiles').insert({
+            user_id: targetUserId,
+            email: targetEmail,
+            display_name: targetDisplayName,
+            username: targetUsername,
+            role: 'user',
+            social_links: mergedSocial,
+            updated_at: nowIso,
+          });
+        }
+      } else if (saveErr) {
+        console.warn('[v0] user_profiles onboarding save failed:', saveErr.message);
+      }
+    } catch (err) {
+      console.warn('[v0] user_profiles onboarding save error:', err);
     }
   },
 

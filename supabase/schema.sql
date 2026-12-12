@@ -125,6 +125,10 @@ create table if not exists public.user_profiles (
   instagram_url text,
   youtube_url text,
   social_links jsonb,
+  signup_persona text,
+  signup_interests text[] not null default '{}'::text[],
+  referral_source text,
+  onboarding_completed_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );

@@ -2,12 +2,16 @@ import React, { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import {
   ArrowLeft,
+  AtSign,
   BarChart3,
+  Briefcase,
   CheckCircle2,
+  Compass,
   Crown,
   Eye,
   ExternalLink,
   Globe2,
+  LayoutGrid,
   Mail,
   Moon,
   Phone,
@@ -26,6 +30,10 @@ import {
   getAdminPlanVisualTheme,
   normalizeAdminPlanId,
 } from '../../lib/suspension';
+import {
+  extractSignupOnboardingFromRow,
+  type ResolvedSignupOnboarding,
+} from '../../lib/signupOnboarding';
 import { AdminSuspendDrawer, type SuspendDrawerBusiness } from '../../components/admin/AdminSuspendDrawer';
 import {
   PageHeader,
@@ -121,6 +129,7 @@ interface UserDetailData {
   draftWebsiteCount: number;
   totalViews: number;
   lastActivityAt: string | null;
+  onboarding: ResolvedSignupOnboarding;
 }
 
 const PROFILE_COLS =
@@ -207,8 +216,33 @@ async function fetchUserAccounts(): Promise<UserAccountRow[]> {
 
 async function fetchUserDetail(userId: string): Promise<UserDetailData> {
   if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured');
+  const client = supabase;
+
+  const fetchAccountRow = async () => {
+    const fullSelect =
+      'user_id, email, username, display_name, avatar_url, phone, role, signup_persona, signup_interests, referral_source, onboarding_completed_at, social_links, created_at, updated_at';
+    const primary = await client
+      .from('user_profiles')
+      .select(fullSelect)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (
+      primary.error &&
+      /signup_persona|signup_interests|referral_source|onboarding_completed_at|column/i.test(
+        primary.error.message || '',
+      )
+    ) {
+      return client
+        .from('user_profiles')
+        .select('user_id, email, username, display_name, avatar_url, phone, role, social_links, created_at, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+    }
+    return primary;
+  };
+
   const [{ data: account, error: accountError }, { data: profile, error: profileError }, { data: websites, error: websitesError }] = await Promise.all([
-    supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at').eq('user_id', userId).maybeSingle(),
+    fetchAccountRow(),
     supabase.from('profiles').select('id, business_name, username, phone, email, city, category, theme_mode, plan, is_published, is_suspended, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('websites').select('id, owner_id, name, slug, status, is_suspended, template_id, created_at, updated_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(100),
   ]);
@@ -227,6 +261,15 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
     views: viewEvents.filter((event) => event.profile_id === site.id).length,
   }));
   const latestEvent = [...(events ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const onboarding = extractSignupOnboardingFromRow(
+    account as {
+      signup_persona?: string | null;
+      signup_interests?: string[] | null;
+      referral_source?: string | null;
+      onboarding_completed_at?: string | null;
+      social_links?: Record<string, unknown> | null;
+    },
+  );
   return {
     account: {
       ...(account as Omit<UserAccountRow, 'profile_id' | 'business_name' | 'plan' | 'city' | 'is_published' | 'is_suspended'>),
@@ -244,6 +287,7 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
     draftWebsiteCount: detailWebsites.filter((site) => site.status === 'draft').length,
     totalViews: viewEvents.length,
     lastActivityAt: latestEvent?.created_at ?? null,
+    onboarding,
   };
 }
 
@@ -518,16 +562,100 @@ const AdminUserDetail: React.FC<{
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-start">
-        <section className={`${PANEL} p-4 sm:p-5`}>
-          <h2 className="mb-2 text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Account &amp; Plan Details</h2>
-          <UserDetailRow icon={UsersIcon} label="Display name" value={displayName} color="blue" />
-          <UserDetailRow icon={Store} label="Business" value={data.profile?.business_name || 'Not created yet'} color="purple" />
-          <UserDetailRow icon={Mail} label="Gmail" value={account.email || data.profile?.email || ''} color="indigo" />
-          <UserDetailRow icon={Phone} label="Phone" value={account.phone || data.profile?.phone || ''} color="green" />
-          <UserDetailRow icon={Crown} label="Plan" value={<PlanBadgeWithIcon plan={data.profile?.plan} />} color="orange" />
-          <UserDetailRow icon={Globe2} label="Joined" value={fmtDate(account.created_at)} color="teal" />
-          {data.lastActivityAt && <UserDetailRow icon={BarChart3} label="Last activity" value={fmtDate(data.lastActivityAt)} color="blue" />}
-        </section>
+        <div className="space-y-4">
+          <section className={`${PANEL} p-4 sm:p-5`}>
+            <h2 className="mb-2 text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Account &amp; Plan Details</h2>
+            <UserDetailRow icon={UsersIcon} label="Display name" value={displayName} color="blue" />
+            <UserDetailRow icon={AtSign} label="Username" value={account.username ? `@${account.username}` : 'Not set'} color="teal" />
+            <UserDetailRow icon={Store} label="Business" value={data.profile?.business_name || 'Not created yet'} color="purple" />
+            <UserDetailRow icon={Mail} label="Gmail" value={account.email || data.profile?.email || ''} color="indigo" />
+            <UserDetailRow icon={Phone} label="Phone" value={account.phone || data.profile?.phone || ''} color="green" />
+            <UserDetailRow icon={Crown} label="Plan" value={<PlanBadgeWithIcon plan={data.profile?.plan} />} color="orange" />
+            <UserDetailRow icon={Globe2} label="Joined" value={fmtDate(account.created_at)} color="teal" />
+            {data.lastActivityAt && <UserDetailRow icon={BarChart3} label="Last activity" value={fmtDate(data.lastActivityAt)} color="blue" />}
+          </section>
+
+          <section className={`${PANEL} p-4 sm:p-5`} aria-label="Signup and onboarding details">
+            <div className="mb-2">
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                Signup &amp; Onboarding
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                Personalization answers submitted during account creation.
+              </p>
+            </div>
+
+            {!data.onboarding.hasAnyData ? (
+              <div className="mt-2 border-t border-[#E5E5EA] py-5 text-center">
+                <p className="text-[13px] font-semibold text-[#1C1C1E]">No onboarding answers saved</p>
+                <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                  This user signed up before onboarding capture or skipped the personalization step.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <UserDetailRow
+                  icon={Briefcase}
+                  label="Describes as"
+                  color="purple"
+                  value={
+                    data.onboarding.personaTitle ? (
+                      <div>
+                        <span className="block text-[13px] font-semibold text-[#1C1C1E]">
+                          {data.onboarding.personaTitle}
+                        </span>
+                        {data.onboarding.personaSubtitle && (
+                          <span className="block text-[12px] font-normal text-[#6B7280]">
+                            {data.onboarding.personaSubtitle}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      'Not specified'
+                    )
+                  }
+                />
+
+                <div className="flex items-start gap-3 border-t border-[#E5E5EA] py-3">
+                  <IosIcon icon={LayoutGrid} color="blue" size="row" />
+                  <span className="w-28 shrink-0 pt-1 text-[12px] font-medium text-[#6B7280]">Interested in</span>
+                  <div className="min-w-0 flex-1">
+                    {data.onboarding.interests.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.onboarding.interests.map((item) => (
+                          <span
+                            key={item.id}
+                            className="inline-flex items-center rounded-lg border border-[#E5E5EA] bg-[#F2F2F7]/80 px-2.5 py-1 text-[12px] font-semibold text-[#1C1C1E]"
+                          >
+                            {item.label}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[13px] font-semibold text-[#6B7280]">None selected</span>
+                    )}
+                  </div>
+                </div>
+
+                <UserDetailRow
+                  icon={Compass}
+                  label="Heard from"
+                  color="orange"
+                  value={data.onboarding.referralSource || 'Not specified'}
+                />
+
+                {data.onboarding.completedAt && (
+                  <UserDetailRow
+                    icon={CheckCircle2}
+                    label="Completed"
+                    color="green"
+                    value={<span className="tabular-nums">{fmtDate(data.onboarding.completedAt)}</span>}
+                  />
+                )}
+              </div>
+            )}
+          </section>
+        </div>
 
         <section className={`${PANEL} overflow-hidden`}>
           <div className="border-b border-[#E5E5EA] p-4 sm:px-5 flex items-center justify-between gap-2">
