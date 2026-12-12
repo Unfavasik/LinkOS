@@ -3,12 +3,14 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import {
   ArrowLeft, ExternalLink, Eye, Globe, LayoutTemplate, Loader2, Settings,
   Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock, AlertCircle,
+  ShieldAlert, LifeBuoy,
 } from 'lucide-react';
 import useSWR, { useSWRConfig } from 'swr';
 import {
   fetchWebsite, updateWebsite, setWebsiteStatus, deleteWebsite, websiteUrl,
   isSlugAvailable, suggestSlugs, slugify,
 } from '../../lib/websites';
+import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { getTemplateById } from '../../data/templates';
 import { StorageService } from '../../lib/storage';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
@@ -50,6 +52,8 @@ export const WebsiteManagePage: React.FC = () => {
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletingSite, setDeletingSite] = useState(false);
 
   const { data: site, isLoading, mutate } = useSWR(['website', websiteId], () => fetchWebsite(websiteId));
 
@@ -130,6 +134,96 @@ export const WebsiteManagePage: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           Back to My Websites
         </button>
+      </div>
+    );
+  }
+
+  const isSuspended = isSiteEffectivelySuspended(site, outletCtx?.profile);
+  if (isSuspended) {
+    const supportHref = `/help/contact?subject=${encodeURIComponent(
+      `Suspended website: ${site.name} (/${site.slug})`,
+    )}`;
+    return (
+      <div className="p-4 sm:p-6 max-w-2xl mx-auto">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/websites')}
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to My Websites
+        </button>
+
+        <div className="mt-4 rounded-2xl border border-[#FF3B30]/45 bg-[#FFF5F5] p-6 shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
+          <div className="flex items-start gap-3.5">
+            <IosIcon icon={ShieldAlert} color="red" size="feature" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#FF3B30] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  Suspended
+                </span>
+                <span className="font-mono text-[12px] text-[#B91C1C]">/{site.slug}</span>
+              </div>
+              <h1 className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#991B1B]">
+                {site.name}
+              </h1>
+              <p className="mt-1.5 text-[14px] leading-[1.45] text-[#B91C1C]">
+                This website has been suspended by administration. Previewing, editing, and publishing are disabled until the suspension is lifted.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {confirmingDelete ? (
+              <>
+                <button
+                  type="button"
+                  disabled={deletingSite}
+                  onClick={async () => {
+                    setDeletingSite(true);
+                    try {
+                      await deleteWebsite(site.id);
+                      await globalMutate('my-websites');
+                      navigate('/dashboard/websites');
+                    } finally {
+                      setDeletingSite(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#FF3B30] text-[14px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {deletingSite ? 'Deleting...' : 'Confirm Delete Website'}
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingSite}
+                  onClick={() => setConfirmingDelete(false)}
+                  className="inline-flex items-center justify-center px-4 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={supportHref}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                >
+                  <LifeBuoy className="w-4 h-4" />
+                  Contact Support
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl border border-[#FF3B30]/40 bg-white text-[14px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete Website
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     );
   }

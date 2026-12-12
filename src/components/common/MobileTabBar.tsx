@@ -2,13 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Home, LayoutGrid, Plus, Tag, LayoutDashboard, UserRound, ShieldCheck } from 'lucide-react';
-import { StorageService } from '../../lib/storage';
+import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
 export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
-  const loggedIn = !!StorageService.getActiveUser();
+  const loggedIn = Boolean(useActiveUser());
   const admin = useIsAdmin();
 
   const tabs = [

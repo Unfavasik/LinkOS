@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MessageCircle, Phone, Share2, QrCode as QrIcon, ArrowRight, ChevronRight } from 'lucide-react';
 import { Profile, Product, LinkItem, Review } from '../types';
-import { StorageService } from '../lib/storage';
+import { StorageService, useActiveUser } from '../lib/storage';
+import { useIsAdmin } from '../lib/adminAuth';
 import { resolvePublicSlug } from '../lib/websites';
 import { displaySlugUrl, fullSlugUrl, isValidPublicSlug, normalizePublicSlug } from '../lib/siteConfig';
 import { DEMO_REVIEWS } from '../data/demoData';
@@ -30,6 +31,8 @@ export const PublicProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const activeUser = useActiveUser();
+  const isAdmin = useIsAdmin();
 
   const { entitlements } = usePlanEntitlements(profile?.plan);
 
@@ -172,14 +175,31 @@ export const PublicProfilePage: React.FC = () => {
           </p>
 
           <div className="mt-6 space-y-2.5">
+            {activeUser && (
+              <Link
+                to={isAdmin ? '/admin' : '/dashboard'}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              >
+                <span>{isAdmin ? 'Back to Admin Panel' : 'Back to Dashboard'}</span>
+                <ArrowRight className="w-4 h-4 text-white" />
+              </Link>
+            )}
             <Link
               to="/"
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              className={
+                activeUser
+                  ? 'flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors'
+                  : 'flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors'
+              }
             >
               <span>Back to Linkos</span>
-              <ArrowRight className="w-4 h-4 text-white" />
+              {activeUser ? (
+                <ChevronRight className="w-4 h-4 text-[#C7C7CC]" />
+              ) : (
+                <ArrowRight className="w-4 h-4 text-white" />
+              )}
             </Link>
-            {!isSuspended && <Link
+            {!isSuspended && !activeUser && <Link
               to={`/signup?username=${encodeURIComponent(cleanSlug || username)}`}
               className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >

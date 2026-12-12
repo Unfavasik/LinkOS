@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, UserRound } from 'lucide-react';
-import { StorageService } from '../../lib/storage';
+import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 
 /**
@@ -9,7 +9,7 @@ import { useIsAdmin } from '../../lib/adminAuth';
  * user sees "My Account"; a verified admin sees "Admin Panel" instead.
  */
 export const AuthNavButtons: React.FC = () => {
-  const user = StorageService.getActiveUser();
+  const user = useActiveUser();
   const isAdmin = useIsAdmin();
 
   if (user && isAdmin) {

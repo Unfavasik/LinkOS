@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Pencil, ExternalLink, Loader2 } from 'lucide-react';
 import { fetchWebsite, type WebsiteRecord } from '../../lib/websites';
+import { pickResolvedProducts } from '../../lib/publicResolution';
 import { StorageService } from '../../lib/storage';
 import { TemplateSite } from '../profile/TemplateSite';
 import { ProductDetailModal } from '../profile/ProductDetailModal';
@@ -32,7 +33,8 @@ export const WebsitePreviewModal: React.FC<{
       if (record && isMounted) {
         setSite(record);
         const prods = await StorageService.getProducts(record.id).catch(() => []);
-        if (isMounted) setProducts(prods);
+        const snapshotProducts = (record.content as (Profile & { products?: Product[] }) | undefined)?.products;
+        if (isMounted) setProducts(pickResolvedProducts(prods, snapshotProducts));
       }
       if (isMounted) setLoading(false);
     })();

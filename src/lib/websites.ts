@@ -15,25 +15,25 @@ import {
   isValidPublicSlug,
   normalizePublicSlug,
 } from './siteConfig';
+import {
+  parsePublicWebsiteRow,
+  parseResolvedCustomDomainPayload,
+  parseResolvedPublicSlugPayload,
+  type PublicWebsiteRecord,
+  type ResolvedCustomDomainResult,
+  type ResolvedPublicSlugResult,
+} from './publicResolution';
 import type { Product, Profile } from '../types';
 
-export interface WebsiteRecord {
-  id: string;
-  owner_id: string;
-  template_id: string;
-  name: string;
-  slug: string;
-  status: 'draft' | 'live';
-  content: Profile;
-  created_at: string;
-  updated_at: string;
-}
+export type WebsiteRecord = PublicWebsiteRecord;
 
 export interface WebsiteSummary {
   id: string;
   name: string;
   slug: string;
   status: 'draft' | 'live';
+  is_suspended: boolean;
+  suspended_at?: string | null;
   template_id: string;
   template_name: string;
   cover: string;
@@ -41,21 +41,7 @@ export interface WebsiteSummary {
   views: number;
 }
 
-const normalizeStatus = (s: unknown): 'draft' | 'live' => (s === 'live' ? 'live' : 'draft');
-
-function toRecord(row: Record<string, unknown>): WebsiteRecord {
-  return {
-    id: row.id as string,
-    owner_id: (row.owner_id as string) || '',
-    template_id: (row.template_id as string) || '',
-    name: (row.name as string) || 'My Website',
-    slug: (row.slug as string) || '',
-    status: normalizeStatus(row.status),
-    content: (row.content ?? {}) as Profile,
-    created_at: row.created_at as string,
-    updated_at: row.updated_at as string,
-  };
-}
+const toRecord = parsePublicWebsiteRow;
 
 /** Website ownership always comes from the authenticated Supabase session. */
 async function currentUserId(): Promise<string | null> {
@@ -286,10 +272,8 @@ export async function fetchWebsite(id: string): Promise<WebsiteRecord | null> {
   return toRecord(data);
 }
 
-export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecord | null> {
+async function fetchLiveWebsiteBySlugFromView(clean: string): Promise<WebsiteRecord | null> {
   if (!isSupabaseConfigured || !supabase) return null;
-  const clean = normalizePublicSlug(slug);
-  if (!isValidPublicSlug(clean)) return null;
   const { data, error } = await supabase
     .from('public_websites')
     .select('*')
@@ -300,20 +284,35 @@ export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecor
   return toRecord(data);
 }
 
+export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecord | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  const clean = normalizePublicSlug(slug);
+  if (!isValidPublicSlug(clean)) return null;
+  try {
+    const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
+      p_slug: clean,
+    });
+    if (!error) {
+      const resolved = parseResolvedPublicSlugPayload(data, clean);
+      return resolved?.kind === 'website' ? resolved.website : null;
+    }
+  } catch {
+    // Fallback to direct view lookup if RPC is not deployed yet
+  }
+  return fetchLiveWebsiteBySlugFromView(clean);
+}
+
 export async function isPublicSlugSuspended(slug: string): Promise<boolean> {
   const clean = normalizePublicSlug(slug);
   if (!isValidPublicSlug(clean) || !isSupabaseConfigured || !supabase) return false;
   const { data, error } = await supabase.rpc('resolve_linkos_public_slug', { p_slug: clean });
-  return !error && !!data && typeof data === 'object' && (data as { kind?: string }).kind === 'suspended';
+  return !error && parseResolvedPublicSlugPayload(data, clean)?.kind === 'suspended';
 }
 
-export type ResolvedPublicSlug =
-  | { kind: 'website'; website: WebsiteRecord }
-  | { kind: 'profile'; profile: Profile }
-  | { kind: 'suspended'; slug: string };
+export type ResolvedPublicSlug = ResolvedPublicSlugResult;
 
 /**
- * Resolve any public root slug (`/<slug>`) safely.
+ * Resolve any public root slug (`/<slug>` or `/site/<slug>`) safely.
  * Calls the server-side `resolve_linkos_public_slug` RPC first (which reads only
  * published/non-suspended rows from security-barrier views), falling back to
  * `public_websites` + `public_profiles` when the migration has not been applied yet.
@@ -327,27 +326,15 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
       const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
         p_slug: clean,
       });
-      if (!error && data && typeof data === 'object') {
-        const payload = data as { kind?: string; data?: Record<string, unknown> };
-        if (payload.kind === 'website' && payload.data) {
-          return { kind: 'website', website: toRecord(payload.data) };
-        }
-        if (payload.kind === 'profile' && payload.data) {
-          return { kind: 'profile', profile: payload.data as unknown as Profile };
-        }
-        if (payload.kind === 'suspended') {
-          return { kind: 'suspended', slug: clean };
-        }
-      }
-      if (!error && data === null) {
-        return null;
+      if (!error) {
+        return parseResolvedPublicSlugPayload(data, clean);
       }
     } catch {
       // Fallback to direct view lookups if RPC is not deployed yet
     }
   }
 
-  const site = await fetchLiveWebsiteBySlug(clean);
+  const site = await fetchLiveWebsiteBySlugFromView(clean);
   if (site) return { kind: 'website', website: site };
 
   const prof = await StorageService.getProfileByUsername(clean);
@@ -360,9 +347,7 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
  * Resolve an external custom domain hostname (e.g. `myshop.in`) to a live
  * published website via the server-side `resolve_linkos_custom_domain` RPC.
  */
-export type ResolvedCustomDomain =
-  | { kind: 'website'; website: WebsiteRecord }
-  | { kind: 'suspended'; domain: string };
+export type ResolvedCustomDomain = ResolvedCustomDomainResult;
 
 export async function resolvePublicCustomDomain(rawHost: string): Promise<ResolvedCustomDomain | null> {
   const cleanHost = (rawHost || '').trim().toLowerCase().replace(/:\d+$/, '');
@@ -372,14 +357,8 @@ export async function resolvePublicCustomDomain(rawHost: string): Promise<Resolv
     const { data, error } = await supabase.rpc('resolve_linkos_custom_domain', {
       p_domain: cleanHost,
     });
-    if (!error && data && typeof data === 'object') {
-      const payload = data as { kind?: string; data?: Record<string, unknown> };
-      if (payload.kind === 'website' && payload.data) {
-        return { kind: 'website', website: toRecord(payload.data) };
-      }
-      if (payload.kind === 'suspended') {
-        return { kind: 'suspended', domain: cleanHost };
-      }
+    if (!error) {
+      return parseResolvedCustomDomainPayload(data, cleanHost);
     }
   } catch {
     // RPC not deployed yet or domain not verified
@@ -567,6 +546,9 @@ export async function updateWebsite(
     fetchWebsite(id),
     StorageService.getCurrentUserProfile().catch(() => null),
   ]);
+  if (existing?.is_suspended) {
+    throw new Error('This website is suspended by administration and cannot be edited.');
+  }
   const entitlements = await getLivePlanEntitlements(
     profile?.plan || StorageService.getActiveUser()?.plan || 'free',
   );
@@ -653,6 +635,8 @@ export function summarize(w: WebsiteRecord): WebsiteSummary {
     name: w.name,
     slug: w.slug,
     status: w.status,
+    is_suspended: Boolean(w.is_suspended),
+    suspended_at: w.suspended_at ?? null,
     template_id: w.template_id,
     template_name: tpl?.name || w.template_id || 'Custom',
     cover: w.content?.cover_url || w.content?.logo_url || '/images/cafe/cover.webp',

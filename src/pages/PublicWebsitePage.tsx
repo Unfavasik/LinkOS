@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Globe, ArrowRight, ChevronRight } from 'lucide-react';
-import { fetchLiveWebsiteBySlug, isPublicSlugSuspended, resolvePublicCustomDomain } from '../lib/websites';
-import { StorageService } from '../lib/storage';
+import { resolvePublicCustomDomain, resolvePublicSlug } from '../lib/websites';
+import { pickResolvedProducts } from '../lib/publicResolution';
+import { StorageService, useActiveUser } from '../lib/storage';
+import { useIsAdmin } from '../lib/adminAuth';
 import {
   displaySlugUrl,
   fullSlugUrl,
@@ -32,12 +34,14 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
   const { slug = '' } = useParams<{ slug: string }>();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [links] = useState<LinkItem[]>([]);
+  const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
   const [loading, setLoading] = useState(true);
   const [isSuspended, setIsSuspended] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const activeUser = useActiveUser();
+  const isAdmin = useIsAdmin();
 
   const { entitlements } = usePlanEntitlements(profile?.plan);
 
@@ -81,6 +85,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
       setLoading(true);
       setProfile(null);
       setProducts([]);
+      setLinks([]);
       setIsSuspended(false);
       if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
@@ -88,21 +93,15 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
       }
       const resolution = normalizedDomain
         ? await resolvePublicCustomDomain(normalizedDomain)
-        : await fetchLiveWebsiteBySlug(cleanSlug);
-      if (normalizedDomain && resolution && 'kind' in resolution && resolution.kind === 'suspended') {
-        if (isMounted) setIsSuspended(true);
-        if (isMounted) setLoading(false);
+        : await resolvePublicSlug(cleanSlug);
+      if (!isMounted) return;
+      if (resolution?.kind === 'suspended') {
+        setIsSuspended(true);
+        setLoading(false);
         return;
       }
-      let site: Awaited<ReturnType<typeof fetchLiveWebsiteBySlug>> = null;
-      if (normalizedDomain) {
-        if (resolution && 'kind' in resolution && resolution.kind === 'website') {
-          site = resolution.website;
-        }
-      } else {
-        site = resolution as Awaited<ReturnType<typeof fetchLiveWebsiteBySlug>>;
-      }
-      if (site && isMounted) {
+      const site = resolution?.kind === 'website' ? resolution.website : null;
+      if (site) {
         const prof = {
           ...site.content,
           id: site.id,
@@ -112,23 +111,26 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
           products?: Product[];
         };
         setProfile(prof);
-        const fetchedProds = await StorageService.getProducts(site.id).catch(() => []);
-        const resolvedProds =
-          fetchedProds.length > 0
-            ? fetchedProds
-            : Array.isArray(prof.products) && prof.products.length > 0
-              ? prof.products
-              : prof.owner_profile_id && prof.owner_profile_id !== site.id
-                ? await StorageService.getProducts(prof.owner_profile_id).catch(() => [])
-                : [];
-        if (isMounted) setProducts(resolvedProds);
+        const [fetchedProds, fetchedLinks] = await Promise.all([
+          StorageService.getProducts(site.id).catch(() => []),
+          StorageService.getLinks(site.id).catch(() => []),
+        ]);
+        const ownerProds =
+          fetchedProds.length === 0 &&
+          (!Array.isArray(prof.products) || prof.products.length === 0) &&
+          prof.owner_profile_id &&
+          prof.owner_profile_id !== site.id
+            ? await StorageService.getProducts(prof.owner_profile_id).catch(() => [])
+            : [];
+        if (isMounted) {
+          setProducts(pickResolvedProducts(fetchedProds, prof.products, ownerProds));
+          setLinks(fetchedLinks);
+        }
         StorageService.recordAnalyticsEvent(site.id, 'page_view', {
           referrer: document.referrer || 'direct',
           path: window.location.pathname,
           ...(normalizedDomain ? { custom_domain: normalizedDomain } : {}),
         }).catch(() => {});
-      } else if (!normalizedDomain && isMounted) {
-        setIsSuspended(await isPublicSlugSuspended(cleanSlug));
       }
       if (isMounted) setLoading(false);
     })();
@@ -165,6 +167,15 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
           </p>
 
           <div className="mt-6 space-y-2.5">
+            {!normalizedDomain && activeUser && (
+              <Link
+                to={isAdmin ? '/admin' : '/dashboard'}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              >
+                <span>{isAdmin ? 'Back to Admin Panel' : 'Back to Dashboard'}</span>
+                <ArrowRight className="w-4 h-4 text-white" />
+              </Link>
+            )}
             {normalizedDomain ? (
               <a
                 href={platformHomeHref}
@@ -176,10 +187,18 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
             ) : (
               <Link
                 to="/"
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                className={
+                  activeUser
+                    ? 'flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors'
+                    : 'flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors'
+                }
               >
                 <span>Back to Linkos</span>
-                <ArrowRight className="w-4 h-4 text-white" />
+                {activeUser ? (
+                  <ChevronRight className="w-4 h-4 text-[#C7C7CC]" />
+                ) : (
+                  <ArrowRight className="w-4 h-4 text-white" />
+                )}
               </Link>
             )}
             {!normalizedDomain && (

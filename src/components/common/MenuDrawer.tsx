@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { IosIcon, type IosIconColor } from './IosIcon';
-import { StorageService } from '../../lib/storage';
+import { StorageService, useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 import { normalizePlanTier, type PlanTier } from '../../lib/planLimits';
 
@@ -164,7 +164,7 @@ const SectionGroup: React.FC<{
 
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
   const admin = useIsAdmin();
-  const activeUser = StorageService.getActiveUser();
+  const activeUser = useActiveUser();
   const loggedIn = Boolean(activeUser);
   const [activePlan, setActivePlan] = useState<PlanTier>(() =>
     normalizePlanTier(activeUser?.plan),
@@ -173,7 +173,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
   useEffect(() => {
     if (!open || !loggedIn) return;
     let alive = true;
-    setActivePlan(normalizePlanTier(StorageService.getActiveUser()?.plan));
+    setActivePlan(normalizePlanTier(activeUser?.plan));
     StorageService.getCurrentUserProfile()
       .then((profile) => {
         if (alive && profile?.plan) {

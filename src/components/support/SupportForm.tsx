@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User, X } from 'lucide-react';
 import { submitSupportTicket, type SupportTicket } from '../../lib/supportTickets';
 import { StorageService } from '../../lib/storage';
@@ -26,14 +27,18 @@ const inputCls =
  * success / track views can use it.
  */
 export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void }> = ({ onSuccess }) => {
+  const [searchParams] = useSearchParams();
+  const initialSubject = searchParams.get('subject')?.trim() || '';
   const [account, setAccount] = useState(() => StorageService.getActiveUser());
   const [name, setName] = useState(() => account?.business_name || '');
   const [email, setEmail] = useState(() => account?.email || '');
   const [username, setUsername] = useState(() => account?.username || '');
   const [avatarUrl, setAvatarUrl] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(() => (initialSubject ? 'account' : ''));
   const [relatedTemplate, setRelatedTemplate] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() =>
+    initialSubject ? `Requesting review for ${initialSubject}.\n\nPlease help check why this website was suspended.` : '',
+  );
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');

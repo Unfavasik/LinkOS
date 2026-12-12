@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { PlanTier, Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CUSTOMERS, DEMO_ORDERS } from '../data/demoData';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
@@ -93,8 +94,28 @@ async function uploadWithProgress(
   });
 }
 
+const activeUserListeners = new Set<(user: ActiveUser | null) => void>();
+
+export function useActiveUser(): ActiveUser | null {
+  const [user, setUser] = useState<ActiveUser | null>(() => StorageService.getActiveUser());
+
+  useEffect(() => {
+    setUser(StorageService.getActiveUser());
+    return StorageService.subscribeActiveUser(setUser);
+  }, []);
+
+  return user;
+}
+
 export const StorageService = {
   // --- AUTH / USER ---
+  subscribeActiveUser(listener: (user: ActiveUser | null) => void): () => void {
+    activeUserListeners.add(listener);
+    return () => {
+      activeUserListeners.delete(listener);
+    };
+  },
+
   getActiveUser(): ActiveUser | null {
     try {
       const data = volatileStorage.getItem(STORAGE_KEYS.ACTIVE_USER);
@@ -109,6 +130,7 @@ export const StorageService = {
     const identityChanged =
       (previous?.id ?? null) !== (user?.id ?? null) ||
       (previous?.email?.toLowerCase() ?? null) !== (user?.email?.toLowerCase() ?? null);
+    const planChanged = (previous?.plan ?? null) !== (user?.plan ?? null);
     if (!user) {
       volatileStorage.removeItem(STORAGE_KEYS.ACTIVE_USER);
     } else {
@@ -117,6 +139,16 @@ export const StorageService = {
     // A different account must never inherit the previous account's cached
     // admin verification.
     if (identityChanged) clearAdminCache();
+    if (identityChanged || planChanged) {
+      const next = this.getActiveUser();
+      activeUserListeners.forEach((listener) => {
+        try {
+          listener(next);
+        } catch {
+          // Ignore listener errors so auth state updates complete
+        }
+      });
+    }
   },
 
   setUserPlan(plan: string) {

@@ -21,6 +21,7 @@ import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
 import { fetchMyWebsites, summarize } from '../../lib/websites';
+import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -184,7 +185,7 @@ export const OverviewPage: React.FC = () => {
 
           {/* My Websites */}
           <ScrollReveal direction="left" distance={34} amount={0.12}>
-            <MyWebsitesSection />
+            <MyWebsitesSection profile={profile} />
           </ScrollReveal>
 
           {/* Quick Actions */}
@@ -308,7 +309,7 @@ export const OverviewPage: React.FC = () => {
   );
 };
 
-const MyWebsitesSection: React.FC = () => {
+const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const { data: sites, isLoading } = useSWR('my-websites', fetchMyWebsites);
   const list = (sites ?? []).map(summarize);
 
@@ -352,31 +353,48 @@ const MyWebsitesSection: React.FC = () => {
         </div>
       ) : (
         <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden divide-y divide-[#E5E5EA]">
-          {list.slice(0, 4).map((site) => (
-            <Link
-              key={site.id}
-              to={`/dashboard/websites/${site.id}`}
-              className="flex items-center gap-3 p-3.5 hover:bg-[#F9F9FB] transition-colors"
-            >
-              <img src={site.cover} alt={`${site.name} preview`} className="w-12 h-12 rounded-xl object-cover border border-[#E5E5EA]" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[15px] font-semibold text-[#1C1C1E] truncate">{site.name}</span>
-                  <span
-                    className={`text-[12px] font-medium shrink-0 ${
-                      site.status === 'live' ? 'text-[#248A3D]' : 'text-[#C96900]'
-                    }`}
-                  >
-                    {site.status === 'live' ? 'Live' : 'Draft'}
-                  </span>
+          {list.slice(0, 4).map((site) => {
+            const suspended = isSiteEffectivelySuspended(site, profile);
+            return (
+              <Link
+                key={site.id}
+                to={suspended ? '/dashboard/websites' : `/dashboard/websites/${site.id}`}
+                className={`flex items-center gap-3 p-3.5 transition-colors ${
+                  suspended ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA]' : 'hover:bg-[#F9F9FB]'
+                }`}
+              >
+                <img
+                  src={site.cover}
+                  alt={`${site.name} preview`}
+                  className={`w-12 h-12 rounded-xl object-cover border ${
+                    suspended ? 'border-[#FF3B30]/40 grayscale-[35%] opacity-75' : 'border-[#E5E5EA]'
+                  }`}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[15px] font-semibold truncate ${suspended ? 'text-[#991B1B]' : 'text-[#1C1C1E]'}`}>
+                      {site.name}
+                    </span>
+                    <span
+                      className={`text-[12px] font-semibold shrink-0 ${
+                        suspended
+                          ? 'text-[#FF3B30]'
+                          : site.status === 'live'
+                          ? 'text-[#248A3D]'
+                          : 'text-[#C96900]'
+                      }`}
+                    >
+                      {suspended ? 'Suspended' : site.status === 'live' ? 'Live' : 'Draft'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
+                    {site.template_name} · <span className={`font-mono ${suspended ? 'text-[#B91C1C] line-through' : 'text-[#007AFF]'}`}>{displaySlugUrl(site.slug)}</span>
+                  </p>
                 </div>
-                <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                  {site.template_name} · <span className="font-mono text-[#007AFF]">{displaySlugUrl(site.slug)}</span>
-                </p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />
-            </Link>
-          ))}
+                <ChevronRight className={`w-4 h-4 shrink-0 ${suspended ? 'text-[#FF3B30]/60' : 'text-[#C7C7CC]'}`} />
+              </Link>
+            );
+          })}
         </div>
       )}
     </section>

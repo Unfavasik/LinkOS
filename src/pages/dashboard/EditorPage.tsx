@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -49,6 +49,8 @@ import {
   Smartphone,
   AlertCircle,
   Loader2,
+  ShieldAlert,
+  LifeBuoy,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
@@ -68,10 +70,12 @@ import {
 import {
   fetchWebsite,
   updateWebsite,
+  deleteWebsite,
   isSlugAvailable,
   suggestSlugs,
   slugify,
 } from '../../lib/websites';
+import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { Profile, Product, ProfileTextColors, ProfileCustomTexts } from '../../types';
 import { DEMO_REVIEWS } from '../../data/demoData';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
@@ -201,6 +205,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [handleStatus, setHandleStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
   const [handleSuggestions, setHandleSuggestions] = useState<string[]>([]);
   const [websiteStatus, setWebsiteStatus] = useState<'draft' | 'live' | null>(null);
+  const [websiteSuspended, setWebsiteSuspended] = useState<{ id: string; name: string; slug: string } | null>(null);
+  const [confirmingSuspendedDelete, setConfirmingSuspendedDelete] = useState(false);
+  const [deletingSuspended, setDeletingSuspended] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   // inline "add" forms
@@ -259,6 +266,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           return;
         }
         const ownerProfile = outletCtx?.profile ?? (await StorageService.getCurrentUserProfile());
+        if (isSiteEffectivelySuspended(site, ownerProfile)) {
+          setWebsiteSuspended({ id: site.id, name: site.name, slug: site.slug });
+          return;
+        }
+        setWebsiteSuspended(null);
         const catalogId = ownerProfile?.id ?? site.id;
         const contentSnapshot = site.content as (Profile & { products?: Product[] }) | null;
         const snapshotProducts = Array.isArray(contentSnapshot?.products)
@@ -436,6 +448,95 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         <button type="button" onClick={() => navigate('/admin/templates')} className="mt-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white transition-colors">
           Back to Templates
         </button>
+      </div>
+    );
+  }
+
+  if (websiteMode && websiteSuspended) {
+    const supportHref = `/help/contact?subject=${encodeURIComponent(
+      `Suspended website: ${websiteSuspended.name} (/${websiteSuspended.slug})`,
+    )}`;
+    return (
+      <div className="mx-auto max-w-2xl p-4 sm:p-6">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/websites')}
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to My Websites
+        </button>
+
+        <div className="mt-4 rounded-2xl border border-[#FF3B30]/45 bg-[#FFF5F5] p-6 shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
+          <div className="flex items-start gap-3.5">
+            <IosIcon icon={ShieldAlert} color="red" size="feature" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#FF3B30] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  Suspended
+                </span>
+                <span className="font-mono text-[12px] text-[#B91C1C]">/{websiteSuspended.slug}</span>
+              </div>
+              <h1 className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-[#991B1B]">
+                {websiteSuspended.name}
+              </h1>
+              <p className="mt-1.5 text-[14px] leading-[1.45] text-[#B91C1C]">
+                This website is suspended and cannot be edited or published. Contact support for review or delete this website.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {confirmingSuspendedDelete ? (
+              <>
+                <button
+                  type="button"
+                  disabled={deletingSuspended}
+                  onClick={async () => {
+                    setDeletingSuspended(true);
+                    try {
+                      await deleteWebsite(websiteSuspended.id);
+                      await globalMutate('my-websites');
+                      navigate('/dashboard/websites');
+                    } finally {
+                      setDeletingSuspended(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#FF3B30] text-[14px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {deletingSuspended ? 'Deleting...' : 'Confirm Delete Website'}
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingSuspended}
+                  onClick={() => setConfirmingSuspendedDelete(false)}
+                  className="inline-flex items-center justify-center px-4 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={supportHref}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                >
+                  <LifeBuoy className="w-4 h-4" />
+                  Contact Support
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingSuspendedDelete(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl border border-[#FF3B30]/40 bg-white text-[14px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete Website
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     );
   }

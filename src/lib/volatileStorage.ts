@@ -28,16 +28,53 @@ class VolatileStorage implements Storage {
   }
 }
 
+export function isSupabaseAuthStorageKey(key: string): boolean {
+  return (
+    /^sb-[a-z0-9-]+-auth-token(?:-.+)?$/i.test(key) ||
+    key === 'supabase.auth.token'
+  );
+}
+
+export function removeLegacyStorageKeys(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k && !isSupabaseAuthStorageKey(k)) {
+      keysToRemove.push(k);
+    }
+  }
+  for (const k of keysToRemove) {
+    storage.removeItem(k);
+  }
+}
+
+function resolveBrowserAuthStorage(): Storage {
+  if (typeof window === 'undefined') return new VolatileStorage();
+  try {
+    return window.localStorage;
+  } catch {
+    try {
+      return window.sessionStorage;
+    } catch {
+      return new VolatileStorage();
+    }
+  }
+}
+
 export const volatileStorage: Storage = new VolatileStorage();
 export const volatileSessionStorage: Storage = new VolatileStorage();
-export const supabaseAuthStorage: Storage =
-  typeof window !== 'undefined' ? window.sessionStorage : new VolatileStorage();
+export const supabaseAuthStorage: Storage = resolveBrowserAuthStorage();
 
-/** Remove data left by older LinkOS builds. Nothing is written back to browser storage. */
+/** Remove legacy app data left by older LinkOS builds while keeping Supabase's auth session intact across tabs and reloads. */
 export function clearPersistedBrowserStorage(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.clear();
+    removeLegacyStorageKeys(window.localStorage);
+  } catch {
+    // Storage can be blocked by privacy mode; volatile storage still works.
+  }
+  try {
+    removeLegacyStorageKeys(window.sessionStorage);
   } catch {
     // Storage can be blocked by privacy mode; volatile storage still works.
   }

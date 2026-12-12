@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { StorageService } from './storage';
+import { useActiveUser } from './storage';
 import {
   clearAdminCache,
   getCachedAdminRecord,
@@ -115,22 +115,26 @@ export async function updateAdminProfile(
 
 /** Reactive flag for nav UI: true when the active user is a verified admin. */
 export function useIsAdmin(): boolean {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const activeUser = useActiveUser();
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => Boolean(getCachedAdminRecord()));
 
   useEffect(() => {
     let alive = true;
-    const user = StorageService.getActiveUser();
-    if (!user) {
+    if (!activeUser) {
       setIsAdmin(false);
       return;
     }
-    verifyAdmin(user.email, user.id).then((record) => {
-      if (alive) setIsAdmin(!!record);
+    const cached = getCachedAdminRecord();
+    if (cached) {
+      setIsAdmin(true);
+    }
+    verifyAdmin(activeUser.email, activeUser.id).then((record) => {
+      if (alive) setIsAdmin(Boolean(record));
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [activeUser?.id, activeUser?.email]);
 
   return isAdmin;
 }

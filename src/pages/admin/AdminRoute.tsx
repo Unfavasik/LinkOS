@@ -9,11 +9,17 @@ import { LinkosAnimatedLogo, SPLASH_BG_POSTER, SPLASH_BG_VIDEO } from '../../com
 /** Guards the admin panel using a fresh active-admin lookup for the Supabase session. */
 export const AdminRoute: React.FC = () => {
   const [status, setStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
+  const [deniedPath, setDeniedPath] = useState<'/dashboard' | '/login'>('/dashboard');
 
   useEffect(() => {
     if (!supabase) return;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      setStatus('checking');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setDeniedPath('/login');
+        setStatus('denied');
+      } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        setStatus('checking');
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -22,46 +28,55 @@ export const AdminRoute: React.FC = () => {
     if (status !== 'checking') return;
     let alive = true;
 
-    const checkAccess = async () => {
-      // Restore the local user shape from the Supabase session when needed.
-      let user = StorageService.getActiveUser();
-
-      // A browser-local user alone is not authentication; verification below
-      // always derives identity from the Supabase session.
-      if (!user && isSupabaseConfigured && supabase) {
-        try {
-          const { data } = await supabase.auth.getSession();
-          if (data?.session?.user) {
-            user = {
-              id: data.session.user.id,
-              email: data.session.user.email || 'admin@linkos.dev',
-            };
-            StorageService.setActiveUser(user);
-          }
-        } catch (e) {
-          console.log('[v0] AdminRoute session check error:', e);
-        }
-      }
-
-      if (!user) {
-        if (alive) setStatus('denied');
-        return;
-      }
-
-      const admin = await verifyAdmin(user.email, user.id);
-      if (alive) {
-        setStatus(admin ? 'allowed' : 'denied');
-      }
-    };
-
-    checkAccess();
-
-    // Safety timeout: never stay stuck on loading for more than 2 seconds
+    // Safety timeout: never stay stuck on loading for more than 5 seconds
     const timeout = setTimeout(() => {
-      if (alive && status === 'checking') {
+      if (alive) {
+        setDeniedPath(StorageService.getActiveUser() ? '/dashboard' : '/login');
         setStatus('denied');
       }
     }, 5000);
+
+    const checkAccess = async () => {
+      try {
+        // Restore the local user shape from the Supabase session when needed.
+        let user = StorageService.getActiveUser();
+
+        // A browser-local user alone is not authentication; verification below
+        // always derives identity from the Supabase session.
+        if (!user && isSupabaseConfigured && supabase) {
+          try {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session?.user) {
+              user = {
+                id: data.session.user.id,
+                email: data.session.user.email || 'admin@linkos.dev',
+              };
+              StorageService.setActiveUser(user);
+            }
+          } catch (e) {
+            console.log('[v0] AdminRoute session check error:', e);
+          }
+        }
+
+        if (!user) {
+          if (alive) {
+            setDeniedPath('/login');
+            setStatus('denied');
+          }
+          return;
+        }
+
+        const admin = await verifyAdmin(user.email, user.id);
+        if (alive) {
+          setDeniedPath('/dashboard');
+          setStatus(admin ? 'allowed' : 'denied');
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+
+    void checkAccess();
 
     return () => {
       alive = false;
@@ -95,7 +110,7 @@ export const AdminRoute: React.FC = () => {
     );
   }
 
-  if (status === 'denied') return <Navigate to="/dashboard" replace />;
+  if (status === 'denied') return <Navigate to={deniedPath} replace />;
 
   return (
     <AdminLayout>

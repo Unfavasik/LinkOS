@@ -1,13 +1,23 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Globe, Plus, Eye, ExternalLink, MoreHorizontal, LayoutTemplate, RefreshCw, Trash2, Pencil, Lock } from 'lucide-react';
+import {
+  Globe,
+  Plus,
+  Eye,
+  ExternalLink,
+  MoreHorizontal,
+  LayoutTemplate,
+  RefreshCw,
+  Trash2,
+  Pencil,
+  Lock,
+  ShieldAlert,
+  LifeBuoy,
+} from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@astryxdesign/core/SegmentedControl';
 import { fetchMyWebsites, deleteWebsite, setWebsiteStatus, summarize, type WebsiteSummary } from '../../lib/websites';
+import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
@@ -28,10 +38,111 @@ const timeAgo = (iso: string) => {
   return `${Math.floor(hrs / 24)}d ago`;
 };
 
-const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = ({ site, onChanged }) => {
+const WebsiteCard: React.FC<{
+  site: WebsiteSummary;
+  isSuspended: boolean;
+  onChanged: () => void;
+}> = ({ site, isSuspended, onChanged }) => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteWebsite(site.id);
+      onChanged();
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
+  };
+
+  if (isSuspended) {
+    const supportHref = `/help/contact?subject=${encodeURIComponent(
+      `Suspended website: ${site.name} (/${site.slug})`,
+    )}`;
+    return (
+      <div className="group relative rounded-2xl border border-[#FF3B30]/45 bg-[#FFF5F5] overflow-hidden shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
+        <div className="relative h-36 overflow-hidden bg-[#FFE4E6]">
+          <img
+            src={site.cover}
+            alt={`${site.name} preview`}
+            className="w-full h-full object-cover opacity-55 grayscale-[35%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#991B1B]/65 via-[#FF3B30]/15 to-transparent" />
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FF3B30] text-white shadow-sm">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            Suspended
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#991B1B]">
+              {site.name}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#B91C1C]/80 truncate">
+              <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {site.template_name}
+            </p>
+            <p className="mt-1 font-mono text-[12px] text-[#B91C1C] line-through truncate">
+              {displaySlugUrl(site.slug)}
+            </p>
+          </div>
+
+          <div className="mt-2.5 rounded-xl border border-[#FF3B30]/25 bg-white/85 px-3 py-2 text-[12px] leading-[1.4] text-[#991B1B]">
+            This website has been suspended by administration and is offline.
+            {site.suspended_at ? ` (${timeAgo(site.suspended_at)})` : ''}
+          </div>
+
+          <div className="mt-3 flex items-center gap-2">
+            {confirmingDelete ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {deleting ? 'Deleting...' : 'Confirm Delete'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  disabled={deleting}
+                  className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={supportHref}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                >
+                  <LifeBuoy className="w-3.5 h-3.5" />
+                  Contact Support
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF3B30]/35 bg-white text-[13px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="group relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
@@ -69,7 +180,7 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
               <MoreHorizontal className="w-4 h-4" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-9 z-10 w-48 rounded-2xl border border-[#E5E5EA] bg-white py-1.5 text-[14px] font-medium text-[#1C1C1E] divide-y divide-[#E5E5EA]">
+              <div className="absolute right-0 top-9 z-10 w-48 rounded-2xl border border-[#E5E5EA] bg-white py-1.5 text-[14px] font-medium text-[#1C1C1E] divide-y divide-[#E5E5EA] shadow-lg">
                 <button
                   type="button"
                   className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5"
@@ -96,12 +207,9 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
                 <button
                   type="button"
                   className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5 text-[#FF3B30]"
-                  onClick={async () => {
+                  onClick={() => {
                     setMenuOpen(false);
-                    if (window.confirm(`Delete "${site.name}"? This cannot be undone.`)) {
-                      await deleteWebsite(site.id);
-                      onChanged();
-                    }
+                    setConfirmingDelete(true);
                   }}
                 >
                   <IosIcon icon={Trash2} color="red" size="compact" />
@@ -114,40 +222,62 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
 
         <p className="mt-2 text-[12px] text-[#6B7280]">Updated {timeAgo(site.updated_at)}</p>
 
-        <div className="mt-3 flex items-center gap-2">
-          <Link
-            to={`/dashboard/websites/${site.id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
-          >
-            Manage
-          </Link>
-          <button
-            type="button"
-            onClick={() => setPreviewOpen(true)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
-            Preview
-          </button>
-          <Link
-            to={`/dashboard/websites/${site.id}/edit`}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-          >
-            <Pencil className="w-3.5 h-3.5 text-[#007AFF]" />
-            Edit
-          </Link>
-          {site.status === 'live' && (
-            <a
-              href={`/site/${site.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
+        {confirmingDelete ? (
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              disabled={deleting}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {deleting ? 'Deleting...' : 'Confirm Delete'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              disabled={deleting}
+              className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="mt-3 flex items-center gap-2">
+            <Link
+              to={`/dashboard/websites/${site.id}`}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              Manage
+            </Link>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
+              Preview
+            </button>
+            <Link
+              to={`/dashboard/websites/${site.id}/edit`}
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#30B0C7]" />
-              Visit
-            </a>
-          )}
-        </div>
+              <Pencil className="w-3.5 h-3.5 text-[#007AFF]" />
+              Edit
+            </Link>
+            {site.status === 'live' && (
+              <a
+                href={`/site/${site.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#30B0C7]" />
+                Visit
+              </a>
+            )}
+          </div>
+        )}
       </div>
       {previewOpen && <WebsitePreviewModal websiteId={site.id} onClose={() => setPreviewOpen(false)} />}
     </div>
@@ -156,25 +286,40 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
 
 export const MyWebsitesPage: React.FC = () => {
   const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
-  const { entitlements } = usePlanEntitlements(outletCtx?.profile?.plan);
+  const profile = outletCtx?.profile ?? null;
+  const { entitlements } = usePlanEntitlements(profile?.plan);
   const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft' | 'suspended'>('all');
 
   const list = (sites ?? []).map(summarize);
-  const liveCount = list.filter((s) => s.status === 'live').length;
-  const draftCount = list.filter((s) => s.status !== 'live').length;
+  const suspendedCount = list.filter((s) => isSiteEffectivelySuspended(s, profile)).length;
+  const liveCount = list.filter((s) => !isSiteEffectivelySuspended(s, profile) && s.status === 'live').length;
+  const draftCount = list.filter((s) => !isSiteEffectivelySuspended(s, profile) && s.status !== 'live').length;
   const atWebsiteLimit =
     entitlements.websiteLimit !== null && list.length >= entitlements.websiteLimit;
   const upgradeTarget = nextUpgradeTier(entitlements.planId) || 'pro';
+
   const filteredList =
     statusFilter === 'all'
       ? list
-      : list.filter((s) => (statusFilter === 'live' ? s.status === 'live' : s.status !== 'live'));
+      : list.filter((s) => {
+          const siteSuspended = isSiteEffectivelySuspended(s, profile);
+          if (statusFilter === 'suspended') return siteSuspended;
+          if (statusFilter === 'live') return !siteSuspended && s.status === 'live';
+          return !siteSuspended && s.status !== 'live';
+        });
+
+  const filterOptions: Array<{ value: 'all' | 'live' | 'draft' | 'suspended'; label: string }> = [
+    { value: 'all', label: `All (${list.length})` },
+    { value: 'live', label: `Live (${liveCount})` },
+    { value: 'draft', label: `Draft (${draftCount})` },
+    ...(suspendedCount > 0 ? [{ value: 'suspended' as const, label: `Suspended (${suspendedCount})` }] : []),
+  ];
 
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
       <ScrollReveal direction="left" distance={34} amount={0.1}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <IosIcon icon={Globe} color="teal" size="feature" />
             <div>
@@ -186,18 +331,38 @@ export const MyWebsitesPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             {list.length > 0 && (
-              <SegmentedControl
-                label="Filter websites by status"
-                size="sm"
-                value={statusFilter}
-                onChange={(val) => setStatusFilter(val as 'all' | 'live' | 'draft')}
+              <div
+                role="tablist"
+                aria-label="Filter websites by status"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-white p-1 overflow-x-auto max-w-full"
               >
-                <SegmentedControlItem value="all" label={`All (${list.length})`} />
-                <SegmentedControlItem value="live" label={`Live (${liveCount})`} />
-                <SegmentedControlItem value="draft" label={`Draft (${draftCount})`} />
-              </SegmentedControl>
+                {filterOptions.map((opt) => {
+                  const active = statusFilter === opt.value;
+                  const isSuspendedTab = opt.value === 'suspended';
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setStatusFilter(opt.value)}
+                      className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                        active
+                          ? isSuspendedTab
+                            ? 'bg-[#FF3B30] text-white'
+                            : 'bg-[#007AFF] text-white'
+                          : isSuspendedTab
+                          ? 'text-[#FF3B30] hover:bg-[#FFF5F5]'
+                          : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             )}
             <Button
               variant="secondary"
@@ -286,7 +451,11 @@ export const MyWebsitesPage: React.FC = () => {
               amount={0.1}
               margin="0px 0px 0px 0px"
             >
-              <WebsiteCard site={site} onChanged={() => mutate()} />
+              <WebsiteCard
+                site={site}
+                isSuspended={isSiteEffectivelySuspended(site, profile)}
+                onChanged={() => mutate()}
+              />
             </ScrollReveal>
           ))}
           <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px">

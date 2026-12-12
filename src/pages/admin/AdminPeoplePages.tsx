@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { ArrowLeft, BarChart3, Eye, ExternalLink, Globe2, Mail, Moon, Phone, ShieldCheck, ShieldOff, Store, Users as UsersIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Eye, ExternalLink, Globe2, Mail, Moon, Phone, ShieldAlert, ShieldCheck, ShieldOff, Store, Users as UsersIcon } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
+import { computeBusinessModerationSummary } from '../../lib/suspension';
+import { AdminSuspendDrawer } from '../../components/admin/AdminSuspendDrawer';
 import {
   PageHeader,
   Badge,
@@ -80,7 +82,7 @@ interface UserDetailData {
     is_suspended: boolean | null;
     updated_at: string | null;
   } | null;
-  websites: Array<Pick<WebsiteRow, 'id' | 'name' | 'slug' | 'status' | 'template_id' | 'created_at' | 'updated_at'> & { views: number }>;
+  websites: Array<Pick<WebsiteRow, 'id' | 'name' | 'slug' | 'status' | 'is_suspended' | 'template_id' | 'created_at' | 'updated_at'> & { views: number }>;
   websiteCount: number;
   liveWebsiteCount: number;
   draftWebsiteCount: number;
@@ -126,7 +128,7 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
   const [{ data: account, error: accountError }, { data: profile, error: profileError }, { data: websites, error: websitesError }] = await Promise.all([
     supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at').eq('user_id', userId).maybeSingle(),
     supabase.from('profiles').select('business_name, username, phone, email, theme_mode, plan, is_published, is_suspended, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
-    supabase.from('websites').select('id, name, slug, status, template_id, created_at, updated_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(100),
+    supabase.from('websites').select('id, name, slug, status, is_suspended, template_id, created_at, updated_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(100),
   ]);
   if (accountError) throw accountError;
   if (profileError) throw profileError;
@@ -274,7 +276,7 @@ const AdminUserDetail: React.FC<{ userId: string; onBack: () => void }> = ({ use
         </section>
         <section className={`${PANEL} overflow-hidden`}>
           <div className="border-b border-[#E5E5EA] p-4"><h2 className="text-[16px] font-bold text-[#1C1C1E]">Websites created</h2><p className="mt-0.5 text-[12px] text-[#6B7280]">All LinkOS websites owned by this user.</p></div>
-          {data.websites.length === 0 ? <p className="p-8 text-center text-[13px] text-[#6B7280]">No websites created yet.</p> : <div className="divide-y divide-[#E5E5EA]">{data.websites.map((site) => <div key={site.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5"><div className="min-w-0"><p className="truncate text-[13px] font-semibold text-[#1C1C1E]">{site.name || 'Untitled website'}</p><p className="truncate text-[11px] text-[#6B7280]">/{site.slug} · {site.status === 'live' ? 'Live' : 'Draft'} · {fmtDate(site.updated_at)}</p></div><span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#007AFF]"><Eye className="h-3.5 w-3.5" /> {site.views.toLocaleString('en-IN')} views</span></div>)}</div>}
+          {data.websites.length === 0 ? <p className="p-8 text-center text-[13px] text-[#6B7280]">No websites created yet.</p> : <div className="divide-y divide-[#E5E5EA]">{data.websites.map((site) => <div key={site.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5"><div className="min-w-0"><div className="flex items-center gap-2"><p className="truncate text-[13px] font-semibold text-[#1C1C1E]">{site.name || 'Untitled website'}</p>{(site.is_suspended || isSuspended) && <Badge tone="red">Suspended</Badge>}</div><p className="truncate text-[11px] text-[#6B7280]">/{site.slug} · {site.status === 'live' ? 'Live' : 'Draft'} · {fmtDate(site.updated_at)}</p></div><span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#007AFF]"><Eye className="h-3.5 w-3.5" /> {site.views.toLocaleString('en-IN')} views</span></div>)}</div>}
         </section>
       </div>
     </div>
@@ -404,17 +406,31 @@ export const AdminUsersPage: React.FC = () => {
 export const AdminBusinessesPage: React.FC = () => {
   const { data: profiles, error, mutate } = useSWR('admin-businesses-full', fetchProfiles, { refreshInterval: 60_000 });
   const { data: websites, mutate: mutateWebsites } = useSWR('admin-businesses-websites', fetchWebsites, { refreshInterval: 60_000 });
+  const { data: admins } = useSWR<AdminRow[]>('admin-admins', fetchAdmins, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [suspendTargetId, setSuspendTargetId] = useState<string | null>(null);
   // Support role gets read-only preview access (no suspend/verify actions).
   const canModerate = can.suspendBusiness(getCachedAdmin()?.role);
+
+  const adminEmailSet = useMemo(() => {
+    return new Set(
+      (admins ?? [])
+        .filter((a) => a.is_active !== false && a.email)
+        .map((a) => a.email!.trim().toLowerCase()),
+    );
+  }, [admins]);
 
   const rows = useMemo(() => {
     const list = profiles ?? [];
     const needle = q.trim().toLowerCase();
     return needle
       ? list.filter(
-          (r) => r.business_name?.toLowerCase().includes(needle) || r.category?.toLowerCase().includes(needle)
+          (r) =>
+            r.business_name?.toLowerCase().includes(needle) ||
+            r.category?.toLowerCase().includes(needle) ||
+            r.username?.toLowerCase().includes(needle) ||
+            r.email?.toLowerCase().includes(needle),
         )
       : list;
   }, [profiles, q]);
@@ -429,27 +445,19 @@ export const AdminBusinessesPage: React.FC = () => {
     return grouped;
   }, [websites]);
 
-  const toggleField = async (row: ProfileRow, field: 'is_suspended' | 'verified') => {
+  const suspendTarget = useMemo(
+    () => (profiles ?? []).find((p) => p.id === suspendTargetId) ?? null,
+    [profiles, suspendTargetId],
+  );
+
+  const toggleVerify = async (row: ProfileRow) => {
     setBusyId(row.id);
     try {
-      const { error: upErr } = await supabase!.from('profiles').update({ [field]: !row[field] }).eq('id', row.id);
+      const { error: upErr } = await supabase!.from('profiles').update({ verified: !row.verified }).eq('id', row.id);
       if (upErr) throw upErr;
       await mutate();
     } catch (e) {
-      console.log('[v0] business update failed:', e);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const toggleWebsiteSuspension = async (site: WebsiteRow) => {
-    setBusyId(`website:${site.id}`);
-    try {
-      const { error: updateError } = await supabase!.from('websites').update({ is_suspended: !site.is_suspended }).eq('id', site.id);
-      if (updateError) throw updateError;
-      await mutateWebsites();
-    } catch (e) {
-      console.error('[LinkOS] website suspension update failed:', e);
+      console.error('[LinkOS] business verify update failed:', e);
     } finally {
       setBusyId(null);
     }
@@ -487,84 +495,129 @@ export const AdminBusinessesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E5EA]">
-                {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
-                    <td className={TD}>
-                      <div className="flex items-center gap-2.5">
-                        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#AF52DE]/12 text-[12px] font-semibold text-[#AF52DE]">
-                          {initials(r.business_name || r.username || r.email)}
-                          {r.avatar_url && <img src={r.avatar_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-                        </span>
-                        <div className="leading-tight">
-                          <p className="font-semibold text-[#1C1C1E]">{r.business_name || '—'}</p>
-                          <p className="text-[12px] text-[#6B7280]">{r.username ? `@${r.username}` : r.city || r.email || '—'}</p>
+                {rows.map((r, i) => {
+                  const ownerSites = websitesByOwner.get(r.user_id) ?? [];
+                  const summary = computeBusinessModerationSummary(r, ownerSites);
+                  const isAdminOwner = Boolean(r.email && adminEmailSet.has(r.email.trim().toLowerCase()));
+                  const hasAnySuspension = Boolean(r.is_suspended || summary.suspendedWebsites > 0);
+                  return (
+                    <tr key={r.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                      <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
+                      <td className={TD}>
+                        <div className="flex items-center gap-2.5">
+                          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#AF52DE]/12 text-[12px] font-semibold text-[#AF52DE]">
+                            {initials(r.business_name || r.username || r.email)}
+                            {r.avatar_url && <img src={r.avatar_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                          </span>
+                          <div className="leading-tight min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-semibold text-[#1C1C1E] truncate">{r.business_name || '—'}</p>
+                              {isAdminOwner && <Badge tone="purple">Admin</Badge>}
+                            </div>
+                            <p className="text-[12px] text-[#6B7280] truncate">{r.username ? `@${r.username}` : r.city || r.email || '—'}</p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className={`${TD} text-[#3C3C43]`}>{r.category || '—'}</td>
-                    <td className={TD}>
-                      <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
-                    </td>
-                    <td className={TD}>
-                      {r.is_suspended ? (
-                        <Badge tone="red">Suspended</Badge>
-                      ) : r.is_published ? (
-                        <Badge tone="green">Live</Badge>
-                      ) : (
-                        <Badge tone="slate">Draft</Badge>
-                      )}
-                    </td>
-                    <td className={TD}>
-                      <div className="max-w-[240px] space-y-1">
-                        {(websitesByOwner.get(r.user_id) ?? []).length === 0 ? <span className="text-[12px] text-[#8E8E93]">No websites</span> : (websitesByOwner.get(r.user_id) ?? []).map((site) => (
-                          <div key={site.id} className="flex items-center gap-1.5">
-                            <a href={`/site/${site.slug}`} target="_blank" rel="noreferrer" className={`flex min-w-0 items-center gap-1 truncate text-[12px] font-semibold hover:underline ${site.is_suspended ? 'text-[#FF3B30]' : 'text-[#007AFF]'}`}>
-                              <ExternalLink className="h-3 w-3 shrink-0" /> <span className="truncate">{site.name || site.slug}</span>
-                            </a>
-                            <button type="button" onClick={() => toggleWebsiteSuspension(site)} disabled={busyId === `website:${site.id}`} className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/10 disabled:opacity-50">
-                              {site.is_suspended ? 'Unsuspend' : 'Suspend'}
+                      </td>
+                      <td className={`${TD} text-[#3C3C43]`}>{r.category || '—'}</td>
+                      <td className={TD}>
+                        <Badge tone={planTone(r.plan)}>{(r.plan || 'Free').toLowerCase() === 'free' ? 'Free' : r.plan}</Badge>
+                      </td>
+                      <td className={TD}>
+                        <Badge tone={summary.tone}>{summary.label}</Badge>
+                      </td>
+                      <td className={TD}>
+                        <div className="max-w-[240px] space-y-1">
+                          {ownerSites.length === 0 ? (
+                            <span className="text-[12px] text-[#8E8E93]">No websites</span>
+                          ) : (
+                            ownerSites.map((site) => {
+                              const siteSuspended = Boolean(site.is_suspended || r.is_suspended);
+                              return (
+                                <div key={site.id} className="flex items-center gap-1.5">
+                                  <a
+                                    href={`/site/${site.slug}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={`flex min-w-0 items-center gap-1 truncate text-[12px] font-semibold hover:underline ${
+                                      siteSuspended
+                                        ? 'text-[#FF3B30] line-through'
+                                        : site.status !== 'live'
+                                        ? 'text-[#8E8E93]'
+                                        : 'text-[#007AFF]'
+                                    }`}
+                                  >
+                                    <ExternalLink className="h-3 w-3 shrink-0" />
+                                    <span className="truncate">{site.name || site.slug}</span>
+                                  </a>
+                                  {siteSuspended ? (
+                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF3B30]/12 text-[#FF3B30]">
+                                      Suspended
+                                    </span>
+                                  ) : site.status !== 'live' ? (
+                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF9500]/12 text-[#C27000]">
+                                      Draft
+                                    </span>
+                                  ) : null}
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </td>
+                      <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
+                      <td className={TD}>
+                        {canModerate && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSuspendTargetId(r.id)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                                hasAnySuspension
+                                  ? 'bg-[#FF3B30]/12 text-[#FF3B30] hover:bg-[#FF3B30]/20'
+                                  : 'border border-[#FF3B30]/30 bg-[#FFF5F5] text-[#FF3B30] hover:bg-[#FF3B30]/12'
+                              }`}
+                            >
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                              {hasAnySuspension ? 'Manage Suspend' : 'Suspend'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleVerify(r)}
+                              disabled={busyId === r.id}
+                              aria-pressed={!!r.verified}
+                              className={`px-2.5 py-1.5 rounded-lg text-[13px] font-medium disabled:opacity-50 transition-colors ${
+                                r.verified
+                                  ? 'bg-[#007AFF]/12 text-[#007AFF] hover:bg-[#007AFF]/20'
+                                  : 'border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA]'
+                              }`}
+                            >
+                              {r.verified ? 'Verified' : 'Verify'}
                             </button>
                           </div>
-                        ))}
-                      </div>
-                    </td>
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
-                    <td className={TD}>
-                      {canModerate && (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => toggleField(r, 'is_suspended')}
-                            disabled={busyId === r.id}
-                            className="px-2.5 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
-                          >
-                            {r.is_suspended ? 'Unsuspend all' : 'Suspend all'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleField(r, 'verified')}
-                            disabled={busyId === r.id}
-                            aria-pressed={!!r.verified}
-                            className={`px-2.5 py-1.5 rounded-lg text-[13px] font-medium disabled:opacity-50 transition-colors ${
-                              r.verified
-                                ? 'bg-[#007AFF]/12 text-[#007AFF] hover:bg-[#007AFF]/20'
-                                : 'border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA]'
-                            }`}
-                          >
-                            {r.verified ? 'Verified' : 'Verify'}
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
         </div>
       </ScrollReveal>
+
+      <AdminSuspendDrawer
+        isOpen={Boolean(suspendTarget)}
+        onClose={() => setSuspendTargetId(null)}
+        business={suspendTarget}
+        websites={suspendTarget ? websitesByOwner.get(suspendTarget.user_id) ?? [] : []}
+        isAdminAccount={Boolean(
+          suspendTarget?.email && adminEmailSet.has(suspendTarget.email.trim().toLowerCase()),
+        )}
+        onUpdated={async () => {
+          await Promise.all([mutate(), mutateWebsites()]);
+        }}
+      />
     </div>
   );
 };
