@@ -138,7 +138,7 @@ const WebsiteCard: React.FC<{ site: WebsiteSummary; onChanged: () => void }> = (
           </Link>
           {site.status === 'live' && (
             <a
-              href={`/${site.slug}`}
+              href={`/site/${site.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"

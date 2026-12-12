@@ -84,7 +84,7 @@ export const WebsitePreviewModal: React.FC<{
             )}
             {site?.status === 'live' && (
               <a
-                href={`/${site.slug}`}
+                href={`/site/${site.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"

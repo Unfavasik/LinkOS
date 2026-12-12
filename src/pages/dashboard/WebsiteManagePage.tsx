@@ -241,7 +241,7 @@ export const WebsiteManagePage: React.FC = () => {
             </button>
             {isLive && (
               <a
-                href={`/${site.slug}`}
+                href={`/site/${site.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7]"
