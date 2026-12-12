@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areAllWebsitesSelected,
+  computeAccountHeroStatus,
   computeBusinessModerationSummary,
+  countSuspendedWebsites,
   getAdminPlanVisualTheme,
   isSiteEffectivelySuspended,
   partitionSelectedWebsitesByState,
@@ -104,4 +106,35 @@ test('getAdminPlanVisualTheme assigns yellow to Pro, blue to Starter, and neutra
   const fallback = getAdminPlanVisualTheme(null);
   assert.equal(fallback.planId, 'free');
   assert.equal(fallback.cardClass.includes('bg-white'), true);
+});
+
+test('computeAccountHeroStatus reflects only account suspension while countSuspendedWebsites counts suspended sites', () => {
+  // Active account stays Live even when individual websites are suspended
+  const activeHero = computeAccountHeroStatus({ is_suspended: false });
+  assert.equal(activeHero.status, 'live');
+  assert.equal(activeHero.label, 'Live');
+  assert.equal(activeHero.tone, 'green');
+
+  // Locked account shows Suspended
+  const lockedHero = computeAccountHeroStatus({ is_suspended: true });
+  assert.equal(lockedHero.status, 'suspended');
+  assert.equal(lockedHero.label, 'Suspended');
+  assert.equal(lockedHero.tone, 'red');
+
+  // Counts only individually suspended websites
+  assert.equal(
+    countSuspendedWebsites([
+      { is_suspended: false },
+      { is_suspended: false },
+    ]),
+    0,
+  );
+  assert.equal(
+    countSuspendedWebsites([
+      { is_suspended: true },
+      { is_suspended: false },
+      { is_suspended: true },
+    ]),
+    2,
+  );
 });

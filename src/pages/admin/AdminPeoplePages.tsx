@@ -12,21 +12,24 @@ import {
   ExternalLink,
   Globe2,
   LayoutGrid,
+  Lock,
   Mail,
-  Moon,
   Phone,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
   Sparkles,
   Store,
+  Unlock,
   Users as UsersIcon,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
 import {
+  computeAccountHeroStatus,
   computeBusinessModerationSummary,
+  countSuspendedWebsites,
   getAdminPlanVisualTheme,
   normalizeAdminPlanId,
 } from '../../lib/suspension';
@@ -321,20 +324,49 @@ async function fetchAdmins(): Promise<AdminRow[]> {
   return (data ?? []) as AdminRow[];
 }
 
-const UserMetric: React.FC<{ icon: React.ElementType; label: string; value: string; color: IosIconColor }> = ({
-  icon,
-  label,
-  value,
-  color,
-}) => (
-  <div className={`${PANEL} p-3.5 sm:p-4 flex items-center gap-3`}>
-    <IosIcon icon={icon} color={color} size="row" />
-    <div className="min-w-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] truncate">{label}</p>
-      <p className="mt-0.5 text-[18px] sm:text-[20px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">{value}</p>
-    </div>
-  </div>
-);
+const UserMetric: React.FC<{
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  color: IosIconColor;
+  tone?: 'default' | 'danger';
+  onClick?: () => void;
+}> = ({ icon, label, value, color, tone = 'default', onClick }) => {
+  const isDanger = tone === 'danger';
+  const surfaceCls = isDanger
+    ? 'rounded-2xl bg-[#FFF5F5] border border-[#FF3B30]/40 shadow-[0_2px_10px_rgba(255,59,48,0.10)]'
+    : PANEL;
+  const labelCls = isDanger ? 'text-[#B91C1C]' : 'text-[#6B7280]';
+  const valueCls = isDanger ? 'text-[#D92D20]' : 'text-[#111827]';
+
+  const inner = (
+    <>
+      <IosIcon icon={icon} color={color} size="row" />
+      <div className="min-w-0">
+        <p className={`text-[11px] font-semibold uppercase tracking-[0.04em] truncate ${labelCls}`}>{label}</p>
+        <p className={`mt-0.5 text-[18px] sm:text-[20px] font-bold tracking-[-0.02em] tabular-nums ${valueCls}`}>
+          {value}
+        </p>
+      </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`${surfaceCls} p-3.5 sm:p-4 flex items-center gap-3 text-left transition-colors ${
+          isDanger ? 'hover:bg-[#FFEAEA]' : 'hover:bg-[#F9F9FB]'
+        }`}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return <div className={`${surfaceCls} p-3.5 sm:p-4 flex items-center gap-3`}>{inner}</div>;
+};
 
 const UserDetailRow: React.FC<{
   icon: React.ElementType;
@@ -406,20 +438,8 @@ const AdminUserDetail: React.FC<{
   const avatar = account.avatar_url;
   const isAccountSuspended = Boolean(data.profile?.is_suspended);
   const planTheme = getAdminPlanVisualTheme(data.profile?.plan);
-  const moderationSummary = computeBusinessModerationSummary(
-    { is_published: data.profile?.is_published ?? false, is_suspended: isAccountSuspended },
-    data.websites,
-  );
-  const hasAnySuspension = isAccountSuspended || moderationSummary.suspendedWebsites > 0;
-
-  const statusPillCls =
-    moderationSummary.tone === 'red'
-      ? 'bg-[#FF3B30] text-white'
-      : moderationSummary.tone === 'amber'
-      ? 'bg-[#FF9500] text-white'
-      : moderationSummary.tone === 'green'
-      ? 'bg-white/95 text-[#15803D] ring-1 ring-[#34C759]/40'
-      : 'bg-white/95 text-[#3C3C43] ring-1 ring-[#E5E5EA]';
+  const accountHeroStatus = computeAccountHeroStatus({ is_suspended: isAccountSuspended });
+  const suspendedWebsiteCount = countSuspendedWebsites(data.websites);
 
   const toggleUserSuspension = async () => {
     if (!supabase || !data.profile?.id) return;
@@ -475,37 +495,51 @@ const AdminUserDetail: React.FC<{
       )}
 
       {/* Plan-themed Hero Profile Card: Pro = Gold Glass Gradient, Starter = Blue Glass Gradient, Free = Classic White */}
-      <section className={`rounded-2xl p-5 sm:p-6 space-y-4 ${planTheme.cardClass}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className={`relative flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full text-xl font-bold text-white shadow-sm ${planTheme.avatarRingClass}`}
+      <section className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 space-y-4 ${planTheme.cardClass}`}>
+        {/* Top-right diagonal account status ribbon (matches Pricing plan card discount ribbon) */}
+        <div
+          aria-label={`Account status: ${accountHeroStatus.label}`}
+          className="pointer-events-none absolute top-0 right-0 z-20 h-[120px] w-[120px] overflow-hidden rounded-tr-2xl"
+        >
+          <div
+            className={`${
+              accountHeroStatus.tone === 'red' ? 'ios-status-ribbon--suspended' : 'ios-status-ribbon--live'
+            } absolute top-[24px] -right-[38px] flex h-[30px] w-[156px] rotate-45 items-center justify-center text-center`}
+          >
+            <span
+              className={`font-extrabold uppercase text-white leading-none ${
+                accountHeroStatus.tone === 'red'
+                  ? 'text-[10px] tracking-[0.06em]'
+                  : 'text-[11.5px] tracking-[0.11em]'
+              }`}
             >
-              <span>{initials(displayName)}</span>
-              {avatar && <img src={avatar} alt={`${displayName} avatar`} className="absolute inset-0 h-full w-full object-cover" />}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">
-                  {displayName}
-                </h1>
-                {data.profile?.business_name && data.profile.business_name !== displayName && (
-                  <span className="text-[13px] font-medium text-[#6B7280] truncate">({data.profile.business_name})</span>
-                )}
-              </div>
-              <p className="mt-1 truncate text-[13px] text-[#4B5563]">
-                {account.username ? `@${account.username}` : 'No username set'}
-                {data.profile?.category ? ` · ${data.profile.category}` : ''}
-                {data.profile?.city ? ` · ${data.profile.city}` : ''}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <PlanBadgeWithIcon plan={data.profile?.plan} />
-            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[12px] font-semibold whitespace-nowrap ${statusPillCls}`}>
-              {moderationSummary.label}
+              {accountHeroStatus.label}
             </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3.5 min-w-0 pr-16 sm:pr-20">
+          <div
+            className={`relative flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full text-xl font-bold text-white shadow-sm ${planTheme.avatarRingClass}`}
+          >
+            <span>{initials(displayName)}</span>
+            {avatar && <img src={avatar} alt={`${displayName} avatar`} className="absolute inset-0 h-full w-full object-cover" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">
+                {displayName}
+              </h1>
+              <PlanBadgeWithIcon plan={data.profile?.plan} />
+            </div>
+            <p className="mt-1 truncate text-[13px] text-[#4B5563]">
+              {account.username ? `@${account.username}` : 'No username set'}
+              {data.profile?.business_name && data.profile.business_name !== displayName
+                ? ` · ${data.profile.business_name}`
+                : ''}
+              {data.profile?.category ? ` · ${data.profile.category}` : ''}
+              {data.profile?.city ? ` · ${data.profile.city}` : ''}
+            </p>
           </div>
         </div>
 
@@ -521,34 +555,29 @@ const AdminUserDetail: React.FC<{
           </span>
         </div>
 
-        {canModerate && (
-          <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+        {canModerate && data.profile?.id && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
-              className={`inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl text-[13px] font-semibold transition-colors ${
-                hasAnySuspension
-                  ? 'bg-[#FF3B30] text-white hover:bg-[#e0332a]'
-                  : 'bg-white/95 border border-[#FF3B30]/35 text-[#FF3B30] hover:bg-[#FFF5F5]'
+              onClick={toggleUserSuspension}
+              disabled={busy}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 h-11 rounded-xl text-[13px] font-semibold transition-all active:scale-[0.99] disabled:opacity-50 ${
+                isAccountSuspended
+                  ? 'bg-[#34C759] text-white hover:bg-[#2DB14E] shadow-[0_4px_12px_rgba(52,199,89,0.28)]'
+                  : 'bg-[#FFF5F5] border border-[#FF3B30]/30 text-[#D92D20] hover:bg-[#FFE5E5] shadow-[0_1px_2px_rgba(255,59,48,0.08)]'
               }`}
             >
-              <ShieldAlert className="h-4 w-4" />
-              {hasAnySuspension ? 'Manage Suspend' : 'Suspend Websites'}
+              {isAccountSuspended ? (
+                <Unlock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{busy ? 'Saving...' : isAccountSuspended ? 'Restore Account' : 'Lock Account'}</span>
             </button>
-
-            {data.profile?.id && (
-              <button
-                type="button"
-                onClick={toggleUserSuspension}
-                disabled={busy}
-                className={`inline-flex items-center justify-center px-4 h-10 rounded-xl text-[13px] font-semibold transition-colors disabled:opacity-50 ${
-                  isAccountSuspended
-                    ? 'bg-[#34C759] text-white hover:bg-[#2db14e]'
-                    : 'bg-white/95 border border-black/[0.08] text-[#1C1C1E] hover:bg-white'
-                }`}
-              >
-                {busy ? 'Saving...' : isAccountSuspended ? 'Restore Account' : 'Lock Account'}
-              </button>
+            {isAccountSuspended && (
+              <span className="text-[12px] font-medium text-[#B91C1C]">
+                Account locked · public access disabled
+              </span>
             )}
           </div>
         )}
@@ -558,7 +587,14 @@ const AdminUserDetail: React.FC<{
         <UserMetric icon={Globe2} label="Websites" value={data.websiteCount.toLocaleString('en-IN')} color="purple" />
         <UserMetric icon={Eye} label="Total Views" value={data.totalViews.toLocaleString('en-IN')} color="blue" />
         <UserMetric icon={BarChart3} label="Live / Draft" value={`${data.liveWebsiteCount} / ${data.draftWebsiteCount}`} color="green" />
-        <UserMetric icon={Moon} label="Night Mode" value={data.profile?.theme_mode === 'dark' ? 'On' : 'Off'} color="gray" />
+        <UserMetric
+          icon={ShieldAlert}
+          label="Suspended Sites"
+          value={suspendedWebsiteCount.toLocaleString('en-IN')}
+          color={suspendedWebsiteCount > 0 ? 'red' : 'gray'}
+          tone={suspendedWebsiteCount > 0 ? 'danger' : 'default'}
+          onClick={canModerate && data.websites.length > 0 ? () => setDrawerOpen(true) : undefined}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-start">

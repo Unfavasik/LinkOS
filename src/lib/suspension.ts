@@ -88,6 +88,35 @@ export function computeBusinessModerationSummary(
   };
 }
 
+export interface AccountHeroStatus {
+  status: 'live' | 'suspended';
+  label: 'Live' | 'Suspended';
+  tone: 'green' | 'red';
+}
+
+/**
+ * Account-level badge for the Admin User Detail hero card.
+ * Shows "Suspended" ONLY when the user's account itself is locked/suspended,
+ * never merely because individual websites are suspended.
+ */
+export function computeAccountHeroStatus(
+  profile?: Pick<ModerationProfileLike, 'is_suspended'> | null,
+): AccountHeroStatus {
+  if (profile?.is_suspended) {
+    return { status: 'suspended', label: 'Suspended', tone: 'red' };
+  }
+  return { status: 'live', label: 'Live', tone: 'green' };
+}
+
+/**
+ * Counts websites that are individually suspended (`website.is_suspended === true`).
+ */
+export function countSuspendedWebsites(
+  websites: Array<Pick<ModerationWebsiteLike, 'is_suspended'>>,
+): number {
+  return websites.filter((w) => Boolean(w.is_suspended)).length;
+}
+
 export function areAllWebsitesSelected(
   websites: Pick<ModerationWebsiteLike, 'id'>[],
   selectedIds: ReadonlySet<string> | string[],

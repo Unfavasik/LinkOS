@@ -1249,6 +1249,33 @@ button, input, textarea, select {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
+/* Admin user detail hero card diagonal top-right account status ribbons */
+.ios-status-ribbon--live {
+  background-color: #28B44B !important;
+  background-image: linear-gradient(135deg, #3ED868 0%, #28B44B 52%, #15803D 100%) !important;
+  color: #FFFFFF !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.46);
+  border-bottom: 1px solid rgba(20, 83, 45, 0.30);
+  box-shadow:
+    0 6px 14px -4px rgba(40, 180, 75, 0.46),
+    0 2px 5px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.46) !important;
+  text-shadow: 0 1px 2px rgba(20, 83, 45, 0.42);
+}
+
+.ios-status-ribbon--suspended {
+  background-color: #FF3B30 !important;
+  background-image: linear-gradient(135deg, #FF5E57 0%, #FF3B30 52%, #DC2626 100%) !important;
+  color: #FFFFFF !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.42);
+  border-bottom: 1px solid rgba(127, 29, 29, 0.32);
+  box-shadow:
+    0 6px 14px -4px rgba(220, 38, 38, 0.48),
+    0 2px 5px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  text-shadow: 0 1px 2px rgba(127, 29, 29, 0.44);
+}
+
 /* Crafted promotional badges (Bestseller, New, Hot, Popular, Trending) */
 .ios-promo-badge {
   backdrop-filter: blur(12px) saturate(160%);
