@@ -1,30 +1,29 @@
 -- LinkOS strict RLS hardening.
--- Applied to project clmjnwlicqqyyzqgmooy.
+-- Apply to current and legacy LinkOS schemas; missing optional tables are skipped.
 -- FORCE RLS ensures table owners are also subject to RLS policies.
 
 begin;
 
-alter table public.profiles force row level security;
-alter table public.templates force row level security;
-alter table public.products force row level security;
-alter table public.links force row level security;
-alter table public.analytics_events force row level security;
-alter table public.customers force row level security;
-alter table public.orders force row level security;
-alter table public.queue_entries force row level security;
-alter table public.admins force row level security;
-alter table public.admin_invites force row level security;
-alter table public.user_profiles force row level security;
-alter table public.support_tickets force row level security;
-alter table public.feedback force row level security;
-alter table public.websites force row level security;
-alter table public.website_revisions force row level security;
-alter table public.website_products force row level security;
-alter table public.website_messages force row level security;
-alter table public.website_bookings force row level security;
-alter table public.website_reviews force row level security;
-alter table public.website_domains force row level security;
-alter table public.website_analytics_events force row level security;
-alter table public.website_payments force row level security;
+do $$
+declare
+  v_table text;
+  v_tables text[] := array[
+    'profiles', 'user_profiles', 'products', 'links', 'analytics_events',
+    'customers', 'orders', 'queue_entries', 'admins', 'admin_invites',
+    'support_tickets', 'feedback', 'templates', 'guides', 'announcements',
+    'websites', 'user_notifications', 'needle_chats', 'saved_templates',
+    'plan_catalog', 'system_settings', 'account_deletion_requests',
+    'website_revisions', 'website_products', 'website_messages',
+    'website_bookings', 'website_reviews', 'website_domains',
+    'website_analytics_events', 'website_payments'
+  ];
+begin
+  foreach v_table in array v_tables loop
+    if to_regclass(format('public.%I', v_table)) is not null then
+      execute format('alter table public.%I enable row level security', v_table);
+      execute format('alter table public.%I force row level security', v_table);
+    end if;
+  end loop;
+end $$;
 
 commit;
