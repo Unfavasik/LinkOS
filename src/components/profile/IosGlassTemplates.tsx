@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { SiteFooter } from './TemplateSite';
@@ -146,12 +147,12 @@ async function submitFullStackRecord(
 ): Promise<GlassSubmissionRecord> {
   const now = new Date().toISOString();
   const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const targetProfileId = profile.owner_profile_id || profile.id;
+  const { orderTargetId, ownerProfileId } = resolveStorefrontSubmissionTargets(profile);
 
-  if (!isPreviewProfile(profile) && targetProfileId) {
+  if (!isPreviewProfile(profile) && orderTargetId) {
     const customer: Customer = {
       id: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      profile_id: targetProfileId,
+      profile_id: ownerProfileId,
       name: payload.customer_name,
       phone: payload.customer_phone,
       email: payload.customerEmail || '',
@@ -164,7 +165,7 @@ async function submitFullStackRecord(
 
     const order: Order = {
       id: orderId,
-      profile_id: targetProfileId,
+      profile_id: orderTargetId,
       customer_id: customer.id,
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,

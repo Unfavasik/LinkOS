@@ -40,6 +40,7 @@ import {
   IosStudioGlassLayout,
   IosFitnessGlassLayout,
 } from './IosGlassTemplates';
+import { WebsiteInquiryForm } from './WebsiteInquiryForm';
 
 interface TemplateSiteProps {
   profile: Profile;
@@ -194,62 +195,65 @@ export function SiteFooter({ profile }: { profile?: Profile }) {
   };
 
   return (
-    <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,rgba(128,128,128,0.16))]">
-      {profile && (
-        <div className={`${showLinkosBranding ? 'mb-3.5' : ''} flex flex-col items-center gap-0.5 px-4`}>
-          <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)] opacity-85">
-            Owner: {profile.business_name}
-          </p>
-          {profile.email && (
-            <a
-              href={`mailto:${profile.email}`}
-              className="text-[11px] opacity-65 hover:opacity-100 hover:underline transition-opacity"
-            >
-              {profile.email}
-            </a>
-          )}
-        </div>
-      )}
-      {showLinkosBranding && (
-        <div className="max-w-md mx-auto w-full px-4 flex items-center justify-between gap-3">
-          {isEmbeddedPreview ? (
-            <button
-              type="button"
-              onClick={() => navigateEmbed('/')}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
-            >
-              <span>Powered by</span>
-              <LinkosBrand tone="current" className="h-[1.15em]" />
-            </button>
-          ) : (
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity"
-            >
-              <span>Powered by</span>
-              <LinkosBrand tone="current" className="h-[1.15em]" />
-            </Link>
-          )}
+    <>
+      {profile && <WebsiteInquiryForm profile={profile} />}
+      <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,rgba(128,128,128,0.16))]">
+        {profile && (
+          <div className={`${showLinkosBranding ? 'mb-3.5' : ''} flex flex-col items-center gap-0.5 px-4`}>
+            <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)] opacity-85">
+              Owner: {profile.business_name}
+            </p>
+            {profile.email && (
+              <a
+                href={`mailto:${profile.email}`}
+                className="text-[11px] opacity-65 hover:opacity-100 hover:underline transition-opacity"
+              >
+                {profile.email}
+              </a>
+            )}
+          </div>
+        )}
+        {showLinkosBranding && (
+          <div className="max-w-md mx-auto w-full px-4 flex items-center justify-between gap-3">
+            {isEmbeddedPreview ? (
+              <button
+                type="button"
+                onClick={() => navigateEmbed('/')}
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
+              >
+                <span>Powered by</span>
+                <LinkosBrand tone="current" className="h-[1.15em]" />
+              </button>
+            ) : (
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity"
+              >
+                <span>Powered by</span>
+                <LinkosBrand tone="current" className="h-[1.15em]" />
+              </Link>
+            )}
 
-          {isEmbeddedPreview ? (
-            <button
-              type="button"
-              onClick={() => navigateEmbed('/templates')}
-              className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity cursor-pointer whitespace-nowrap"
-            >
-              Create your own page →
-            </button>
-          ) : (
-            <Link
-              to="/templates"
-              className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity whitespace-nowrap"
-            >
-              Create your own page →
-            </Link>
-          )}
-        </div>
-      )}
-    </footer>
+            {isEmbeddedPreview ? (
+              <button
+                type="button"
+                onClick={() => navigateEmbed('/templates')}
+                className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity cursor-pointer whitespace-nowrap"
+              >
+                Create your own page →
+              </button>
+            ) : (
+              <Link
+                to="/templates"
+                className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity whitespace-nowrap"
+              >
+                Create your own page →
+              </Link>
+            )}
+          </div>
+        )}
+      </footer>
+    </>
   );
 }
 

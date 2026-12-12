@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { ClothingRailHero, GarmentThumbnail } from '../ui/product-rail-gallery';
 import {
@@ -111,7 +112,7 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
   onShare,
 }) => {
   const { entitlements } = usePlanEntitlements(profile.plan);
-  const targetOwnerId = profile.owner_profile_id || profile.id;
+  const { orderTargetId, ownerProfileId: targetOwnerId } = resolveStorefrontSubmissionTargets(profile);
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -210,7 +211,7 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
     const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
     try {
-      if (!isPreviewMode(profile) && targetOwnerId) {
+      if (!isPreviewMode(profile) && orderTargetId) {
         const customer: Customer = {
           id: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           profile_id: targetOwnerId,
@@ -225,7 +226,7 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
         };
         const order: Order = {
           id: orderId,
-          profile_id: targetOwnerId,
+          profile_id: orderTargetId,
           customer_id: customer.id,
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim(),

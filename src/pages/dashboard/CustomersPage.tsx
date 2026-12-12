@@ -54,7 +54,16 @@ export const CustomersPage: React.FC = () => {
   }, [targetIdsKey, websitesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    loadCustomers();
+    void loadCustomers();
+    const refreshOnFocus = () => void loadCustomers();
+    const refreshTimer = window.setInterval(() => {
+      if (!document.hidden) void loadCustomers();
+    }, 30_000);
+    window.addEventListener('focus', refreshOnFocus);
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', refreshOnFocus);
+    };
   }, [loadCustomers]);
 
   const handleAddCustomer = async (e: React.FormEvent) => {

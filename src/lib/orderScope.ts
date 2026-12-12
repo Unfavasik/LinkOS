@@ -12,6 +12,53 @@ export interface OrderSourceInfo {
   slug?: string;
 }
 
+export interface StorefrontSubmissionProfile {
+  id?: string | null;
+  owner_profile_id?: string | null;
+}
+
+export interface WebsiteInquiryInput {
+  id: string;
+  name: string;
+  phone: string;
+  message: string;
+  createdAt: string;
+}
+
+/**
+ * Keep public submissions scoped to the rendered storefront while retaining
+ * the account profile ID for owner-only customer records.
+ */
+export function resolveStorefrontSubmissionTargets(profile: StorefrontSubmissionProfile): {
+  orderTargetId: string;
+  ownerProfileId: string;
+} {
+  const storefrontId = profile.id?.trim() || profile.owner_profile_id?.trim() || '';
+  const ownerProfileId = profile.owner_profile_id?.trim() || storefrontId;
+  return { orderTargetId: storefrontId, ownerProfileId };
+}
+
+/** Build a dashboard-visible order row for the universal website contact form. */
+export function buildWebsiteInquiryOrder(
+  profile: StorefrontSubmissionProfile,
+  inquiry: WebsiteInquiryInput,
+): Order | null {
+  const { orderTargetId } = resolveStorefrontSubmissionTargets(profile);
+  if (!orderTargetId) return null;
+  return {
+    id: inquiry.id,
+    profile_id: orderTargetId,
+    customer_name: inquiry.name.trim(),
+    customer_phone: inquiry.phone.trim(),
+    product_name: 'Website contact inquiry',
+    quantity: 1,
+    total_amount: 0,
+    notes: inquiry.message.trim(),
+    status: 'pending',
+    created_at: inquiry.createdAt,
+  };
+}
+
 /**
  * Collect unique non-empty owner target IDs across the user's primary profile
  * and every owned website (`websites.id`), preserving order.

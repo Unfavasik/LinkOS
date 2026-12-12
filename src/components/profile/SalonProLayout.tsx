@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { LinkItem, Product, Profile, QueueEntry, Review, ServiceItem } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
@@ -107,8 +108,8 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
   const isDark = (profile.theme_mode || 'dark') === 'dark';
   const accent = profile.accent_color || '#C8A165';
 
-  // Route bookings to the owner's real profile ID so bookings appear in Dashboard -> Queue & Orders
-  const bookingTargetId = profile.owner_profile_id || profile.id;
+  // Scope public bookings to this storefront; the owner dashboard includes all owned website IDs.
+  const { orderTargetId: bookingTargetId } = resolveStorefrontSubmissionTargets(profile);
 
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [queueLoading, setQueueLoading] = useState(true);

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Ticket, Clock, BellRing, CheckCircle2, Users, ChevronRight, X } from 'lucide-react';
 import { Profile, QueueEntry, ServiceItem } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 
 interface QueueWidgetProps {
   profile: Profile;
@@ -23,7 +24,7 @@ export const QueueWidget: React.FC<QueueWidgetProps> = ({ profile, queueLabel })
   const [notified, setNotified] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const targetProfileId = profile.owner_profile_id || profile.id;
+  const { orderTargetId: targetProfileId } = resolveStorefrontSubmissionTargets(profile);
 
   const refresh = () => {
     StorageService.fetchQueueEntries(targetProfileId)

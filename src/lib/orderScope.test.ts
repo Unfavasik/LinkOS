@@ -1,13 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildWebsiteInquiryOrder,
   buildOrderInsertCandidates,
   collectOwnedTargetIds,
   dedupeSortOrdersDesc,
   mergeCustomersWithOrders,
   resolveOrderSourceInfo,
+  resolveStorefrontSubmissionTargets,
 } from './orderScope';
 import type { Customer, Order } from '../types';
+
+test('storefront submissions use the generated website ID and keep the owner profile separate', () => {
+  assert.deepEqual(
+    resolveStorefrontSubmissionTargets({ id: 'site_generated', owner_profile_id: 'profile_owner' }),
+    { orderTargetId: 'site_generated', ownerProfileId: 'profile_owner' },
+  );
+  assert.deepEqual(
+    resolveStorefrontSubmissionTargets({ id: 'profile_legacy' }),
+    { orderTargetId: 'profile_legacy', ownerProfileId: 'profile_legacy' },
+  );
+});
+
+test('website contact form creates an order-scoped inquiry visible to the website owner', () => {
+  const inquiry = buildWebsiteInquiryOrder(
+    { id: 'site_generated', owner_profile_id: 'profile_owner' },
+    {
+      id: 'inq_1',
+      name: 'Ariya Sen',
+      phone: '+919876543210',
+      message: 'Please call me about an appointment.',
+      createdAt: '2026-12-12T12:31:00.000Z',
+    },
+  );
+
+  assert.equal(inquiry?.profile_id, 'site_generated');
+  assert.equal(inquiry?.product_name, 'Website contact inquiry');
+  assert.equal(inquiry?.notes, 'Please call me about an appointment.');
+  assert.equal(inquiry?.status, 'pending');
+  assert.equal(
+    buildWebsiteInquiryOrder({ id: '', owner_profile_id: '' }, {
+      id: 'inq_2',
+      name: 'Ariya Sen',
+      phone: '+919876543210',
+      message: 'Hello',
+      createdAt: '2026-12-12T12:31:00.000Z',
+    }),
+    null,
+  );
+});
 
 test('collectOwnedTargetIds includes profile id and all website ids without duplicates', () => {
   const ids = collectOwnedTargetIds('prof_test2', [

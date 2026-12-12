@@ -49,7 +49,16 @@ export const OrdersPage: React.FC = () => {
   }, [targetIdsKey, websitesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    loadOrders();
+    void loadOrders();
+    const refreshOnFocus = () => void loadOrders();
+    const refreshTimer = window.setInterval(() => {
+      if (!document.hidden) void loadOrders();
+    }, 30_000);
+    window.addEventListener('focus', refreshOnFocus);
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', refreshOnFocus);
+    };
   }, [loadOrders]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: Order['status']) => {
@@ -223,10 +232,14 @@ export const OrdersPage: React.FC = () => {
 
                         <div className="flex items-center gap-2 mt-1 text-[14px] text-[#3C3C43]">
                           <span className="font-medium text-[#1C1C1E]">{itemLabel}</span>
-                          <span className="text-[#C7C7CC]">·</span>
-                          <span className="font-semibold text-[#111827] tabular-nums">
-                            ₹{(order.total_amount ?? order.total ?? 0).toLocaleString()}
-                          </span>
+                          {itemLabel !== 'Website contact inquiry' && (
+                            <>
+                              <span className="text-[#C7C7CC]">·</span>
+                              <span className="font-semibold text-[#111827] tabular-nums">
+                                ₹{(order.total_amount ?? order.total ?? 0).toLocaleString()}
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         {order.notes && (
@@ -319,4 +332,3 @@ export const OrdersPage: React.FC = () => {
     </div>
   );
 };
-
