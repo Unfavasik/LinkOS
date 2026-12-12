@@ -60,6 +60,7 @@ interface WebsiteRow {
   name: string;
   slug: string;
   status: 'draft' | 'live';
+  is_suspended: boolean;
   content: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
@@ -148,7 +149,7 @@ async function fetchWebsites(): Promise<WebsiteRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data, error } = await supabase
     .from('websites')
-    .select('id, owner_id, template_id, name, slug, status, content, created_at, updated_at')
+    .select('id, owner_id, template_id, name, slug, status, is_suspended, content, created_at, updated_at')
     .order('updated_at', { ascending: false })
     .limit(500);
   if (error) throw error;
@@ -372,7 +373,7 @@ export const AdminUsersPage: React.FC = () => {
 
 export const AdminBusinessesPage: React.FC = () => {
   const { data: profiles, error, mutate } = useSWR('admin-businesses-full', fetchProfiles, { refreshInterval: 60_000 });
-  const { data: websites } = useSWR('admin-businesses-websites', fetchWebsites, { refreshInterval: 60_000 });
+  const { data: websites, mutate: mutateWebsites } = useSWR('admin-businesses-websites', fetchWebsites, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   // Support role gets read-only preview access (no suspend/verify actions).
@@ -406,6 +407,19 @@ export const AdminBusinessesPage: React.FC = () => {
       await mutate();
     } catch (e) {
       console.log('[v0] business update failed:', e);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const toggleWebsiteSuspension = async (site: WebsiteRow) => {
+    setBusyId(`website:${site.id}`);
+    try {
+      const { error: updateError } = await supabase!.from('websites').update({ is_suspended: !site.is_suspended }).eq('id', site.id);
+      if (updateError) throw updateError;
+      await mutateWebsites();
+    } catch (e) {
+      console.error('[LinkOS] website suspension update failed:', e);
     } finally {
       setBusyId(null);
     }
@@ -474,9 +488,14 @@ export const AdminBusinessesPage: React.FC = () => {
                     <td className={TD}>
                       <div className="max-w-[240px] space-y-1">
                         {(websitesByOwner.get(r.user_id) ?? []).length === 0 ? <span className="text-[12px] text-[#8E8E93]">No websites</span> : (websitesByOwner.get(r.user_id) ?? []).map((site) => (
-                          <a key={site.id} href={`/site/${site.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-[#007AFF] hover:underline">
-                            <ExternalLink className="h-3 w-3 shrink-0" /> <span className="truncate">{site.name || site.slug}</span>
-                          </a>
+                          <div key={site.id} className="flex items-center gap-1.5">
+                            <a href={`/site/${site.slug}`} target="_blank" rel="noreferrer" className={`flex min-w-0 items-center gap-1 truncate text-[12px] font-semibold hover:underline ${site.is_suspended ? 'text-[#FF3B30]' : 'text-[#007AFF]'}`}>
+                              <ExternalLink className="h-3 w-3 shrink-0" /> <span className="truncate">{site.name || site.slug}</span>
+                            </a>
+                            <button type="button" onClick={() => toggleWebsiteSuspension(site)} disabled={busyId === `website:${site.id}`} className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/10 disabled:opacity-50">
+                              {site.is_suspended ? 'Unsuspend' : 'Suspend'}
+                            </button>
+                          </div>
                         ))}
                       </div>
                     </td>
@@ -490,7 +509,7 @@ export const AdminBusinessesPage: React.FC = () => {
                             disabled={busyId === r.id}
                             className="px-2.5 py-1.5 rounded-lg text-[13px] font-medium border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50 transition-colors"
                           >
-                            {r.is_suspended ? 'Unsuspend' : 'Suspend'}
+                            {r.is_suspended ? 'Unsuspend all' : 'Suspend all'}
                           </button>
                           <button
                             type="button"

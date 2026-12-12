@@ -232,4 +232,8 @@ Admin business views show avatar, username, plan, suspension state, and each own
 
 Final validation completed: TypeScript check, Vite production build, and `git diff --check`. No commit or push had been performed before this requested GitHub deployment.
 
+The follow-up migration `20261212120000_website_level_suspension` is also live (version `20261212035932`). It adds database-enforced per-website suspension fields and manager-only moderation protection. Admins can suspend one website or all websites for a business; suspended websites are removed from public views and show a suspension message on their public URL.
+
+Supabase auth sessions use refresh-safe browser session storage so a signed-in user remains logged in after a page refresh. LinkOS application records are still not persisted in browser storage; only the authentication session uses this storage because Supabase requires a client-side session token to restore login.
+
 No `service_role` key or database password belongs in frontend environment variables.

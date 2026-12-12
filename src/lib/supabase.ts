@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { clientEnv } from './env';
+import { supabaseAuthStorage } from './volatileStorage';
 
 // Only browser-safe public variables are read via clientEnv.
 // Server-only secrets (SUPABASE_SERVICE_ROLE_KEY, SUPABASE_SECRET_KEY) belong
@@ -14,6 +15,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       auth: {
         persistSession: true,
         autoRefreshToken: true,
+        storage: supabaseAuthStorage,
       },
     })
   : null;

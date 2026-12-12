@@ -53,3 +53,7 @@ When an admin suspends a business, public profile and website views stop returni
 Supabase still reports warnings for intentionally callable SECURITY DEFINER helper/RBAC RPCs, including the public slug resolver and manager-guarded plan assignment; their SQL-side authorization and narrow return values remain authoritative. It also reports disabled leaked-password protection, an RLS initialization-plan performance warning, multiple permissive policies, and unused-index informational notices. These are not evidence that a Free user can bypass plan gates. Leaked-password protection should be enabled in the Supabase Auth dashboard.
 
 This work changed the working tree only. No commit or push was performed.
+
+## Regression fix: refresh login and per-website moderation
+
+The initial browser-storage cleanup also cleared Supabase's auth session, which caused logout after refresh. Supabase auth now uses refresh-safe browser session storage; application data remains non-persistent in browser storage. The live `website_level_suspension` migration adds manager-only `websites.is_suspended` fields and filtering, so admins can suspend one selected website or all websites owned by a business. Public views and slug resolution enforce the website-level state server-side.
