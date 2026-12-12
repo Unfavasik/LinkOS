@@ -5,6 +5,17 @@
 
 const DEFAULT_MAX_SIZE = 512;
 const DEFAULT_QUALITY = 0.85;
+const MAX_RAW_IMAGE_BYTES = 20 * 1024 * 1024;
+
+/** Raw input limit applied before browser-side WebP conversion. */
+export function getMaxRawImageBytes(): number {
+  return MAX_RAW_IMAGE_BYTES;
+}
+
+/** Images accepted by the conversion pipeline. Output is always WebP. */
+export function isSupportedImageFile(file: File): boolean {
+  return /^(image\/(jpeg|jpg|png|webp|svg\+xml|gif|bmp|avif))$/i.test(file.type);
+}
 
 async function loadImageSource(file: File): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {

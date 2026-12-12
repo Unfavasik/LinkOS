@@ -167,30 +167,16 @@ export default function PricingPage() {
 
   const handleChoosePlan = async (planId: string) => {
     if (planId === 'free' || updatingPlan) return;
-    setUpdatingPlan(true);
-    setStatusNotice(null);
-    try {
-      const next = await StorageService.updateUserPlan(planId);
-      setCurrentPlan(next);
-      setPurchased(next);
-    } finally {
-      setUpdatingPlan(false);
-    }
+    // A browser must never grant itself a paid plan. Paid-plan changes must
+    // come from a verified payment webhook/admin RPC, not localStorage or a
+    // direct profiles.update() call.
+    setStatusNotice('Secure checkout is not configured yet. Your plan was not changed.');
   };
 
   const handleConfirmCancelPlan = async () => {
     if (!confirmCancelPlan || updatingPlan) return;
-    setUpdatingPlan(true);
-    try {
-      const cancelledName = confirmCancelPlan.name;
-      const next = await StorageService.updateUserPlan('free');
-      setCurrentPlan(next);
-      setPurchased(null);
-      setConfirmCancelPlan(null);
-      setStatusNotice(`Your ${cancelledName} plan has been cancelled. Your account is now on the Free plan.`);
-    } finally {
-      setUpdatingPlan(false);
-    }
+    setStatusNotice('Plan changes are handled through secure billing. No account plan was changed.');
+    setConfirmCancelPlan(null);
   };
 
   return (

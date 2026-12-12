@@ -25,6 +25,7 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 
 export interface ProfileRow {
   id: string;
+  user_id: string;
   business_name: string | null;
   username: string | null;
   email: string | null;
@@ -85,7 +86,7 @@ interface UserDetailData {
 }
 
 const PROFILE_COLS =
-  'id, business_name, username, email, category, city, plan, verified, is_published, is_suspended, created_at, updated_at, logo_url, avatar_url';
+  'id, user_id, business_name, username, email, category, city, plan, verified, is_published, is_suspended, created_at, updated_at, logo_url, avatar_url';
 
 async function fetchProfiles(): Promise<ProfileRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
@@ -371,6 +372,7 @@ export const AdminUsersPage: React.FC = () => {
 
 export const AdminBusinessesPage: React.FC = () => {
   const { data: profiles, error, mutate } = useSWR('admin-businesses-full', fetchProfiles, { refreshInterval: 60_000 });
+  const { data: websites } = useSWR('admin-businesses-websites', fetchWebsites, { refreshInterval: 60_000 });
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   // Support role gets read-only preview access (no suspend/verify actions).
@@ -385,6 +387,16 @@ export const AdminBusinessesPage: React.FC = () => {
         )
       : list;
   }, [profiles, q]);
+
+  const websitesByOwner = useMemo(() => {
+    const grouped = new Map<string, WebsiteRow[]>();
+    (websites ?? []).forEach((site) => {
+      const current = grouped.get(site.owner_id) ?? [];
+      current.push(site);
+      grouped.set(site.owner_id, current);
+    });
+    return grouped;
+  }, [websites]);
 
   const toggleField = async (row: ProfileRow, field: 'is_suspended' | 'verified') => {
     setBusyId(row.id);
@@ -425,6 +437,7 @@ export const AdminBusinessesPage: React.FC = () => {
                   <th className={TH}>Category</th>
                   <th className={TH}>Plan</th>
                   <th className={TH}>Status</th>
+                  <th className={TH}>Websites</th>
                   <th className={TH}>Created</th>
                   <th className={TH}>Actions</th>
                 </tr>
@@ -435,10 +448,13 @@ export const AdminBusinessesPage: React.FC = () => {
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{i + 1}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2.5">
-                        <IosIcon icon={Store} color="purple" size="row" />
+                        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#AF52DE]/12 text-[12px] font-semibold text-[#AF52DE]">
+                          {initials(r.business_name || r.username || r.email)}
+                          {r.avatar_url && <img src={r.avatar_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                        </span>
                         <div className="leading-tight">
                           <p className="font-semibold text-[#1C1C1E]">{r.business_name || '—'}</p>
-                          <p className="text-[12px] text-[#6B7280]">{r.city || r.email || '—'}</p>
+                          <p className="text-[12px] text-[#6B7280]">{r.username ? `@${r.username}` : r.city || r.email || '—'}</p>
                         </div>
                       </div>
                     </td>
@@ -454,6 +470,15 @@ export const AdminBusinessesPage: React.FC = () => {
                       ) : (
                         <Badge tone="slate">Draft</Badge>
                       )}
+                    </td>
+                    <td className={TD}>
+                      <div className="max-w-[240px] space-y-1">
+                        {(websitesByOwner.get(r.user_id) ?? []).length === 0 ? <span className="text-[12px] text-[#8E8E93]">No websites</span> : (websitesByOwner.get(r.user_id) ?? []).map((site) => (
+                          <a key={site.id} href={`/site/${site.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-[#007AFF] hover:underline">
+                            <ExternalLink className="h-3 w-3 shrink-0" /> <span className="truncate">{site.name || site.slug}</span>
+                          </a>
+                        ))}
+                      </div>
                     </td>
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
                     <td className={TD}>

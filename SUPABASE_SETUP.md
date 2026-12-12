@@ -212,3 +212,24 @@ select email, role, is_active from public.admins;
 - কুয়েরি ২-এ সমস্ত LinkOS টেবিলে `rls_on = true` এবং `force_rls_on = true` দেখাবে।
 - কুয়েরি ৩-এ `enforce_website_plan_limits_trg`, `guard_linkos_profile_fields_trg`, `enforce_product_plan_limits_trg`, `guard_linkos_public_queue_insert_trg`, `guard_linkos_public_order_insert_trg`, এবং `guard_linkos_feedback_fields_trg` দেখাবে।
 - কুয়েরি ৪-এ ৩টি সিকিউর ভিউ (`public_profiles`, `public_websites`, `public_queue_entries`) এবং সমস্ত টেমপ্লেট (`salon-pro` সহ) দেখাবে।
+
+---
+
+## ৬. 2026-12-12 final hardening pass
+
+The connected production project `gbhtrermfcoeunjqykbg` has these migrations live:
+
+- `20261212100000_server_side_account_deletion_and_slug_resolution` (version `20261212030229`)
+- `20261212110000_admin_public_route_and_feature_permissions` (version `20261212030551`)
+
+The migrations add schema-compatible account deletion RPCs/table and public slug resolution, fix the security-invoker public-view permission error for the boolean `linkos_public_feature` helper, and add a minimal suspended-route result without exposing private owner data. The obsolete `queue_tokens` reference is not used.
+
+Configured Supabase is authoritative. Failed server writes are not reported as local success, and browser localStorage/sessionStorage is no longer used for application persistence. Legacy browser keys are cleared at startup; current-page compatibility state is volatile in-memory only.
+
+All supported image inputs (JPG/JPEG, PNG, WebP, SVG, GIF, BMP, and AVIF) are converted to WebP before image upload. Conversion failure aborts the upload. Product video remains `video/webm`.
+
+Admin business views show avatar, username, plan, suspension state, and each owned website as a direct link. Admin suspension hides public content and public routes display a dedicated “Site Suspended” message. Manager/admin authorization remains enforced by database policies.
+
+Final validation completed: TypeScript check, Vite production build, and `git diff --check`. No commit or push had been performed before this requested GitHub deployment.
+
+No `service_role` key or database password belongs in frontend environment variables.

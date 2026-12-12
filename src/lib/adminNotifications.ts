@@ -1,3 +1,4 @@
+import { volatileStorage } from './volatileStorage';
 import useSWR from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
 
@@ -20,12 +21,12 @@ export interface AdminNotification {
 const READ_KEY = 'linkos_admin_notifs_read_at';
 
 export function getLastReadAt(): number {
-  const v = Number(localStorage.getItem(READ_KEY));
+  const v = Number(volatileStorage.getItem(READ_KEY));
   return Number.isFinite(v) ? v : 0;
 }
 
 export function markAllRead(): void {
-  localStorage.setItem(READ_KEY, String(Date.now()));
+  volatileStorage.setItem(READ_KEY, String(Date.now()));
 }
 
 export function unreadCount(items: AdminNotification[]): number {

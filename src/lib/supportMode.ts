@@ -6,13 +6,14 @@
  * ticket queues without full-power tools in the way). The flag is per-browser
  * and never changes the admin's real role.
  */
+import { volatileStorage } from './volatileStorage';
 import { normalizeRole, type AdminRole } from './adminPermissions';
 
 const KEY = 'linkos_admin_support_mode_v1';
 
 export function isSupportModeActive(): boolean {
   try {
-    return localStorage.getItem(KEY) === 'on';
+    return volatileStorage.getItem(KEY) === 'on';
   } catch {
     return false;
   }
@@ -20,8 +21,8 @@ export function isSupportModeActive(): boolean {
 
 export function setSupportMode(on: boolean): void {
   try {
-    if (on) localStorage.setItem(KEY, 'on');
-    else localStorage.removeItem(KEY);
+    if (on) volatileStorage.setItem(KEY, 'on');
+    else volatileStorage.removeItem(KEY);
   } catch {
     /* storage unavailable — mode just won't persist */
   }

@@ -1,3 +1,4 @@
+import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { StorageService } from './storage';
 
@@ -70,7 +71,7 @@ const TICKET_PREFIX = '#LK-';
 
 function readLocal(): SupportTicket[] {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = volatileStorage.getItem(LS_KEY);
     return raw ? (JSON.parse(raw) as SupportTicket[]) : [];
   } catch {
     return [];
@@ -79,7 +80,7 @@ function readLocal(): SupportTicket[] {
 
 function writeLocal(tickets: SupportTicket[]) {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(tickets));
+    volatileStorage.setItem(LS_KEY, JSON.stringify(tickets));
   } catch {
     /* storage full — ignore */
   }
@@ -161,9 +162,9 @@ export async function submitSupportTicket(input: {
         metadata: { ticket_id: ticket.ticket_id, replies: [] },
       });
       if (!error) return ticket;
-      console.warn('[v0] support_tickets insert failed, saving locally:', error.message);
+      throw new Error(error.message || 'Could not submit support ticket to Supabase.');
     } catch (err) {
-      console.warn('[v0] support_tickets insert error:', err);
+      throw err instanceof Error ? err : new Error('Could not submit support ticket to Supabase.');
     }
   }
 
@@ -211,6 +212,7 @@ export async function fetchAllTickets(): Promise<SupportTicket[]> {
       console.warn('[v0] support_tickets fetch error:', err);
     }
   }
+  if (isSupabaseConfigured) return remote || [];
   if (!remote) return readLocal().sort((a, b) => b.created_at.localeCompare(a.created_at));
   // Keep any tickets that only exist locally (e.g. saved during an outage).
   const remoteIds = new Set(remote.map((t) => t.ticket_id));
@@ -259,11 +261,13 @@ export async function replyToTicket(
         if (!error && data) return rowToTicket(data as TicketRow);
         console.warn('[v0] support_tickets reply failed:', error?.message);
       }
+      throw new Error('Could not reply to support ticket in Supabase.');
     } catch (err) {
-      console.warn('[v0] support_tickets reply error:', err);
+      throw err instanceof Error ? err : new Error('Could not reply to support ticket in Supabase.');
     }
   }
 
+  if (isSupabaseConfigured) throw new Error('Could not reply to support ticket in Supabase.');
   // Local fallback
   const tickets = readLocal();
   const idx = tickets.findIndex((t) => t.ticket_id === ticketId);
@@ -286,10 +290,12 @@ export async function setTicketStatus(ticketId: string, status: TicketStatus): P
         .update({ status, updated_at: new Date().toISOString() })
         .eq('metadata->>ticket_id', ticketId);
       if (!error) return;
-    } catch {
-      /* fall through to local */
+      throw new Error(error.message || 'Could not update support ticket in Supabase.');
+    } catch (err) {
+      throw err instanceof Error ? err : new Error('Could not update support ticket in Supabase.');
     }
   }
+  if (isSupabaseConfigured) throw new Error('Could not update support ticket in Supabase.');
   const tickets = readLocal();
   const idx = tickets.findIndex((t) => t.ticket_id === ticketId);
   if (idx !== -1) {
@@ -351,11 +357,13 @@ export async function addUserReply(
         if (!error) return { ok: true };
         console.warn('[v0] support_tickets user reply failed:', error.message);
       }
+      throw new Error('Could not save user reply to support ticket in Supabase.');
     } catch (err) {
-      console.warn('[v0] support_tickets user reply error:', err);
+      throw err instanceof Error ? err : new Error('Could not save user reply to support ticket in Supabase.');
     }
   }
 
+  if (isSupabaseConfigured) throw new Error('Could not save user reply to support ticket in Supabase.');
   // Local fallback
   const local = readLocal();
   const idx = local.findIndex((t) => t.ticket_id === ticketId);

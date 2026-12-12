@@ -1,3 +1,4 @@
+import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { StorageService } from './storage';
 
@@ -47,7 +48,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function readLocal(): FeedbackItem[] {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = volatileStorage.getItem(LS_KEY);
     return raw ? (JSON.parse(raw) as FeedbackItem[]) : [];
   } catch {
     return [];
@@ -56,7 +57,7 @@ function readLocal(): FeedbackItem[] {
 
 function writeLocal(items: FeedbackItem[]) {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(items));
+    volatileStorage.setItem(LS_KEY, JSON.stringify(items));
   } catch {
     /* storage full — ignore */
   }
@@ -116,9 +117,9 @@ export async function submitFeedback(input: {
         status: item.status,
       });
       if (!error) return item;
-      console.warn('[v0] feedback insert failed, saving locally:', error.message);
+      throw new Error(error.message || 'Could not submit feedback to Supabase.');
     } catch (err) {
-      console.warn('[v0] feedback insert error:', err);
+      throw err instanceof Error ? err : new Error('Could not submit feedback to Supabase.');
     }
   }
 
@@ -144,6 +145,7 @@ export async function fetchAllFeedback(): Promise<FeedbackItem[]> {
       console.warn('[v0] feedback fetch error:', err);
     }
   }
+  if (isSupabaseConfigured) return remote || [];
   if (!remote) return readLocal().sort((a, b) => b.created_at.localeCompare(a.created_at));
   const remoteIds = new Set(remote.map((f) => f.id));
   const localOnly = readLocal().filter((f) => !remoteIds.has(f.id));
@@ -158,10 +160,12 @@ export async function setFeedbackStatus(id: string, status: FeedbackStatus): Pro
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id);
       if (!error) return;
-    } catch {
-      /* fall through to local */
+      throw new Error(error.message || 'Could not update feedback in Supabase.');
+    } catch (err) {
+      throw err instanceof Error ? err : new Error('Could not update feedback in Supabase.');
     }
   }
+  if (isSupabaseConfigured) throw new Error('Could not update feedback in Supabase.');
   const items = readLocal();
   const idx = items.findIndex((f) => f.id === id);
   if (idx !== -1) {
@@ -178,10 +182,12 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
         .update({ admin_response: response, status: 'reviewed', updated_at: new Date().toISOString() })
         .eq('id', id);
       if (!error) return;
-    } catch {
-      /* fall through to local */
+      throw new Error(error.message || 'Could not reply to feedback in Supabase.');
+    } catch (err) {
+      throw err instanceof Error ? err : new Error('Could not reply to feedback in Supabase.');
     }
   }
+  if (isSupabaseConfigured) throw new Error('Could not reply to feedback in Supabase.');
   const items = readLocal();
   const idx = items.findIndex((f) => f.id === id);
   if (idx !== -1) {

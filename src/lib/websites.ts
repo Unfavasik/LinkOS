@@ -300,9 +300,17 @@ export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecor
   return toRecord(data);
 }
 
+export async function isPublicSlugSuspended(slug: string): Promise<boolean> {
+  const clean = normalizePublicSlug(slug);
+  if (!isValidPublicSlug(clean) || !isSupabaseConfigured || !supabase) return false;
+  const { data, error } = await supabase.rpc('resolve_linkos_public_slug', { p_slug: clean });
+  return !error && !!data && typeof data === 'object' && (data as { kind?: string }).kind === 'suspended';
+}
+
 export type ResolvedPublicSlug =
   | { kind: 'website'; website: WebsiteRecord }
-  | { kind: 'profile'; profile: Profile };
+  | { kind: 'profile'; profile: Profile }
+  | { kind: 'suspended'; slug: string };
 
 /**
  * Resolve any public root slug (`/<slug>`) safely.
@@ -326,6 +334,9 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
         }
         if (payload.kind === 'profile' && payload.data) {
           return { kind: 'profile', profile: payload.data as unknown as Profile };
+        }
+        if (payload.kind === 'suspended') {
+          return { kind: 'suspended', slug: clean };
         }
       }
       if (!error && data === null) {

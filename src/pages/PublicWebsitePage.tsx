@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Globe, ArrowRight, ChevronRight } from 'lucide-react';
-import { fetchLiveWebsiteBySlug, resolvePublicCustomDomain } from '../lib/websites';
+import { fetchLiveWebsiteBySlug, isPublicSlugSuspended, resolvePublicCustomDomain } from '../lib/websites';
 import { StorageService } from '../lib/storage';
 import {
   displaySlugUrl,
@@ -35,6 +35,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
   const [links] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
   const [loading, setLoading] = useState(true);
+  const [isSuspended, setIsSuspended] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
@@ -80,6 +81,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
       setLoading(true);
       setProfile(null);
       setProducts([]);
+      setIsSuspended(false);
       if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
         return;
@@ -112,6 +114,8 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
           path: window.location.pathname,
           ...(normalizedDomain ? { custom_domain: normalizedDomain } : {}),
         }).catch(() => {});
+      } else if (!normalizedDomain && isMounted) {
+        setIsSuspended(await isPublicSlugSuspended(cleanSlug));
       }
       if (isMounted) setLoading(false);
     })();
@@ -134,13 +138,15 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
             <IosIcon icon={Globe} color="gray" size="feature" />
           </div>
           <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-            404 · Site Not Found
+            {isSuspended ? 'Site Suspended' : '404 · Site Not Found'}
           </p>
           <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
             {normalizedDomain ? 'Domain Not Connected' : 'Website Not Found'}
           </h1>
           <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
-            {normalizedDomain
+            {isSuspended
+              ? 'This website has been suspended by LinkOS administration. The page is temporarily unavailable.'
+              : normalizedDomain
               ? `The domain "${normalizedDomain}" is not verified or connected to a live published Linkos website yet.`
               : `No published website lives at "${requestedLabel}" — it may be unpublished, suspended, or the address may be incorrect.`}
           </p>

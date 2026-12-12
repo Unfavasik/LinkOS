@@ -7,6 +7,7 @@
  * "last read" timestamp so broadcast rows stay shareable across users.
  */
 
+import { volatileStorage } from './volatileStorage';
 import useSWR from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { StorageService } from './storage';
@@ -26,12 +27,12 @@ export interface UserNotification {
 const READ_KEY = 'linkos_user_notifs_read_at';
 
 export function getLastReadAt(): number {
-  const v = Number(localStorage.getItem(READ_KEY));
+  const v = Number(volatileStorage.getItem(READ_KEY));
   return Number.isFinite(v) ? v : 0;
 }
 
 export function markAllNotificationsRead(): void {
-  localStorage.setItem(READ_KEY, String(Date.now()));
+  volatileStorage.setItem(READ_KEY, String(Date.now()));
 }
 
 export function unreadCount(items: UserNotification[]): number {

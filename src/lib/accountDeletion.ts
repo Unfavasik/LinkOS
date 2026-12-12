@@ -1,3 +1,4 @@
+import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { StorageService } from './storage';
 
@@ -31,7 +32,7 @@ const LOCAL_KEY_PREFIX = 'linkos_account_deletion_req_v1:';
 
 function readLocalRequest(userId: string): AccountDeletionRequest | null {
   try {
-    const raw = window.localStorage.getItem(`${LOCAL_KEY_PREFIX}${userId}`);
+    const raw = volatileStorage.getItem(`${LOCAL_KEY_PREFIX}${userId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AccountDeletionRequest;
     if (parsed && parsed.status === 'pending') return parsed;
@@ -44,8 +45,8 @@ function readLocalRequest(userId: string): AccountDeletionRequest | null {
 function writeLocalRequest(userId: string, req: AccountDeletionRequest | null) {
   try {
     const key = `${LOCAL_KEY_PREFIX}${userId}`;
-    if (!req) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, JSON.stringify(req));
+    if (!req) volatileStorage.removeItem(key);
+    else volatileStorage.setItem(key, JSON.stringify(req));
   } catch {
     // Ignore storage quota / privacy mode errors
   }
@@ -137,12 +138,15 @@ export async function submitAccountDeletionRequest(input: {
       return record;
     }
 
-    if (error && !isMissingBackendObjectError(error)) {
+    if (error) {
       throw new Error(error.message || 'Could not schedule account deletion. Please try again.');
     }
   }
 
-  // Fallback when running without remote migration applied
+  if (isSupabaseConfigured) {
+    throw new Error('Account deletion service is unavailable. No local-only request was created.');
+  }
+
   const existing = readLocalRequest(actor.userId);
   if (existing) return existing;
 
@@ -177,11 +181,10 @@ export async function cancelAccountDeletionRequest(): Promise<void> {
       writeLocalRequest(actor.userId, null);
       return;
     }
-    if (!isMissingBackendObjectError(error)) {
-      throw new Error(error.message || 'Could not cancel the deletion request.');
-    }
+    throw new Error(error.message || 'Could not cancel the deletion request.');
   }
 
+  if (isSupabaseConfigured) throw new Error('Account deletion service is unavailable.');
   writeLocalRequest(actor.userId, null);
 }
 

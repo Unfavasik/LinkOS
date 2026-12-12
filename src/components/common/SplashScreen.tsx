@@ -1,3 +1,4 @@
+import { volatileSessionStorage } from '../../lib/volatileStorage';
 import React, { useEffect, useId, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -178,10 +179,10 @@ export const SPLASH_SKIP_ONCE_KEY = 'linkos-splash-skip-once';
 export const SplashScreen: React.FC = () => {
   const { pathname } = useLocation();
   const skipOnce = typeof window !== 'undefined'
-    && window.sessionStorage.getItem(SPLASH_SKIP_ONCE_KEY) === '1';
+    && volatileSessionStorage.getItem(SPLASH_SKIP_ONCE_KEY) === '1';
   const shouldShow = typeof window === 'undefined'
     ? true
-    : !skipOnce && window.sessionStorage.getItem('linkos-splash-seen') !== '1';
+    : !skipOnce && volatileSessionStorage.getItem('linkos-splash-seen') !== '1';
   const [phase, setPhase] = useState<'visible' | 'exiting' | 'done'>(() => {
     if (!isLinkosAppRoute(pathname) || !shouldShow) return 'done';
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -191,12 +192,12 @@ export const SplashScreen: React.FC = () => {
   });
 
   useEffect(() => {
-    if (skipOnce) window.sessionStorage.removeItem(SPLASH_SKIP_ONCE_KEY);
+    if (skipOnce) volatileSessionStorage.removeItem(SPLASH_SKIP_ONCE_KEY);
     if (phase !== 'visible') return;
     // Show the branded boot animation once per browser session. Keeping it out
     // of every route load prevents protected pages and screenshots from being
     // covered by a stale full-screen loading layer.
-    window.sessionStorage.setItem('linkos-splash-seen', '1');
+    volatileSessionStorage.setItem('linkos-splash-seen', '1');
     // The logo's last glow phase finishes at about 4 seconds. Keep the home
     // route covered until the animation is actually complete.
     const exitTimer = window.setTimeout(() => setPhase('exiting'), 4150);

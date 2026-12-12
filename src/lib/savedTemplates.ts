@@ -1,3 +1,4 @@
+import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 export interface SavedTemplate {
@@ -13,14 +14,14 @@ const LOCAL_KEY = 'linkos_saved_templates_local';
 
 function readLocal(): SavedTemplate[] {
   try {
-    return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    return JSON.parse(volatileStorage.getItem(LOCAL_KEY) || '[]');
   } catch {
     return [];
   }
 }
 
 function writeLocal(rows: SavedTemplate[]) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(rows));
+  volatileStorage.setItem(LOCAL_KEY, JSON.stringify(rows));
 }
 
 function localKey(userId: string, templateId: string) {
@@ -36,11 +37,10 @@ export async function fetchSavedTemplates(userId: string): Promise<SavedTemplate
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-      if (!error && data && data.length > 0) return data as SavedTemplate[];
-      // RLS returns an empty list (not an error) for sessions without a
-      // Supabase user — fall back to the local mirror when it has rows.
+      if (!error && data) return data as SavedTemplate[];
+      if (isSupabaseConfigured) return [];
     } catch {
-      // fall through to the local mirror
+      return [];
     }
   }
   return readLocal()
@@ -69,11 +69,8 @@ export async function toggleSavedTemplate(
 
   if (current) {
     if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('saved_templates').delete().eq('id', current.id);
-      } catch {
-        // keep going — the local mirror is updated regardless
-      }
+      const { error } = await supabase.from('saved_templates').delete().eq('id', current.id);
+      if (error) throw error;
     }
     writeLocal(readLocal().filter((row) => localKey(row.user_id, row.template_id) !== localKey(userId, templateId)));
     return false;
@@ -88,12 +85,8 @@ export async function toggleSavedTemplate(
     created_at: new Date().toISOString(),
   };
   if (isSupabaseConfigured && supabase) {
-    try {
-      const { error } = await supabase.from('saved_templates').insert(row);
-      if (error) throw error;
-    } catch {
-      // fall through to the local mirror
-    }
+    const { error } = await supabase.from('saved_templates').insert(row);
+    if (error) throw error;
   }
   writeLocal([row, ...readLocal().filter((r) => localKey(r.user_id, r.template_id) !== localKey(userId, templateId))]);
   return true;

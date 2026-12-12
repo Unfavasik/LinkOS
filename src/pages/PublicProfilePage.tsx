@@ -23,6 +23,7 @@ export const PublicProfilePage: React.FC = () => {
   const { username = 'anant' } = useParams<{ username: string }>();
   const cleanSlug = normalizePublicSlug(username);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isSuspended, setIsSuspended] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
@@ -74,6 +75,7 @@ export const PublicProfilePage: React.FC = () => {
       setProfile(null);
       setProducts([]);
       setLinks([]);
+      setIsSuspended(false);
       if (!isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
         return;
@@ -109,6 +111,11 @@ export const PublicProfilePage: React.FC = () => {
               path: window.location.pathname,
             }).catch(() => {});
           }
+          return;
+        }
+
+        if (resolved.kind === 'suspended') {
+          setIsSuspended(true);
           return;
         }
 
@@ -153,13 +160,15 @@ export const PublicProfilePage: React.FC = () => {
             <IosIcon icon={QrIcon} color="gray" size="feature" />
           </div>
           <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-            404 · Site Not Found
+            {isSuspended ? 'Site Suspended' : '404 · Site Not Found'}
           </p>
           <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
-            Business Page Not Found
+            {isSuspended ? 'Business Page Suspended' : 'Business Page Not Found'}
           </h1>
           <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
-            No published site lives at &ldquo;<span className="font-mono text-[#1C1C1E] break-all">{displaySlugUrl(cleanSlug || username)}</span>&rdquo; yet, or it may be unpublished or suspended.
+            {isSuspended
+              ? 'This business page has been suspended by LinkOS administration. The page is temporarily unavailable.'
+              : <>No published site lives at &ldquo;<span className="font-mono text-[#1C1C1E] break-all">{displaySlugUrl(cleanSlug || username)}</span>&rdquo; yet, or it may be unpublished or suspended.</>}
           </p>
 
           <div className="mt-6 space-y-2.5">
@@ -170,13 +179,13 @@ export const PublicProfilePage: React.FC = () => {
               <span>Back to Linkos</span>
               <ArrowRight className="w-4 h-4 text-white" />
             </Link>
-            <Link
+            {!isSuspended && <Link
               to={`/signup?username=${encodeURIComponent(cleanSlug || username)}`}
               className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
               <span className="truncate">Claim {displaySlugUrl(cleanSlug || username)}</span>
               <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />
-            </Link>
+            </Link>}
           </div>
         </div>
       </div>

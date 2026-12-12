@@ -1,3 +1,5 @@
+import { volatileSessionStorage } from './lib/volatileStorage';
+
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { mutate as mutateSWR } from 'swr';
@@ -146,7 +148,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       Promise.allSettled(tasks),
       new Promise<void>((resolve) => window.setTimeout(resolve, 4500)),
     ]);
-    window.sessionStorage.setItem(SPLASH_SKIP_ONCE_KEY, '1');
+    volatileSessionStorage.setItem(SPLASH_SKIP_ONCE_KEY, '1');
     window.location.reload();
   };
 

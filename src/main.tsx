@@ -5,7 +5,10 @@ import '@astryxdesign/core/astryx.css';
 import { Theme } from '@astryxdesign/core/theme';
 import { themes, defaultThemeSlug } from './astryx-themes';
 import App from './App.tsx';
+import { clearPersistedBrowserStorage } from './lib/volatileStorage';
 import './index.css';
+
+clearPersistedBrowserStorage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

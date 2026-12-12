@@ -1,7 +1,8 @@
 import { PlanTier, Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CUSTOMERS, DEMO_ORDERS } from '../data/demoData';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
-import { ensureWebp } from './imageConvert';
+import { volatileStorage } from './volatileStorage';
+import { ensureWebp, getMaxRawImageBytes, isSupportedImageFile } from './imageConvert';
 import { toUserProfilesRow, applyUserProfilesRow, type UserProfileRow } from './userProfiles';
 import { clearAdminCache } from './adminCache';
 import {
@@ -27,32 +28,32 @@ const STORAGE_KEYS = {
 };
 
 // Seed initial demo data if empty
-function initializeLocalStorage() {
+function initializeVolatileStorage() {
   if (typeof window === 'undefined') return;
 
-  if (!localStorage.getItem(STORAGE_KEYS.PROFILES)) {
-    localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify([DEMO_PROFILE]));
+  if (!volatileStorage.getItem(STORAGE_KEYS.PROFILES)) {
+    volatileStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify([DEMO_PROFILE]));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(DEMO_PRODUCTS));
+  if (!volatileStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
+    volatileStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(DEMO_PRODUCTS));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.LINKS)) {
-    localStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(DEMO_LINKS));
+  if (!volatileStorage.getItem(STORAGE_KEYS.LINKS)) {
+    volatileStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(DEMO_LINKS));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEMO_ANALYTICS_EVENTS));
+  if (!volatileStorage.getItem(STORAGE_KEYS.EVENTS)) {
+    volatileStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEMO_ANALYTICS_EVENTS));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.CUSTOMERS)) {
-    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(DEMO_CUSTOMERS));
+  if (!volatileStorage.getItem(STORAGE_KEYS.CUSTOMERS)) {
+    volatileStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(DEMO_CUSTOMERS));
   }
-  if (!localStorage.getItem(STORAGE_KEYS.ORDERS)) {
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(DEMO_ORDERS));
+  if (!volatileStorage.getItem(STORAGE_KEYS.ORDERS)) {
+    volatileStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(DEMO_ORDERS));
   }
   // NOTE: ACTIVE_USER is intentionally never seeded — visitors start logged
   // out and only a real login/signup sets the active user.
 }
 
-initializeLocalStorage();
+initializeVolatileStorage();
 
 export interface ActiveUser {
   id: string;
@@ -96,7 +97,7 @@ export const StorageService = {
   // --- AUTH / USER ---
   getActiveUser(): ActiveUser | null {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.ACTIVE_USER);
+      const data = volatileStorage.getItem(STORAGE_KEYS.ACTIVE_USER);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;
@@ -109,9 +110,9 @@ export const StorageService = {
       (previous?.id ?? null) !== (user?.id ?? null) ||
       (previous?.email?.toLowerCase() ?? null) !== (user?.email?.toLowerCase() ?? null);
     if (!user) {
-      localStorage.removeItem(STORAGE_KEYS.ACTIVE_USER);
+      volatileStorage.removeItem(STORAGE_KEYS.ACTIVE_USER);
     } else {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_USER, JSON.stringify(user));
+      volatileStorage.setItem(STORAGE_KEYS.ACTIVE_USER, JSON.stringify(user));
     }
     // A different account must never inherit the previous account's cached
     // admin verification.
@@ -119,45 +120,17 @@ export const StorageService = {
   },
 
   setUserPlan(plan: string) {
-    const normalized = normalizePlanTier(plan);
-    const user = this.getActiveUser();
-    if (user) this.setActiveUser({ ...user, plan: normalized });
-    try {
-      const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
-      if (profilesStr && user) {
-        const profiles: Profile[] = JSON.parse(profilesStr);
-        let changed = false;
-        const updated = profiles.map((p) => {
-          if (p.user_id === user.id || (user.username && p.username === user.username)) {
-            changed = true;
-            return { ...p, plan: normalized };
-          }
-          return p;
-        });
-        if (changed) {
-          localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(updated));
-        }
-      }
-    } catch {
-      // ignore local sync failure
-    }
+    void plan;
+    throw new Error('Plan changes are server-controlled and cannot be made in the browser.');
   },
 
   async updateUserPlan(plan: string): Promise<PlanTier> {
-    const normalized = normalizePlanTier(plan);
-    this.setUserPlan(normalized);
-    const user = this.getActiveUser();
-    if (isSupabaseConfigured && supabase && user?.id) {
-      try {
-        await supabase
-          .from('profiles')
-          .update({ plan: normalized, updated_at: new Date().toISOString() })
-          .eq('user_id', user.id);
-      } catch (err) {
-        console.warn('Supabase plan update failed, local plan updated:', err);
-      }
-    }
-    return normalized;
+    // Paid entitlements are authoritative in Supabase and must only be
+    // changed by a verified billing webhook or the manager-only RPC. Keeping
+    // this method non-mutating prevents DevTools/volatileStorage/API tampering.
+    void plan;
+    const current = normalizePlanTier(this.getActiveUser()?.plan);
+    throw new Error(`Plan changes are server-controlled. Current plan: ${current}.`);
   },
 
   loginDemoUser(): Profile {
@@ -182,7 +155,7 @@ export const StorageService = {
     }
 
     // 2. Existing Local Profile match by email or username or phone
-    const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+    const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
     const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
     const existingProfile = profiles.find(
       (p) =>
@@ -278,7 +251,7 @@ export const StorageService = {
     }
 
     try {
-      const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+      const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
       const found = profiles.find((p) => p.username.toLowerCase() === cleanUsername);
       return found || null;
@@ -338,7 +311,7 @@ export const StorageService = {
     }
 
     try {
-      const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+      const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
       const match = profiles.find((p) => p.user_id === user.id || (user.username && p.username === user.username));
       if (match) {
@@ -379,7 +352,7 @@ export const StorageService = {
         updated_at: new Date().toISOString(),
       };
       profiles.push(defaultProfile);
-      localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+      volatileStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
       // Sync to Supabase in the background without recursively calling getCurrentUserProfile.
       if (isSupabaseConfigured && supabase) {
         void this.saveProfile(defaultProfile, { skipExistingLookup: true }).catch(() => undefined);
@@ -392,7 +365,7 @@ export const StorageService = {
 
   findLocalProfile(user: ActiveUser): Profile | null {
     try {
-      const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+      const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [];
       return profiles.find((p) => p.user_id === user.id || p.username === user.username) || null;
     } catch {
@@ -539,7 +512,7 @@ export const StorageService = {
       if (profileChecked) return true;
     }
 
-    const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+    const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
     const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
     const existing = profiles.find(
       (p) => p.username.toLowerCase() === clean && p.id !== currentProfileId
@@ -696,15 +669,15 @@ export const StorageService = {
   ) {
     throw err;
   }
-  console.warn('Supabase saveProfile error, saving locally:', err);
+    throw err instanceof Error ? err : new Error('Could not save profile to Supabase.');
   }
   }
 
-  this.saveProfileLocal(sanitized);
-  if (isSupabaseConfigured && supabase) {
-  // Local save succeeded but the profiles table failed — still sync user_profiles.
-  await this.saveUserProfile(sanitized);
+  if (isSupabaseConfigured) {
+    throw new Error('Could not save profile to Supabase. No local-only profile was created.');
   }
+
+  this.saveProfileLocal(sanitized);
   return sanitized;
   },
 
@@ -812,7 +785,7 @@ export const StorageService = {
   },
 
   saveProfileLocal(profile: Profile) {
-    const profilesStr = localStorage.getItem(STORAGE_KEYS.PROFILES);
+    const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
     let profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
     const index = profiles.findIndex((p) => p.id === profile.id || p.username === profile.username);
     if (index >= 0) {
@@ -820,7 +793,7 @@ export const StorageService = {
     } else {
       profiles.push(profile);
     }
-    localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+    volatileStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
 
     // Update active user username if matched
     const active = this.getActiveUser();
@@ -846,9 +819,10 @@ export const StorageService = {
       } catch (err) {
         console.warn('Supabase getProducts error:', err);
       }
+      return [];
     }
 
-    const productsStr = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    const productsStr = volatileStorage.getItem(STORAGE_KEYS.PRODUCTS);
     const products: Product[] = productsStr ? JSON.parse(productsStr) : DEMO_PRODUCTS;
     return products
       .filter((p) => p.profile_id === profileId)
@@ -892,8 +866,9 @@ export const StorageService = {
           return data as Product;
         }
       } catch (err) {
-        console.warn('Supabase saveProduct error, using local:', err);
+        console.warn('Supabase saveProduct error:', err);
       }
+      throw new Error('Could not save product to Supabase. No local-only product was created.');
     }
 
     this.saveProductLocal(sanitized);
@@ -901,7 +876,7 @@ export const StorageService = {
   },
 
   saveProductLocal(product: Product) {
-    const productsStr = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    const productsStr = volatileStorage.getItem(STORAGE_KEYS.PRODUCTS);
     let products: Product[] = productsStr ? JSON.parse(productsStr) : DEMO_PRODUCTS;
     const index = products.findIndex((p) => p.id === product.id);
     if (index >= 0) {
@@ -909,22 +884,23 @@ export const StorageService = {
     } else {
       products.push(product);
     }
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+    volatileStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
   },
 
   async deleteProduct(productId: string): Promise<void> {
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.from('products').delete().eq('id', productId);
-      } catch {
-        // Continue to local
+        const { error } = await supabase.from('products').delete().eq('id', productId);
+        if (error) throw error;
+      } catch (err) {
+        throw err instanceof Error ? err : new Error('Could not delete product from Supabase.');
       }
     }
 
-    const productsStr = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    const productsStr = volatileStorage.getItem(STORAGE_KEYS.PRODUCTS);
     let products: Product[] = productsStr ? JSON.parse(productsStr) : DEMO_PRODUCTS;
     products = products.filter((p) => p.id !== productId);
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+    volatileStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
   },
 
   // --- LINKS ---
@@ -937,12 +913,11 @@ export const StorageService = {
           .eq('profile_id', profileId)
           .order('sort_order', { ascending: true });
         if (!error && data) return data as LinkItem[];
-      } catch {
-        // Fallback
-      }
+      } catch { /* handled by the fail-closed return below */ }
+      return [];
     }
 
-    const linksStr = localStorage.getItem(STORAGE_KEYS.LINKS);
+    const linksStr = volatileStorage.getItem(STORAGE_KEYS.LINKS);
     const links: LinkItem[] = linksStr ? JSON.parse(linksStr) : DEMO_LINKS;
     return links
       .filter((l) => l.profile_id === profileId)
@@ -961,9 +936,8 @@ export const StorageService = {
           this.saveLinkLocal(data as LinkItem);
           return data as LinkItem;
         }
-      } catch {
-        // Local
-      }
+      } catch { /* handled by the fail-closed error below */ }
+      throw new Error('Could not save link to Supabase. No local-only link was created.');
     }
 
     this.saveLinkLocal(link);
@@ -971,7 +945,7 @@ export const StorageService = {
   },
 
   saveLinkLocal(link: LinkItem) {
-    const linksStr = localStorage.getItem(STORAGE_KEYS.LINKS);
+    const linksStr = volatileStorage.getItem(STORAGE_KEYS.LINKS);
     let links: LinkItem[] = linksStr ? JSON.parse(linksStr) : DEMO_LINKS;
     const index = links.findIndex((l) => l.id === link.id);
     if (index >= 0) {
@@ -979,20 +953,19 @@ export const StorageService = {
     } else {
       links.push(link);
     }
-    localStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(links));
+    volatileStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(links));
   },
 
   async deleteLink(linkId: string): Promise<void> {
     if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('links').delete().eq('id', linkId);
-      } catch {}
+      const { error } = await supabase.from('links').delete().eq('id', linkId);
+      if (error) throw error;
     }
 
-    const linksStr = localStorage.getItem(STORAGE_KEYS.LINKS);
+    const linksStr = volatileStorage.getItem(STORAGE_KEYS.LINKS);
     let links: LinkItem[] = linksStr ? JSON.parse(linksStr) : DEMO_LINKS;
     links = links.filter((l) => l.id !== linkId);
-    localStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(links));
+    volatileStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(links));
   },
 
   // --- ANALYTICS TRACKING ---
@@ -1006,22 +979,20 @@ export const StorageService = {
     };
 
     if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('analytics_events').insert(event);
-      } catch (err) {
-        console.warn('Supabase analytics insert error:', err);
-      }
+      const { error } = await supabase.from('analytics_events').insert(event);
+      if (error) throw error;
+      return;
     }
 
     try {
-      const eventsStr = localStorage.getItem(STORAGE_KEYS.EVENTS);
+      const eventsStr = volatileStorage.getItem(STORAGE_KEYS.EVENTS);
       const events: AnalyticsEvent[] = eventsStr ? JSON.parse(eventsStr) : DEMO_ANALYTICS_EVENTS;
       events.push(event);
       // Keep recent 1000 events in local storage to prevent size explosion
       if (events.length > 1000) {
         events.splice(0, events.length - 1000);
       }
-      localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+      volatileStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
     } catch {
       // ignore
     }
@@ -1046,14 +1017,15 @@ export const StorageService = {
           .select('*')
           .eq('profile_id', profileId)
           .order('created_at', { ascending: false });
-        if (!error && data) {
-          events = data as AnalyticsEvent[];
-        }
+        if (!error && data) events = data as AnalyticsEvent[];
       } catch {}
+      if (events.length === 0) {
+        return { events: [], totalViews: 0, whatsappClicks: 0, callClicks: 0, directionsClicks: 0, productClicks: 0, linkClicks: 0, qrVisits: 0 };
+      }
     }
 
     if (events.length === 0) {
-      const eventsStr = localStorage.getItem(STORAGE_KEYS.EVENTS);
+      const eventsStr = volatileStorage.getItem(STORAGE_KEYS.EVENTS);
       const allEvents: AnalyticsEvent[] = eventsStr ? JSON.parse(eventsStr) : DEMO_ANALYTICS_EVENTS;
       events = allEvents.filter((e) => e.profile_id === profileId);
     }
@@ -1144,9 +1116,10 @@ export const StorageService = {
           .order('created_at', { ascending: false });
         if (!error && data) return data as Customer[];
       } catch {}
+      return [];
     }
 
-    const str = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+    const str = volatileStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     const customers: Customer[] = str ? JSON.parse(str) : DEMO_CUSTOMERS;
     return customers.filter((c) => c.profile_id === profileId);
   },
@@ -1164,6 +1137,7 @@ export const StorageService = {
           return data as Customer;
         }
       } catch {}
+      throw new Error('Could not save customer to Supabase. No local-only customer was created.');
     }
 
     this.saveCustomerLocal(customer);
@@ -1171,7 +1145,7 @@ export const StorageService = {
   },
 
   saveCustomerLocal(customer: Customer) {
-    const str = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+    const str = volatileStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     let customers: Customer[] = str ? JSON.parse(str) : DEMO_CUSTOMERS;
     const idx = customers.findIndex((c) => c.id === customer.id);
     if (idx >= 0) {
@@ -1179,7 +1153,7 @@ export const StorageService = {
     } else {
       customers.unshift(customer);
     }
-    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
+    volatileStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
   },
 
   async getOrders(profileId: string): Promise<Order[]> {
@@ -1192,35 +1166,33 @@ export const StorageService = {
           .order('created_at', { ascending: false });
         if (!error && data) return data as Order[];
       } catch {}
+      return [];
     }
 
-    const str = localStorage.getItem(STORAGE_KEYS.ORDERS);
+    const str = volatileStorage.getItem(STORAGE_KEYS.ORDERS);
     const orders: Order[] = str ? JSON.parse(str) : DEMO_ORDERS;
     return orders.filter((o) => o.profile_id === profileId);
   },
 
   async updateOrderStatus(orderId: string, status: Order['status']): Promise<void> {
     if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('orders').update({ status }).eq('id', orderId);
-      } catch {}
+      const { error } = await supabase.from('orders').update({ status }).eq('id', orderId);
+      if (error) throw error;
+      return;
     }
 
-    const str = localStorage.getItem(STORAGE_KEYS.ORDERS);
+    const str = volatileStorage.getItem(STORAGE_KEYS.ORDERS);
     let orders: Order[] = str ? JSON.parse(str) : DEMO_ORDERS;
     orders = orders.map((o) => (o.id === orderId ? { ...o, status } : o));
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    volatileStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
   },
 
   async createOrder(order: Order): Promise<Order> {
     if (isSupabaseConfigured && supabase) {
-      try {
-        const { error } = await supabase.from('orders').insert(order);
-        if (!error) {
-          this.saveOrderLocal(order);
-          return order;
-        }
-      } catch {}
+      const { error } = await supabase.from('orders').insert(order);
+      if (error) throw error;
+      this.saveOrderLocal(order);
+      return order;
     }
 
     this.saveOrderLocal(order);
@@ -1228,25 +1200,25 @@ export const StorageService = {
   },
 
   saveOrderLocal(order: Order) {
-    const str = localStorage.getItem(STORAGE_KEYS.ORDERS);
+    const str = volatileStorage.getItem(STORAGE_KEYS.ORDERS);
     const orders: Order[] = str ? JSON.parse(str) : DEMO_ORDERS;
     orders.unshift(order);
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    volatileStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
   },
 
   resetToDemo() {
-    localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify([DEMO_PROFILE]));
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(DEMO_PRODUCTS));
-    localStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(DEMO_LINKS));
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEMO_ANALYTICS_EVENTS));
-    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(DEMO_CUSTOMERS));
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(DEMO_ORDERS));
+    volatileStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify([DEMO_PROFILE]));
+    volatileStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(DEMO_PRODUCTS));
+    volatileStorage.setItem(STORAGE_KEYS.LINKS, JSON.stringify(DEMO_LINKS));
+    volatileStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEMO_ANALYTICS_EVENTS));
+    volatileStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(DEMO_CUSTOMERS));
+    volatileStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(DEMO_ORDERS));
     this.loginDemoUser();
   },
 
   // --- LIVE QUEUE / TOKENS ---
   getQueueEntries(profileId: string): QueueEntry[] {
-    const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
     const all: QueueEntry[] = str ? JSON.parse(str) : [];
     const today = new Date().toDateString();
     return all
@@ -1256,13 +1228,13 @@ export const StorageService = {
 
   saveQueueEntriesLocal(profileId: string, entries: QueueEntry[]) {
     try {
-      const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+      const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
       const all: QueueEntry[] = str ? JSON.parse(str) : [];
       const today = new Date().toDateString();
       const others = all.filter(
         (e) => !(e.profile_id === profileId && new Date(e.created_at).toDateString() === today),
       );
-      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([...others, ...entries]));
+      volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify([...others, ...entries]));
     } catch {
       // ignore local quota errors
     }
@@ -1325,7 +1297,7 @@ export const StorageService = {
       }
 
       if (error || !Array.isArray(data)) {
-        return localEntries;
+        return [];
       }
 
       // Build photo/price lookup from local entries & today's orders (fallback when DB migration hasn't added customer_photo column yet)
@@ -1368,7 +1340,7 @@ export const StorageService = {
       this.saveQueueEntriesLocal(profileId, merged);
       return merged;
     } catch {
-      return localEntries;
+      return [];
     }
   },
 
@@ -1383,7 +1355,7 @@ export const StorageService = {
       service_price?: number;
     },
   ): QueueEntry {
-    const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
     const all: QueueEntry[] = str ? JSON.parse(str) : [];
     const today = new Date().toDateString();
     const todaysForProfile = all.filter(
@@ -1405,8 +1377,8 @@ export const StorageService = {
       updated_at: now,
     };
     all.push(entry);
-    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
-    localStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
+    volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
+    volatileStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
     return entry;
   },
 
@@ -1441,11 +1413,11 @@ export const StorageService = {
     };
 
     // Save locally immediately so the customer gets an instant turn pass
-    const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
     const all: QueueEntry[] = str ? JSON.parse(str) : [];
     all.push(entry);
-    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
-    localStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
+    volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
+    volatileStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
 
     // Also mirror as a Salon Booking Order so it shows up in the owner's Dashboard -> Orders
     const order: Order = {
@@ -1495,10 +1467,11 @@ export const StorageService = {
         const { error } = await supabase.from('queue_entries').insert(fullPayload);
         if (error) {
           const { customer_photo: _p, service_price: _sp, ...basePayload } = fullPayload;
-          await supabase.from('queue_entries').insert(basePayload);
+          const retry = await supabase.from('queue_entries').insert(basePayload);
+          if (retry.error) throw retry.error;
         }
       } catch (err) {
-        console.warn('Supabase queue insert fallback:', err);
+        throw err instanceof Error ? err : new Error('Could not create queue entry in Supabase.');
       }
 
       // 2. Persist booking order in Supabase (items jsonb always stores photo & token even before migration)
@@ -1520,10 +1493,11 @@ export const StorageService = {
         const { error } = await supabase.from('orders').insert(fullOrderPayload);
         if (error) {
           const { customer_photo: _op, token: _ot, ...baseOrderPayload } = fullOrderPayload;
-          await supabase.from('orders').insert(baseOrderPayload);
+          const retry = await supabase.from('orders').insert(baseOrderPayload);
+          if (retry.error) throw retry.error;
         }
       } catch (err) {
-        console.warn('Supabase salon order insert fallback:', err);
+        throw err instanceof Error ? err : new Error('Could not create booking order in Supabase.');
       }
     }
 
@@ -1531,14 +1505,14 @@ export const StorageService = {
   },
 
   updateQueueEntry(profileId: string, entryId: string, status: QueueEntryStatus): QueueEntry | undefined {
-    const str = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
     const all: QueueEntry[] = str ? JSON.parse(str) : [];
     const entry = all.find((e) => e.id === entryId);
     if (entry) {
       entry.status = status;
       entry.updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
-      if (status === 'done') localStorage.removeItem(`linkos_my_ticket_${profileId}`);
+      volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
+      if (status === 'done') volatileStorage.removeItem(`linkos_my_ticket_${profileId}`);
     }
     return entry;
   },
@@ -1590,11 +1564,11 @@ export const StorageService = {
   },
 
   getMyTicketId(profileId: string): string | null {
-    return localStorage.getItem(`linkos_my_ticket_${profileId}`);
+    return volatileStorage.getItem(`linkos_my_ticket_${profileId}`);
   },
 
   clearMyTicket(profileId: string) {
-    localStorage.removeItem(`linkos_my_ticket_${profileId}`);
+    volatileStorage.removeItem(`linkos_my_ticket_${profileId}`);
   },
 
   async compressCustomerPhoto(file: File, onProgress?: (pct: number) => void): Promise<string> {
@@ -1658,15 +1632,14 @@ export const StorageService = {
   },
 
   // --- FILE UPLOAD ---
-  async uploadImage(file: File, bucket: 'logos' | 'products' | 'avatars' = 'products', onProgress?: (pct: number) => void): Promise<string> {
+  async uploadImage(file: File, bucket: 'logos' | 'products' | 'avatars' | 'covers' | 'site-assets' = 'products', onProgress?: (pct: number) => void): Promise<string> {
     // Validate file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
-    if (!validTypes.includes(file.type)) {
-      throw new Error('Unsupported image format. Please upload JPG, PNG, WEBP, or SVG.');
+    if (!isSupportedImageFile(file)) {
+      throw new Error('Unsupported image format. Please upload a supported image such as JPG, PNG, WebP, SVG, GIF, BMP, or AVIF.');
     }
 
-    // Validate size (max 5MB)
-    const maxSize = 5 * 1024 * 1024;
+    // Validate raw input size before browser-side conversion.
+    const maxSize = getMaxRawImageBytes();
     if (file.size > maxSize) {
       throw new Error('Image size exceeds 5MB. Please choose a smaller image.');
     }
@@ -1696,7 +1669,10 @@ export const StorageService = {
           return data.publicUrl;
         }
       } catch (err) {
-        console.warn('Supabase storage upload failed, falling back to local file reader:', err);
+        // In a configured production backend, never persist a local data URL
+        // after a failed server upload. That would bypass storage policies and
+        // make the UI appear successful while Supabase has no media record.
+        throw err instanceof Error ? err : new Error('Supabase image upload failed.');
       }
     }
 
@@ -1817,7 +1793,7 @@ export const StorageService = {
           return data.publicUrl;
         }
       } catch (err) {
-        console.warn('Supabase video upload failed, falling back to local file reader:', err);
+        throw err instanceof Error ? err : new Error('Supabase video upload failed.');
       }
     }
 
