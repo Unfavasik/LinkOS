@@ -72,7 +72,8 @@ async function fetchMyNotifications(): Promise<UserNotification[]> {
 /** Hook for the dashboard bell and the notifications page. */
 export function useUserNotifications() {
   const { data, isLoading, mutate } = useSWR<UserNotification[]>('user-notifications', fetchMyNotifications, {
-    refreshInterval: 60_000,
+    refreshInterval: 15_000,
+    revalidateOnFocus: true,
   });
   const items = data ?? [];
   return { items, unread: unreadCount(items), isLoading, refresh: mutate };

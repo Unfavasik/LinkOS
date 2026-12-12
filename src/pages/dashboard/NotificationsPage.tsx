@@ -66,7 +66,7 @@ export const NotificationsPage: React.FC = () => {
                 Notifications
               </h1>
               <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Updates from the Linkos team — announcements, tips, and account alerts.
+                New storefront orders, bookings, contact inquiries, and LinkOS updates.
               </p>
             </div>
           </div>
@@ -97,7 +97,7 @@ export const NotificationsPage: React.FC = () => {
                 No notifications yet
               </p>
               <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
-                Announcements and messages from the team will show up here.
+                Website orders, bookings, customer inquiries, and LinkOS updates will show up here.
               </p>
             </div>
           ) : (
