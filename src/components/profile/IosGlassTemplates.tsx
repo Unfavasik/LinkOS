@@ -146,11 +146,12 @@ async function submitFullStackRecord(
 ): Promise<GlassSubmissionRecord> {
   const now = new Date().toISOString();
   const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const targetProfileId = profile.owner_profile_id || profile.id;
 
-  if (!isPreviewProfile(profile)) {
+  if (!isPreviewProfile(profile) && targetProfileId) {
     const customer: Customer = {
       id: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      profile_id: profile.id,
+      profile_id: targetProfileId,
       name: payload.customer_name,
       phone: payload.customer_phone,
       email: payload.customerEmail || '',
@@ -163,7 +164,7 @@ async function submitFullStackRecord(
 
     const order: Order = {
       id: orderId,
-      profile_id: profile.id,
+      profile_id: targetProfileId,
       customer_id: customer.id,
       customer_name: payload.customer_name,
       customer_phone: payload.customer_phone,
@@ -176,10 +177,8 @@ async function submitFullStackRecord(
       created_at: now,
     };
 
-    await Promise.all([
-      StorageService.saveCustomer(customer).catch(() => null),
-      StorageService.createOrder(order).catch(() => null),
-    ]);
+    StorageService.saveCustomer(customer).catch(() => null);
+    await StorageService.createOrder(order);
   }
 
   return {
@@ -713,6 +712,7 @@ export const IosClinicGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const [patientPhone, setPatientPhone] = useState('');
   const [bookingRef, setBookingRef] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<GlassSubmissionRecord[]>([]);
 
   const filteredTreatments = useMemo(() => {
@@ -737,24 +737,34 @@ export const IosClinicGlassLayout: React.FC<IosGlassLayoutProps> = ({
     e.preventDefault();
     if (!patientName.trim() || !patientPhone.trim()) return;
     setSubmitting(true);
+    setBookingError(null);
     const ref = `APT-${Math.floor(1000 + Math.random() * 9000)}`;
     const matched = products.find((p) => p.name === selectedTreatment);
-    const created = await submitFullStackRecord(
-      profile,
-      {
-        customer_name: patientName.trim(),
-        customer_phone: patientPhone.trim(),
-        product_name: `${selectedTreatment} (${selectedDate} · ${selectedSlot})`,
-        quantity: 1,
-        total_amount: matched?.price ?? 0,
-        notes: `Appointment Ref: ${ref} · Doctor: ${selectedDoctor} · ${selectedDate} at ${selectedSlot}`,
-      },
-      ref,
-    );
-    created.currency = matched?.currency;
-    setAppointments((prev) => [created, ...prev]);
-    setBookingRef(ref);
-    setSubmitting(false);
+    try {
+      const created = await submitFullStackRecord(
+        profile,
+        {
+          customer_name: patientName.trim(),
+          customer_phone: patientPhone.trim(),
+          product_name: `${selectedTreatment} (${selectedDate} · ${selectedSlot})`,
+          quantity: 1,
+          total_amount: matched?.price ?? 0,
+          notes: `Appointment Ref: ${ref} · Doctor: ${selectedDoctor} · ${selectedDate} at ${selectedSlot}`,
+        },
+        ref,
+      );
+      created.currency = matched?.currency;
+      setAppointments((prev) => [created, ...prev]);
+      setBookingRef(ref);
+    } catch (err) {
+      setBookingError(
+        err instanceof Error && err.message
+          ? `Could not confirm appointment: ${err.message}`
+          : 'Could not confirm appointment. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1051,6 +1061,11 @@ export const IosClinicGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleBookAppointment} className="space-y-4">
+                    {bookingError && (
+                      <div role="alert" className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]">
+                        {bookingError}
+                      </div>
+                    )}
                     <div className="flex items-center gap-3">
                       <IosIcon icon={Calendar} color="blue" size="feature" />
                       <div>
@@ -1233,6 +1248,7 @@ export const IosBoutiqueGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [orderPlacedId, setOrderPlacedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [recentOrders, setRecentOrders] = useState<GlassSubmissionRecord[]>([]);
 
   const visibleProducts = useMemo(() => {
@@ -1281,29 +1297,39 @@ export const IosBoutiqueGlassLayout: React.FC<IosGlassLayoutProps> = ({
     e.preventDefault();
     if (!bagItems.length || !buyerName.trim() || !buyerPhone.trim()) return;
     setSubmitting(true);
+    setCheckoutError(null);
     const ref = `BAG-${Math.floor(1000 + Math.random() * 9000)}`;
-    const created = await submitFullStackRecord(
-      profile,
-      {
-        customer_name: buyerName.trim(),
-        customer_phone: buyerPhone.trim(),
-        product_name: bagItems.map((i) => `${i.product.name} ×${i.qty}`).join(', '),
-        quantity: bagCount,
-        total_amount: finalTotal,
-        items: bagItems.map((i) => ({
-          productId: i.product.id,
-          name: i.product.name,
-          price: i.unitPrice,
-          quantity: i.qty,
-        })),
-        notes: `Boutique Bag Ref: ${ref}${promoApplied ? ' · Promo GLASS10 (-10%)' : ''}${deliveryNotes ? ` · ${deliveryNotes}` : ''}`,
-      },
-      ref,
-    );
-    created.currency = currency;
-    setRecentOrders((prev) => [created, ...prev]);
-    setOrderPlacedId(ref);
-    setSubmitting(false);
+    try {
+      const created = await submitFullStackRecord(
+        profile,
+        {
+          customer_name: buyerName.trim(),
+          customer_phone: buyerPhone.trim(),
+          product_name: bagItems.map((i) => `${i.product.name} ×${i.qty}`).join(', '),
+          quantity: bagCount,
+          total_amount: finalTotal,
+          items: bagItems.map((i) => ({
+            productId: i.product.id,
+            name: i.product.name,
+            price: i.unitPrice,
+            quantity: i.qty,
+          })),
+          notes: `Boutique Bag Ref: ${ref}${promoApplied ? ' · Promo GLASS10 (-10%)' : ''}${deliveryNotes ? ` · ${deliveryNotes}` : ''}`,
+        },
+        ref,
+      );
+      created.currency = currency;
+      setRecentOrders((prev) => [created, ...prev]);
+      setOrderPlacedId(ref);
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error && err.message
+          ? `Could not place order: ${err.message}`
+          : 'Could not place order. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const whatsappSummary = useMemo(() => {
@@ -1655,6 +1681,11 @@ export const IosBoutiqueGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleCheckout} className="mt-4 space-y-3.5">
+                    {checkoutError && (
+                      <div role="alert" className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]">
+                        {checkoutError}
+                      </div>
+                    )}
                     <div className="divide-y divide-[#E5E5EA] rounded-[18px] border border-white/85 bg-white/75 px-3.5">
                       {bagItems.map(({ product, qty, unitPrice }) => (
                         <div key={product.id} className="flex items-center justify-between gap-2 py-3">
@@ -1803,6 +1834,7 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitDay, setVisitDay] = useState('This Weekend');
   const [visitConfirmed, setVisitConfirmed] = useState<string | null>(null);
+  const [visitError, setVisitError] = useState<string | null>(null);
   const [scheduledTours, setScheduledTours] = useState<GlassSubmissionRecord[]>([]);
 
   const filteredListings = useMemo(
@@ -1835,21 +1867,30 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const handleScheduleVisit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!visitorName.trim() || !visitorPhone.trim()) return;
+    setVisitError(null);
     const ref = `TOUR-${Math.floor(1000 + Math.random() * 9000)}`;
-    const created = await submitFullStackRecord(
-      profile,
-      {
-        customer_name: visitorName.trim(),
-        customer_phone: visitorPhone.trim(),
-        product_name: `Private Tour: ${visitProperty}`,
-        quantity: 1,
-        total_amount: 0,
-        notes: `Tour Ref: ${ref} · Preferred: ${visitDay} · Est. EMI ${formatMoney(emiStats.emi, currency)}/mo`,
-      },
-      ref,
-    );
-    setScheduledTours((prev) => [created, ...prev]);
-    setVisitConfirmed(ref);
+    try {
+      const created = await submitFullStackRecord(
+        profile,
+        {
+          customer_name: visitorName.trim(),
+          customer_phone: visitorPhone.trim(),
+          product_name: `Private Tour: ${visitProperty}`,
+          quantity: 1,
+          total_amount: 0,
+          notes: `Tour Ref: ${ref} · Preferred: ${visitDay} · Est. EMI ${formatMoney(emiStats.emi, currency)}/mo`,
+        },
+        ref,
+      );
+      setScheduledTours((prev) => [created, ...prev]);
+      setVisitConfirmed(ref);
+    } catch (err) {
+      setVisitError(
+        err instanceof Error && err.message
+          ? `Could not schedule visit: ${err.message}`
+          : 'Could not schedule visit. Please try again.',
+      );
+    }
   };
 
   return (
@@ -2191,6 +2232,11 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleScheduleVisit} className="space-y-3.5">
+                    {visitError && (
+                      <div role="alert" className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]">
+                        {visitError}
+                      </div>
+                    )}
                     <div className="flex items-center gap-3">
                       <IosIcon icon={Home} color="blue" size="row" />
                       <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#111827]">Schedule a Private Site Visit</h2>
@@ -2298,6 +2344,7 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const [clientContact, setClientContact] = useState('');
   const [projectBrief, setProjectBrief] = useState('');
   const [briefRef, setBriefRef] = useState<string | null>(null);
+  const [briefError, setBriefError] = useState<string | null>(null);
   const [submittedBriefs, setSubmittedBriefs] = useState<GlassSubmissionRecord[]>([]);
 
   const caseStudies = useMemo(() => {
@@ -2336,21 +2383,30 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const handleSubmitBrief = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientName.trim() || !clientContact.trim()) return;
+    setBriefError(null);
     const ref = `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
-    const created = await submitFullStackRecord(
-      profile,
-      {
-        customer_name: clientName.trim(),
-        customer_phone: clientContact.trim(),
-        product_name: `${selectedScope} (${selectedBudget})`,
-        quantity: 1,
-        total_amount: 0,
-        notes: `Project Ref: ${ref} · Brief: ${projectBrief || 'Discovery call requested'}`,
-      },
-      ref,
-    );
-    setSubmittedBriefs((prev) => [created, ...prev]);
-    setBriefRef(ref);
+    try {
+      const created = await submitFullStackRecord(
+        profile,
+        {
+          customer_name: clientName.trim(),
+          customer_phone: clientContact.trim(),
+          product_name: `${selectedScope} (${selectedBudget})`,
+          quantity: 1,
+          total_amount: 0,
+          notes: `Project Ref: ${ref} · Brief: ${projectBrief || 'Discovery call requested'}`,
+        },
+        ref,
+      );
+      setSubmittedBriefs((prev) => [created, ...prev]);
+      setBriefRef(ref);
+    } catch (err) {
+      setBriefError(
+        err instanceof Error && err.message
+          ? `Could not submit brief: ${err.message}`
+          : 'Could not submit brief. Please try again.',
+      );
+    }
   };
 
   return (
@@ -2588,6 +2644,11 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitBrief} className="space-y-4">
+                    {briefError && (
+                      <div role="alert" className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]">
+                        {briefError}
+                      </div>
+                    )}
                     <div className="flex items-center gap-3">
                       <IosIcon icon={Rocket} color="blue" size="feature" />
                       <div>
@@ -2760,6 +2821,7 @@ export const IosFitnessGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const [memberName, setMemberName] = useState('');
   const [memberPhone, setMemberPhone] = useState('');
   const [passCode, setPassCode] = useState<string | null>(null);
+  const [passError, setPassError] = useState<string | null>(null);
   const [issuedPasses, setIssuedPasses] = useState<GlassSubmissionRecord[]>([]);
 
   const classesToday = DAILY_CLASSES[activeDay];
@@ -2779,21 +2841,30 @@ export const IosFitnessGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const handleClaimTrial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!memberName.trim() || !memberPhone.trim()) return;
+    setPassError(null);
     const code = `PASS-${Math.floor(1000 + Math.random() * 9000)}`;
-    const created = await submitFullStackRecord(
-      profile,
-      {
-        customer_name: memberName.trim(),
-        customer_phone: memberPhone.trim(),
-        product_name: `3-Day Free Trial Pass (${trialGoal})`,
-        quantity: 1,
-        total_amount: 0,
-        notes: `Trial Pass Code: ${code} · Goal: ${trialGoal}`,
-      },
-      code,
-    );
-    setIssuedPasses((prev) => [created, ...prev]);
-    setPassCode(code);
+    try {
+      const created = await submitFullStackRecord(
+        profile,
+        {
+          customer_name: memberName.trim(),
+          customer_phone: memberPhone.trim(),
+          product_name: `3-Day Free Trial Pass (${trialGoal})`,
+          quantity: 1,
+          total_amount: 0,
+          notes: `Trial Pass Code: ${code} · Goal: ${trialGoal}`,
+        },
+        code,
+      );
+      setIssuedPasses((prev) => [created, ...prev]);
+      setPassCode(code);
+    } catch (err) {
+      setPassError(
+        err instanceof Error && err.message
+          ? `Could not issue pass: ${err.message}`
+          : 'Could not issue pass. Please try again.',
+      );
+    }
   };
 
   return (
@@ -3058,6 +3129,11 @@ export const IosFitnessGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleClaimTrial} className="space-y-4">
+                    {passError && (
+                      <div role="alert" className="rounded-xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]">
+                        {passError}
+                      </div>
+                    )}
                     <div className="flex items-center gap-3">
                       <IosIcon icon={Users} color="orange" size="feature" />
                       <div>

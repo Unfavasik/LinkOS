@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   areAllWebsitesSelected,
   computeBusinessModerationSummary,
+  getAdminPlanVisualTheme,
   isSiteEffectivelySuspended,
   partitionSelectedWebsitesByState,
   toggleAllWebsitesSelection,
@@ -80,4 +81,27 @@ test('selection helpers support ticking individual websites and Select All toggl
   // Tapping Select All again clears selection
   selected = toggleAllWebsitesSelection(sites, selected);
   assert.deepEqual(selected, []);
+});
+
+test('getAdminPlanVisualTheme assigns yellow to Pro, blue to Starter, and neutral normal white to Free', () => {
+  const pro = getAdminPlanVisualTheme('pro');
+  assert.equal(pro.planId, 'pro');
+  assert.equal(pro.badgeTone, 'amber');
+  assert.equal(pro.cardClass.includes('admin-plan-card--pro'), true);
+  assert.equal(pro.heroBannerClass.includes('admin-plan-hero--pro'), true);
+
+  const starter = getAdminPlanVisualTheme('Starter');
+  assert.equal(starter.planId, 'starter');
+  assert.equal(starter.badgeTone, 'blue');
+  assert.equal(starter.cardClass.includes('admin-plan-card--starter'), true);
+  assert.equal(starter.heroBannerClass.includes('admin-plan-hero--starter'), true);
+
+  const free = getAdminPlanVisualTheme('free');
+  assert.equal(free.planId, 'free');
+  assert.equal(free.badgeTone, 'slate');
+  assert.equal(free.cardClass.includes('bg-white'), true);
+
+  const fallback = getAdminPlanVisualTheme(null);
+  assert.equal(fallback.planId, 'free');
+  assert.equal(fallback.cardClass.includes('bg-white'), true);
 });

@@ -132,3 +132,61 @@ export function partitionSelectedWebsitesByState(
   }
   return { toSuspendIds, toUnsuspendIds };
 }
+
+export type AdminPlanId = 'pro' | 'starter' | 'free';
+
+export interface AdminPlanVisualTheme {
+  planId: AdminPlanId;
+  label: 'Pro' | 'Starter' | 'Free';
+  badgeTone: 'amber' | 'blue' | 'slate';
+  cardClass: string;
+  heroBannerClass: string;
+  tableRowClass: string;
+  avatarRingClass: string;
+}
+
+export function normalizeAdminPlanId(plan: string | null | undefined): AdminPlanId {
+  const clean = (plan || 'free').trim().toLowerCase();
+  if (clean === 'pro') return 'pro';
+  if (clean === 'starter') return 'starter';
+  return 'free';
+}
+
+export function getAdminPlanVisualTheme(plan: string | null | undefined): AdminPlanVisualTheme {
+  const planId = normalizeAdminPlanId(plan);
+
+  if (planId === 'pro') {
+    return {
+      planId: 'pro',
+      label: 'Pro',
+      badgeTone: 'amber',
+      cardClass: 'admin-plan-card--pro border border-[#F59E0B]/50',
+      heroBannerClass: 'admin-plan-hero--pro',
+      tableRowClass: 'admin-plan-row--pro',
+      avatarRingClass: 'ring-4 ring-[#FEF3C7] bg-[#F59E0B]',
+    };
+  }
+
+  if (planId === 'starter') {
+    return {
+      planId: 'starter',
+      label: 'Starter',
+      badgeTone: 'blue',
+      cardClass: 'admin-plan-card--starter border border-[#007AFF]/40',
+      heroBannerClass: 'admin-plan-hero--starter',
+      tableRowClass: 'admin-plan-row--starter',
+      avatarRingClass: 'ring-4 ring-[#DBEAFE] bg-[#007AFF]',
+    };
+  }
+
+  return {
+    planId: 'free',
+    label: 'Free',
+    badgeTone: 'slate',
+    cardClass: 'bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
+    heroBannerClass: 'bg-[#F2F2F7] border-b border-[#E5E5EA]',
+    tableRowClass: 'bg-white hover:bg-[#F2F2F7]/60',
+    avatarRingClass: 'ring-4 ring-white bg-[#8E8E93]',
+  };
+}
+

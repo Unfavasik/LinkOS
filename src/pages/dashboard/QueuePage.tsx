@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { fetchMyWebsites, type WebsiteRecord } from '../../lib/websites';
+import { collectOwnedTargetIds } from '../../lib/orderScope';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { usePlanEntitlements } from '../../lib/planLimits';
@@ -29,18 +31,29 @@ const statusStyles: Record<QueueEntry['status'], string> = {
 
 export const QueuePage: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [websites, setWebsites] = useState<WebsiteRecord[]>([]);
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; service: string; token: number } | null>(null);
   const { entitlements } = usePlanEntitlements(profile?.plan);
 
+  const targetIds = useMemo(
+    () => collectOwnedTargetIds(profile?.id, websites),
+    [profile?.id, websites],
+  );
+
   const loadQueue = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
     try {
-      const p = await StorageService.getCurrentUserProfile();
+      const [p, sites] = await Promise.all([
+        StorageService.getCurrentUserProfile(),
+        fetchMyWebsites().catch(() => []),
+      ]);
       if (!p) return;
       setProfile(p);
-      const list = await StorageService.fetchQueueEntries(p.id);
+      setWebsites(sites);
+      const ids = collectOwnedTargetIds(p.id, sites);
+      const list = await StorageService.fetchQueueEntriesForTargets(ids);
       setEntries(list);
     } finally {
       setRefreshing(false);
@@ -76,19 +89,27 @@ export const QueuePage: React.FC = () => {
   const canManageQueue =
     entitlements.canUseBookingAndWhatsappCta ||
     profile?.template_id === 'salon-pro' ||
-    Boolean(profile?.queue_enabled);
+    Boolean(profile?.queue_enabled) ||
+    websites.some((w) => w.template_id === 'salon-pro' || Boolean(w.content?.queue_enabled));
 
   const handleServeNext = async () => {
     if (!profile || !canManageQueue) return;
-    await StorageService.serveNextInQueueAsync(profile.id);
-    const list = await StorageService.fetchQueueEntries(profile.id);
+    if (serving) {
+      await StorageService.updateQueueEntryAsync(serving.profile_id || profile.id, serving.id, 'done');
+    }
+    const next = waiting[0];
+    if (next) {
+      await StorageService.updateQueueEntryAsync(next.profile_id || profile.id, next.id, 'serving');
+    }
+    const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
     setEntries(list);
   };
 
   const handleStatus = async (entryId: string, status: QueueEntry['status']) => {
     if (!profile || !canManageQueue) return;
-    await StorageService.updateQueueEntryAsync(profile.id, entryId, status);
-    const list = await StorageService.fetchQueueEntries(profile.id);
+    const target = entries.find((e) => e.id === entryId);
+    await StorageService.updateQueueEntryAsync(target?.profile_id || profile.id, entryId, status);
+    const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
     setEntries(list);
   };
 

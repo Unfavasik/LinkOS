@@ -123,6 +123,7 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
   const [sizeNote, setSizeNote] = useState('M');
   const [submitting, setSubmitting] = useState(false);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [recentOrders, setRecentOrders] = useState<OrderConfirmation[]>([]);
 
   const categories = useMemo(() => {
@@ -201,67 +202,75 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
     if (!bagItems.length || !customerName.trim() || !customerPhone.trim()) return;
     setSubmitting(true);
     setOrderNotice(null);
+    setOrderError(null);
 
     const ref = `VSR-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date().toISOString();
     const summary = bagItems.map((i) => `${i.product.name} ×${i.qty}`).join(', ');
     const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-    if (!isPreviewMode(profile) && targetOwnerId) {
-      const customer: Customer = {
-        id: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        profile_id: targetOwnerId,
-        name: customerName.trim(),
-        phone: customerPhone.trim(),
-        email: '',
-        notes: deliveryAddress.trim() || `Preferred size: ${sizeNote}`,
-        total_orders: 1,
-        total_spent: bagTotal,
-        last_order_at: now,
-        created_at: now,
-      };
-      const order: Order = {
-        id: orderId,
-        profile_id: targetOwnerId,
-        customer_id: customer.id,
-        customer_name: customerName.trim(),
-        customer_phone: customerPhone.trim(),
-        product_name: summary,
-        quantity: bagCount,
-        total_amount: bagTotal,
-        items: bagItems.map((i) => ({
-          productId: i.product.id,
-          name: i.product.name,
-          price: i.unitPrice,
-          quantity: i.qty,
-          photo: i.product.image_url,
-        })),
-        notes: `Order Ref: ${ref} · Size: ${sizeNote}${deliveryAddress.trim() ? ` · Address: ${deliveryAddress.trim()}` : ''}`,
-        status: 'pending',
-        created_at: now,
-      };
-      await Promise.all([
-        StorageService.saveCustomer(customer).catch(() => null),
-        StorageService.createOrder(order).catch(() => null),
-      ]);
-    }
+    try {
+      if (!isPreviewMode(profile) && targetOwnerId) {
+        const customer: Customer = {
+          id: `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          profile_id: targetOwnerId,
+          name: customerName.trim(),
+          phone: customerPhone.trim(),
+          email: '',
+          notes: deliveryAddress.trim() || `Preferred size: ${sizeNote}`,
+          total_orders: 1,
+          total_spent: bagTotal,
+          last_order_at: now,
+          created_at: now,
+        };
+        const order: Order = {
+          id: orderId,
+          profile_id: targetOwnerId,
+          customer_id: customer.id,
+          customer_name: customerName.trim(),
+          customer_phone: customerPhone.trim(),
+          product_name: summary,
+          quantity: bagCount,
+          total_amount: bagTotal,
+          items: bagItems.map((i) => ({
+            productId: i.product.id,
+            name: i.product.name,
+            price: i.unitPrice,
+            quantity: i.qty,
+            photo: i.product.image_url,
+          })),
+          notes: `Order Ref: ${ref} · Size: ${sizeNote}${deliveryAddress.trim() ? ` · Address: ${deliveryAddress.trim()}` : ''}`,
+          status: 'pending',
+          created_at: now,
+        };
+        StorageService.saveCustomer(customer).catch(() => null);
+        await StorageService.createOrder(order);
+      }
 
-    setRecentOrders((prev) => [
-      {
-        id: orderId,
-        ref,
-        summary,
-        customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
-        total: bagTotal,
-        currency: storeCurrency,
-        createdAt: 'Just now',
-      },
-      ...prev,
-    ]);
-    setOrderNotice(ref);
-    setBag({});
-    setSubmitting(false);
+      setRecentOrders((prev) => [
+        {
+          id: orderId,
+          ref,
+          summary,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          total: bagTotal,
+          currency: storeCurrency,
+          createdAt: 'Just now',
+        },
+        ...prev,
+      ]);
+      setOrderNotice(ref);
+      setBag({});
+    } catch (err) {
+      setOrderError(
+        err instanceof Error && err.message
+          ? `Could not place order: ${err.message}`
+          : 'Could not place order right now. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const lookbookImages = entitlements.canUsePhotoGallery
@@ -740,6 +749,15 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
                 </button>
               )}
             </div>
+
+            {orderError && (
+              <div
+                role="alert"
+                className="mb-4 rounded-2xl border border-[#FF3B30]/35 bg-[#FF3B30]/10 p-3.5 text-[13px] font-medium text-[#B42318]"
+              >
+                {orderError}
+              </div>
+            )}
 
             {orderNotice && (
               <div className="mb-4 flex items-start gap-3 rounded-2xl border border-[#34C759]/30 bg-[#34C759]/10 p-4">

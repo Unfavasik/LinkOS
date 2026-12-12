@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import useSWR from 'swr';
 import {
   Users,
   Search,
@@ -8,6 +9,8 @@ import {
   X,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
+import { fetchMyWebsites } from '../../lib/websites';
+import { collectOwnedTargetIds, mergeCustomersWithOrders } from '../../lib/orderScope';
 import { Profile, Customer } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -15,6 +18,7 @@ import { SkeletonListRows } from '../../components/common/Skeleton';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
+  const { data: websites = [], isLoading: websitesLoading } = useSWR('my-websites', fetchMyWebsites);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -26,20 +30,32 @@ export const CustomersPage: React.FC = () => {
     notes: '',
   });
 
-  const loadCustomers = async () => {
-    if (!profile?.id) return;
+  const targetIds = useMemo(
+    () => collectOwnedTargetIds(profile?.id, websites),
+    [profile?.id, websites],
+  );
+  const targetIdsKey = targetIds.join('|');
+
+  const loadCustomers = useCallback(async () => {
+    if (targetIds.length === 0) {
+      if (!websitesLoading) setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const c = await StorageService.getCustomers(profile.id);
-      setCustomers(c);
+      const [c, o] = await Promise.all([
+        StorageService.getCustomersForTargets(targetIds),
+        StorageService.getOrdersForTargets(targetIds),
+      ]);
+      setCustomers(mergeCustomersWithOrders(c, o));
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetIdsKey, websitesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadCustomers();
-  }, [profile?.id]);
+  }, [loadCustomers]);
 
   const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();

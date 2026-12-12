@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import useSWR from 'swr';
 import {
   ShoppingBag,
   MessageCircle,
   Search,
   RefreshCw,
   Ticket,
+  Globe,
   X,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
+import { fetchMyWebsites } from '../../lib/websites';
+import { collectOwnedTargetIds, resolveOrderSourceInfo } from '../../lib/orderScope';
 import { Profile, Order } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -16,26 +20,37 @@ import { SkeletonListRows } from '../../components/common/Skeleton';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
+  const { data: websites = [], isLoading: websitesLoading } = useSWR('my-websites', fetchMyWebsites);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed'>('all');
+  const [siteFilter, setSiteFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; item: string } | null>(null);
 
-  const loadOrders = async () => {
-    if (!profile?.id) return;
+  const targetIds = useMemo(
+    () => collectOwnedTargetIds(profile?.id, websites),
+    [profile?.id, websites],
+  );
+  const targetIdsKey = targetIds.join('|');
+
+  const loadOrders = useCallback(async () => {
+    if (targetIds.length === 0) {
+      if (!websitesLoading && profile !== undefined) setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const o = await StorageService.getOrders(profile.id);
+      const o = await StorageService.getOrdersForTargets(targetIds);
       setOrders(o);
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetIdsKey, websitesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadOrders();
-  }, [profile?.id]);
+  }, [loadOrders]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: Order['status']) => {
     const updated = orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
@@ -45,12 +60,18 @@ export const OrdersPage: React.FC = () => {
 
   const filteredOrders = orders.filter((o) => {
     const productName = o.product_name || o.items?.[0]?.name || 'Custom Product Inquiry';
+    const source = resolveOrderSourceInfo(o.profile_id, profile?.id, websites);
     const matchesFilter = statusFilter === 'all' || o.status === statusFilter;
+    const matchesSite = siteFilter === 'all' || o.profile_id === siteFilter;
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      o.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.customer_phone.includes(searchQuery);
-    return matchesFilter && matchesSearch;
+      !q ||
+      o.customer_name.toLowerCase().includes(q) ||
+      productName.toLowerCase().includes(q) ||
+      o.customer_phone.toLowerCase().includes(q) ||
+      (o.notes && o.notes.toLowerCase().includes(q)) ||
+      source.label.toLowerCase().includes(q);
+    return matchesFilter && matchesSite && matchesSearch;
   });
 
   return (
@@ -65,7 +86,7 @@ export const OrdersPage: React.FC = () => {
                 Orders &amp; Bookings
               </h1>
               <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Track salon chair bookings, customer photos, quote inquiries, and orders from your page.
+                Track storefront orders, salon chair bookings, customer photos, and quote inquiries across your websites.
               </p>
             </div>
           </div>
@@ -99,17 +120,35 @@ export const OrdersPage: React.FC = () => {
         </div>
       </ScrollReveal>
 
-      {/* Search filter */}
+      {/* Search & optional website filter */}
       <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by customer name, phone, or service item..."
-            className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
-          />
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by customer name, phone, order ref, or item..."
+              className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+            />
+          </div>
+          {websites.length > 0 && (
+            <select
+              value={siteFilter}
+              onChange={(e) => setSiteFilter(e.target.value)}
+              aria-label="Filter by website"
+              className="h-10 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] outline-hidden"
+            >
+              <option value="all">All Websites ({orders.length})</option>
+              {websites.map((site) => (
+                <option key={site.id} value={site.id}>
+                  {site.name} (/{site.slug})
+                </option>
+              ))}
+              {profile?.id && <option value={profile.id}>My Page</option>}
+            </select>
+          )}
         </div>
       </ScrollReveal>
 
@@ -124,6 +163,7 @@ export const OrdersPage: React.FC = () => {
                 const customerPhoto = order.customer_photo || order.items?.[0]?.photo;
                 const bookingToken = order.token ?? order.items?.[0]?.token;
                 const itemLabel = order.product_name || order.items?.[0]?.name || 'Custom Order';
+                const sourceInfo = resolveOrderSourceInfo(order.profile_id, profile?.id, websites);
                 return (
                   <div
                     key={order.id}
@@ -175,6 +215,10 @@ export const OrdersPage: React.FC = () => {
                           >
                             · {order.status}
                           </span>
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#F2F2F7] border border-[#E5E5EA] px-2 py-0.5 text-[11px] font-medium text-[#3C3C43]">
+                            <Globe className="w-3 h-3 text-[#007AFF]" />
+                            {sourceInfo.slug ? `${sourceInfo.label} (/${sourceInfo.slug})` : sourceInfo.label}
+                          </span>
                         </div>
 
                         <div className="flex items-center gap-2 mt-1 text-[14px] text-[#3C3C43]">
@@ -212,7 +256,7 @@ export const OrdersPage: React.FC = () => {
                       </select>
 
                       <a
-                        href={`https://wa.me/${order.customer_phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer_name)},%20this%20is%20${encodeURIComponent(profile?.business_name || 'LinkOS')}.%20Regarding%20your%20booking%20for%20${encodeURIComponent(itemLabel)}...`}
+                        href={`https://wa.me/${order.customer_phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer_name)},%20this%20is%20${encodeURIComponent(profile?.business_name || 'LinkOS')}.%20Regarding%20your%20order%20for%20${encodeURIComponent(itemLabel)}...`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"

@@ -11,7 +11,7 @@ import {
 import { Badge, initials } from '../../pages/admin/AdminShared';
 
 export interface SuspendDrawerBusiness {
-  id: string;
+  id: string | null;
   user_id: string;
   business_name: string | null;
   username: string | null;
@@ -154,7 +154,7 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
   };
 
   const handleToggleAccountSuspension = async () => {
-    if (!supabase) return;
+    if (!supabase || !business.id) return;
     setBusyAction('account');
     setErrorMsg(null);
     setStatusNote(null);
@@ -419,7 +419,7 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
             <button
               type="button"
               onClick={handleToggleAccountSuspension}
-              disabled={busyAction !== null}
+              disabled={busyAction !== null || !business.id}
               className={`shrink-0 px-3 py-2 rounded-xl text-[12px] font-semibold transition-colors disabled:opacity-50 ${
                 accountSuspended
                   ? 'bg-[#34C759]/12 text-[#15803D] hover:bg-[#34C759]/20'

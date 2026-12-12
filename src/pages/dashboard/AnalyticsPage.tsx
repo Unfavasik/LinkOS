@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import useSWR from 'swr';
 import {
   Eye,
   MessageCircle,
@@ -18,6 +19,8 @@ import {
   SegmentedControlItem,
 } from '@astryxdesign/core/SegmentedControl';
 import { StorageService } from '../../lib/storage';
+import { fetchMyWebsites } from '../../lib/websites';
+import { collectOwnedTargetIds } from '../../lib/orderScope';
 import { Profile, AnalyticsSummary } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
@@ -74,21 +77,28 @@ const RANGE_CONFIG: Record<
 
 export const AnalyticsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
+  const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
   const { entitlements } = usePlanEntitlements(profile?.plan);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'all'>('30d');
 
+  const targetIds = useMemo(
+    () => collectOwnedTargetIds(profile?.id, websites),
+    [profile?.id, websites],
+  );
+  const targetIdsKey = targetIds.join('|');
+
   useEffect(() => {
     let alive = true;
     async function load() {
-      if (!profile?.id || !entitlements.canUseAnalytics) {
+      if (targetIds.length === 0 || !entitlements.canUseAnalytics) {
         if (alive) setLoading(false);
         return;
       }
       setLoading(true);
       try {
-        const s = await StorageService.getAnalyticsSummary(profile.id);
+        const s = await StorageService.getAnalyticsSummaryForTargets(targetIds);
         if (alive) setSummary(s);
       } finally {
         if (alive) setLoading(false);
@@ -98,7 +108,7 @@ export const AnalyticsPage: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [profile?.id, entitlements.canUseAnalytics]);
+  }, [targetIdsKey, entitlements.canUseAnalytics]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!entitlements.canUseAnalytics) {
     return (

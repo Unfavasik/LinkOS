@@ -15,6 +15,7 @@ import {
 } from './planLimits';
 import { getTemplateById } from '../data/templates';
 import { fetchTemplateOverrides, isProTemplate, mergeTemplate } from './templateService';
+import { buildOrderInsertCandidates, dedupeSortOrdersDesc } from './orderScope';
 
 const STORAGE_KEYS = {
   PROFILES: 'linkos_profiles_v1',
@@ -1132,6 +1133,45 @@ export const StorageService = {
     };
   },
 
+  async getAnalyticsSummaryForTargets(targetIds: string[]): Promise<AnalyticsSummary> {
+    const ids = Array.from(new Set(targetIds.map((id) => id?.trim()).filter(Boolean))) as string[];
+    if (ids.length === 0) {
+      return {
+        total_views: 0,
+        unique_visitors: 0,
+        whatsapp_clicks: 0,
+        call_clicks: 0,
+        direction_clicks: 0,
+        product_clicks: 0,
+        link_clicks: 0,
+        qr_visits: 0,
+      };
+    }
+    const summaries = await Promise.all(ids.map((id) => this.getAnalyticsSummary(id)));
+    return summaries.reduce<AnalyticsSummary>(
+      (acc, cur) => ({
+        total_views: acc.total_views + cur.total_views,
+        unique_visitors: acc.unique_visitors + cur.unique_visitors,
+        whatsapp_clicks: acc.whatsapp_clicks + cur.whatsapp_clicks,
+        call_clicks: acc.call_clicks + cur.call_clicks,
+        direction_clicks: acc.direction_clicks + cur.direction_clicks,
+        product_clicks: acc.product_clicks + cur.product_clicks,
+        link_clicks: acc.link_clicks + cur.link_clicks,
+        qr_visits: acc.qr_visits + cur.qr_visits,
+      }),
+      {
+        total_views: 0,
+        unique_visitors: 0,
+        whatsapp_clicks: 0,
+        call_clicks: 0,
+        direction_clicks: 0,
+        product_clicks: 0,
+        link_clicks: 0,
+        qr_visits: 0,
+      },
+    );
+  },
+
   async getRecentEvents(profileId: string, limit: number = 10): Promise<AnalyticsEvent[]> {
     const data = await this.getAnalytics(profileId);
     return (data.events || []).slice(0, limit);
@@ -1139,12 +1179,19 @@ export const StorageService = {
 
   // --- CUSTOMERS & ORDERS ---
   async getCustomers(profileId: string): Promise<Customer[]> {
+    return this.getCustomersForTargets([profileId]);
+  },
+
+  async getCustomersForTargets(targetIds: string[]): Promise<Customer[]> {
+    const ids = Array.from(new Set(targetIds.map((id) => id?.trim()).filter(Boolean))) as string[];
+    if (ids.length === 0) return [];
+
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase
           .from('customers')
           .select('*')
-          .eq('profile_id', profileId)
+          .in('profile_id', ids)
           .order('created_at', { ascending: false });
         if (!error && data) return data as Customer[];
       } catch {}
@@ -1153,7 +1200,8 @@ export const StorageService = {
 
     const str = volatileStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     const customers: Customer[] = str ? JSON.parse(str) : DEMO_CUSTOMERS;
-    return customers.filter((c) => c.profile_id === profileId);
+    const idSet = new Set(ids);
+    return customers.filter((c) => idSet.has(c.profile_id));
   },
 
   async saveCustomer(customer: Customer): Promise<Customer> {
@@ -1189,21 +1237,29 @@ export const StorageService = {
   },
 
   async getOrders(profileId: string): Promise<Order[]> {
+    return this.getOrdersForTargets([profileId]);
+  },
+
+  async getOrdersForTargets(targetIds: string[]): Promise<Order[]> {
+    const ids = Array.from(new Set(targetIds.map((id) => id?.trim()).filter(Boolean))) as string[];
+    if (ids.length === 0) return [];
+
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase
           .from('orders')
           .select('*')
-          .eq('profile_id', profileId)
+          .in('profile_id', ids)
           .order('created_at', { ascending: false });
-        if (!error && data) return data as Order[];
+        if (!error && data) return dedupeSortOrdersDesc(data as Order[]);
       } catch {}
       return [];
     }
 
     const str = volatileStorage.getItem(STORAGE_KEYS.ORDERS);
     const orders: Order[] = str ? JSON.parse(str) : DEMO_ORDERS;
-    return orders.filter((o) => o.profile_id === profileId);
+    const idSet = new Set(ids);
+    return dedupeSortOrdersDesc(orders.filter((o) => idSet.has(o.profile_id)));
   },
 
   async updateOrderStatus(orderId: string, status: Order['status']): Promise<void> {
@@ -1221,8 +1277,18 @@ export const StorageService = {
 
   async createOrder(order: Order): Promise<Order> {
     if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.from('orders').insert(order);
-      if (error) throw error;
+      const { fullPayload, fallbackPayload } = buildOrderInsertCandidates(order);
+      const { error } = await supabase.from('orders').insert(fullPayload);
+      if (error) {
+        const isSchemaColumnError =
+          /column .* does not exist|schema cache|Could not find/i.test(error.message || '');
+        if (isSchemaColumnError) {
+          const retry = await supabase.from('orders').insert(fallbackPayload);
+          if (retry.error) throw retry.error;
+        } else {
+          throw error;
+        }
+      }
       this.saveOrderLocal(order);
       return order;
     }
@@ -1374,6 +1440,21 @@ export const StorageService = {
     } catch {
       return [];
     }
+  },
+
+  async fetchQueueEntriesForTargets(targetIds: string[]): Promise<QueueEntry[]> {
+    const ids = Array.from(new Set(targetIds.map((id) => id?.trim()).filter(Boolean))) as string[];
+    if (ids.length === 0) return [];
+    const lists = await Promise.all(ids.map((id) => this.fetchQueueEntries(id).catch(() => [])));
+    const byId = new Map<string, QueueEntry>();
+    for (const list of lists) {
+      for (const entry of list) {
+        if (!byId.has(entry.id)) byId.set(entry.id, entry);
+      }
+    }
+    return Array.from(byId.values()).sort(
+      (a, b) => Date.parse(b.created_at || '') - Date.parse(a.created_at || '') || a.token - b.token,
+    );
   },
 
   joinQueue(

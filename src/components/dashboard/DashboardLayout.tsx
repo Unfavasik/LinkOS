@@ -799,7 +799,7 @@ export const DashboardLayout: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3">
-              <IosIcon icon={LogOut} color="red" size="feature" />
+              <IosIcon icon={LogOut} color="gray" size="feature" />
             </div>
             <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
               Sign out of Linkos?
@@ -807,19 +807,22 @@ export const DashboardLayout: React.FC = () => {
             <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
               You will need to sign in again to manage your pages and websites.
             </p>
-            <div className="flex gap-2 mt-4">
-              <Button
-                label="Cancel"
-                variant="secondary"
-                width="100%"
-                onClick={() => setConfirmLogout(false)}
-              />
-              <Button
-                label="Sign Out"
-                variant="destructive"
-                width="100%"
+            <div className="flex gap-2.5 mt-5">
+              <button
+                type="button"
                 onClick={handleLogout}
-              />
+                className="flex-1 h-11 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[14px] font-medium text-[#3C3C43] transition-colors"
+              >
+                Sign Out
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                autoFocus
+                className="flex-1 h-11 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[14px] font-semibold text-white shadow-sm transition-colors"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

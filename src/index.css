@@ -1515,5 +1515,69 @@ button, input, textarea, select {
   }
 }
 
+/* Admin Plan Card Themes (Pro = warm gold gradient, Starter = iOS blue gradient; immune to .ios-app bg-gradient strip) */
+.admin-plan-card--pro {
+  background-color: rgba(254, 243, 199, 0.88) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 253, 240, 0.94) 0%,
+    rgba(254, 240, 138, 0.82) 52%,
+    rgba(253, 224, 71, 0.72) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(245, 158, 11, 0.46) !important;
+  box-shadow:
+    0 18px 40px -16px rgba(217, 119, 6, 0.22),
+    0 4px 12px -4px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+.admin-plan-hero--pro {
+  background-color: #F59E0B !important;
+  background-image: linear-gradient(125deg, #D97706 0%, #F59E0B 52%, #FBBF24 100%) !important;
+}
+
+.admin-plan-row--pro {
+  background-color: #FFFBEB !important;
+  background-image: linear-gradient(90deg, rgba(254, 240, 138, 0.62) 0%, rgba(255, 251, 235, 0.72) 100%) !important;
+}
+
+.admin-plan-row--pro:hover {
+  background-image: linear-gradient(90deg, rgba(253, 224, 71, 0.58) 0%, rgba(254, 243, 199, 0.75) 100%) !important;
+}
+
+.admin-plan-card--starter {
+  background-color: rgba(219, 234, 254, 0.86) !important;
+  background-image: linear-gradient(
+    145deg,
+    rgba(248, 251, 255, 0.94) 0%,
+    rgba(219, 234, 254, 0.82) 52%,
+    rgba(191, 219, 254, 0.74) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(0, 122, 255, 0.38) !important;
+  box-shadow:
+    0 18px 40px -16px rgba(0, 122, 255, 0.18),
+    0 4px 12px -4px rgba(0, 122, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+.admin-plan-hero--starter {
+  background-color: #007AFF !important;
+  background-image: linear-gradient(125deg, #0051B3 0%, #007AFF 52%, #5AC8FA 100%) !important;
+}
+
+.admin-plan-row--starter {
+  background-color: #F4F9FF !important;
+  background-image: linear-gradient(90deg, rgba(219, 234, 254, 0.72) 0%, rgba(239, 246, 255, 0.65) 100%) !important;
+}
+
+.admin-plan-row--starter:hover {
+  background-image: linear-gradient(90deg, rgba(191, 219, 254, 0.76) 0%, rgba(219, 234, 254, 0.68) 100%) !important;
+}
+
+
 
 
