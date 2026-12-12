@@ -26,7 +26,7 @@ values (
   'inter',
   '/images/collage/clothing.webp',
   '/images/cards/retail.webp',
-  array['clothing', 'apparel', 'fashion', 'clothing rail', 'store', 'New'],
+  '["clothing", "apparel", "fashion", "clothing rail", "store", "New"]'::jsonb,
   100,
   false,
   true
