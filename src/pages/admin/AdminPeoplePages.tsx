@@ -49,6 +49,7 @@ interface UserAccountRow {
   avatar_url: string | null;
   phone: string | null;
   role: string | null;
+  is_suspended: boolean;
   created_at: string;
   updated_at?: string | null;
 }
@@ -76,6 +77,7 @@ interface UserDetailData {
     theme_mode: 'light' | 'dark' | null;
     plan: string | null;
     is_published: boolean | null;
+    is_suspended: boolean | null;
     updated_at: string | null;
   } | null;
   websites: Array<Pick<WebsiteRow, 'id' | 'name' | 'slug' | 'status' | 'template_id' | 'created_at' | 'updated_at'> & { views: number }>;
@@ -102,20 +104,28 @@ async function fetchProfiles(): Promise<ProfileRow[]> {
 
 async function fetchUserAccounts(): Promise<UserAccountRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
-  const { data, error } = await supabase
-    .from('user_profiles')
-    .select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at')
-    .order('created_at', { ascending: false })
-    .limit(500);
-  if (error) throw error;
-  return (data ?? []) as UserAccountRow[];
+  const [{ data: accounts, error: accountError }, { data: profiles, error: profileError }] = await Promise.all([
+    supabase
+      .from('user_profiles')
+      .select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at')
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase.from('profiles').select('user_id, is_suspended').limit(500),
+  ]);
+  if (accountError) throw accountError;
+  if (profileError) throw profileError;
+  const suspendedByUser = new Map((profiles ?? []).map((profile) => [String(profile.user_id), Boolean(profile.is_suspended)]));
+  return (accounts ?? []).map((account) => ({
+    ...(account as Omit<UserAccountRow, 'is_suspended'>),
+    is_suspended: suspendedByUser.get(String(account.user_id)) ?? false,
+  }));
 }
 
 async function fetchUserDetail(userId: string): Promise<UserDetailData> {
   if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured');
   const [{ data: account, error: accountError }, { data: profile, error: profileError }, { data: websites, error: websitesError }] = await Promise.all([
     supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url, phone, role, created_at, updated_at').eq('user_id', userId).maybeSingle(),
-    supabase.from('profiles').select('business_name, username, phone, email, theme_mode, plan, is_published, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('profiles').select('business_name, username, phone, email, theme_mode, plan, is_published, is_suspended, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('websites').select('id, name, slug, status, template_id, created_at, updated_at').eq('owner_id', userId).order('updated_at', { ascending: false }).limit(100),
   ]);
   if (accountError) throw accountError;
@@ -192,7 +202,8 @@ const UserDetailRow: React.FC<{ icon: React.ElementType; label: string; value: s
 );
 
 const AdminUserDetail: React.FC<{ userId: string; onBack: () => void }> = ({ userId, onBack }) => {
-  const { data, error } = useSWR(`admin-user-detail:${userId}`, () => fetchUserDetail(userId));
+  const { data, error, mutate } = useSWR(`admin-user-detail:${userId}`, () => fetchUserDetail(userId));
+  const [busy, setBusy] = useState(false);
   if (error) {
     return <div><button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF]"><ArrowLeft className="h-4 w-4" /> Back to users</button><div className={`${PANEL} p-10 text-center`}><ErrorState message={error.message} /></div></div>;
   }
@@ -200,6 +211,18 @@ const AdminUserDetail: React.FC<{ userId: string; onBack: () => void }> = ({ use
   const account = data.account;
   const displayName = account.display_name || account.username || 'LinkOS user';
   const avatar = account.avatar_url;
+  const isSuspended = Boolean(data.profile?.is_suspended);
+  const toggleUserSuspension = async () => {
+    if (!supabase || !data.profile) return;
+    setBusy(true);
+    try {
+      const { error: updateError } = await supabase.from('profiles').update({ is_suspended: !isSuspended }).eq('user_id', userId);
+      if (updateError) throw updateError;
+      await mutate();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -221,7 +244,14 @@ const AdminUserDetail: React.FC<{ userId: string; onBack: () => void }> = ({ use
               <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {account.phone || data.profile?.phone || 'No phone'}</span>
             </div>
           </div>
-          <Badge tone="green">Active</Badge>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Badge tone={isSuspended ? 'red' : 'green'}>{isSuspended ? 'Suspended' : 'Active'}</Badge>
+            {can.suspendBusiness(getCachedAdmin()?.role) && (
+              <button type="button" onClick={toggleUserSuspension} disabled={busy} className="rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] px-3 py-1.5 text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:opacity-50">
+                {isSuspended ? 'Unsuspend user' : 'Suspend user'}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -344,7 +374,7 @@ export const AdminUsersPage: React.FC = () => {
                     </td>
                     <td className={`${TD} text-[#6B7280]`}>{r.email || '—'}</td>
                     <td className={TD}><Badge tone={r.role === 'user' ? 'slate' : 'purple'}>{r.role || 'user'}</Badge></td>
-                    <td className={TD}><Badge tone="green">Active</Badge></td>
+                    <td className={TD}><Badge tone={r.is_suspended ? 'red' : 'green'}>{r.is_suspended ? 'Suspended' : 'Active'}</Badge></td>
                     <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(r.created_at)}</td>
                     <td className={TD}>
                       <button

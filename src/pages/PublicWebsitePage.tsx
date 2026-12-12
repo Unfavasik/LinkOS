@@ -86,9 +86,22 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
         if (isMounted) setLoading(false);
         return;
       }
-      const site = normalizedDomain
+      const resolution = normalizedDomain
         ? await resolvePublicCustomDomain(normalizedDomain)
         : await fetchLiveWebsiteBySlug(cleanSlug);
+      if (normalizedDomain && resolution && 'kind' in resolution && resolution.kind === 'suspended') {
+        if (isMounted) setIsSuspended(true);
+        if (isMounted) setLoading(false);
+        return;
+      }
+      let site: Awaited<ReturnType<typeof fetchLiveWebsiteBySlug>> = null;
+      if (normalizedDomain) {
+        if (resolution && 'kind' in resolution && resolution.kind === 'website') {
+          site = resolution.website;
+        }
+      } else {
+        site = resolution as Awaited<ReturnType<typeof fetchLiveWebsiteBySlug>>;
+      }
       if (site && isMounted) {
         const prof = {
           ...site.content,

@@ -360,7 +360,11 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
  * Resolve an external custom domain hostname (e.g. `myshop.in`) to a live
  * published website via the server-side `resolve_linkos_custom_domain` RPC.
  */
-export async function resolvePublicCustomDomain(rawHost: string): Promise<WebsiteRecord | null> {
+export type ResolvedCustomDomain =
+  | { kind: 'website'; website: WebsiteRecord }
+  | { kind: 'suspended'; domain: string };
+
+export async function resolvePublicCustomDomain(rawHost: string): Promise<ResolvedCustomDomain | null> {
   const cleanHost = (rawHost || '').trim().toLowerCase().replace(/:\d+$/, '');
   if (!cleanHost || !isSupabaseConfigured || !supabase) return null;
 
@@ -371,7 +375,10 @@ export async function resolvePublicCustomDomain(rawHost: string): Promise<Websit
     if (!error && data && typeof data === 'object') {
       const payload = data as { kind?: string; data?: Record<string, unknown> };
       if (payload.kind === 'website' && payload.data) {
-        return toRecord(payload.data);
+        return { kind: 'website', website: toRecord(payload.data) };
+      }
+      if (payload.kind === 'suspended') {
+        return { kind: 'suspended', domain: cleanHost };
       }
     }
   } catch {
