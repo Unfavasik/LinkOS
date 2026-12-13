@@ -68,6 +68,7 @@ npx supabase db push
 | ২২ | `20261211_salon_template_and_queue.sql` | স্যালন টেমপ্লেট (`salon-pro`), `queue_entries.customer_photo`, `service_price`, ও `orders.customer_photo` / `token` |
 | **২৩** | **`20261211180000_server_side_workflow_hardening.sql`** | **সম্পূর্ণ সার্ভার-সাইড অ্যান্টি-হ্যাক হার্ডেনিং (নিচে বিস্তারিত দেখুন)** |
 | **২৪** | **`20261212150000_user_signup_onboarding_data.sql`** | **`user_profiles` টেবিলে `signup_persona`, `signup_interests`, `referral_source`, `onboarding_completed_at` কলাম যোগ, `auth.users` মেটাডেটা সিঙ্ক ট্রিগার, পুরোনো ইউজারদের ব্যাকফিল এবং সার্ভার-সাইড ইনপুট ভ্যালিডেশন (Admin User View-এ দেখানোর জন্য)** |
+| **২৫** | **`20261212170000_about_team_and_signup_toggle.sql`** | **About পেজের টিম মেম্বার (`about_team_members`) টেবিল, RLS (হাইড করা মেম্বার পাবলিক API থেকে সম্পূর্ণ ব্লক), `site-assets/team/*.webp` ম্যানেজার-অনলি WebP আপলোড পলিসি, এবং `system_settings`-এ New Signups ON/OFF টগল ও `auth.users` সার্ভার-সাইড গার্ড** |
 
 ---
 

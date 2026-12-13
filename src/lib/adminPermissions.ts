@@ -21,6 +21,7 @@ export type AdminSection =
   | 'reviews'
   | 'qr-codes'
   | 'announcements'
+  | 'team'
   | 'analytics'
   | 'settings'
   | 'manage-admins';
@@ -42,6 +43,7 @@ const SECTION_ACCESS: Record<AdminSection, AdminRole[]> = {
   reviews: ['owner', 'admin'],
   'qr-codes': ['owner', 'admin'],
   announcements: ['owner', 'admin'],
+  team: ['owner', 'admin'],
   analytics: ['owner', 'admin'],
   // System settings and admin/role management are owner-only.
   settings: ['owner'],

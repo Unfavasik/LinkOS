@@ -9,14 +9,15 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, ShieldCheck, Power, Loader2 } from 'lucide-react';
+import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, UserX, ShieldCheck, Power, Loader2, Check } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD, fmtDate } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { DEFAULT_MAINTENANCE_MESSAGE, type MaintenanceSettings } from '../../lib/maintenance';
+import { fetchMaintenanceSettings, type MaintenanceSettings } from '../../lib/maintenance';
+import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from '../../lib/aboutTeam';
 
 /* ---------- Analytics ---------- */
 
@@ -228,24 +229,6 @@ async function fetchInvites(): Promise<AdminInvite[]> {
   return (data ?? []) as AdminInvite[];
 }
 
-async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
-  if (!isSupabaseConfigured || !supabase) {
-    return { id: 'global', maintenance_mode: false, maintenance_message: DEFAULT_MAINTENANCE_MESSAGE, updated_at: null };
-  }
-  const { data, error } = await supabase
-    .from('system_settings')
-    .select('id, maintenance_mode, maintenance_message, updated_at')
-    .eq('id', 'global')
-    .maybeSingle();
-  if (error) throw error;
-  return (data ?? {
-    id: 'global',
-    maintenance_mode: false,
-    maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
-    updated_at: null,
-  }) as MaintenanceSettings;
-}
-
 export const AdminSettingsPage: React.FC = () => {
   const { data: accounts, error } = useSWR('admin-accounts', fetchAdminAccounts);
   const { data: invites } = useSWR<AdminInvite[]>('admin-invites', fetchInvites);
@@ -254,6 +237,12 @@ export const AdminSettingsPage: React.FC = () => {
     fetchMaintenanceSettings,
   );
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
+  const [signupBusy, setSignupBusy] = useState(false);
+  const [signupMsgDraft, setSignupMsgDraft] = useState<string | null>(null);
+  const [signupStatusNote, setSignupStatusNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+
+  const effectiveSignupMessage =
+    signupMsgDraft ?? maintenance?.signups_closed_message ?? DEFAULT_SIGNUPS_CLOSED_MESSAGE;
 
   const toggleMaintenance = async () => {
     if (!supabase || !maintenance) return;
@@ -269,6 +258,68 @@ export const AdminSettingsPage: React.FC = () => {
       console.log('[v0] maintenance mode update failed:', updateError);
     } finally {
       setMaintenanceBusy(false);
+    }
+  };
+
+  const toggleNewSignups = async () => {
+    if (!supabase || !maintenance) return;
+    setSignupBusy(true);
+    setSignupStatusNote(null);
+    const nextAllowed = !maintenance.allow_new_signups;
+    try {
+      const { error: updateError } = await supabase
+        .from('system_settings')
+        .update({
+          allow_new_signups: nextAllowed,
+          signups_closed_message: effectiveSignupMessage.trim() || DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', 'global');
+      if (updateError) throw updateError;
+      await refreshMaintenance();
+      setSignupStatusNote({
+        tone: 'ok',
+        text: nextAllowed
+          ? 'New account signups are now open.'
+          : 'New account signups are now paused. Existing users can still log in.',
+      });
+    } catch (err) {
+      setSignupStatusNote({
+        tone: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Could not update signup setting. Make sure migration 20261212170000 is applied.',
+      });
+    } finally {
+      setSignupBusy(false);
+    }
+  };
+
+  const saveSignupMessage = async () => {
+    if (!supabase || !maintenance) return;
+    setSignupBusy(true);
+    setSignupStatusNote(null);
+    try {
+      const cleaned = effectiveSignupMessage.trim() || DEFAULT_SIGNUPS_CLOSED_MESSAGE;
+      const { error: updateError } = await supabase
+        .from('system_settings')
+        .update({
+          signups_closed_message: cleaned,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', 'global');
+      if (updateError) throw updateError;
+      setSignupMsgDraft(null);
+      await refreshMaintenance();
+      setSignupStatusNote({ tone: 'ok', text: 'Paused signup message saved.' });
+    } catch (err) {
+      setSignupStatusNote({
+        tone: 'err',
+        text: err instanceof Error ? err.message : 'Could not save signup message.',
+      });
+    } finally {
+      setSignupBusy(false);
     }
   };
 
@@ -329,6 +380,79 @@ export const AdminSettingsPage: React.FC = () => {
             {maintenanceBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {maintenance?.maintenance_mode ? 'Turn off' : 'Turn on'}
           </button>
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal direction="right" distance={30} amount={0.1} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} p-4 sm:p-5 mb-5 space-y-4`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <IosIcon
+                icon={maintenance?.allow_new_signups === false ? UserX : UserPlus}
+                color={maintenance?.allow_new_signups === false ? 'red' : 'green'}
+                size="feature"
+              />
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-[16px] font-semibold text-[#1C1C1E]">New user signups</h2>
+                  <Badge tone={maintenance?.allow_new_signups === false ? 'red' : 'green'}>
+                    {maintenance?.allow_new_signups === false ? 'Paused (Off)' : 'Open (On)'}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] max-w-xl">
+                  Control whether new visitors can create accounts on Linkos. When turned off, new registrations are blocked in both the app and Supabase, while existing users can still sign in.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void toggleNewSignups()}
+              disabled={!maintenance || signupBusy || Boolean(maintenanceError)}
+              className={`inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl text-[13px] font-semibold text-white transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                maintenance?.allow_new_signups === false
+                  ? 'bg-[#34C759] hover:bg-[#248A3D]'
+                  : 'bg-[#FF3B30] hover:bg-[#D70015]'
+              }`}
+            >
+              {signupBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              {maintenance?.allow_new_signups === false ? 'Turn On Signups' : 'Turn Off Signups'}
+            </button>
+          </div>
+
+          <div className="pt-3 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <label htmlFor="signups-closed-msg" className="sr-only">
+              Message shown when new signups are off
+            </label>
+            <input
+              id="signups-closed-msg"
+              type="text"
+              maxLength={220}
+              value={effectiveSignupMessage}
+              onChange={(e) => setSignupMsgDraft(e.target.value)}
+              placeholder={DEFAULT_SIGNUPS_CLOSED_MESSAGE}
+              className="flex-1 h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[13px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
+            />
+            <button
+              type="button"
+              onClick={() => void saveSignupMessage()}
+              disabled={!maintenance || signupBusy}
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] transition-colors disabled:opacity-50"
+            >
+              <Check className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
+              <span>Save Notice</span>
+            </button>
+          </div>
+
+          {signupStatusNote && (
+            <p
+              role="status"
+              className={`text-[12.5px] font-medium ${
+                signupStatusNote.tone === 'ok' ? 'text-[#15803D]' : 'text-[#D70015]'
+              }`}
+            >
+              {signupStatusNote.text}
+            </p>
+          )}
         </div>
       </ScrollReveal>
 

@@ -35,9 +35,12 @@ import {
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { LinkosBrand } from '../common/LinkOsLogo';
 import type { SocialProvider } from './AuthShell';
+import useSWR from 'swr';
 import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { verifyAdmin } from '../../lib/adminAuth';
+import { fetchMaintenanceSettings } from '../../lib/maintenance';
+import { getSignupsClosedMessage, isNewSignupAllowed } from '../../lib/aboutTeam';
 import { ScrollReveal } from '../landing/ScrollMotion';
 import { AnimatedSuccessCheckmark } from './AnimatedSuccessCheckmark';
 
@@ -245,6 +248,12 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const [loading, setLoading] = useState(false);
   const [stage, setStage] = useState<'signing' | 'verifying'>('signing');
 
+  const { data: systemSettings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
+    revalidateOnFocus: true,
+  });
+  const signupsAllowed = isNewSignupAllowed(systemSettings);
+  const signupsClosedMessage = getSignupsClosedMessage(systemSettings);
+
   useEffect(() => {
     setMode(initialMode);
     setSignupStep(1);
@@ -372,6 +381,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     e.preventDefault();
     setError(null);
     setInfo(null);
+
+    if (!signupsAllowed) {
+      setError(signupsClosedMessage);
+      return;
+    }
 
     if (!isSupabaseConfigured || !supabase) {
       setError('Supabase is not connected. Signup is unavailable until the server is configured.');
@@ -506,6 +520,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
   const handleSocial = async (provider: SocialProvider) => {
     setError(null);
+    if (mode === 'signup' && !signupsAllowed) {
+      setError(signupsClosedMessage);
+      return;
+    }
     if (!isSupabaseConfigured || !supabase) {
       setError('Supabase is not connected. Social login is unavailable until the server is configured.');
       return;
@@ -1022,6 +1040,29 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                 </div>
               )}
 
+              {mode === 'signup' && !signupsAllowed && (
+                <div
+                  role="alert"
+                  className="mb-5 rounded-[16px] border border-[#FF9500]/35 bg-[#FF9500]/12 px-4 py-3.5 text-[13px] leading-[1.5] text-[#8A4B00]"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+                    <div className="space-y-2">
+                      <p className="font-semibold text-[#1C1C1E]">New signups are currently paused</p>
+                      <p>{signupsClosedMessage}</p>
+                      <button
+                        type="button"
+                        onClick={() => switchMode('login')}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                      >
+                        <span>Sign in to Existing Account</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <AnimatePresence mode="wait" initial={false}>
                 {mode === 'login' ? (
                   <motion.form
@@ -1406,14 +1447,16 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     {/* Primary Vibrant iOS Blue CTA */}
                     <button
                       type="submit"
-                      disabled={loading || !agreed || usernameStatus === 'taken' || usernameStatus === 'checking'}
-                      className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+                      disabled={!signupsAllowed || loading || !agreed || usernameStatus === 'taken' || usernameStatus === 'checking'}
+                      className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {loading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           <span>Creating account...</span>
                         </>
+                      ) : !signupsAllowed ? (
+                        <span>Signups Currently Paused</span>
                       ) : (
                         <>
                           <span>Create Linkos Account</span>
@@ -1426,41 +1469,45 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               </AnimatePresence>
 
               {/* Hairline Divider */}
-              <div className="my-6 flex items-center gap-3" aria-hidden="true">
-                <div className="h-px flex-1 bg-black/[0.08]" />
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6E6E73]">
-                  Or continue with
-                </span>
-                <div className="h-px flex-1 bg-black/[0.08]" />
-              </div>
+              {!(mode === 'signup' && !signupsAllowed) && (
+                <>
+                  <div className="my-6 flex items-center gap-3" aria-hidden="true">
+                    <div className="h-px flex-1 bg-black/[0.08]" />
+                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6E6E73]">
+                      Or continue with
+                    </span>
+                    <div className="h-px flex-1 bg-black/[0.08]" />
+                  </div>
 
-              {/* Three Equal-Width Frosted Glass OAuth Pills */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleSocial('google')}
-                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
-                >
-                  <GoogleMark />
-                  <span className="truncate">Google</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSocial('github')}
-                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
-                >
-                  <GithubMark />
-                  <span className="truncate">GitHub</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSocial('discord')}
-                  className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
-                >
-                  <DiscordMark />
-                  <span className="truncate">Discord</span>
-                </button>
-              </div>
+                  {/* Three Equal-Width Frosted Glass OAuth Pills */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSocial('google')}
+                      className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                    >
+                      <GoogleMark />
+                      <span className="truncate">Google</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSocial('github')}
+                      className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                    >
+                      <GithubMark />
+                      <span className="truncate">GitHub</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSocial('discord')}
+                      className="ios-glass-pill flex items-center justify-center gap-2 px-2 text-[14px] font-medium text-[#1C1C1E]"
+                    >
+                      <DiscordMark />
+                      <span className="truncate">Discord</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
               {/* Trust & Legal Footer */}

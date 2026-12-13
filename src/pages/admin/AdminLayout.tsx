@@ -84,6 +84,7 @@ const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
       { label: 'Announcements', icon: Megaphone, color: 'orange', to: '/admin/announcements', section: 'announcements' },
       { label: 'Send Notifications', icon: Bell, color: 'orange', to: '/admin/notifications', section: 'announcements' },
       { label: 'Guides', icon: GraduationCap, color: 'indigo', to: '/admin/guides', section: 'announcements' },
+      { label: 'About Team', icon: Users, color: 'blue', to: '/admin/team', section: 'team' },
     ],
   },
   {

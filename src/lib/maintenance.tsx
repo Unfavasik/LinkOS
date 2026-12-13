@@ -4,46 +4,58 @@ import { motion } from 'motion/react';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from './supabase';
 
+import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from './aboutTeam';
+
 export interface MaintenanceSettings {
   id: string;
   maintenance_mode: boolean;
   maintenance_message: string;
+  allow_new_signups: boolean;
+  signups_closed_message: string;
   updated_at: string | null;
 }
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
   'LinkOS is temporarily unavailable while we make improvements. Please check back shortly.';
 
+const DEFAULT_SYSTEM_SETTINGS: MaintenanceSettings = {
+  id: 'global',
+  maintenance_mode: false,
+  maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+  allow_new_signups: true,
+  signups_closed_message: DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+  updated_at: null,
+};
+
 export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   if (!isSupabaseConfigured || !supabase) {
-    return {
-      id: 'global',
-      maintenance_mode: false,
-      maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
-      updated_at: null,
-    };
+    return { ...DEFAULT_SYSTEM_SETTINGS };
   }
 
   const { data, error } = await supabase
     .from('system_settings')
-    .select('id, maintenance_mode, maintenance_message, updated_at')
+    .select('*')
     .eq('id', 'global')
     .maybeSingle();
 
   if (error || !data) {
-    return {
-      id: 'global',
-      maintenance_mode: false,
-      maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
-      updated_at: null,
-    };
+    return { ...DEFAULT_SYSTEM_SETTINGS };
   }
 
+  const row = data as Record<string, unknown>;
   return {
-    id: String(data.id),
-    maintenance_mode: Boolean(data.maintenance_mode),
-    maintenance_message: data.maintenance_message?.trim() || DEFAULT_MAINTENANCE_MESSAGE,
-    updated_at: data.updated_at ?? null,
+    id: String(row.id ?? 'global'),
+    maintenance_mode: Boolean(row.maintenance_mode),
+    maintenance_message:
+      typeof row.maintenance_message === 'string' && row.maintenance_message.trim()
+        ? row.maintenance_message.trim()
+        : DEFAULT_MAINTENANCE_MESSAGE,
+    allow_new_signups: row.allow_new_signups !== false,
+    signups_closed_message:
+      typeof row.signups_closed_message === 'string' && row.signups_closed_message.trim()
+        ? row.signups_closed_message.trim()
+        : DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+    updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
   };
 }
 

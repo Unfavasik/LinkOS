@@ -59,9 +59,9 @@ const GUARANTEES: { figure: HairlineFigureKey; title: string; copy: string; capt
 ];
 
 const TESTIMONIALS = [
-  { photo: '/images/about/team-asik.webp', name: 'Arif Khan', business: 'Brew & Bites Café', text: 'Super easy to use. Got my café page live in 10 minutes.' },
-  { photo: '/images/about/team-nadia.webp', name: 'Priya Das', business: 'Glow Beauty Salon', text: 'Linkos helped us get more customers from Google.' },
-  { photo: '/images/about/team-rafid.webp', name: 'Rohit Saha', business: 'Drive Auto Services', text: 'Best platform for small businesses. Worth every rupee.' },
+  { initials: 'AK', tone: 'bg-[#007AFF]/12 text-[#007AFF]', name: 'Arif Khan', business: 'Brew & Bites Café', text: 'Super easy to use. Got my café page live in 10 minutes.' },
+  { initials: 'PD', tone: 'bg-[#34C759]/12 text-[#15803D]', name: 'Priya Das', business: 'Glow Beauty Salon', text: 'Linkos helped us get more customers from Google.' },
+  { initials: 'RS', tone: 'bg-[#5856D6]/12 text-[#5856D6]', name: 'Rohit Saha', business: 'Drive Auto Services', text: 'Best platform for small businesses. Worth every rupee.' },
 ];
 
 const trustBadges = [
@@ -698,7 +698,12 @@ export default function PricingPage() {
                 <figure className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-5">
                   <blockquote className="text-[14px] text-[#3C3C43] leading-[1.45]">“{t.text}”</blockquote>
                   <figcaption className="mt-4 flex items-center gap-3">
-                    <img src={t.photo} alt="" className="w-10 h-10 rounded-full object-cover" loading="lazy" />
+                    <span
+                      aria-hidden="true"
+                      className={`w-10 h-10 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 ${t.tone}`}
+                    >
+                      {t.initials}
+                    </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-[14px] font-semibold text-[#1C1C1E] truncate">{t.name}</p>
                       <p className="text-[12px] text-[#6B7280] truncate">{t.business}</p>

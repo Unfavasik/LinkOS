@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import useSWR from 'swr';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -29,6 +30,13 @@ import {
 import { ScrollCountUp } from '../components/ui/scroll-count-up';
 import { Footer } from '../components/ui/footer-section';
 import { displaySlugUrl } from '../lib/siteConfig';
+import {
+  DEFAULT_FOUNDER_QUOTE,
+  getPublicFounderMember,
+  getPublicVisibleTeamMembers,
+  getTeamMemberInitials,
+} from '../lib/aboutTeam';
+import { fetchPublicTeamMembers } from '../lib/aboutTeamService';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -303,40 +311,19 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
-const TEAM = [
-  {
-    photo: '/assets/aistudio/2025-06-16_17_56_34.836_0530_9ef03904.jpg',
-    name: 'Asik Ikbal',
-    role: 'Founder & CEO',
-    focus: 'Product vision & merchant partnerships',
-    bio: 'Spends every week talking with shop owners to make sure Linkos solves real counter-level problems.',
-  },
-  {
-    photo: '/images/about/team-nadia.webp',
-    name: 'Nadia Rahman',
-    role: 'Head of Product',
-    focus: 'Storefront builder & QR workflows',
-    bio: 'Leads the editing experience, keeping menu updates, pricing changes, and publishing effortless on mobile.',
-  },
-  {
-    photo: '/images/about/team-rafid.webp',
-    name: 'Rafid Hasan',
-    role: 'Lead Designer',
-    focus: 'Industry templates & design systems',
-    bio: 'Crafts every café, salon, auto, and retail template so small shops look crisp from the first visit.',
-  },
-  {
-    photo: '/images/about/team-samira.webp',
-    name: 'Samira Akter',
-    role: 'Community & Support',
-    focus: 'Onboarding & merchant success',
-    bio: 'Helps local owners set up their catalogs, print QR standees, and get their first WhatsApp orders live.',
-  },
-];
-
 export default function AboutPage() {
   const [spotlightId, setSpotlightId] = useState<SpotlightId>('cafe');
   const [activeYear, setActiveYear] = useState<Milestone['year']>('2025');
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const { data: teamData, isLoading: teamLoading } = useSWR(
+    'public-about-team',
+    fetchPublicTeamMembers,
+    { revalidateOnFocus: true },
+  );
+
+  const visibleTeam = getPublicVisibleTeamMembers(teamData ?? []);
+  const founderMember = getPublicFounderMember(visibleTeam);
 
   const spotlight = MERCHANT_SPOTLIGHTS[spotlightId];
   const milestone = MILESTONES.find((m) => m.year === activeYear) ?? MILESTONES[1];
@@ -757,87 +744,140 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* ── 5. THE PEOPLE BEHIND LINKOS + FOUNDER NOTE ── */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
-          <ScrollReveal distance={24}>
-            <div className="max-w-xl">
-              <p className="text-[13px] font-medium text-[#6B7280]">Meet the team</p>
-              <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
-                The people building Linkos
-              </h2>
-              <p className="mt-2.5 text-[15px] leading-[1.55] text-[#6B7280]">
-                A focused product, design, and merchant support team dedicated to keeping local storefronts fast, personal, and dependable.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {TEAM.map((member, idx) => (
-              <ScrollReveal
-                key={member.name}
-                direction={idx === 0 ? 'left' : idx === TEAM.length - 1 ? 'right' : undefined}
-                delay={idx * 0.07}
-                distance={40}
-                className="h-full"
-              >
-                <motion.article
-                  whileHover={{ y: -3 }}
-                  transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                  className="h-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col"
-                >
-                  <div className="aspect-[4/4.3] bg-[#F2F2F7] overflow-hidden">
-                    <img
-                      src={member.photo}
-                      alt={`${member.name} — ${member.role}`}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="w-full h-full object-cover object-top"
-                    />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <p className="text-[12px] font-medium text-[#007AFF]">{member.role}</p>
-                      <h3 className="mt-1 text-[17px] font-bold tracking-[-0.015em] text-[#111827]">
-                        {member.name}
-                      </h3>
-                      <p className="mt-2 text-[13px] leading-[1.5] text-[#3C3C43]">
-                        {member.bio}
-                      </p>
-                    </div>
-                    <p className="mt-4 pt-3 border-t border-[#E5E5EA] text-[12px] text-[#6B7280]">
-                      {member.focus}
-                    </p>
-                  </div>
-                </motion.article>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          {/* Editorial Founder Note */}
-          <ScrollReveal distance={36} delay={0.06} className="mt-8">
-            <figure className="rounded-3xl border border-[#E5E5EA] bg-white p-7 sm:p-10 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-              <div className="lg:col-span-8">
-                <p className="text-[13px] font-medium text-[#6B7280]">A note from our founder</p>
-                <blockquote className="mt-3 text-[20px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.35] text-[#111827] text-pretty">
-                  “Local businesses are the heartbeat of every neighborhood. When we remove the technical barrier between a great shop and its customers, everyone in that community wins.”
-                </blockquote>
+        {/* ── 5. THE PEOPLE BEHIND LINKOS + FOUNDER NOTE (Supabase-managed) ── */}
+        {(teamLoading || visibleTeam.length > 0) && (
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
+            <ScrollReveal distance={24}>
+              <div className="max-w-xl">
+                <p className="text-[13px] font-medium text-[#6B7280]">Meet the team</p>
+                <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                  The people building Linkos
+                </h2>
+                <p className="mt-2.5 text-[15px] leading-[1.55] text-[#6B7280]">
+                  A focused product, design, and merchant support team dedicated to keeping local storefronts fast, personal, and dependable.
+                </p>
               </div>
-              <figcaption className="lg:col-span-4 flex items-center gap-4 lg:justify-end">
-                <img
-                  src="/assets/aistudio/2025-06-16_17_56_34.836_0530_9ef03904.jpg"
-                  alt="Asik Ikbal"
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  className="w-14 h-14 rounded-full object-cover object-top border border-[#E5E5EA] shrink-0"
-                />
-                <div>
-                  <p className="text-[15px] font-bold text-[#111827]">Asik Ikbal</p>
-                  <p className="text-[13px] text-[#6B7280]">Founder &amp; CEO, Linkos</p>
-                </div>
-              </figcaption>
-            </figure>
-          </ScrollReveal>
-        </section>
+            </ScrollReveal>
+
+            {teamLoading && visibleTeam.length === 0 ? (
+              <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-label="Loading team">
+                {[0, 1, 2, 3].map((slot) => (
+                  <div
+                    key={slot}
+                    className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-[4/4.3] bg-[#ECEEF2]" />
+                    <div className="p-5 space-y-2.5">
+                      <div className="h-3 w-24 rounded bg-[#ECEEF2]" />
+                      <div className="h-5 w-36 rounded bg-[#ECEEF2]" />
+                      <div className="h-3 w-full rounded bg-[#F2F2F7]" />
+                      <div className="h-3 w-4/5 rounded bg-[#F2F2F7]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {visibleTeam.map((member, idx) => {
+                  const hasWorkingPhoto = Boolean(member.image_url) && !failedImages[member.id];
+                  return (
+                    <ScrollReveal
+                      key={member.id}
+                      direction={idx === 0 ? 'left' : idx === visibleTeam.length - 1 ? 'right' : undefined}
+                      delay={idx * 0.07}
+                      distance={40}
+                      className="h-full"
+                    >
+                      <motion.article
+                        whileHover={{ y: -3 }}
+                        transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                        className="h-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col"
+                      >
+                        <div className="aspect-[4/4.3] bg-[#F2F2F7] overflow-hidden flex items-center justify-center">
+                          {hasWorkingPhoto && member.image_url ? (
+                            <img
+                              src={member.image_url}
+                              alt={`${member.name} — ${member.role}`}
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                              onError={() =>
+                                setFailedImages((prev) => ({ ...prev, [member.id]: true }))
+                              }
+                              className="w-full h-full object-cover object-top"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center text-center px-4">
+                              <div className="w-20 h-20 rounded-full bg-white border border-[#E5E5EA] shadow-xs flex items-center justify-center text-[24px] font-bold tracking-[-0.03em] text-[#1C1C1E]">
+                                {getTeamMemberInitials(member.name)}
+                              </div>
+                              <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E8E93]">
+                                {member.role}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <p className="text-[12px] font-medium text-[#007AFF]">{member.role}</p>
+                            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.015em] text-[#111827]">
+                              {member.name}
+                            </h3>
+                            {member.bio && (
+                              <p className="mt-2 text-[13px] leading-[1.5] text-[#3C3C43]">
+                                {member.bio}
+                              </p>
+                            )}
+                          </div>
+                          {member.focus && (
+                            <p className="mt-4 pt-3 border-t border-[#E5E5EA] text-[12px] text-[#6B7280]">
+                              {member.focus}
+                            </p>
+                          )}
+                        </div>
+                      </motion.article>
+                    </ScrollReveal>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Editorial Founder Note (hidden automatically if founder is hidden in Admin Panel) */}
+            {founderMember && (
+              <ScrollReveal distance={36} delay={0.06} className="mt-8">
+                <figure className="rounded-3xl border border-[#E5E5EA] bg-white p-7 sm:p-10 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+                  <div className="lg:col-span-8">
+                    <p className="text-[13px] font-medium text-[#6B7280]">A note from our founder</p>
+                    <blockquote className="mt-3 text-[20px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.35] text-[#111827] text-pretty">
+                      “{founderMember.founder_quote || DEFAULT_FOUNDER_QUOTE}”
+                    </blockquote>
+                  </div>
+                  <figcaption className="lg:col-span-4 flex items-center gap-4 lg:justify-end">
+                    {founderMember.image_url && !failedImages[founderMember.id] ? (
+                      <img
+                        src={founderMember.image_url}
+                        alt={founderMember.name}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [founderMember.id]: true }))
+                        }
+                        className="w-14 h-14 rounded-full object-cover object-top border border-[#E5E5EA] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] shrink-0 flex items-center justify-center text-[16px] font-bold text-[#1C1C1E]">
+                        {getTeamMemberInitials(founderMember.name)}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-[15px] font-bold text-[#111827]">{founderMember.name}</p>
+                      <p className="text-[13px] text-[#6B7280]">{founderMember.role}, Linkos</p>
+                    </div>
+                  </figcaption>
+                </figure>
+              </ScrollReveal>
+            )}
+          </section>
+        )}
 
         {/* ── 6. SINGLE FOCUSED CONVERSION BANNER ── */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 lg:pb-16">

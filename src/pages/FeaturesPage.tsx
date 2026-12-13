@@ -43,7 +43,11 @@ const FEATURES: {
   { icon: Headphones, color: 'teal', name: '24/7 Support', text: 'We are here whenever you need a hand.', link: 'Get Help Anytime', to: '/help/contact' },
 ];
 
-const TRUSTED_AVATARS = ['/images/about/team-asik.webp', '/images/about/team-nadia.webp', '/images/about/team-rafid.webp'];
+const TRUSTED_AVATARS = [
+  { initials: 'AK', cls: 'bg-[#007AFF] text-white' },
+  { initials: 'PD', cls: 'bg-[#34C759] text-white' },
+  { initials: 'RS', cls: 'bg-[#5856D6] text-white' },
+];
 
 const EditorCollage = () => (
   <div className="relative hidden md:block" aria-hidden="true">
@@ -326,8 +330,13 @@ export default function FeaturesPage() {
               </div>
               <div className="hidden md:flex flex-col items-center gap-2 shrink-0">
                 <div className="flex -space-x-3" aria-hidden="true">
-                  {TRUSTED_AVATARS.map((p) => (
-                    <img key={p} src={p} alt="" className="w-10 h-10 rounded-full border-2 border-white object-cover" />
+                  {TRUSTED_AVATARS.map((a) => (
+                    <span
+                      key={a.initials}
+                      className={`w-10 h-10 rounded-full border-2 border-white flex items-center justify-center text-[12px] font-bold tracking-[-0.02em] ${a.cls}`}
+                    >
+                      {a.initials}
+                    </span>
                   ))}
                 </div>
                 <p className="text-[12px] text-[#6B7280] text-center">Trusted by 10,000+<br />business owners</p>

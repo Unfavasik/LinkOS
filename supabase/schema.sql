@@ -408,3 +408,32 @@ values
   ('autocare-pro', 'AutoCare Service Centre', 'Services', 'Full-featured car & bike service page — dark garage cover, priced service cards, why-choose-us checklist, business hours, photo gallery and reviews.', 'neutral', 'garage', 100, true, true, '["auto", "car service", "bike service", "garage", "workshop", "Pro"]'::jsonb),
   ('godi-royal', 'Rofik Godi Centre', 'Retail', 'Premium dark-and-gold page for car seat covers & interior accessories — hero banner, product grid, trust stats, about section and sticky WhatsApp CTA.', 'charcoal', 'godi', 100, true, true, '["car seat covers", "car accessories", "auto", "premium", "dark", "Pro"]'::jsonb)
 on conflict (id) do nothing;
+
+-- ============================================================
+-- ABOUT TEAM MEMBERS & SYSTEM SETTINGS (see migration 20261212170000)
+-- ============================================================
+create table if not exists public.about_team_members (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  role text not null,
+  focus text not null default '',
+  bio text not null default '',
+  image_url text,
+  is_public boolean not null default true,
+  is_founder boolean not null default false,
+  founder_quote text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.system_settings (
+  id text primary key,
+  maintenance_mode boolean not null default false,
+  maintenance_message text not null default 'LinkOS is temporarily unavailable while we make improvements. Please check back shortly.',
+  allow_new_signups boolean not null default true,
+  signups_closed_message text not null default 'New account registrations are temporarily paused. Existing users can still sign in.',
+  updated_at timestamptz not null default now(),
+  updated_by uuid
+);
+

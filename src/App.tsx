@@ -34,6 +34,7 @@ import {
 import { AdminAnalyticsPage, AdminSettingsPage } from './pages/admin/AdminSystemPages';
 import { AdminManageAdminsPage } from './pages/admin/AdminManageAdminsPage';
 import { AdminGuidesPage } from './pages/admin/AdminGuidesPage';
+import { AdminAboutTeamPage } from './pages/admin/AdminAboutTeamPage';
 import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage';
 import { AdminFeedbackPage } from './pages/admin/AdminFeedbackPage';
 import { AdminSectionGuard as Guard } from './pages/admin/AdminSectionGuard';
@@ -264,6 +265,7 @@ export default function App() {
             <Route path="announcements" element={<Guard section="announcements"><AdminAnnouncementsPage /></Guard>} />
             <Route path="notifications" element={<Guard section="announcements"><AdminNotificationsPage /></Guard>} />
             <Route path="guides" element={<Guard section="announcements"><AdminGuidesPage /></Guard>} />
+            <Route path="team" element={<Guard section="team"><AdminAboutTeamPage /></Guard>} />
             <Route path="analytics" element={<Guard section="analytics"><AdminAnalyticsPage /></Guard>} />
             <Route path="settings" element={<Guard section="settings"><AdminSettingsPage /></Guard>} />
             <Route path="manage-admins" element={<Guard section="manage-admins"><AdminManageAdminsPage /></Guard>} />

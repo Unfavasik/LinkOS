@@ -188,21 +188,24 @@ const STORIES = [
     quote: 'We replaced our blurry PDF menu with a Linkos café page and table QR codes. Customers now send exact item orders straight to our counter.',
     name: 'Arif Khan',
     role: 'Owner, Urban Brew Café',
-    avatar: '/images/about/team-asik.webp',
+    initials: 'AK',
+    tone: 'bg-[#007AFF]/12 text-[#007AFF]',
   },
   {
     outcome: '2.4× more bookings from Google Maps',
     quote: 'Clients check our haircut and bridal packages on their phone before messaging. We spend half the time answering basic price questions.',
     name: 'Priya Das',
     role: 'Founder, Glow Beauty Studio',
-    avatar: '/images/about/team-nadia.webp',
+    initials: 'PD',
+    tone: 'bg-[#34C759]/12 text-[#15803D]',
   },
   {
     outcome: '140+ counter QR scans every week',
     quote: 'Setting up our detailing packages took ten minutes. Drivers scan our sticker, see full prices, and book a weekend wash in two taps.',
     name: 'Rohit Saha',
     role: 'Manager, DriveHub Auto Care',
-    avatar: '/images/about/team-rafid.webp',
+    initials: 'RS',
+    tone: 'bg-[#5856D6]/12 text-[#5856D6]',
   },
 ];
 
@@ -860,13 +863,12 @@ export const LandingPage: React.FC = () => {
                         </div>
 
                         <figcaption className="mt-6 flex items-center gap-3">
-                          <img
-                            src={story.avatar}
-                            alt={story.name}
-                            referrerPolicy="no-referrer"
-                            loading="lazy"
-                            className="w-10 h-10 rounded-full object-cover border border-[#E5E5EA]"
-                          />
+                          <span
+                            aria-hidden="true"
+                            className={`w-10 h-10 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 border border-[#E5E5EA] ${story.tone}`}
+                          >
+                            {story.initials}
+                          </span>
                           <div className="min-w-0">
                             <p className="text-[14px] font-semibold text-[#111827] truncate">{story.name}</p>
                             <p className="text-[12px] text-[#6B7280] truncate">{story.role}</p>
