@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import {
@@ -145,6 +146,24 @@ export const AdminAboutTeamPage: React.FC = () => {
     setFormError(null);
     setUploadMeta(null);
   };
+
+  useEffect(() => {
+    if (!editor) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !saving && !uploading) {
+        setEditor(null);
+        setFormError(null);
+        setUploadMeta(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [editor, saving, uploading]);
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -542,262 +561,290 @@ export const AdminAboutTeamPage: React.FC = () => {
         )}
       </div>
 
-      {/* Add / Edit Member Modal */}
-      {editor && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="team-editor-title"
-        >
-          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[#E5E5EA] bg-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-[#E5E5EA] bg-white/95 backdrop-blur-sm">
-              <div>
-                <h2 id="team-editor-title" className="text-[18px] font-bold text-[#1C1C1E]">
-                  {editor.editingId ? 'Edit Team Member' : 'Add Team Member'}
-                </h2>
-                <p className="text-[12px] text-[#6B7280]">
-                  Images convert to WebP automatically before saving to Supabase.
-                </p>
+      {/* Add / Edit Member Drawer (Mobile iOS Bottom Sheet / Desktop Right Drawer) */}
+      {editor &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-end sm:items-stretch sm:justify-end bg-black/45 backdrop-blur-[2px]"
+            onClick={closeModal}
+            role="presentation"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="team-editor-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-[460px] max-h-[92dvh] sm:max-h-none sm:h-full bg-[#F2F2F7] rounded-t-[28px] sm:rounded-t-none sm:rounded-l-3xl shadow-2xl border-t sm:border-t-0 sm:border-l border-[#E5E5EA] flex flex-col overflow-hidden"
+            >
+              {/* Mobile drag handle */}
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-white shrink-0">
+                <span className="h-1 w-10 rounded-full bg-[#D1D1D6]" aria-hidden="true" />
               </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="Close dialog"
-                className="w-9 h-9 rounded-full bg-[#F2F2F7] text-[#3C3C43] flex items-center justify-center hover:bg-[#E5E5EA]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-5">
-              {formError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-3.5 py-2.5 text-[13px] text-[#D70015]"
-                >
-                  {formError}
-                </div>
-              )}
-
-              {/* Photo uploader */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F9F9FB]">
-                <div className="w-24 h-28 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-white shrink-0 flex items-center justify-center">
-                  {editor.image_url ? (
-                    <img
-                      src={editor.image_url}
-                      alt={editor.name || 'Team preview'}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top"
-                    />
-                  ) : (
-                    <span className="text-[22px] font-bold text-[#6B7280]">
-                      {getTeamMemberInitials(editor.name)}
-                    </span>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-2">
-                  <p className="text-[14px] font-semibold text-[#1C1C1E]">Member Photo (WebP)</p>
-                  <p className="text-[12px] text-[#6B7280] leading-[1.45]">
-                    Upload JPG, PNG, or WebP. It will be compressed to WebP and saved directly to Supabase Storage.
+              {/* Pinned Drawer Header */}
+              <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:py-4 border-b border-[#E5E5EA] bg-white">
+                <div className="min-w-0">
+                  <h2
+                    id="team-editor-title"
+                    className="text-[17px] sm:text-[18px] font-bold tracking-[-0.015em] text-[#1C1C1E] truncate"
+                  >
+                    {editor.editingId ? 'Edit Team Member' : 'Add Team Member'}
+                  </h2>
+                  <p className="text-[12px] text-[#6B7280] truncate">
+                    Auto-converts photos to WebP in Supabase
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoSelect}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploading}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12.5px] font-semibold transition-colors disabled:opacity-50"
-                    >
-                      {uploading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {uploading ? 'Converting to WebP...' : editor.image_url ? 'Change Photo' : 'Upload Photo'}
-                      </span>
-                    </button>
-                    {editor.image_url && (
-                      <button
-                        type="button"
-                        disabled={uploading}
-                        onClick={() => {
-                          setEditor((curr) => (curr ? { ...curr, image_url: null } : curr));
-                          setUploadMeta(null);
-                        }}
-                        className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[12.5px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/8"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  {uploadMeta && (
-                    <p className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#15803D]">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{uploadMeta}</span>
-                    </p>
-                  )}
                 </div>
-              </div>
-
-              {/* Name & Role */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label htmlFor="team-name" className="block text-[12.5px] font-semibold text-[#1C1C1E] mb-1.5">
-                    Full Name *
-                  </label>
-                  <input
-                    id="team-name"
-                    type="text"
-                    required
-                    maxLength={80}
-                    value={editor.name}
-                    onChange={(e) => setEditor((c) => (c ? { ...c, name: e.target.value } : c))}
-                    placeholder="e.g. Asik Ikbal"
-                    className="w-full h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="team-role" className="block text-[12.5px] font-semibold text-[#1C1C1E] mb-1.5">
-                    Role / Title *
-                  </label>
-                  <input
-                    id="team-role"
-                    type="text"
-                    required
-                    maxLength={80}
-                    value={editor.role}
-                    onChange={(e) => setEditor((c) => (c ? { ...c, role: e.target.value } : c))}
-                    placeholder="e.g. Founder & CEO"
-                    className="w-full h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
-                  />
-                </div>
-              </div>
-
-              {/* Focus */}
-              <div>
-                <label htmlFor="team-focus" className="block text-[12.5px] font-semibold text-[#1C1C1E] mb-1.5">
-                  Focus Area
-                </label>
-                <input
-                  id="team-focus"
-                  type="text"
-                  maxLength={120}
-                  value={editor.focus}
-                  onChange={(e) => setEditor((c) => (c ? { ...c, focus: e.target.value } : c))}
-                  placeholder="e.g. Product vision & merchant partnerships"
-                  className="w-full h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
-                />
-              </div>
-
-              {/* Bio */}
-              <div>
-                <label htmlFor="team-bio" className="block text-[12.5px] font-semibold text-[#1C1C1E] mb-1.5">
-                  Short Bio
-                </label>
-                <textarea
-                  id="team-bio"
-                  rows={3}
-                  maxLength={400}
-                  value={editor.bio}
-                  onChange={(e) => setEditor((c) => (c ? { ...c, bio: e.target.value } : c))}
-                  placeholder="Brief description shown under their name on the About page."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 resize-none"
-                />
-              </div>
-
-              {/* Visibility & Founder toggles */}
-              <div className="rounded-2xl border border-[#E5E5EA] divide-y divide-[#E5E5EA] overflow-hidden">
-                <div className="flex items-center justify-between gap-4 px-4 py-3.5 bg-white">
-                  <div>
-                    <p className="text-[14px] font-semibold text-[#1C1C1E]">Show on About page</p>
-                    <p className="text-[12px] text-[#6B7280]">
-                      Turn off to hide this member&apos;s photo and all details from visitors.
-                    </p>
-                  </div>
-                  <Switch
-                    label="Show member on public About page"
-                    isLabelHidden
-                    value={editor.is_public}
-                    onChange={(next) => setEditor((c) => (c ? { ...c, is_public: next } : c))}
-                  />
-                </div>
-
-                <div className="px-4 py-3.5 bg-white space-y-3">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-[14px] font-semibold text-[#1C1C1E]">Feature in Founder Note</p>
-                      <p className="text-[12px] text-[#6B7280]">
-                        Displays their quote and portrait in the Founder Note banner (hidden automatically if this member is hidden).
-                      </p>
-                    </div>
-                    <Switch
-                      label="Feature member in Founder Note"
-                      isLabelHidden
-                      value={editor.is_founder}
-                      onChange={(next) =>
-                        setEditor((c) =>
-                          c
-                            ? {
-                                ...c,
-                                is_founder: next,
-                                founder_quote: next && !c.founder_quote ? DEFAULT_FOUNDER_QUOTE : c.founder_quote,
-                              }
-                            : c,
-                        )
-                      }
-                    />
-                  </div>
-
-                  {editor.is_founder && (
-                    <div>
-                      <label htmlFor="founder-quote" className="block text-[12px] font-semibold text-[#3C3C43] mb-1">
-                        Founder Quote
-                      </label>
-                      <textarea
-                        id="founder-quote"
-                        rows={3}
-                        maxLength={420}
-                        value={editor.founder_quote}
-                        onChange={(e) => setEditor((c) => (c ? { ...c, founder_quote: e.target.value } : c))}
-                        placeholder="Write the founder message..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[13.5px] text-[#1C1C1E] outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 resize-none"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={saving || uploading}
-                  className="h-10 px-4 rounded-xl border border-[#E5E5EA] bg-white text-[13.5px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7] disabled:opacity-50"
+                  aria-label="Close drawer"
+                  className="w-9 h-9 rounded-full bg-[#F2F2F7] text-[#3C3C43] flex items-center justify-center hover:bg-[#E5E5EA] shrink-0 transition-colors disabled:opacity-50"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || uploading}
-                  className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13.5px] font-semibold disabled:opacity-50"
-                >
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editor.editingId ? 'Save Changes' : 'Add Member'}</span>
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              {/* Form wrapping scrollable body + pinned footer */}
+              <form onSubmit={handleSave} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="rounded-2xl border border-[#FF3B30]/30 bg-[#FFF2F2] px-3.5 py-2.5 text-[13px] font-medium text-[#D70015]"
+                    >
+                      {formError}
+                    </div>
+                  )}
+
+                  {/* Photo Card — crisp horizontal layout on both mobile & desktop */}
+                  <section className="rounded-2xl border border-[#E5E5EA] bg-white p-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-20 h-24 rounded-2xl overflow-hidden border border-[#E5E5EA] bg-[#F2F2F7] shrink-0 flex items-center justify-center">
+                        {editor.image_url ? (
+                          <img
+                            src={editor.image_url}
+                            alt={editor.name || 'Team preview'}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        ) : (
+                          <span className="text-[20px] font-bold tracking-[-0.02em] text-[#526174]">
+                            {getTeamMemberInitials(editor.name)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div>
+                          <p className="text-[14px] font-semibold text-[#1C1C1E]">Member Photo</p>
+                          <p className="mt-0.5 text-[12px] text-[#6B7280] leading-[1.4]">
+                            JPG, PNG, or WebP · saved as compressed WebP.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePhotoSelect}
+                            className="hidden"
+                          />
+                          <button
+                            type="button"
+                            disabled={uploading}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12.5px] font-semibold transition-colors disabled:opacity-50"
+                          >
+                            {uploading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {uploading ? 'Converting...' : editor.image_url ? 'Change Photo' : 'Upload Photo'}
+                            </span>
+                          </button>
+                          {editor.image_url && (
+                            <button
+                              type="button"
+                              disabled={uploading}
+                              onClick={() => {
+                                setEditor((curr) => (curr ? { ...curr, image_url: null } : curr));
+                                setUploadMeta(null);
+                              }}
+                              className="inline-flex items-center h-9 px-3 rounded-xl border border-[#FF3B30]/25 bg-[#FF3B30]/8 text-[12.5px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/15 transition-colors"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {uploadMeta && (
+                      <p className="mt-3 pt-2.5 border-t border-[#E5E5EA] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#15803D]">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{uploadMeta}</span>
+                      </p>
+                    )}
+                  </section>
+
+                  {/* Profile Details Card */}
+                  <section className="rounded-2xl border border-[#E5E5EA] bg-white p-4 space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label htmlFor="team-name" className="block text-[12px] font-semibold text-[#3C3C43] mb-1.5">
+                          Full Name *
+                        </label>
+                        <input
+                          id="team-name"
+                          type="text"
+                          required
+                          maxLength={80}
+                          value={editor.name}
+                          onChange={(e) => setEditor((c) => (c ? { ...c, name: e.target.value } : c))}
+                          placeholder="e.g. Asik Ikbal"
+                          className="w-full h-11 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[15px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="team-role" className="block text-[12px] font-semibold text-[#3C3C43] mb-1.5">
+                          Role / Title *
+                        </label>
+                        <input
+                          id="team-role"
+                          type="text"
+                          required
+                          maxLength={80}
+                          value={editor.role}
+                          onChange={(e) => setEditor((c) => (c ? { ...c, role: e.target.value } : c))}
+                          placeholder="e.g. Founder & CEO"
+                          className="w-full h-11 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[15px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="team-focus" className="block text-[12px] font-semibold text-[#3C3C43] mb-1.5">
+                        Focus Area
+                      </label>
+                      <input
+                        id="team-focus"
+                        type="text"
+                        maxLength={120}
+                        value={editor.focus}
+                        onChange={(e) => setEditor((c) => (c ? { ...c, focus: e.target.value } : c))}
+                        placeholder="e.g. Product vision & merchant partnerships"
+                        className="w-full h-11 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[15px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="team-bio" className="block text-[12px] font-semibold text-[#3C3C43] mb-1.5">
+                        Short Bio
+                      </label>
+                      <textarea
+                        id="team-bio"
+                        rows={3}
+                        maxLength={400}
+                        value={editor.bio}
+                        onChange={(e) => setEditor((c) => (c ? { ...c, bio: e.target.value } : c))}
+                        placeholder="Brief description shown under their name on the About page."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[14px] leading-[1.45] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 resize-none transition-colors"
+                      />
+                    </div>
+                  </section>
+
+                  {/* Visibility & Founder Note Card */}
+                  <section className="rounded-2xl border border-[#E5E5EA] bg-white divide-y divide-[#E5E5EA] overflow-hidden">
+                    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold text-[#1C1C1E]">Show on About page</p>
+                        <p className="text-[12px] text-[#6B7280] leading-[1.4]">
+                          Turn off to hide photo and all details from visitors.
+                        </p>
+                      </div>
+                      <Switch
+                        label="Show member on public About page"
+                        isLabelHidden
+                        value={editor.is_public}
+                        onChange={(next) => setEditor((c) => (c ? { ...c, is_public: next } : c))}
+                      />
+                    </div>
+
+                    <div className="px-4 py-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[#1C1C1E]">Feature in Founder Note</p>
+                          <p className="text-[12px] text-[#6B7280] leading-[1.4]">
+                            Shows their quote in the Founder Note banner (hides automatically if hidden).
+                          </p>
+                        </div>
+                        <Switch
+                          label="Feature member in Founder Note"
+                          isLabelHidden
+                          value={editor.is_founder}
+                          onChange={(next) =>
+                            setEditor((c) =>
+                              c
+                                ? {
+                                    ...c,
+                                    is_founder: next,
+                                    founder_quote: next && !c.founder_quote ? DEFAULT_FOUNDER_QUOTE : c.founder_quote,
+                                  }
+                                : c,
+                            )
+                          }
+                        />
+                      </div>
+
+                      {editor.is_founder && (
+                        <div>
+                          <label htmlFor="founder-quote" className="block text-[12px] font-semibold text-[#3C3C43] mb-1.5">
+                            Founder Quote
+                          </label>
+                          <textarea
+                            id="founder-quote"
+                            rows={3}
+                            maxLength={420}
+                            value={editor.founder_quote}
+                            onChange={(e) => setEditor((c) => (c ? { ...c, founder_quote: e.target.value } : c))}
+                            placeholder="Write the founder message..."
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[14px] leading-[1.45] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 resize-none transition-colors"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+
+                {/* Pinned Footer Actions — always visible */}
+                <div className="shrink-0 flex items-center gap-2.5 px-4 sm:px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E5E5EA] bg-white">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    disabled={saving || uploading}
+                    className="flex-1 sm:flex-none h-11 px-4 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7] disabled:opacity-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || uploading}
+                    className="flex-1 inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold disabled:opacity-50 transition-colors"
+                  >
+                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>{editor.editingId ? 'Save Changes' : 'Add Member'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };
