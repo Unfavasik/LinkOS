@@ -92,7 +92,8 @@ export async function uploadTeamMemberPhotoWebp(
   const objectPath = `team/${safeSlug}_${Date.now()}.webp`;
 
   const { error: uploadError } = await client.storage.from(MEDIA_BUCKET).upload(objectPath, webpFile, {
-    upsert: true,
+    // Each upload gets a timestamped path; avoid upsert's extra SELECT/UPDATE RLS checks.
+    upsert: false,
     contentType: 'image/webp',
     cacheControl: '31536000',
   });
