@@ -19,6 +19,7 @@ import { HelpCenterPage } from './pages/HelpCenterPage';
 import { ContactSupportPage } from './pages/ContactSupportPage';
 import { MyTicketsPage } from './pages/MyTicketsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
+import { MyFeedbackPage } from './pages/MyFeedbackPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { AdminRoute } from './pages/admin/AdminRoute';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -245,6 +246,7 @@ export default function App() {
           <Route path="/help/contact" element={<ContactSupportPage />} />
           <Route path="/help/tickets" element={<MyTicketsPage />} />
           <Route path="/help/feedback" element={<FeedbackPage />} />
+          <Route path="/help/my-feedback" element={<MyFeedbackPage />} />
           <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />
           <Route path="/admin" element={<AdminRoute />}>

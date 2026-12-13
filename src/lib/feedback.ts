@@ -1,12 +1,11 @@
 import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { StorageService } from './storage';
+import { sendNotification } from './userNotifications';
 
 /**
- * User feedback stored in the public.feedback table (feedback_type, message,
- * rating, page_url, status, admin_response, metadata). Visible to owner,
- * admin and support in the admin panel. Falls back to a local queue when
- * Supabase is unreachable so a submission is never lost.
+ * User feedback stored in public.feedback. Authenticated submissions are linked
+ * to the verified Supabase user; guests remain supported and can use the private
+ * UUID reference from the thank-you page to check for a team reply.
  */
 
 export type FeedbackType = 'general' | 'bug' | 'feature_request' | 'testimonial' | 'complaint';
@@ -17,6 +16,9 @@ export interface FeedbackItem {
   user_id: string | null;
   email: string;
   name: string;
+  display_name?: string | null;
+  username?: string | null;
+  avatar_url?: string | null;
   feedback_type: FeedbackType;
   message: string;
   rating: number | null;
@@ -27,11 +29,20 @@ export interface FeedbackItem {
   updated_at: string;
 }
 
+export interface FeedbackTrackingItem {
+  id: string;
+  feedback_type: FeedbackType;
+  status: FeedbackStatus;
+  admin_response: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface FeedbackRow {
   id: string;
   user_id: string | null;
-  email: string;
-  name: string;
+  email: string | null;
+  name: string | null;
   feedback_type: string | null;
   message: string;
   rating: number | null;
@@ -43,7 +54,6 @@ interface FeedbackRow {
 }
 
 const LS_KEY = 'linkos_feedback_v1';
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function readLocal(): FeedbackItem[] {
@@ -67,8 +77,8 @@ function rowToFeedback(row: FeedbackRow): FeedbackItem {
   return {
     id: row.id,
     user_id: row.user_id,
-    email: row.email,
-    name: row.name,
+    email: row.email || '',
+    name: row.name || 'Guest user',
     feedback_type: (row.feedback_type as FeedbackType) || 'general',
     message: row.message,
     rating: row.rating,
@@ -87,17 +97,32 @@ export async function submitFeedback(input: {
   subject?: string;
   email?: string;
 }): Promise<FeedbackItem> {
-  const user = StorageService.getActiveUser();
+  let authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null = null;
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data } = await supabase.auth.getUser();
+      authUser = data.user;
+    } catch {
+      // A guest submission is still allowed if there is no valid auth session.
+    }
+  }
+
+  const metadata = authUser?.user_metadata;
+  const accountName = [metadata?.display_name, metadata?.full_name, metadata?.name]
+    .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    ?.trim();
+  const verifiedEmail = authUser?.email?.trim() || '';
   const now = new Date().toISOString();
   const item: FeedbackItem = {
+    // This unpredictable UUID doubles as the private guest tracking reference.
     id: crypto.randomUUID(),
-    user_id: user?.id && UUID_RE.test(user.id) ? user.id : null,
-    email: input.email?.trim() || user?.email || 'guest@linkos.app',
-    name: user?.business_name || 'Guest user',
+    user_id: authUser?.id && UUID_RE.test(authUser.id) ? authUser.id : null,
+    email: verifiedEmail || input.email?.trim() || 'guest@linkos.app',
+    name: authUser ? accountName || verifiedEmail.split('@')[0] || 'LinkOS user' : 'Guest user',
     feedback_type: input.feedback_type,
     message: input.subject?.trim() ? `${input.subject.trim()}\n\n${input.message}` : input.message,
     rating: input.rating,
-    page_url: window.location.pathname,
+    page_url: typeof window !== 'undefined' ? window.location.pathname : null,
     status: 'new',
     admin_response: null,
     created_at: now,
@@ -107,6 +132,7 @@ export async function submitFeedback(input: {
   if (isSupabaseConfigured && supabase) {
     try {
       const { error } = await supabase.from('feedback').insert({
+        id: item.id,
         user_id: item.user_id,
         email: item.email,
         name: item.name,
@@ -138,6 +164,33 @@ export async function fetchAllFeedback(): Promise<FeedbackItem[]> {
         .limit(200);
       if (!error && data) {
         remote = (data as FeedbackRow[]).map(rowToFeedback);
+
+        // Feedback.user_id is set from auth.uid() by the server-side trigger.
+        // Resolve it to the actual LinkOS profile rather than showing "Guest user".
+        const userIds = [...new Set(remote.map((item) => item.user_id).filter((id): id is string => Boolean(id)))];
+        if (userIds.length > 0) {
+          const { data: profiles, error: profileError } = await supabase
+            .from('user_profiles')
+            .select('user_id, username, display_name, email, avatar_url')
+            .in('user_id', userIds);
+          if (profileError) {
+            console.warn('[v0] feedback profile lookup failed:', profileError.message);
+          } else {
+            const profileById = new Map(
+              (profiles ?? []).map((profile) => [profile.user_id as string, profile]),
+            );
+            remote = remote.map((item) => {
+              const profile = item.user_id ? profileById.get(item.user_id) : undefined;
+              return {
+                ...item,
+                display_name: (profile?.display_name as string | null) || null,
+                username: (profile?.username as string | null) || null,
+                avatar_url: (profile?.avatar_url as string | null) || null,
+                email: (profile?.email as string | null) || item.email,
+              };
+            });
+          }
+        }
       } else if (error) {
         console.warn('[v0] feedback fetch failed:', error.message);
       }
@@ -150,6 +203,58 @@ export async function fetchAllFeedback(): Promise<FeedbackItem[]> {
   const remoteIds = new Set(remote.map((f) => f.id));
   const localOnly = readLocal().filter((f) => !remoteIds.has(f.id));
   return [...remote, ...localOnly].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** Authenticated inbox. RLS independently restricts this query to auth.uid(). */
+export async function fetchMyFeedback(): Promise<FeedbackItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) return [];
+    const { data, error } = await supabase
+      .from('feedback')
+      .select('id, user_id, email, name, feedback_type, message, rating, page_url, status, admin_response, created_at, updated_at')
+      .eq('user_id', authData.user.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message || 'Could not load your feedback.');
+    return ((data ?? []) as FeedbackRow[]).map(rowToFeedback);
+  }
+
+  const userId = readLocal()[0]?.user_id;
+  return userId ? readLocal().filter((item) => item.user_id === userId) : [];
+}
+
+/** Public, limited projection used only with an unguessable UUID reference. */
+export async function fetchFeedbackTracking(referenceId: string): Promise<FeedbackTrackingItem | null> {
+  if (!UUID_RE.test(referenceId)) return null;
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('get_linkos_feedback_tracking', {
+      p_feedback_id: referenceId,
+    });
+    if (error) throw new Error(error.message || 'Could not check this feedback reference.');
+    const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+    if (!row) return null;
+    return {
+      id: String(row.id),
+      feedback_type: (row.feedback_type as FeedbackType) || 'general',
+      status: (row.status as FeedbackStatus) || 'new',
+      admin_response: typeof row.admin_response === 'string' ? row.admin_response : null,
+      created_at: String(row.created_at),
+      updated_at: String(row.updated_at),
+    };
+  }
+
+  const row = readLocal().find((item) => item.id.toLowerCase() === referenceId.toLowerCase());
+  return row
+    ? {
+        id: row.id,
+        feedback_type: row.feedback_type,
+        status: row.status,
+        admin_response: row.admin_response,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      }
+    : null;
 }
 
 export async function setFeedbackStatus(id: string, status: FeedbackStatus): Promise<void> {
@@ -177,12 +282,32 @@ export async function setFeedbackStatus(id: string, status: FeedbackStatus): Pro
 export async function replyToFeedback(id: string, response: string): Promise<void> {
   if (isSupabaseConfigured && supabase) {
     try {
+      const { data: previous, error: lookupError } = await supabase
+        .from('feedback')
+        .select('user_id, admin_response')
+        .eq('id', id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+
       const { error } = await supabase
         .from('feedback')
         .update({ admin_response: response, status: 'reviewed', updated_at: new Date().toISOString() })
         .eq('id', id);
-      if (!error) return;
-      throw new Error(error.message || 'Could not reply to feedback in Supabase.');
+      if (error) throw error;
+
+      if (previous?.user_id && previous.admin_response !== response) {
+        try {
+          await sendNotification({
+            recipientId: previous.user_id,
+            title: 'LinkOS replied to your feedback',
+            body: response.slice(0, 180),
+            link: `/help/my-feedback?reference=${encodeURIComponent(id)}`,
+          });
+        } catch {
+          // The reply remains available in My Feedback even if notification delivery fails.
+        }
+      }
+      return;
     } catch (err) {
       throw err instanceof Error ? err : new Error('Could not reply to feedback in Supabase.');
     }

@@ -115,8 +115,14 @@ export const AdminFeedbackPage: React.FC = () => {
           <div className="mt-4 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] p-4">
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
               <User className="w-3.5 h-3.5 text-[#8E8E93]" aria-hidden="true" />
-              <span className="font-semibold text-[#1C1C1E]">{selected.name}</span>
-              <span>· {selected.email}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${selected.user_id ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}`}>
+                {selected.user_id ? 'Signed-in account' : 'Guest submission'}
+              </span>
+              <span className="font-semibold text-[#1C1C1E]">
+                {selected.user_id ? selected.display_name || selected.name || 'Linked account' : selected.name || 'Guest user'}
+              </span>
+              {selected.user_id && selected.username && <span>@{selected.username}</span>}
+              {selected.email && <span>· {selected.email}</span>}
               {selected.page_url && <span className="ml-auto text-[12px] text-[#6B7280]">{selected.page_url}</span>}
             </div>
             <p className="mt-2.5 text-[14px] leading-[1.45] text-[#3C3C43] whitespace-pre-wrap">
@@ -126,7 +132,7 @@ export const AdminFeedbackPage: React.FC = () => {
 
           {selected.admin_response && (
             <div className="mt-4 rounded-[12px] bg-[#007AFF]/[0.06] border border-[#007AFF]/20 p-4">
-              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#007AFF]">Team response</p>
+              <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#007AFF]">Reply visible to the submitter</p>
               <p className="mt-1.5 text-[14px] leading-[1.45] text-[#1C1C1E] whitespace-pre-wrap">
                 {selected.admin_response}
               </p>
@@ -165,7 +171,7 @@ export const AdminFeedbackPage: React.FC = () => {
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               rows={3}
-              placeholder="Write an internal response to this feedback..."
+              placeholder="Write a reply the feedback submitter can read..."
               className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] leading-[1.45] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/15 transition-colors resize-none"
             />
             <button
@@ -174,7 +180,7 @@ export const AdminFeedbackPage: React.FC = () => {
               className="mt-3 inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
-              {sending ? 'Saving...' : 'Save Response'}
+              {sending ? 'Saving...' : 'Save Reply'}
             </button>
           </form>
           </div>
@@ -221,7 +227,10 @@ export const AdminFeedbackPage: React.FC = () => {
                       )}
                     </p>
                     <p className="text-[13px] text-[#6B7280] truncate">
-                      {f.name} · {f.message} · {fmtDate(f.created_at)}
+                      {f.user_id ? (f.display_name || f.name || 'Linked account') : 'Guest submission'}
+                      {f.user_id && f.username ? ` · @${f.username}` : ''}
+                      {f.email ? ` · ${f.email}` : ''}
+                      {` · ${f.message} · ${fmtDate(f.created_at)}`}
                     </p>
                   </div>
                   <Badge tone={STATUS_TONE[f.status]}>{f.status}</Badge>

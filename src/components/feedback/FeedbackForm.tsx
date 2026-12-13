@@ -78,16 +78,14 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
         : screenshot
         ? `\n\nScreenshot: ${screenshot}`
         : '';
-      await submitFeedback({
+      const submitted = await submitFeedback({
         feedback_type: type,
         message: `${message.trim()}${attachmentNote}`,
         rating: null,
         subject,
         email,
       });
-      const d = new Date();
-      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-      onSuccess(`#FB-${ymd}-${Math.floor(1000 + Math.random() * 9000)}`);
+      onSuccess(submitted.id);
       window.scrollTo({ top: 0, behavior: 'instant' });
     } catch {
       setError('Could not send your feedback. Please try again.');

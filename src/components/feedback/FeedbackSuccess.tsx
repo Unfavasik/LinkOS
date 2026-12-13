@@ -64,17 +64,17 @@ export const FeedbackSuccess: React.FC<{ ticketId: string; onReset: () => void }
           Your submission has been recorded. Every suggestion helps us refine Linkos for businesses and creators.
         </p>
 
-        {/* Ticket ID */}
+        {/* Private lookup reference */}
         <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/60 p-4 text-left">
           <IosIcon icon={MessageSquareHeart} color="blue" size="feature" />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-[#6B7280]">Reference ID</p>
+            <p className="text-[12px] text-[#6B7280]">Private feedback reference — save this to check for a reply</p>
             <p className="mt-0.5 flex items-center gap-2 text-[15px] font-semibold text-[#1C1C1E]">
               {ticketId}
               <button
                 type="button"
                 onClick={copyTicket}
-                aria-label="Copy ticket ID"
+                aria-label="Copy private feedback reference"
                 className="text-[#8E8E93] hover:text-[#007AFF] transition-colors"
               >
                 {copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4" />}
@@ -114,7 +114,7 @@ export const FeedbackSuccess: React.FC<{ ticketId: string; onReset: () => void }
         {/* Actions */}
         <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
           <Link
-            to="/help/tickets"
+            to={`/help/my-feedback?reference=${encodeURIComponent(ticketId)}`}
             className="h-12 px-6 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] transition-colors text-[15px] font-semibold text-white flex items-center justify-center gap-2"
           >
             <LifeBuoy className="w-4 h-4" aria-hidden="true" />
