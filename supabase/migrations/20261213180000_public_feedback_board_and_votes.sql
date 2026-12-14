@@ -128,7 +128,7 @@ as $$
     f.created_at,
     f.updated_at
   from public.feedback f
-  left join public.user_profiles up on up.user_id = f.user_id
+  left join public.user_profiles up on up.user_id = f.user_id::text
   left join vote_totals vt on vt.feedback_id = f.id
   where f.is_public is true
     and coalesce(f.status, 'new') <> 'archived'
