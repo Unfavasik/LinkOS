@@ -20,6 +20,14 @@ import {
   buildSocialLinksOnboardingFallback,
   normalizeSignupOnboarding,
 } from './signupOnboarding';
+import {
+  extractMetadataDisplayName,
+  extractMetadataUsername,
+  formatAccountHandle,
+  normalizeAccountUsername,
+  RESERVED_ACCOUNT_USERNAMES,
+  validateAccountUsername,
+} from './accountUsername';
 
 const STORAGE_KEYS = {
   PROFILES: 'linkos_profiles_v1',
@@ -136,6 +144,7 @@ export const StorageService = {
       (previous?.id ?? null) !== (user?.id ?? null) ||
       (previous?.email?.toLowerCase() ?? null) !== (user?.email?.toLowerCase() ?? null);
     const planChanged = (previous?.plan ?? null) !== (user?.plan ?? null);
+    const usernameChanged = (previous?.username ?? null) !== (user?.username ?? null);
     if (!user) {
       volatileStorage.removeItem(STORAGE_KEYS.ACTIVE_USER);
     } else {
@@ -144,7 +153,7 @@ export const StorageService = {
     // A different account must never inherit the previous account's cached
     // admin verification.
     if (identityChanged) clearAdminCache();
-    if (identityChanged || planChanged) {
+    if (identityChanged || planChanged || usernameChanged) {
       const next = this.getActiveUser();
       activeUserListeners.forEach((listener) => {
         try {
@@ -337,10 +346,16 @@ export const StorageService = {
           if (user.plan !== remotePlan) {
             this.setActiveUser({ ...user, plan: remotePlan });
           }
-          // Overlay the user_profiles row (avatar, role, location, social links).
+          // Overlay the user_profiles row (account username, avatar, role, location, social links).
           const userRow = await this.getUserUserProfile(user.id);
-          if (userRow) return applyUserProfilesRow(merged, userRow);
-          return merged;
+          const hydrated = userRow ? applyUserProfilesRow(merged, userRow) : merged;
+          if (!hydrated.account_username && user.username) {
+            hydrated.account_username = normalizeAccountUsername(user.username) || undefined;
+          }
+          if (hydrated.account_username && hydrated.account_username !== user.username) {
+            this.setActiveUser({ ...user, plan: remotePlan, username: hydrated.account_username });
+          }
+          return hydrated;
         }
       } catch (err) {
         console.warn('Supabase getProfile failed, using local store:', err);
@@ -410,25 +425,35 @@ export const StorageService = {
     }
   },
 
-  async checkAccountUsernameAvailability(username: string): Promise<boolean> {
-    const clean = username.toLowerCase().trim();
+  async checkAccountUsernameAvailability(
+    username: string,
+    options?: { currentUsername?: string | null; ownProfileUsername?: string | null },
+  ): Promise<boolean> {
+    const clean = normalizeAccountUsername(username);
     if (!clean || clean.length < 4) return false;
-    const reserved = [
-      'dashboard', 'login', 'signup', 'onboarding', 'api', 'admin', 'auth', 'settings',
-      'templates', 'pricing', 'site', 'features', 'about', 'contact', 'support', 'help',
-      'legal', 'privacy', 'terms', 'feedback',
-    ];
-    if (reserved.includes(clean)) return false;
+    if (RESERVED_ACCOUNT_USERNAMES.has(clean)) return false;
+
+    const currentClean = options?.currentUsername
+      ? normalizeAccountUsername(options.currentUsername)
+      : '';
+    if (currentClean && clean === currentClean) return true;
+
+    const ownProfileClean = options?.ownProfileUsername
+      ? normalizeAccountUsername(options.ownProfileUsername)
+      : '';
+
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase.rpc('is_linkos_account_username_available', {
           p_username: clean,
         });
         if (error || data !== true) return false;
-        const { data: slugFree, error: slugErr } = await supabase.rpc('is_linkos_slug_available', {
-          p_slug: clean,
-        });
-        if (!slugErr && slugFree === false) return false;
+        if (!ownProfileClean || clean !== ownProfileClean) {
+          const { data: slugFree, error: slugErr } = await supabase.rpc('is_linkos_slug_available', {
+            p_slug: clean,
+          });
+          if (!slugErr && slugFree === false) return false;
+        }
         return true;
       } catch {
         return false;
@@ -446,6 +471,186 @@ export const StorageService = {
       if (available.length >= 3) break;
     }
     return available;
+  },
+
+  /**
+   * Resolves the signed-in user's account username and safe display handle
+   * (always preferring @username and never exposing raw Gmail).
+   */
+  async resolveViewerIdentity(authUser: {
+    id: string;
+    email?: string | null;
+    user_metadata?: Record<string, unknown> | null;
+  }): Promise<{
+    id: string;
+    username: string;
+    displayName: string;
+    handle: string;
+  }> {
+    let accountUsername = extractMetadataUsername(authUser.user_metadata);
+    let displayName = extractMetadataDisplayName(authUser.user_metadata);
+    let pageUsername = '';
+
+    const active = this.getActiveUser();
+    if (!accountUsername && active?.id === authUser.id && active.username) {
+      accountUsername = normalizeAccountUsername(active.username);
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data: upRow } = await supabase
+          .from('user_profiles')
+          .select('username, display_name')
+          .eq('user_id', authUser.id)
+          .maybeSingle();
+        if (upRow?.username) {
+          accountUsername = normalizeAccountUsername(String(upRow.username));
+        }
+        if (upRow?.display_name && !String(upRow.display_name).includes('@')) {
+          displayName = String(upRow.display_name).trim();
+        }
+      } catch {
+        // Best-effort lookup; fall through to profiles/metadata fallback
+      }
+
+      if (!accountUsername) {
+        try {
+          const { data: profRow } = await supabase
+            .from('profiles')
+            .select('username, business_name')
+            .eq('user_id', authUser.id)
+            .maybeSingle();
+          if (profRow?.username) {
+            pageUsername = normalizeAccountUsername(String(profRow.username));
+          }
+          if (!displayName && profRow?.business_name && !String(profRow.business_name).includes('@')) {
+            displayName = String(profRow.business_name).trim();
+          }
+        } catch {
+          // Ignore fallback errors
+        }
+      }
+    }
+
+    if (accountUsername && active?.id === authUser.id && active.username !== accountUsername) {
+      this.setActiveUser({ ...active, username: accountUsername });
+    }
+
+    const handle = formatAccountHandle({
+      accountUsername,
+      pageUsername,
+      displayName,
+      fallback: 'Linkos Member',
+    });
+
+    return {
+      id: authUser.id,
+      username: accountUsername || pageUsername,
+      displayName,
+      handle,
+    };
+  },
+
+  /**
+   * Validates and persists a user's account username in Supabase
+   * (public.user_profiles.username + auth.users metadata + active session cache).
+   */
+  async updateAccountUsername(
+    userId: string,
+    rawUsername: string,
+    options?: { currentUsername?: string | null; ownProfileUsername?: string | null; displayName?: string | null; email?: string | null },
+  ): Promise<string> {
+    const validation = validateAccountUsername(rawUsername);
+    if (!validation.ok) {
+      throw new Error(validation.error);
+    }
+    const clean = validation.clean;
+    const currentClean = options?.currentUsername
+      ? normalizeAccountUsername(options.currentUsername)
+      : '';
+
+    if (isSupabaseConfigured && supabase) {
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData?.user;
+      if (!authUser || authUser.id !== userId) {
+        throw new Error('Please sign in again to update your username.');
+      }
+
+      if (clean !== currentClean) {
+        const available = await this.checkAccountUsernameAvailability(clean, {
+          currentUsername: currentClean,
+          ownProfileUsername: options?.ownProfileUsername,
+        });
+        if (!available) {
+          throw new Error('This username is already taken. Please choose another one.');
+        }
+      }
+
+      const now = new Date().toISOString();
+      const { data: existingRow, error: lookupError } = await supabase
+        .from('user_profiles')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (lookupError) {
+        throw new Error('Could not verify your account profile. Please try again.');
+      }
+
+      const mutation = existingRow
+        ? await supabase
+            .from('user_profiles')
+            .update({ username: clean, updated_at: now })
+            .eq('user_id', userId)
+            .select('username')
+            .single()
+        : await supabase
+            .from('user_profiles')
+            .upsert(
+              {
+                user_id: userId,
+                username: clean,
+                email: options?.email || authUser.email || null,
+                display_name: options?.displayName || null,
+                role: 'user',
+                updated_at: now,
+              },
+              { onConflict: 'user_id' },
+            )
+            .select('username')
+            .single();
+
+      if (mutation.error) {
+        if (
+          mutation.error.code === '23505' ||
+          /duplicate key|unique constraint|already taken/i.test(mutation.error.message || '')
+        ) {
+          throw new Error('This username is already taken. Please choose another one.');
+        }
+        if (mutation.error.code === 'P0001' && mutation.error.message) {
+          throw new Error(mutation.error.message);
+        }
+        throw new Error(mutation.error.message || 'Could not update username in Supabase.');
+      }
+
+      // Mirror into Supabase auth metadata (best-effort) so session listeners stay in sync
+      try {
+        await supabase.auth.updateUser({ data: { username: clean } });
+      } catch {
+        // Non-blocking: public.user_profiles is already updated
+      }
+    }
+
+    const active = this.getActiveUser();
+    if (active && active.id === userId) {
+      this.setActiveUser({ ...active, username: clean });
+      const localProfile = this.findLocalProfile(active);
+      if (localProfile) {
+        this.saveProfileLocal({ ...localProfile, account_username: clean });
+      }
+    }
+
+    return clean;
   },
 
   async checkUsernameAvailability(
@@ -692,6 +897,7 @@ export const StorageService = {
   if (!error && data) {
   const mergedSaved: Profile = {
   ...(data as Profile),
+  account_username: profile.account_username ?? existing?.account_username,
   show_branding: sanitized.show_branding,
   };
   this.saveProfileLocal(mergedSaved);

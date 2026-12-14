@@ -1,7 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
+  AtSign,
   Camera,
   Trash2,
   ChevronDown,
@@ -17,6 +19,13 @@ import {
 } from 'lucide-react';
 import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import {
+  extractMetadataUsername,
+  normalizeAccountUsername,
+  sanitizeAccountUsernameInput,
+  validateAccountUsername,
+} from '../../lib/accountUsername';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -46,16 +55,29 @@ export const EditProfilePage: React.FC = () => {
   return <EditProfileForm key={profile.id} profile={profile} setProfile={setProfile} />;
 };
 
+type UsernameCheckState = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
+
 const EditProfileForm: React.FC<{
   profile: Profile;
   setProfile: (p: Profile) => void;
 }> = ({ profile, setProfile }) => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const usernameTouchedRef = useRef(false);
 
   const location = [profile.city, profile.state, profile.country].filter(Boolean).join(', ');
+  const initialUsername = normalizeAccountUsername(
+    profile.account_username || StorageService.getActiveUser()?.username || profile.username || '',
+  );
 
   const [fullName, setFullName] = useState(profile.business_name || '');
+  const [username, setUsername] = useState(initialUsername);
+  const [savedUsername, setSavedUsername] = useState(
+    normalizeAccountUsername(profile.account_username || StorageService.getActiveUser()?.username || ''),
+  );
+  const [usernameState, setUsernameState] = useState<UsernameCheckState>('idle');
+  const [usernameFeedback, setUsernameFeedback] = useState<string>('');
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email] = useState(profile.email || '');
   const [phone, setPhone] = useState(profile.phone || '');
   const [bio, setBio] = useState(profile.bio || '');
@@ -76,6 +98,97 @@ const EditProfileForm: React.FC<{
   const uploading = up.active;
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Hydrate the authoritative account username from Supabase user_profiles / auth metadata on mount
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!isSupabaseConfigured || !supabase || !profile.user_id) return;
+      try {
+        const [{ data: upRow }, { data: authData }] = await Promise.all([
+          supabase
+            .from('user_profiles')
+            .select('username')
+            .eq('user_id', profile.user_id)
+            .maybeSingle(),
+          supabase.auth.getUser(),
+        ]);
+        if (!alive) return;
+        const fromDb = upRow?.username ? normalizeAccountUsername(String(upRow.username)) : '';
+        const fromMeta = extractMetadataUsername(authData?.user?.user_metadata);
+        const authoritative = fromDb || fromMeta;
+        if (authoritative) {
+          setSavedUsername(authoritative);
+          if (!usernameTouchedRef.current) {
+            setUsername(authoritative);
+          }
+          const active = StorageService.getActiveUser();
+          if (active && active.id === profile.user_id && active.username !== authoritative) {
+            StorageService.setActiveUser({ ...active, username: authoritative });
+          }
+        }
+      } catch {
+        // Keep initial state if offline
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [profile.user_id]);
+
+  // Live debounced availability check when the user edits their username
+  useEffect(() => {
+    const clean = normalizeAccountUsername(username);
+    if (!username.trim()) {
+      setUsernameState('invalid');
+      setUsernameFeedback('Username is required.');
+      setUsernameSuggestions([]);
+      return;
+    }
+
+    const validation = validateAccountUsername(username);
+    if (!validation.ok) {
+      setUsernameState('invalid');
+      setUsernameFeedback(validation.error);
+      setUsernameSuggestions([]);
+      return;
+    }
+
+    if (savedUsername && clean === savedUsername) {
+      setUsernameState('idle');
+      setUsernameFeedback('');
+      setUsernameSuggestions([]);
+      return;
+    }
+
+    let cancelled = false;
+    setUsernameState('checking');
+    setUsernameFeedback('');
+    setUsernameSuggestions([]);
+
+    const timer = window.setTimeout(async () => {
+      const available = await StorageService.checkAccountUsernameAvailability(clean, {
+        currentUsername: savedUsername,
+        ownProfileUsername: profile.username,
+      });
+      if (cancelled) return;
+      if (available) {
+        setUsernameState('available');
+        setUsernameFeedback('');
+        setUsernameSuggestions([]);
+      } else {
+        setUsernameState('taken');
+        setUsernameFeedback('This username is already taken.');
+        const suggestions = await StorageService.suggestAvailableAccountUsernames(clean);
+        if (!cancelled) setUsernameSuggestions(suggestions);
+      }
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [username, savedUsername, profile.username]);
 
   const stripCode = (value: string) => value.replace(/^(\+\d{1,3})\s?/, '').trim();
 
@@ -107,13 +220,44 @@ const EditProfileForm: React.FC<{
       setError('Full name is required.');
       return;
     }
+
+    const usernameCheck = validateAccountUsername(username);
+    if (!usernameCheck.ok) {
+      setError(usernameCheck.error);
+      setUsernameState('invalid');
+      setUsernameFeedback(usernameCheck.error);
+      return;
+    }
+    if (usernameState === 'taken') {
+      setError('This username is already taken. Please choose another one.');
+      return;
+    }
+
     setError(null);
     setSaving(true);
     try {
+      // Persist account username to Supabase (user_profiles + auth metadata) first
+      const persistedUsername = await StorageService.updateAccountUsername(
+        profile.user_id,
+        usernameCheck.clean,
+        {
+          currentUsername: savedUsername,
+          ownProfileUsername: profile.username,
+          displayName: fullName.trim(),
+          email: email.trim(),
+        },
+      );
+      setSavedUsername(persistedUsername);
+      setUsername(persistedUsername);
+      setUsernameState('idle');
+      setUsernameFeedback('');
+      setUsernameSuggestions([]);
+
       const parts = userLocation.split(',').map((s) => s.trim());
       const updated: Profile = {
         ...profile,
         business_name: fullName.trim(),
+        account_username: persistedUsername,
         email: email.trim(),
         phone: phone.trim(),
         bio: bio.trim(),
@@ -129,7 +273,7 @@ const EditProfileForm: React.FC<{
         updated_at: new Date().toISOString(),
       };
       const savedProfile = await StorageService.saveProfile(updated);
-      setProfile(savedProfile);
+      setProfile({ ...savedProfile, account_username: persistedUsername });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err: any) {
@@ -145,6 +289,8 @@ const EditProfileForm: React.FC<{
     { icon: Youtube, color: 'red', label: 'YouTube URL', value: youtube, set: setYoutube, placeholder: 'https://youtube.com/@yourchannel' },
     { icon: Globe, color: 'teal', label: 'Website URL', value: website, set: setWebsite, placeholder: 'https://yourwebsite.com' },
   ];
+
+  const previewHandle = normalizeAccountUsername(username) || savedUsername;
 
   return (
     <div className="max-w-md mx-auto pb-24 lg:pb-8">
@@ -210,8 +356,15 @@ const EditProfileForm: React.FC<{
               onChange={handlePhotoChange}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="w-full text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Profile Photo</p>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="w-full min-w-0">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                {fullName.trim() || 'Profile Photo'}
+              </p>
+              {previewHandle && (
+                <p className="text-[13px] font-medium text-[#007AFF] truncate">@{previewHandle}</p>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -257,6 +410,85 @@ const EditProfileForm: React.FC<{
           </div>
 
           <div>
+            <label htmlFor="ep-username" className={labelCls}>
+              Username <span className="text-[#FF3B30]">*</span>
+            </label>
+            <div className="relative">
+              <AtSign
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="ep-username"
+                type="text"
+                required
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={30}
+                value={username}
+                onChange={(e) => {
+                  usernameTouchedRef.current = true;
+                  setUsername(sanitizeAccountUsernameInput(e.target.value));
+                }}
+                placeholder="your-username"
+                aria-describedby="ep-username-help"
+                className={`${inputCls} pl-9 pr-24 ${
+                  usernameState === 'taken' || usernameState === 'invalid'
+                    ? 'border-[#FF3B30] focus:border-[#FF3B30] focus:ring-[#FF3B30]/20'
+                    : usernameState === 'available'
+                      ? 'border-[#34C759] focus:border-[#34C759] focus:ring-[#34C759]/20'
+                      : ''
+                }`}
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[12px] font-semibold">
+                {usernameState === 'checking' && (
+                  <span className="inline-flex items-center gap-1 text-[#8E8E93]">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking
+                  </span>
+                )}
+                {usernameState === 'available' && (
+                  <span className="inline-flex items-center gap-1 text-[#34C759]">
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Available
+                  </span>
+                )}
+                {(usernameState === 'taken' || usernameState === 'invalid') && (
+                  <span className="inline-flex items-center gap-1 text-[#FF3B30]">
+                    <AlertCircle className="w-3.5 h-3.5" /> {usernameState === 'taken' ? 'Taken' : 'Invalid'}
+                  </span>
+                )}
+              </span>
+            </div>
+            {usernameFeedback ? (
+              <p id="ep-username-help" className="mt-1.5 text-[12px] font-medium text-[#FF3B30]">
+                {usernameFeedback}
+              </p>
+            ) : (
+              <p id="ep-username-help" className="mt-1.5 text-[12px] text-[#8E8E93]">
+                Shown across Linkos instead of your email (4–30 lowercase letters, numbers, or hyphens).
+              </p>
+            )}
+            {usernameSuggestions.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11.5px] text-[#6B7280]">Try:</span>
+                {usernameSuggestions.map((candidate) => (
+                  <button
+                    key={candidate}
+                    type="button"
+                    onClick={() => {
+                      usernameTouchedRef.current = true;
+                      setUsername(candidate);
+                    }}
+                    className="rounded-lg border border-[#007AFF]/25 bg-[#007AFF]/[0.08] px-2 py-0.5 text-[12px] font-medium text-[#007AFF] hover:bg-[#007AFF]/15 transition-colors"
+                  >
+                    @{candidate}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
             <label htmlFor="ep-email" className={labelCls}>
               Email Address <span className="text-[#FF3B30]">*</span>
             </label>
@@ -279,7 +511,7 @@ const EditProfileForm: React.FC<{
             </div>
             <p id="ep-email-locked" className="mt-1.5 flex items-center gap-1 text-[12px] text-[#8E8E93]">
               <Lock className="w-3 h-3" />
-              Your email is locked and cannot be changed.
+              Your email is locked and kept private.
             </p>
           </div>
 

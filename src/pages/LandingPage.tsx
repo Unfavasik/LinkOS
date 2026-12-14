@@ -36,7 +36,7 @@ import {
   Marquee,
   SpotlightCard,
 } from '../components/ui/inspira';
-import { StorageService } from '../lib/storage';
+import { StorageService, useActiveUser } from '../lib/storage';
 import { getAppHost, displaySlugUrl } from '../lib/siteConfig';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -230,6 +230,7 @@ const LIVE_SHOPS_MARQUEE = [
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const activeUser = useActiveUser();
   const [handleInput, setHandleInput] = useState('');
   const [handleState, setHandleState] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [templateFilter, setTemplateFilter] = useState<TemplateFilter>('all');
@@ -237,7 +238,7 @@ export const LandingPage: React.FC = () => {
   const cleanHandle = handleInput.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
 
   useEffect(() => {
-    if (cleanHandle.length < 3) {
+    if (activeUser || cleanHandle.length < 3) {
       setHandleState('idle');
       return;
     }
@@ -260,7 +261,7 @@ export const LandingPage: React.FC = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [cleanHandle]);
+  }, [activeUser, cleanHandle]);
 
   const handleClaimSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -354,109 +355,111 @@ export const LandingPage: React.FC = () => {
                     Turn your café, salon, workshop, or retail store into a mobile-first storefront with live menus, direct WhatsApp orders, Google Maps directions, and printable QR standees.
                   </motion.p>
 
-                  {/* Interactive Handle Claim Bar with Inspira BorderBeam */}
-                  <motion.form
-                    onSubmit={handleClaimSubmit}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
-                    className="mt-7 max-w-xl"
-                  >
-                    <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
-                      <BorderBeam duration={8} />
-                      <label htmlFor="hero-handle" className="relative z-10 flex-1 flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
-                        <span className="text-[13px] font-mono font-medium text-[#6B7280] select-none shrink-0">
-                          {getAppHost()}/
-                        </span>
-                        <input
-                          id="hero-handle"
-                          type="text"
-                          value={handleInput}
-                          onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                          placeholder="yourbusiness"
-                          autoComplete="off"
-                          spellCheck={false}
-                          className="w-full bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
-                        />
-                      </label>
-                      <motion.button
-                        type="submit"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                        className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
-                      >
-                        Claim Free Link
-                        <ArrowRight className="w-4 h-4 text-white" />
-                      </motion.button>
-                    </div>
+                  {/* Interactive Handle Claim Bar with Inspira BorderBeam (guests only) */}
+                  {!activeUser && (
+                    <motion.form
+                      onSubmit={handleClaimSubmit}
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
+                      className="mt-7 max-w-xl"
+                    >
+                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
+                        <BorderBeam duration={8} />
+                        <label htmlFor="hero-handle" className="relative z-10 flex-1 min-w-0 overflow-hidden flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
+                          <span className="text-[13px] font-mono font-medium text-[#6B7280] select-none shrink-0 max-w-[60%] truncate">
+                            {getAppHost()}/
+                          </span>
+                          <input
+                            id="hero-handle"
+                            type="text"
+                            value={handleInput}
+                            onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                            placeholder="yourbusiness"
+                            autoComplete="off"
+                            spellCheck={false}
+                            className="flex-1 min-w-0 bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+                          />
+                        </label>
+                        <motion.button
+                          type="submit"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.98 }}
+                          transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                          className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Claim Free Link
+                          <ArrowRight className="w-4 h-4 text-white" />
+                        </motion.button>
+                      </div>
 
-                    {/* Live availability readout or quick try suggestions */}
-                    <div className="mt-2.5 min-h-[22px] flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                      <AnimatePresence mode="wait">
-                        {handleState === 'checking' ? (
-                          <motion.span
-                            key="checking"
-                            initial={{ opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.18 }}
-                            className="inline-flex items-center gap-1.5 text-[#6B7280]"
-                          >
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
-                            Checking {displaySlugUrl(cleanHandle)}...
-                          </motion.span>
-                        ) : handleState === 'available' ? (
-                          <motion.span
-                            key="available"
-                            initial={{ opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.18 }}
-                            className="inline-flex items-center gap-1.5 text-[#248A3D] font-medium"
-                          >
-                            <Check className="w-4 h-4" />
-                            {displaySlugUrl(cleanHandle)} is available to claim
-                          </motion.span>
-                        ) : handleState === 'taken' ? (
-                          <motion.span
-                            key="taken"
-                            initial={{ opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.18 }}
-                            className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
-                          >
-                            <AlertCircle className="w-4 h-4" />
-                            {displaySlugUrl(cleanHandle)} is already taken — try another name
-                          </motion.span>
-                        ) : (
-                          <motion.div
-                            key="idle"
-                            initial={{ opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.18 }}
-                            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#6B7280]"
-                          >
-                            <span>Try:</span>
-                            {QUICK_HANDLES.map((sample, idx) => (
-                              <React.Fragment key={sample}>
-                                <button
-                                  type="button"
-                                  onClick={() => setHandleInput(sample)}
-                                  className="font-mono text-[12px] text-[#1C1C1E] hover:text-[#007AFF] underline decoration-[#D1D1D6] underline-offset-2 transition-colors"
-                                >
-                                  {sample}
-                                </button>
-                                {idx < QUICK_HANDLES.length - 1 && <span aria-hidden="true">·</span>}
-                              </React.Fragment>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </motion.form>
+                      {/* Live availability readout or quick try suggestions */}
+                      <div className="mt-2.5 min-h-[22px] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                        <AnimatePresence mode="wait">
+                          {handleState === 'checking' ? (
+                            <motion.span
+                              key="checking"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="inline-flex items-center gap-1.5 text-[#6B7280]"
+                            >
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
+                              Checking {displaySlugUrl(cleanHandle)}...
+                            </motion.span>
+                          ) : handleState === 'available' ? (
+                            <motion.span
+                              key="available"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="inline-flex items-center gap-1.5 text-[#248A3D] font-medium"
+                            >
+                              <Check className="w-4 h-4" />
+                              {displaySlugUrl(cleanHandle)} is available to claim
+                            </motion.span>
+                          ) : handleState === 'taken' ? (
+                            <motion.span
+                              key="taken"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
+                            >
+                              <AlertCircle className="w-4 h-4" />
+                              {displaySlugUrl(cleanHandle)} is already taken — try another name
+                            </motion.span>
+                          ) : (
+                            <motion.div
+                              key="idle"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#6B7280]"
+                            >
+                              <span>Try:</span>
+                              {QUICK_HANDLES.map((sample, idx) => (
+                                <React.Fragment key={sample}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setHandleInput(sample)}
+                                    className="font-mono text-[12px] text-[#1C1C1E] hover:text-[#007AFF] underline decoration-[#D1D1D6] underline-offset-2 transition-colors"
+                                  >
+                                    {sample}
+                                  </button>
+                                  {idx < QUICK_HANDLES.length - 1 && <span aria-hidden="true">·</span>}
+                                </React.Fragment>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </motion.form>
+                  )}
 
                   {/* Clean Secondary Navigation Actions */}
                   <motion.div

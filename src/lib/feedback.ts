@@ -1,6 +1,7 @@
 import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { sendNotification } from './userNotifications';
+import type { PublicFeedbackItem } from './feedbackBoard';
 
 /**
  * User feedback stored in public.feedback. Authenticated submissions are linked
@@ -25,6 +26,8 @@ export interface FeedbackItem {
   page_url: string | null;
   status: FeedbackStatus;
   admin_response: string | null;
+  is_public?: boolean;
+  base_votes?: number;
   created_at: string;
   updated_at: string;
 }
@@ -49,12 +52,24 @@ interface FeedbackRow {
   page_url: string | null;
   status: string | null;
   admin_response: string | null;
+  is_public?: boolean | null;
+  base_votes?: number | null;
   created_at: string;
   updated_at: string;
 }
 
 const LS_KEY = 'linkos_feedback_v1';
+const LS_VOTES_KEY = 'linkos_feedback_votes_v1';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function readLocalVotes(): Record<string, string[]> {
+  try {
+    const raw = volatileStorage.getItem(LS_VOTES_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+  } catch {
+    return {};
+  }
+}
 
 function readLocal(): FeedbackItem[] {
   try {
@@ -85,6 +100,8 @@ function rowToFeedback(row: FeedbackRow): FeedbackItem {
     page_url: row.page_url,
     status: (row.status as FeedbackStatus) || 'new',
     admin_response: row.admin_response,
+    is_public: typeof row.is_public === 'boolean' ? row.is_public : false,
+    base_votes: typeof row.base_votes === 'number' ? row.base_votes : 0,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -125,13 +142,16 @@ export async function submitFeedback(input: {
     page_url: typeof window !== 'undefined' ? window.location.pathname : null,
     status: 'new',
     admin_response: null,
+    // Every user submission starts hidden until an admin explicitly publishes it.
+    is_public: false,
+    base_votes: 0,
     created_at: now,
     updated_at: now,
   };
 
   if (isSupabaseConfigured && supabase) {
     try {
-      const { error } = await supabase.from('feedback').insert({
+      const basePayload = {
         id: item.id,
         user_id: item.user_id,
         email: item.email,
@@ -141,8 +161,18 @@ export async function submitFeedback(input: {
         rating: item.rating,
         page_url: item.page_url,
         status: item.status,
+      };
+      const { error } = await supabase.from('feedback').insert({
+        ...basePayload,
+        is_public: false,
       });
       if (!error) return item;
+      // If the remote database hasn't applied the public-board migration yet, retry without is_public.
+      if (/is_public|column/i.test(error.message || '')) {
+        const retry = await supabase.from('feedback').insert(basePayload);
+        if (!retry.error) return item;
+        throw new Error(retry.error.message || 'Could not submit feedback to Supabase.');
+      }
       throw new Error(error.message || 'Could not submit feedback to Supabase.');
     } catch (err) {
       throw err instanceof Error ? err : new Error('Could not submit feedback to Supabase.');
@@ -324,4 +354,122 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
     };
     writeLocal(items);
   }
+}
+
+/** Staff toggle to publish or hide a feedback submission on the public Recent Feedback board. */
+export async function setFeedbackPublic(id: string, isPublic: boolean): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase
+      .from('feedback')
+      .update({ is_public: isPublic, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) throw new Error(error.message || 'Could not update public board visibility.');
+    return;
+  }
+  const items = readLocal();
+  const idx = items.findIndex((f) => f.id === id);
+  if (idx !== -1) {
+    items[idx] = { ...items[idx], is_public: isPublic, updated_at: new Date().toISOString() };
+    writeLocal(items);
+  }
+}
+
+let publicBoardRpcMissing = false;
+
+/**
+ * Sanitized public feedback board feed. Returns ONLY real submissions that an
+ * admin has explicitly published (`is_public = true` and not archived).
+ * Never injects dummy/seeded placeholder rows.
+ */
+export async function fetchPublicFeedbackBoard(limit = 100): Promise<PublicFeedbackItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    if (publicBoardRpcMissing) return [];
+    try {
+      const { data, error } = await supabase.rpc('get_public_feedback_board', {
+        p_limit: Math.max(1, Math.min(limit, 100)),
+      });
+      if (!error && Array.isArray(data)) {
+        return (data as Array<Record<string, unknown>>).map((row) => ({
+          id: String(row.id),
+          feedback_type: (row.feedback_type as FeedbackType) || 'general',
+          message: String(row.message || ''),
+          rating: typeof row.rating === 'number' ? row.rating : null,
+          status: (row.status as FeedbackStatus) || 'new',
+          admin_response: typeof row.admin_response === 'string' ? row.admin_response : null,
+          author_label: typeof row.author_label === 'string' && row.author_label.trim()
+            ? row.author_label.trim()
+            : 'Community member',
+          votes_count: Number(row.votes_count ?? 0),
+          viewer_has_voted: Boolean(row.viewer_has_voted),
+          created_at: String(row.created_at),
+          updated_at: String(row.updated_at || row.created_at),
+        }));
+      }
+      if (error && /could not find the function|does not exist|schema cache|404/i.test(error.message || '')) {
+        publicBoardRpcMissing = true;
+      }
+    } catch {
+      // Return empty list cleanly if the RPC is unavailable.
+    }
+    return [];
+  }
+
+  const votesMap = readLocalVotes();
+  return readLocal()
+    .filter((item) => item.is_public === true && item.status !== 'archived')
+    .map((item) => {
+      const voters = votesMap[item.id] ?? [];
+      return {
+        id: item.id,
+        feedback_type: item.feedback_type,
+        message: item.message,
+        rating: item.rating,
+        status: item.status,
+        admin_response: item.admin_response,
+        author_label: item.name && item.name !== 'Guest user' ? item.name.split(' ')[0] : 'Community member',
+        votes_count: (item.base_votes ?? 0) + voters.length,
+        viewer_has_voted: false,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+      };
+    })
+    .slice(0, Math.max(1, Math.min(limit, 100)));
+}
+
+/**
+ * Toggles the signed-in user's upvote on an admin-published feedback item.
+ * Throws `AUTH_REQUIRED` if the viewer is not authenticated.
+ */
+export async function toggleFeedbackVote(
+  feedbackId: string,
+): Promise<{ feedback_id: string; voted: boolean; votes_count: number }> {
+  if (!UUID_RE.test(feedbackId)) {
+    throw new Error('Invalid feedback item.');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      throw new Error('AUTH_REQUIRED');
+    }
+
+    const { data, error } = await supabase.rpc('toggle_feedback_vote', {
+      p_feedback_id: feedbackId,
+    });
+
+    if (!error && data) {
+      const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+      if (row) {
+        return {
+          feedback_id: String(row.feedback_id || feedbackId),
+          voted: Boolean(row.voted),
+          votes_count: Number(row.votes_count ?? 0),
+        };
+      }
+    }
+
+    throw new Error(error?.message || 'Could not update your vote.');
+  }
+
+  throw new Error('AUTH_REQUIRED');
 }

@@ -3,44 +3,67 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  Bug,
   ChevronRight,
+  Flame,
   Headset,
+  Inbox,
   LifeBuoy,
-  Lightbulb,
   Megaphone,
   PenSquare,
   Star,
-  Users,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 
 const FORM_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue', active: true },
-  { label: 'Feature Requests', to: '/help/feedback', icon: Lightbulb, color: 'orange' },
-  { label: 'Bug Reports', to: '/help/feedback', icon: Bug, color: 'red' },
-  { label: "What's New", to: '/resources', icon: Megaphone, color: 'purple' },
-  { label: 'Roadmap', to: '/resources', icon: BookOpen, color: 'teal' },
-  { label: 'Community Ideas', to: '/resources', icon: Users, color: 'green' },
+  { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: "What's New", to: '/announcements', icon: Megaphone, color: 'purple' },
+  { label: 'Help & Docs', to: '/help', icon: BookOpen, color: 'green' },
 ];
 
 const SUCCESS_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue', active: true },
+  { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
   { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
-  { label: 'Feature Requests', to: '/help/feedback', icon: Lightbulb, color: 'orange' },
-  { label: 'Bug Reports', to: '/help/feedback', icon: Bug, color: 'red' },
-  { label: "What's New", to: '/resources', icon: Megaphone, color: 'purple' },
-  { label: 'Help & Docs', to: '/help', icon: BookOpen, color: 'teal' },
-  { label: 'Community', to: '/resources', icon: Users, color: 'green' },
+  { label: "What's New", to: '/announcements', icon: Megaphone, color: 'purple' },
+  { label: 'Help & Docs', to: '/help', icon: BookOpen, color: 'green' },
   { label: 'Contact Support', to: '/help/contact', icon: Headset, color: 'blue' },
 ];
 
+const HISTORY_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'blue', active: true },
+  { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
+  { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'teal' },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'Help Center', to: '/help', icon: BookOpen, color: 'green' },
+  { label: 'Announcements', to: '/announcements', icon: Megaphone, color: 'purple' },
+];
+
+const RECENT_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
+  { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange', active: true },
+  { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'Help Center', to: '/help', icon: BookOpen, color: 'green' },
+  { label: 'Announcements', to: '/announcements', icon: Megaphone, color: 'purple' },
+];
+
 /**
- * Support-center sidebar shown next to the feedback form and the
- * thank-you view. Hidden on mobile, where the tab bar takes over.
+ * Support-center sidebar shown next to the feedback form, thank-you view,
+ * My Feedback history page, and Recent Feedback community board.
  */
-export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' }> = ({ variant }) => {
-  const items = variant === 'form' ? FORM_ITEMS : SUCCESS_ITEMS;
+export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' | 'history' | 'recent' }> = ({ variant }) => {
+  const items =
+    variant === 'recent'
+      ? RECENT_ITEMS
+      : variant === 'history'
+        ? HISTORY_ITEMS
+        : variant === 'success'
+          ? SUCCESS_ITEMS
+          : FORM_ITEMS;
 
   return (
     <aside className="hidden md:block">
@@ -51,7 +74,7 @@ export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' }> = ({ var
             key={item.label}
             to={item.to}
             aria-current={item.active ? 'page' : undefined}
-            className={`flex items-center gap-3 px-3.5 py-2.5 text-[14px] font-medium transition-colors ${
+            className={`flex items-center gap-2.5 px-3 py-2.5 text-[13.5px] font-medium transition-colors ${
               item.active
                 ? 'bg-[#007AFF]/[0.08] text-[#007AFF] font-semibold'
                 : 'bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]/70'

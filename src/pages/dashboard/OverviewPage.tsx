@@ -20,6 +20,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
+import { formatAccountHandle } from '../../lib/accountUsername';
 import { fetchMyWebsites, summarize } from '../../lib/websites';
 import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
@@ -65,7 +66,12 @@ export const OverviewPage: React.FC = () => {
   const ownerName = profile?.business_name
     ? profile.business_name.split(' ').slice(0, 2).join(' ')
     : 'My Business';
-  const ownerEmail = profile?.email || '';
+  const ownerHandle = formatAccountHandle({
+    accountUsername: profile?.account_username || StorageService.getActiveUser()?.username,
+    pageUsername: profile?.username,
+    displayName: ownerName,
+    fallback: 'Linkos Member',
+  });
   const isPro = profile?.plan === 'pro';
   const isPaidPlan = isPro || profile?.plan === 'starter';
 
@@ -133,7 +139,7 @@ export const OverviewPage: React.FC = () => {
                 )}
               </div>
               <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                {ownerEmail} · <span className="font-mono text-[#007AFF]">{websites.length} website{websites.length === 1 ? '' : 's'}</span>
+                {ownerHandle} · <span className="font-mono text-[#007AFF]">{websites.length} website{websites.length === 1 ? '' : 's'}</span>
               </p>
             </div>
           </div>

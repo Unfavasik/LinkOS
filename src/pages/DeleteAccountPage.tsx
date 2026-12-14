@@ -27,6 +27,7 @@ import { Skeleton } from '../components/common/Skeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { StorageService } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { formatAccountHandle } from '../lib/accountUsername';
 import {
   DELETION_GRACE_DAYS,
   DELETION_REASONS,
@@ -54,7 +55,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(false);
-  const [accountEmail, setAccountEmail] = useState<string>('');
+  const [accountHandle, setAccountHandle] = useState<string>('');
   const [pendingRequest, setPendingRequest] = useState<AccountDeletionRequest | null>(null);
 
   const [selectedReason, setSelectedReason] = useState<string>(DELETION_REASONS[0].id);
@@ -73,13 +74,17 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
       setLoading(true);
       try {
         let user = StorageService.getActiveUser();
-        if (!user && isSupabaseConfigured && supabase) {
+        let sessionUser: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null = null;
+        if (isSupabaseConfigured && supabase) {
           const { data } = await supabase.auth.getSession();
           if (data.session?.user) {
-            user = {
-              id: data.session.user.id,
-              email: data.session.user.email || '',
-            };
+            sessionUser = data.session.user;
+            if (!user) {
+              user = {
+                id: data.session.user.id,
+                email: data.session.user.email || '',
+              };
+            }
           }
         }
         if (!alive) return;
@@ -89,7 +94,19 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
           return;
         }
         setIsSignedIn(true);
-        setAccountEmail(user.email || '');
+        const identity = await StorageService.resolveViewerIdentity(
+          sessionUser ?? { id: user.id, email: user.email },
+        );
+        if (alive) {
+          setAccountHandle(
+            identity.handle ||
+              formatAccountHandle({
+                accountUsername: user.username,
+                displayName: user.business_name,
+                fallback: 'your account',
+              }),
+          );
+        }
         const req = await getMyAccountDeletionRequest();
         if (alive) setPendingRequest(req);
       } catch {
@@ -301,7 +318,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
               <p className="mt-1 text-[14px] text-[#3C3C43] leading-[1.5]">
                 All data for{' '}
                 <strong className="font-semibold text-[#111827]">
-                  {pendingRequest.email || accountEmail || 'your account'}
+                  {accountHandle || 'your account'}
                 </strong>{' '}
                 is scheduled to be permanently deleted from our servers on{' '}
                 <strong className="font-semibold text-[#111827]">{countdown.formattedDate}</strong>.
@@ -446,9 +463,9 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
               Confirm permanent deletion request
             </h2>
 
-            {accountEmail && (
+            {accountHandle && (
               <p className="text-[13px] text-[#6B7280]">
-                Signed in as <strong className="font-semibold text-[#1C1C1E]">{accountEmail}</strong>
+                Signed in as <strong className="font-semibold text-[#1C1C1E]">{accountHandle}</strong>
               </p>
             )}
 

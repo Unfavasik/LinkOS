@@ -20,6 +20,7 @@ import useSWR from 'swr';
 import { TEMPLATES, TEMPLATE_CATEGORIES, type PageTemplate } from '../../data/templates';
 import { fetchMyWebsites, isSlugAvailable, slugify, suggestSlugs } from '../../lib/websites';
 import { StorageService } from '../../lib/storage';
+import { formatAccountHandle } from '../../lib/accountUsername';
 import { isProTemplate, mergeTemplate, sortTemplatesByAdminOrder, templatePromoBadge, useTemplateOverrides } from '../../lib/templateService';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../../lib/savedTemplates';
 import type { Profile } from '../../types';
@@ -85,7 +86,13 @@ export const CreateWebsitePage: React.FC = () => {
   const handleToggleSave = async (template: PageTemplate) => {
     const user = StorageService.getActiveUser();
     if (!user) return;
-    const userName = userProfile?.business_name || user.email || 'LinkOS User';
+    const userName =
+      userProfile?.business_name ||
+      formatAccountHandle({
+        accountUsername: userProfile?.account_username || user.username,
+        pageUsername: userProfile?.username,
+        fallback: 'Linkos Member',
+      });
     await toggleSavedTemplate(user.id, userName, template.id, template.name);
     setSavedRows(await fetchSavedTemplates(user.id));
   };

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { formatAccountHandle } from '../../lib/accountUsername';
 import { TEMPLATES, TEMPLATE_CATEGORIES, PageTemplate, TemplateCategory, getTemplateById } from '../../data/templates';
 import { TemplatePreview } from '../../components/templates/TemplatePreview';
 import { ProCornerRibbon, PromoTagBadge } from '../../components/templates/TemplateBadges';
@@ -90,7 +91,13 @@ export const TemplatesPage: React.FC = () => {
   const handleToggleSave = async (template: PageTemplate) => {
     const user = StorageService.getActiveUser();
     if (!user) return;
-    const userName = profile?.business_name || user.email || 'LinkOS User';
+    const userName =
+      profile?.business_name ||
+      formatAccountHandle({
+        accountUsername: profile?.account_username || user.username,
+        pageUsername: profile?.username,
+        fallback: 'Linkos Member',
+      });
     await toggleSavedTemplate(user.id, userName, template.id, template.name);
     setSavedRows(await fetchSavedTemplates(user.id));
   };

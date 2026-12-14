@@ -45,6 +45,7 @@ export interface Profile {
   owner_profile_id?: string;
   business_name: string;
   username: string;
+  account_username?: string;
   category: string;
   description: string;
   logo_url: string;

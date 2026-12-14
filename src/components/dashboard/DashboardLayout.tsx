@@ -39,6 +39,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { StorageService } from '../../lib/storage';
+import { extractMetadataUsername } from '../../lib/accountUsername';
 import { supabase } from '../../lib/supabase';
 import { Profile } from '../../types';
 import { ShareModal } from '../profile/ShareModal';
@@ -122,9 +123,11 @@ export const DashboardLayout: React.FC = () => {
             { data: { session: null } },
           );
           if (sessionRes.data.session?.user) {
+            const sessionUser = sessionRes.data.session.user;
             activeUser = {
-              id: sessionRes.data.session.user.id,
-              email: sessionRes.data.session.user.email || '',
+              id: sessionUser.id,
+              email: sessionUser.email || '',
+              username: extractMetadataUsername(sessionUser.user_metadata) || undefined,
             };
             StorageService.setActiveUser(activeUser);
           }

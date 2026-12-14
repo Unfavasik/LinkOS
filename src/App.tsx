@@ -20,6 +20,7 @@ import { ContactSupportPage } from './pages/ContactSupportPage';
 import { MyTicketsPage } from './pages/MyTicketsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { MyFeedbackPage } from './pages/MyFeedbackPage';
+import { RecentFeedbackPage } from './pages/RecentFeedbackPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { AdminRoute } from './pages/admin/AdminRoute';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -68,6 +69,7 @@ import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { EditProfilePage } from './pages/dashboard/EditProfilePage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
+import { extractMetadataUsername } from './lib/accountUsername';
 import { verifyAdmin } from './lib/adminAuth';
 import useSWR from 'swr';
 import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
@@ -103,7 +105,14 @@ const AuthSynchronizer: React.FC = () => {
         return;
       }
       const email = user.email || '';
-      StorageService.setActiveUser({ id: user.id, email });
+      const prev = StorageService.getActiveUser();
+      const metaUsername = extractMetadataUsername(user.user_metadata);
+      StorageService.setActiveUser({
+        id: user.id,
+        email,
+        username: metaUsername || (prev?.id === user.id ? prev.username : undefined),
+        plan: prev?.id === user.id ? prev.plan : undefined,
+      });
       // Do not block auth restoration on an admin lookup.
       window.setTimeout(() => void verifyAdmin(email, user.id), 0);
     };
@@ -246,6 +255,8 @@ export default function App() {
           <Route path="/help/contact" element={<ContactSupportPage />} />
           <Route path="/help/tickets" element={<MyTicketsPage />} />
           <Route path="/help/feedback" element={<FeedbackPage />} />
+          <Route path="/help/feedback/recent" element={<RecentFeedbackPage />} />
+          <Route path="/help/community-feedback" element={<Navigate to="/help/feedback/recent" replace />} />
           <Route path="/help/my-feedback" element={<MyFeedbackPage />} />
           <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />

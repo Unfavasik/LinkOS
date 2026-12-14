@@ -73,8 +73,11 @@ export function toUserProfilesRow(profile: Profile): UserProfileRow {
     }
   }
 
+  const cleanAccountUsername = profile.account_username?.trim().toLowerCase();
+
   return {
     user_id: profile.user_id,
+    ...(cleanAccountUsername ? { username: cleanAccountUsername } : {}),
     email: profile.email || null,
     display_name: profile.business_name || null,
     avatar_url: profile.avatar_url || null,
@@ -93,6 +96,7 @@ export function toUserProfilesRow(profile: Profile): UserProfileRow {
 export function applyUserProfilesRow(profile: Profile, row: UserProfileRow): Profile {
   const merged: Profile = { ...profile };
 
+  if (row.username) merged.account_username = row.username.trim().toLowerCase();
   if (row.email) merged.email = row.email;
   if (row.display_name) merged.business_name = row.display_name;
   if (row.avatar_url) merged.avatar_url = row.avatar_url;

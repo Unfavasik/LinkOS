@@ -12,11 +12,13 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
+  Clock,
   Code2,
   Eye,
   EyeOff,
   FileText,
   Globe,
+  Headset,
   LayoutGrid,
   LayoutTemplate,
   Link2,
@@ -41,6 +43,7 @@ import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { verifyAdmin } from '../../lib/adminAuth';
 import { fetchMaintenanceSettings } from '../../lib/maintenance';
 import { getSignupsClosedMessage, isNewSignupAllowed } from '../../lib/aboutTeam';
+import { getAuthRedirectBanner } from '../../lib/feedbackBoard';
 import { ScrollReveal } from '../landing/ScrollMotion';
 import { AnimatedSuccessCheckmark } from './AnimatedSuccessCheckmark';
 
@@ -180,7 +183,7 @@ function friendlyLoginError(err: unknown): string {
 }
 
 function safePostAuthPath(value: string | null, fallback: string): string {
-  if (value && value.startsWith('/') && !value.startsWith('//')) return value;
+  if (value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
   return fallback;
 }
 
@@ -253,6 +256,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   });
   const signupsAllowed = isNewSignupAllowed(systemSettings);
   const signupsClosedMessage = getSignupsClosedMessage(systemSettings);
+  const isSignupPaused = mode === 'signup' && !signupsAllowed;
 
   useEffect(() => {
     setMode(initialMode);
@@ -260,6 +264,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setError(null);
     setInfo(null);
   }, [initialMode]);
+
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirectTarget = safePostAuthPath(redirectParam, '');
+  const redirectBanner = getAuthRedirectBanner(redirectParam);
 
   const switchMode = (nextMode: AuthMode) => {
     if (nextMode === mode && signupStep === 1) return;
@@ -271,7 +279,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setShowConfirmPassword(false);
     const targetPath = nextMode === 'login' ? '/login' : '/signup';
     if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
-      window.history.replaceState(null, '', targetPath);
+      const nextUrl = `${targetPath}${window.location.search || ''}`;
+      window.history.replaceState(null, '', nextUrl);
     }
   };
 
@@ -670,18 +679,18 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             >
               <button
                 type="button"
-                onClick={() => navigate('/dashboard/websites/new')}
+                onClick={() => navigate(safeRedirectTarget || '/dashboard/websites/new')}
                 className="ios-glass-cta flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
               >
-                <span>Go to Dashboard</span>
+                <span>{safeRedirectTarget ? 'Continue where you left off' : 'Go to Dashboard'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/templates')}
+                onClick={() => navigate(safeRedirectTarget ? '/dashboard' : '/templates')}
                 className="ios-glass-pill flex h-[50px] w-full items-center justify-center text-[15px] font-semibold text-[#1C1C1E]"
               >
-                Browse Templates
+                {safeRedirectTarget ? 'Go to Dashboard' : 'Browse Templates'}
               </button>
             </motion.div>
           </motion.section>
@@ -846,6 +855,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     <>
                       Sign in to <LinkosBrand tone="light" />
                     </>
+                  ) : isSignupPaused ? (
+                    <>
+                      New signups on <LinkosBrand tone="light" /> are paused
+                    </>
                   ) : (
                     <>
                       Create your <LinkosBrand tone="light" /> account
@@ -856,7 +869,9 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                 <p className="ios-glass-hero-text mt-3.5 max-w-md text-[16px] leading-[1.55] text-white/92 text-pretty">
                   {mode === 'login'
                     ? 'Pick up right where you left off — edit your pages, manage products, and view live customer insights.'
-                    : 'Launch a polished business page with menus, WhatsApp ordering, and live analytics in minutes.'}
+                    : isSignupPaused
+                      ? 'Existing business owners can sign in normally to manage storefronts, orders, and analytics.'
+                      : 'Launch a polished business page with menus, WhatsApp ordering, and live analytics in minutes.'}
                 </p>
 
                 {/* Frosted Glass Feature Highlights */}
@@ -911,6 +926,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     <>
                       Sign in to <LinkosBrand tone="light" />
                     </>
+                  ) : isSignupPaused ? (
+                    <>
+                      Signups are paused
+                    </>
                   ) : (
                     <>
                       Create your <LinkosBrand tone="light" /> account
@@ -920,7 +939,9 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                 <p className="ios-glass-hero-text mt-2 text-[15px] leading-[1.45] text-white/95">
                   {mode === 'login'
                     ? 'Sign in to your Linkos account to continue building.'
-                    : 'Create your account and launch your business page in minutes.'}
+                    : isSignupPaused
+                      ? 'Existing Linkos members can still sign in anytime.'
+                      : 'Create your account and launch your business page in minutes.'}
                 </p>
               </div>
 
@@ -959,17 +980,32 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
               {/* Classic iOS Frosted Glass Form Card */}
               <div className="ios-glass-card mt-5 p-6 sm:p-8 lg:mt-0 lg:p-9">
+                {redirectBanner && (
+                  <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#007AFF]/20 bg-[#007AFF]/[0.07] px-3.5 py-3">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#007AFF]" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-[#0051A8]">{redirectBanner.title}</p>
+                      <p className="mt-0.5 text-[12px] leading-snug text-[#1C1C1E]/80">{redirectBanner.subtitle}</p>
+                    </div>
+                  </div>
+                )}
                 {/* Desktop Card Header + Inset Segmented Switcher (lg+) */}
                 <div className="mb-6 hidden lg:block">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <h2 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C1C1E]">
-                        {mode === 'login' ? 'Welcome back' : 'Get started free'}
+                        {mode === 'login'
+                          ? 'Welcome back'
+                          : isSignupPaused
+                            ? 'Registrations paused'
+                            : 'Get started free'}
                       </h2>
                       <p className="mt-1 text-[13.5px] text-[#6E6E73]">
                         {mode === 'login'
                           ? 'Enter your credentials to access your workspace.'
-                          : 'Fill in your details below to create your account.'}
+                          : isSignupPaused
+                            ? 'Existing members can sign in using the Login tab.'
+                            : 'Fill in your details below to create your account.'}
                       </p>
                     </div>
                   </div>
@@ -1037,29 +1073,6 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                 >
                   <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
                   <span>{info}</span>
-                </div>
-              )}
-
-              {mode === 'signup' && !signupsAllowed && (
-                <div
-                  role="alert"
-                  className="mb-5 rounded-[16px] border border-[#FF9500]/35 bg-[#FF9500]/12 px-4 py-3.5 text-[13px] leading-[1.5] text-[#8A4B00]"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
-                    <div className="space-y-2">
-                      <p className="font-semibold text-[#1C1C1E]">New signups are currently paused</p>
-                      <p>{signupsClosedMessage}</p>
-                      <button
-                        type="button"
-                        onClick={() => switchMode('login')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
-                      >
-                        <span>Sign in to Existing Account</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
                 </div>
               )}
 
@@ -1170,6 +1183,80 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                       )}
                     </button>
                   </motion.form>
+                ) : isSignupPaused ? (
+                  <motion.div
+                    key="signup-paused"
+                    role="status"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className="py-2 text-center"
+                  >
+                    <div className="mx-auto flex justify-center">
+                      <IosIcon icon={Clock} color="orange" size="feature" />
+                    </div>
+
+                    <p className="mt-4 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#B45309]">
+                      Registration Paused
+                    </p>
+                    <h3 className="mt-1.5 text-[21px] sm:text-[23px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111827] text-balance">
+                      New signups are currently paused
+                    </h3>
+                    <p className="mx-auto mt-2.5 max-w-sm text-[14px] sm:text-[14.5px] leading-[1.55] text-[#3C3C43] text-pretty">
+                      {signupsClosedMessage}
+                    </p>
+
+                    <div className="mt-6 border-y border-black/[0.08] divide-y divide-black/[0.06] text-left">
+                      <div className="flex items-start gap-3.5 py-3.5">
+                        <IosIcon icon={CheckCircle2} color="green" size="row" className="mt-0.5 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                            Existing accounts stay active
+                          </p>
+                          <p className="mt-0.5 text-[12.5px] leading-[1.45] text-[#6E6E73]">
+                            Sign in normally to manage your storefronts, orders, and QR links.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3.5 py-3.5">
+                        <IosIcon icon={Headset} color="blue" size="row" className="mt-0.5 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                            Need early access or help?
+                          </p>
+                          <p className="mt-0.5 text-[12.5px] leading-[1.45] text-[#6E6E73]">
+                            Reach out to our support team and we&apos;ll be glad to assist you.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="ios-glass-cta mt-6 flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+                    >
+                      <span>Sign in to Existing Account</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13.5px] font-medium text-[#6E6E73]">
+                      <Link
+                        to="/help/contact"
+                        className="inline-flex min-h-[44px] items-center text-[#007AFF] hover:underline underline-offset-4"
+                      >
+                        Contact Support
+                      </Link>
+                      <span aria-hidden="true" className="text-black/20">·</span>
+                      <Link
+                        to="/templates"
+                        className="inline-flex min-h-[44px] items-center text-[#3C3C43] hover:text-[#1C1C1E] hover:underline underline-offset-4"
+                      >
+                        Browse Templates
+                      </Link>
+                    </div>
+                  </motion.div>
                 ) : (
                   <motion.form
                     key="signup-form"
