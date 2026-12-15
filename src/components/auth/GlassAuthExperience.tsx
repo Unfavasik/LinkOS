@@ -40,6 +40,8 @@ import type { SocialProvider } from './AuthShell';
 import useSWR from 'swr';
 import { StorageService } from '../../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { sanitizeAccountUsernameInput, validateAccountUsername } from '../../lib/accountUsername';
+import { useAccountUsernameAvailability } from '../../hooks/useAccountUsernameAvailability';
 import { verifyAdmin } from '../../lib/adminAuth';
 import { fetchMaintenanceSettings } from '../../lib/maintenance';
 import { getSignupsClosedMessage, isNewSignupAllowed } from '../../lib/aboutTeam';
@@ -218,17 +220,13 @@ const IosSpringSwitch: React.FC<{
 export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initialMode }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialQueryUsername = (searchParams.get('username') || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, '')
-    .slice(0, 24);
+  const initialQueryUsername = sanitizeAccountUsernameInput(searchParams.get('username') || '');
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [signupStep, setSignupStep] = useState<1 | 2 | 3>(1);
 
   // Shared & mode-specific form state
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState(initialQueryUsername);
-  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -257,6 +255,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const signupsAllowed = isNewSignupAllowed(systemSettings);
   const signupsClosedMessage = getSignupsClosedMessage(systemSettings);
   const isSignupPaused = mode === 'signup' && !signupsAllowed;
+  const usernameAvailability = useAccountUsernameAvailability(username, { enabled: mode === 'signup' });
+  const usernameStatus = usernameAvailability.status;
 
   useEffect(() => {
     setMode(initialMode);
@@ -284,40 +284,27 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     }
   };
 
-  // Live debounced Supabase username availability check (matches Page Create flow)
+  // Offer alternatives only after the shared availability check reports a collision.
   useEffect(() => {
-    if (mode !== 'signup') return;
-    const clean = username.trim().replace(/^-+|-+$/g, '');
-    if (!clean || clean.length < 4) {
-      setUsernameStatus('idle');
+    if (mode !== 'signup' || usernameStatus !== 'taken') {
       setUsernameSuggestions([]);
       return;
     }
 
     let cancelled = false;
-    setUsernameStatus('checking');
     setUsernameSuggestions([]);
-
-    const timer = window.setTimeout(async () => {
-      const free = await StorageService.checkAccountUsernameAvailability(clean);
-      if (cancelled) return;
-      if (free) {
-        setUsernameStatus('free');
-        setUsernameSuggestions([]);
-      } else {
-        setUsernameStatus('taken');
-        const nextSuggestions = await StorageService.suggestAvailableAccountUsernames(clean);
-        if (!cancelled) {
-          setUsernameSuggestions(nextSuggestions);
-        }
-      }
-    }, 320);
+    void StorageService.suggestAvailableAccountUsernames(usernameAvailability.normalizedUsername)
+      .then((suggestions) => {
+        if (!cancelled) setUsernameSuggestions(suggestions);
+      })
+      .catch(() => {
+        if (!cancelled) setUsernameSuggestions([]);
+      });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [username, mode]);
+  }, [mode, usernameStatus, usernameAvailability.normalizedUsername]);
 
   const pwChecks = [
     { ok: password.length >= 8, label: '8+ chars' },
@@ -401,20 +388,21 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       return;
     }
 
-    const cleanedInputUsername = username
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 30);
-
-    if (cleanedInputUsername.length < 4) {
-      setError('Username must be at least 4 characters (letters, numbers, or hyphens).');
+    const usernameValidation = validateAccountUsername(username);
+    if (!usernameValidation.ok) {
+      setError(usernameValidation.error);
       return;
     }
+    const cleanedInputUsername = usernameValidation.clean;
 
-    if (usernameStatus === 'taken') {
-      setError('This username is already taken. Please pick another one.');
+    if (usernameStatus !== 'available') {
+      setError(
+        usernameStatus === 'taken'
+          ? 'This username is already taken. Please pick another one.'
+          : usernameStatus === 'error'
+            ? usernameAvailability.message || 'Could not check this username. Please try again.'
+            : 'Please wait for the username availability check to finish.',
+      );
       return;
     }
 
@@ -437,15 +425,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
     try {
       const cleanEmail = email.toLowerCase().trim();
-      const stillAvailable = await StorageService.checkAccountUsernameAvailability(cleanedInputUsername);
+      const stillAvailable = await usernameAvailability.recheck();
       if (!stillAvailable) {
-        setUsernameStatus('taken');
-        const nextSuggestions = await StorageService.suggestAvailableAccountUsernames(cleanedInputUsername);
-        setUsernameSuggestions(nextSuggestions);
-        setError('This username is already taken. Please choose an available username.');
+        setError('This username is no longer available or could not be verified. Please check it again.');
         return;
       }
-
       const derivedUsername = cleanedInputUsername;
 
       if (isSupabaseConfigured && supabase) {
@@ -465,6 +449,9 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             throw new Error(
               'This email is already registered. Please sign in instead or use "Forgot password?".'
             );
+          }
+          if (authError.code === '23505' || /duplicate key|user_profiles_username_lower_uidx/i.test(authError.message)) {
+            throw new Error('This username was just claimed. Please choose another one.');
           }
           throw authError;
         }
@@ -1334,19 +1321,16 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                           required
                           value={username}
                           onChange={(e) => {
-                            const sanitized = e.target.value
-                              .toLowerCase()
-                              .replace(/[^a-z0-9-]+/g, '-')
-                              .replace(/^-+/, '')
-                              .slice(0, 30);
-                            setUsername(sanitized);
+                            setUsername(sanitizeAccountUsernameInput(e.target.value));
+                            setUsernameSuggestions([]);
                           }}
                           placeholder="Choose a username"
                           autoComplete="username"
+                          maxLength={30}
                           className={`ios-glass-input w-full pl-11 pr-10 text-[15px] ${
-                            usernameStatus === 'free'
+                            usernameStatus === 'available'
                               ? '!border-[#34C759]/60'
-                              : usernameStatus === 'taken'
+                              : usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameStatus === 'error'
                                 ? '!border-[#FF3B30]/60'
                                 : ''
                           }`}
@@ -1357,14 +1341,14 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                             aria-hidden="true"
                           />
                         )}
-                        {usernameStatus === 'free' && (
+                        {usernameStatus === 'available' && (
                           <Check
                             className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#34C759]"
                             strokeWidth={2.5}
                             aria-hidden="true"
                           />
                         )}
-                        {usernameStatus === 'taken' && (
+                        {(usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameStatus === 'error') && (
                           <AlertCircle
                             className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FF3B30]"
                             aria-hidden="true"
@@ -1374,7 +1358,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
                       <div className="mt-1.5 flex items-center justify-between gap-2 min-h-[18px]">
                         <div>
-                          {usernameStatus === 'free' && (
+                          {usernameStatus === 'available' && (
                             <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
                               Available
@@ -1386,8 +1370,11 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                           {usernameStatus === 'checking' && (
                             <p className="text-[11px] text-[#6E6E73]">Checking availability...</p>
                           )}
-                          {usernameStatus === 'idle' && username.length > 0 && username.length < 4 && (
-                            <p className="text-[11px] text-[#6E6E73]">Enter at least 4 characters</p>
+                          {(usernameStatus === 'invalid' || usernameStatus === 'error') && (
+                            <p className="text-[11px] font-medium text-red-600">{usernameAvailability.message}</p>
+                          )}
+                          {usernameStatus === 'idle' && username.length > 0 && (
+                            <p className="text-[11px] text-[#6E6E73]">Enter a valid 4–30 character username</p>
                           )}
                         </div>
                         <span className="text-[11px] text-[#6E6E73]">Only letters, numbers and hyphens</span>
@@ -1534,7 +1521,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                     {/* Primary Vibrant iOS Blue CTA */}
                     <button
                       type="submit"
-                      disabled={!signupsAllowed || loading || !agreed || usernameStatus === 'taken' || usernameStatus === 'checking'}
+                      disabled={!signupsAllowed || loading || !agreed || usernameStatus !== 'available'}
                       className="ios-glass-cta mt-1 flex w-full items-center justify-center gap-2 text-[15px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {loading ? (

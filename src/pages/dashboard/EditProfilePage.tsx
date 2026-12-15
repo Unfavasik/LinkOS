@@ -26,6 +26,7 @@ import {
   sanitizeAccountUsernameInput,
   validateAccountUsername,
 } from '../../lib/accountUsername';
+import { useAccountUsernameAvailability } from '../../hooks/useAccountUsernameAvailability';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -55,8 +56,6 @@ export const EditProfilePage: React.FC = () => {
   return <EditProfileForm key={profile.id} profile={profile} setProfile={setProfile} />;
 };
 
-type UsernameCheckState = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
-
 const EditProfileForm: React.FC<{
   profile: Profile;
   setProfile: (p: Profile) => void;
@@ -75,8 +74,6 @@ const EditProfileForm: React.FC<{
   const [savedUsername, setSavedUsername] = useState(
     normalizeAccountUsername(profile.account_username || StorageService.getActiveUser()?.username || ''),
   );
-  const [usernameState, setUsernameState] = useState<UsernameCheckState>('idle');
-  const [usernameFeedback, setUsernameFeedback] = useState<string>('');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email] = useState(profile.email || '');
   const [phone, setPhone] = useState(profile.phone || '');
@@ -98,6 +95,11 @@ const EditProfileForm: React.FC<{
   const uploading = up.active;
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const usernameAvailability = useAccountUsernameAvailability(username, { currentUsername: savedUsername });
+  const usernameState = usernameAvailability.status;
+  const usernameFeedback = usernameState === 'taken'
+    ? 'This username is already taken.'
+    : usernameAvailability.message;
 
   // Hydrate the authoritative account username from Supabase user_profiles / auth metadata on mount
   useEffect(() => {
@@ -136,59 +138,25 @@ const EditProfileForm: React.FC<{
     };
   }, [profile.user_id]);
 
-  // Live debounced availability check when the user edits their username
+  // Keep suggestions in sync with the shared availability result.
   useEffect(() => {
-    const clean = normalizeAccountUsername(username);
-    if (!username.trim()) {
-      setUsernameState('invalid');
-      setUsernameFeedback('Username is required.');
+    if (usernameState !== 'taken') {
       setUsernameSuggestions([]);
       return;
     }
-
-    const validation = validateAccountUsername(username);
-    if (!validation.ok) {
-      setUsernameState('invalid');
-      setUsernameFeedback(validation.error);
-      setUsernameSuggestions([]);
-      return;
-    }
-
-    if (savedUsername && clean === savedUsername) {
-      setUsernameState('idle');
-      setUsernameFeedback('');
-      setUsernameSuggestions([]);
-      return;
-    }
-
     let cancelled = false;
-    setUsernameState('checking');
-    setUsernameFeedback('');
-    setUsernameSuggestions([]);
-
-    const timer = window.setTimeout(async () => {
-      const available = await StorageService.checkAccountUsernameAvailability(clean, {
-        currentUsername: savedUsername,
-        ownProfileUsername: profile.username,
-      });
-      if (cancelled) return;
-      if (available) {
-        setUsernameState('available');
-        setUsernameFeedback('');
-        setUsernameSuggestions([]);
-      } else {
-        setUsernameState('taken');
-        setUsernameFeedback('This username is already taken.');
-        const suggestions = await StorageService.suggestAvailableAccountUsernames(clean);
+    void StorageService.suggestAvailableAccountUsernames(usernameAvailability.normalizedUsername)
+      .then((suggestions) => {
         if (!cancelled) setUsernameSuggestions(suggestions);
-      }
-    }, 320);
+      })
+      .catch(() => {
+        if (!cancelled) setUsernameSuggestions([]);
+      });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [username, savedUsername, profile.username]);
+  }, [usernameState, usernameAvailability.normalizedUsername]);
 
   const stripCode = (value: string) => value.replace(/^(\+\d{1,3})\s?/, '').trim();
 
@@ -224,12 +192,16 @@ const EditProfileForm: React.FC<{
     const usernameCheck = validateAccountUsername(username);
     if (!usernameCheck.ok) {
       setError(usernameCheck.error);
-      setUsernameState('invalid');
-      setUsernameFeedback(usernameCheck.error);
       return;
     }
-    if (usernameState === 'taken') {
-      setError('This username is already taken. Please choose another one.');
+    if (usernameState !== 'available') {
+      setError(
+        usernameState === 'taken'
+          ? 'This username is already taken. Please choose another one.'
+          : usernameState === 'error'
+            ? usernameFeedback || 'Could not check this username. Please try again.'
+            : 'Please wait for the username availability check to finish.',
+      );
       return;
     }
 
@@ -249,8 +221,6 @@ const EditProfileForm: React.FC<{
       );
       setSavedUsername(persistedUsername);
       setUsername(persistedUsername);
-      setUsernameState('idle');
-      setUsernameFeedback('');
       setUsernameSuggestions([]);
 
       const parts = userLocation.split(',').map((s) => s.trim());
@@ -452,9 +422,10 @@ const EditProfileForm: React.FC<{
                     <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Available
                   </span>
                 )}
-                {(usernameState === 'taken' || usernameState === 'invalid') && (
-                  <span className="inline-flex items-center gap-1 text-[#FF3B30]">
-                    <AlertCircle className="w-3.5 h-3.5" /> {usernameState === 'taken' ? 'Taken' : 'Invalid'}
+                  {(usernameState === 'taken' || usernameState === 'invalid' || usernameState === 'error') && (
+                    <span className="inline-flex items-center gap-1 text-[#FF3B30]">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      {usernameState === 'taken' ? 'Taken' : usernameState === 'error' ? 'Retry check' : 'Invalid'}
                   </span>
                 )}
               </span>
@@ -637,7 +608,7 @@ const EditProfileForm: React.FC<{
           {/* Save */}
           <button
             type="submit"
-            disabled={saving || uploading}
+            disabled={saving || uploading || usernameState !== 'available'}
             className="w-full flex items-center justify-center gap-2 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors active:scale-[0.98] disabled:opacity-60"
           >
             {saving ? (

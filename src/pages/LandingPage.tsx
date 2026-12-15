@@ -36,8 +36,10 @@ import {
   Marquee,
   SpotlightCard,
 } from '../components/ui/inspira';
-import { StorageService, useActiveUser } from '../lib/storage';
+import { useActiveUser } from '../lib/storage';
 import { getAppHost, displaySlugUrl } from '../lib/siteConfig';
+import { sanitizeAccountUsernameInput } from '../lib/accountUsername';
+import { useAccountUsernameAvailability } from '../hooks/useAccountUsernameAvailability';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -232,40 +234,14 @@ export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const activeUser = useActiveUser();
   const [handleInput, setHandleInput] = useState('');
-  const [handleState, setHandleState] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [templateFilter, setTemplateFilter] = useState<TemplateFilter>('all');
-
-  const cleanHandle = handleInput.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
-
-  useEffect(() => {
-    if (activeUser || cleanHandle.length < 3) {
-      setHandleState('idle');
-      return;
-    }
-    let cancelled = false;
-    setHandleState('checking');
-    const timer = window.setTimeout(async () => {
-      try {
-        const isAvailable = await StorageService.checkAccountUsernameAvailability(cleanHandle);
-        if (!cancelled) {
-          setHandleState(isAvailable ? 'available' : 'taken');
-        }
-      } catch {
-        if (!cancelled) {
-          setHandleState('available');
-        }
-      }
-    }, 280);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [activeUser, cleanHandle]);
+  const handleAvailability = useAccountUsernameAvailability(handleInput, { enabled: !activeUser });
+  const cleanHandle = handleAvailability.normalizedUsername;
 
   const handleClaimSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (cleanHandle.length >= 3) {
+    if (handleInput.trim() && handleAvailability.status !== 'available') return;
+    if (cleanHandle) {
       navigate(`/signup?username=${encodeURIComponent(cleanHandle)}`);
       return;
     }
@@ -374,19 +350,21 @@ export const LandingPage: React.FC = () => {
                             id="hero-handle"
                             type="text"
                             value={handleInput}
-                            onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                            onChange={(e) => setHandleInput(sanitizeAccountUsernameInput(e.target.value))}
                             placeholder="yourbusiness"
                             autoComplete="off"
                             spellCheck={false}
+                            maxLength={30}
                             className="flex-1 min-w-0 bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
                           />
                         </label>
                         <motion.button
                           type="submit"
+                          disabled={Boolean(handleInput.trim()) && handleAvailability.status !== 'available'}
                           whileHover={{ y: -1 }}
                           whileTap={{ scale: 0.98 }}
                           transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                          className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
+                          className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           Claim Free Link
                           <ArrowRight className="w-4 h-4 text-white" />
@@ -396,7 +374,7 @@ export const LandingPage: React.FC = () => {
                       {/* Live availability readout or quick try suggestions */}
                       <div className="mt-2.5 min-h-[22px] flex flex-wrap items-center justify-between gap-2 text-[13px]">
                         <AnimatePresence mode="wait">
-                          {handleState === 'checking' ? (
+                          {handleAvailability.status === 'checking' ? (
                             <motion.span
                               key="checking"
                               initial={{ opacity: 0, y: 4 }}
@@ -408,7 +386,7 @@ export const LandingPage: React.FC = () => {
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
                               Checking {displaySlugUrl(cleanHandle)}...
                             </motion.span>
-                          ) : handleState === 'available' ? (
+                          ) : handleAvailability.status === 'available' ? (
                             <motion.span
                               key="available"
                               initial={{ opacity: 0, y: 4 }}
@@ -420,7 +398,7 @@ export const LandingPage: React.FC = () => {
                               <Check className="w-4 h-4" />
                               {displaySlugUrl(cleanHandle)} is available to claim
                             </motion.span>
-                          ) : handleState === 'taken' ? (
+                          ) : handleAvailability.status === 'taken' ? (
                             <motion.span
                               key="taken"
                               initial={{ opacity: 0, y: 4 }}
@@ -431,6 +409,18 @@ export const LandingPage: React.FC = () => {
                             >
                               <AlertCircle className="w-4 h-4" />
                               {displaySlugUrl(cleanHandle)} is already taken — try another name
+                            </motion.span>
+                          ) : handleAvailability.status === 'invalid' || handleAvailability.status === 'error' ? (
+                            <motion.span
+                              key={handleAvailability.status}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
+                            >
+                              <AlertCircle className="w-4 h-4" />
+                              {handleAvailability.message || 'Could not check this username. Try again.'}
                             </motion.span>
                           ) : (
                             <motion.div

@@ -25,7 +25,6 @@ import {
   extractMetadataUsername,
   formatAccountHandle,
   normalizeAccountUsername,
-  RESERVED_ACCOUNT_USERNAMES,
   validateAccountUsername,
 } from './accountUsername';
 
@@ -93,7 +92,8 @@ async function uploadWithProgress(
     xhr.open('POST', `${supabaseUrl}/storage/v1/object/${bucket}/${path}`);
     xhr.setRequestHeader('apikey', supabaseAnonKey);
     xhr.setRequestHeader('authorization', `Bearer ${token}`);
-    xhr.setRequestHeader('x-upsert', 'true');
+    // Upload paths include a timestamp and random suffix, so overwrite is not needed.
+    // Avoiding upsert keeps new uploads on the INSERT policy path only.
     xhr.setRequestHeader('cache-control', '3600');
     if (contentType) xhr.setRequestHeader('content-type', contentType);
     if (onProgress) {
@@ -101,7 +101,24 @@ async function uploadWithProgress(
         if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
       };
     }
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+
+      let message = `Upload failed (${xhr.status})`;
+      try {
+        const payload = JSON.parse(xhr.responseText) as { message?: unknown; error?: unknown };
+        const serverMessage = payload.message ?? payload.error;
+        if (typeof serverMessage === 'string' && serverMessage.trim()) {
+          message = serverMessage.trim();
+        }
+      } catch {
+        // Keep the status-only fallback when Storage returns a non-JSON response.
+      }
+      reject(new Error(message));
+    };
     xhr.onerror = () => reject(new Error('Upload failed'));
     xhr.send(body);
   });
@@ -118,6 +135,72 @@ export function useActiveUser(): ActiveUser | null {
   }, []);
 
   return user;
+}
+
+// Only these fields exist on public.profiles. Account username and a few UI-only
+// profile properties belong to user_profiles or local presentation state.
+const PROFILE_DB_FIELDS = [
+  'id',
+  'user_id',
+  'business_name',
+  'username',
+  'category',
+  'description',
+  'logo_url',
+  'cover_url',
+  'avatar_url',
+  'bio',
+  'role',
+  'github',
+  'business_hours',
+  'gallery',
+  'stats',
+  'service_tags',
+  'twitter',
+  'phone',
+  'whatsapp',
+  'whatsapp_message',
+  'email',
+  'website',
+  'address',
+  'city',
+  'state',
+  'country',
+  'theme',
+  'accent_color',
+  'button_style',
+  'font_family',
+  'theme_mode',
+  'template_id',
+  'layout',
+  'whatsapp_enabled',
+  'plan',
+  'verified',
+  'instagram',
+  'facebook',
+  'youtube',
+  'google_maps_url',
+  'custom_links',
+  'queue_enabled',
+  'services',
+  'service_details',
+  'reviews',
+  'social_links',
+  'quick_actions',
+  'pin_code',
+  'is_published',
+  'is_suspended',
+  'created_at',
+  'updated_at',
+] as const;
+
+function toProfileDatabaseRow(profile: Profile): Record<string, unknown> {
+  const values = profile as unknown as Record<string, unknown>;
+  return Object.fromEntries(
+    PROFILE_DB_FIELDS
+      .filter((field) => values[field] !== undefined)
+      .map((field) => [field, values[field]]),
+  );
 }
 
 export const StorageService = {
@@ -425,41 +508,39 @@ export const StorageService = {
     }
   },
 
-  async checkAccountUsernameAvailability(
+  async checkAccountUsernameAvailabilityFast(
     username: string,
     options?: { currentUsername?: string | null; ownProfileUsername?: string | null },
   ): Promise<boolean> {
-    const clean = normalizeAccountUsername(username);
-    if (!clean || clean.length < 4) return false;
-    if (RESERVED_ACCOUNT_USERNAMES.has(clean)) return false;
+    const validation = validateAccountUsername(username);
+    if (!validation.ok) return false;
+    const clean = validation.clean;
 
     const currentClean = options?.currentUsername
       ? normalizeAccountUsername(options.currentUsername)
       : '';
     if (currentClean && clean === currentClean) return true;
 
-    const ownProfileClean = options?.ownProfileUsername
-      ? normalizeAccountUsername(options.ownProfileUsername)
-      : '';
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase.rpc('is_linkos_account_username_available', {
-          p_username: clean,
-        });
-        if (error || data !== true) return false;
-        if (!ownProfileClean || clean !== ownProfileClean) {
-          const { data: slugFree, error: slugErr } = await supabase.rpc('is_linkos_slug_available', {
-            p_slug: clean,
-          });
-          if (!slugErr && slugFree === false) return false;
-        }
-        return true;
-      } catch {
-        return false;
-      }
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Supabase is not connected. Username availability cannot be checked.');
     }
-    return false;
+
+    const { data, error } = await supabase.rpc('check_username_available', {
+      p_username: clean,
+    });
+    if (error) throw error;
+    return data === true;
+  },
+
+  async checkAccountUsernameAvailability(
+    username: string,
+    options?: { currentUsername?: string | null; ownProfileUsername?: string | null },
+  ): Promise<boolean> {
+    try {
+      return await this.checkAccountUsernameAvailabilityFast(username, options);
+    } catch {
+      return false;
+    }
   },
 
   async suggestAvailableAccountUsernames(base: string): Promise<string[]> {
@@ -577,7 +658,7 @@ export const StorageService = {
       }
 
       if (clean !== currentClean) {
-        const available = await this.checkAccountUsernameAvailability(clean, {
+        const available = await this.checkAccountUsernameAvailabilityFast(clean, {
           currentUsername: currentClean,
           ownProfileUsername: options?.ownProfileUsername,
         });
@@ -873,26 +954,19 @@ export const StorageService = {
 
   if (isSupabaseConfigured && supabase) {
   try {
-  let { data, error } = await supabase
-  .from('profiles')
-  .upsert(sanitized)
-  .select()
-  .single();
-  if (error && /show_branding/i.test(error.message || '')) {
-  const { show_branding: _omitBranding, ...withoutBranding } = sanitized;
-  const retry = await supabase
-  .from('profiles')
-  .upsert(withoutBranding)
-  .select()
-  .single();
-  data = retry.data;
-  error = retry.error;
-  }
+  const { data, error } = await supabase
+    .from('profiles')
+    .upsert(toProfileDatabaseRow(sanitized))
+    .select()
+    .single();
   if (error && (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || ''))) {
   throw new Error('This page address is already taken. Please choose another one.');
   }
   if (error && error.code === 'P0001' && error.message) {
   throw new Error(error.message);
+  }
+  if (error) {
+    throw new Error(error.message || 'Supabase rejected the profile update.');
   }
   if (!error && data) {
   const mergedSaved: Profile = {
