@@ -12,6 +12,7 @@ import {
   type FeedbackStatus,
 } from '../../lib/feedback';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { iosToast } from '../../lib/iosToastStore';
 
 /**
  * Feedback queue — user feedback from the Send Feedback page. Every submission
@@ -64,8 +65,11 @@ export const AdminFeedbackPage: React.FC = () => {
       await replyToFeedback(selected.id, reply.trim());
       setReply('');
       await mutate();
+      iosToast.saved('Reply Sent', 'Your reply has been saved to this feedback.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not save reply.');
+      const msg = err instanceof Error ? err.message : 'Could not save reply.';
+      setActionError(msg);
+      iosToast.error('Reply Failed', msg);
     } finally {
       setSending(false);
     }
@@ -77,8 +81,11 @@ export const AdminFeedbackPage: React.FC = () => {
     try {
       await setFeedbackStatus(selected.id, status);
       await mutate();
+      iosToast.saved('Status Updated', `Feedback marked as ${status}.`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not update status.');
+      const msg = err instanceof Error ? err.message : 'Could not update status.';
+      setActionError(msg);
+      iosToast.error('Update Failed', msg);
     }
   };
 
@@ -90,12 +97,18 @@ export const AdminFeedbackPage: React.FC = () => {
     try {
       await setFeedbackPublic(item.id, nextPublic);
       await mutate();
+      if (nextPublic) {
+        iosToast.madePublic('Feedback Made Public', 'Now visible on the Recent Feedback page.');
+      } else {
+        iosToast.hidden('Feedback Hidden', 'Removed from the public Recent Feedback page.');
+      }
     } catch (err) {
-      setActionError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Could not update Recent Feedback visibility. Make sure the latest feedback migration is applied in Supabase.',
-      );
+          : 'Could not update Recent Feedback visibility. Please try again.';
+      setActionError(msg);
+      iosToast.error('Visibility Update Failed', msg);
     } finally {
       setTogglingId(null);
     }

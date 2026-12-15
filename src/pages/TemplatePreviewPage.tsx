@@ -11,10 +11,12 @@ import { buildTemplatePreviewData } from '../lib/templateDemoData';
 import { Profile } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
+import { useSmartBack } from '../hooks/useSmartBack';
 
 export const TemplatePreviewPage: React.FC = () => {
   const { templateId } = useParams();
   const navigate = useNavigate();
+  const goBack = useSmartBack('/templates');
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === '1';
   const { data: overrides } = useTemplateOverrides();
@@ -72,7 +74,7 @@ export const TemplatePreviewPage: React.FC = () => {
         <p className="text-sm text-zinc-400">Template not found.</p>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => goBack()}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-zinc-900 text-xs font-bold"
         >
           <ArrowLeft className="w-4 h-4" /> Go back
@@ -92,7 +94,7 @@ export const TemplatePreviewPage: React.FC = () => {
           <div className="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => navigate(-1)}
+              onClick={() => goBack()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[12px] font-semibold transition-colors shrink-0 whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back

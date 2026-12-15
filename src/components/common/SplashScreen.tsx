@@ -1,6 +1,9 @@
-import { volatileSessionStorage } from '../../lib/volatileStorage';
-import React, { useEffect, useId, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import {
+  browserSessionStorage,
+  SPLASH_SEEN_STORAGE_KEY,
+  SPLASH_SKIP_ONCE_STORAGE_KEY,
+} from '../../lib/volatileStorage';
+import React, { useId } from 'react';
 import { motion } from 'motion/react';
 import { LINKOS_LETTER_PATHS, LINKOS_LOGO_DOT } from './LinkOsLogo';
 
@@ -26,15 +29,6 @@ const PRE_SLICE_BRIDGES = {
 
 const LETTER_ORDER = ['l', 'i', 'n', 'k', 'o', 's'] as const;
 
-/**
- * Slow, silky, 60fps Apple-grade Animated Reveal for the exact top-bar Linkos brand mark.
- * Driven by Framer Motion (motion/react) + animated SVG <mask> attribute so it runs identically
- * and smoothly across Chrome, Safari, iOS Safari, and Firefox:
- * - Phase 1 (0.20s–1.15s): Kinetic #1044FC royal blue dot drops smoothly with spring settle
- * - Phase 2 (0.55s–1.95s): Deliberate staggered geometric letter rise (L → i → n → k → o → s)
- * - Phase 3 (2.00s–3.25s): Slow liquid-feathered SVG <mask> sweeps left-to-right carving the exact wave cutout
- * - Phase 4 (3.05s–4.00s): Subtle royal blue micro-glow radiates around the dot
- */
 export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
   tone = 'dark',
   className = 'w-[240px] sm:w-[300px] h-auto',
@@ -54,14 +48,12 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
       className={`linkos-splash-svg block select-none overflow-visible ${className}`}
     >
       <defs>
-        {/* Soft diagonal-feathered edge so the wave blade glides like liquid rather than a hard vertical razor */}
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="black" />
           <stop offset="10%" stopColor="white" />
           <stop offset="100%" stopColor="white" />
         </linearGradient>
 
-        {/* Cross-browser SVG <mask> animating the real SVG x attribute via Framer Motion */}
         <mask
           id={maskId}
           maskUnits="userSpaceOnUse"
@@ -79,34 +71,14 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
             initial={{ x: -120 }}
             animate={{ x: 1090 }}
             transition={{
-              delay: 2.0,
-              duration: 1.25,
+              delay: 0.7,
+              duration: 0.9,
               ease: [0.22, 1, 0.36, 1],
             }}
           />
         </mask>
       </defs>
 
-      {/* Phase 4: Subtle radial micro-glow behind the royal blue dot */}
-      <motion.circle
-        cx={LINKOS_LOGO_DOT.cx}
-        cy={LINKOS_LOGO_DOT.cy}
-        r={LINKOS_LOGO_DOT.r}
-        fill={LINKOS_LOGO_DOT.fill}
-        style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{
-          opacity: [0, 0.45, 0],
-          scale: [0.95, 1.85, 2.2],
-        }}
-        transition={{
-          delay: 3.05,
-          duration: 0.95,
-          ease: [0.16, 1, 0.3, 1],
-        }}
-      />
-
-      {/* Phase 1: Kinetic Royal Blue Dot Drop */}
       <motion.circle
         cx={LINKOS_LOGO_DOT.cx}
         cy={LINKOS_LOGO_DOT.cy}
@@ -114,44 +86,41 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
         fill={LINKOS_LOGO_DOT.fill}
         className="linkos-logo-dot"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-        initial={{ opacity: 0, y: -118, scale: 0.32 }}
+        initial={{ opacity: 0, y: -64, scale: 0.5 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{
-          delay: 0.2,
-          duration: 0.95,
+          duration: 0.55,
           ease: [0.34, 1.48, 0.64, 1],
         }}
       />
 
-      {/* Phase 2: Exact Top-Bar Letters Rising Slowly with 130ms Stagger */}
       <g fill={wordmarkFill}>
         {LETTER_ORDER.map((letter, idx) => (
           <motion.path
             key={`letter-${letter}`}
             fillRule="evenodd"
             d={LINKOS_LETTER_PATHS[letter]}
-            initial={{ opacity: 0, y: 54 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              delay: 0.55 + idx * 0.13,
-              duration: 0.85,
+              delay: 0.1 + idx * 0.06,
+              duration: 0.45,
               ease: [0.16, 1, 0.3, 1],
             }}
           />
         ))}
       </g>
 
-      {/* Phase 3: Seamless Wave-Gap Bridges Masked Away Smoothly Left-to-Right */}
       <g fill={wordmarkFill} mask={`url(#${maskId})`}>
         {LETTER_ORDER.map((letter, idx) => (
           <motion.path
             key={`bridge-${letter}`}
             d={PRE_SLICE_BRIDGES[letter]}
-            initial={{ opacity: 0, y: 54 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              delay: 0.55 + idx * 0.13,
-              duration: 0.85,
+              delay: 0.1 + idx * 0.06,
+              duration: 0.45,
               ease: [0.16, 1, 0.3, 1],
             }}
           />
@@ -162,84 +131,34 @@ export const LinkosAnimatedLogo: React.FC<LinkosAnimatedLogoProps> = ({
 };
 
 function isLinkosAppRoute(pathname: string): boolean {
-  // The splash is an entry animation, not a page-level loading state. Showing
-  // it on dashboard/auth routes makes direct navigation and full-page captures
-  // look like the app is still loading even after the route is ready.
   return pathname === '/';
 }
 
-export const SPLASH_BG_VIDEO = '/assets/aistudio/motionsites-background-1ed54127_db250406.mp4';
-export const SPLASH_BG_POSTER = '/assets/aistudio/splash-poster.webp';
-export const SPLASH_SKIP_ONCE_KEY = 'linkos-splash-skip-once';
+export const SPLASH_SKIP_ONCE_KEY = SPLASH_SKIP_ONCE_STORAGE_KEY;
+
+export function shouldShowEntrySplash(
+  pathname: string,
+  sessionStore: Pick<Storage, 'getItem'>,
+  prefersReducedMotion = false,
+): boolean {
+  if (!isLinkosAppRoute(pathname) || prefersReducedMotion) return false;
+  try {
+    if (sessionStore.getItem(SPLASH_SKIP_ONCE_STORAGE_KEY) === '1') return false;
+    return sessionStore.getItem(SPLASH_SEEN_STORAGE_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Full-screen iOS Splash Screen for the home entry route only. Protected and
- * public content routes render immediately without a blocking overlay.
+ * Disabled blocking entry splash so the website opens directly to live content
+ * without replaying splash posters or artificial full-screen loading overlays.
  */
 export const SplashScreen: React.FC = () => {
-  const { pathname } = useLocation();
-  const skipOnce = typeof window !== 'undefined'
-    && volatileSessionStorage.getItem(SPLASH_SKIP_ONCE_KEY) === '1';
-  const shouldShow = typeof window === 'undefined'
-    ? true
-    : !skipOnce && volatileSessionStorage.getItem('linkos-splash-seen') !== '1';
-  const [phase, setPhase] = useState<'visible' | 'exiting' | 'done'>(() => {
-    if (!isLinkosAppRoute(pathname) || !shouldShow) return 'done';
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return 'done';
-    }
-    return 'visible';
-  });
-
-  useEffect(() => {
-    if (skipOnce) volatileSessionStorage.removeItem(SPLASH_SKIP_ONCE_KEY);
-    if (phase !== 'visible') return;
-    // Show the branded boot animation once per browser session. Keeping it out
-    // of every route load prevents protected pages and screenshots from being
-    // covered by a stale full-screen loading layer.
-    volatileSessionStorage.setItem('linkos-splash-seen', '1');
-    // The logo's last glow phase finishes at about 4 seconds. Keep the home
-    // route covered until the animation is actually complete.
-    const exitTimer = window.setTimeout(() => setPhase('exiting'), 4150);
-    return () => window.clearTimeout(exitTimer);
-  }, [phase, skipOnce]);
-
-  useEffect(() => {
-    if (phase !== 'exiting') return;
-    const doneTimer = window.setTimeout(() => setPhase('done'), 650);
-    return () => window.clearTimeout(doneTimer);
-  }, [phase]);
-
-  if (phase === 'done') return null;
-
-  return (
-    <div
-      role="presentation"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#02040A] px-6 transition-[opacity,transform] duration-[650ms] ease-out ${
-        phase === 'exiting' ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
-      }`}
-    >
-      {/* Full-bleed compressed 720p faststart motion video with instant WebP first-frame poster */}
-      <video
-        src={SPLASH_BG_VIDEO}
-        poster={SPLASH_BG_POSTER}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover pointer-events-none"
-      />
-      {/* Subtle scrim so the crisp white Linkos wordmark & #1044FC blue dot pop cleanly */}
-      <div className="absolute inset-0 bg-black/15 pointer-events-none" aria-hidden="true" />
-
-      <div className="relative z-10 flex flex-col items-center">
-        <LinkosAnimatedLogo
-          tone="light"
-          className="w-[230px] sm:w-[310px] h-auto"
-        />
-      </div>
-    </div>
-  );
+  try {
+    browserSessionStorage.setItem(SPLASH_SEEN_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage access errors in restricted private contexts.
+  }
+  return null;
 };

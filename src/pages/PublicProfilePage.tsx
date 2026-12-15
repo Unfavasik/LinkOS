@@ -25,6 +25,7 @@ export const PublicProfilePage: React.FC = () => {
   const cleanSlug = normalizePublicSlug(username);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isSuspended, setIsSuspended] = useState(false);
+  const [isPlanPaused, setIsPlanPaused] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
@@ -34,11 +35,12 @@ export const PublicProfilePage: React.FC = () => {
   const activeUser = useActiveUser();
   const isAdmin = useIsAdmin();
 
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements } = usePlanEntitlements(profile);
 
   const effectiveProfile = useMemo<Profile | null>(() => {
     if (!profile) return null;
     const cleaned = sanitizeProfileForPlan(profile, entitlements);
+    cleaned.plan = entitlements.planId;
     if (!entitlements.canUseBookingAndWhatsappCta) {
       cleaned.whatsapp = '';
     }
@@ -79,6 +81,7 @@ export const PublicProfilePage: React.FC = () => {
       setProducts([]);
       setLinks([]);
       setIsSuspended(false);
+      setIsPlanPaused(false);
       if (!isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
         return;
@@ -119,6 +122,11 @@ export const PublicProfilePage: React.FC = () => {
 
         if (resolved.kind === 'suspended') {
           setIsSuspended(true);
+          return;
+        }
+
+        if (resolved.kind === 'plan_paused') {
+          setIsPlanPaused(true);
           return;
         }
 
@@ -163,24 +171,26 @@ export const PublicProfilePage: React.FC = () => {
             <IosIcon icon={QrIcon} color="gray" size="feature" />
           </div>
           <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
-            {isSuspended ? 'Site Suspended' : '404 · Site Not Found'}
+            {isSuspended ? 'Site Suspended' : isPlanPaused ? 'Temporarily Offline' : '404 · Site Not Found'}
           </p>
           <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
-            {isSuspended ? 'Business Page Suspended' : 'Business Page Not Found'}
+            {isSuspended ? 'Business Page Suspended' : isPlanPaused ? 'Website Temporarily Paused' : 'Business Page Not Found'}
           </h1>
           <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
             {isSuspended
               ? 'This business page has been suspended by LinkOS administration. The page is temporarily unavailable.'
+              : isPlanPaused
+              ? <>&ldquo;<span className="font-mono text-[#1C1C1E] break-all">{displaySlugUrl(cleanSlug || username)}</span>&rdquo; is temporarily paused because the owner&apos;s plan expired. All content is safely preserved.</>
               : <>No published site lives at &ldquo;<span className="font-mono text-[#1C1C1E] break-all">{displaySlugUrl(cleanSlug || username)}</span>&rdquo; yet, or it may be unpublished or suspended.</>}
           </p>
 
           <div className="mt-6 space-y-2.5">
             {activeUser && (
               <Link
-                to={isAdmin ? '/admin' : '/dashboard'}
+                to={isAdmin ? '/admin' : isPlanPaused ? '/dashboard/websites' : '/dashboard'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
               >
-                <span>{isAdmin ? 'Back to Admin Panel' : 'Back to Dashboard'}</span>
+                <span>{isAdmin ? 'Back to Admin Panel' : isPlanPaused ? 'Reactivate in My Websites' : 'Back to Dashboard'}</span>
                 <ArrowRight className="w-4 h-4 text-white" />
               </Link>
             )}
@@ -199,7 +209,7 @@ export const PublicProfilePage: React.FC = () => {
                 <ArrowRight className="w-4 h-4 text-white" />
               )}
             </Link>
-            {!isSuspended && !activeUser && <Link
+            {!isSuspended && !isPlanPaused && !activeUser && <Link
               to={`/signup?username=${encodeURIComponent(cleanSlug || username)}`}
               className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >

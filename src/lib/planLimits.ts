@@ -1,5 +1,10 @@
 import useSWR from 'swr';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans, type PlanCatalogEntry } from './plans';
+import {
+  evaluatePlanLifecycle,
+  type PlanLifecycleProfileInput,
+  type PlanLifecycleSnapshot,
+} from './planLifecycle';
 import type { PlanTier, Profile, Product } from '../types';
 export type { PlanTier };
 
@@ -234,32 +239,34 @@ export function sanitizeProfileForPlan(
   const next: Profile = { ...profile, plan: ent.planId };
 
   if (!ent.canUsePhotoGallery) {
-    next.gallery = [];
+    next.gallery = baseline ? (baseline.gallery ?? []) : [];
   }
   if (!ent.canUseContactLocation) {
-    next.google_maps_url = '';
-    next.business_hours = [];
-    if (Array.isArray(next.quick_actions)) {
+    next.google_maps_url = baseline ? (baseline.google_maps_url ?? '') : '';
+    next.business_hours = baseline ? (baseline.business_hours ?? []) : [];
+    if (!baseline && Array.isArray(next.quick_actions)) {
       next.quick_actions = next.quick_actions.filter((a) => a !== 'Directions');
     }
   }
   if (!ent.canUseReviews) {
-    next.reviews = [];
+    next.reviews = baseline ? (baseline.reviews ?? []) : [];
   }
   if (!ent.canUseSocialLinks) {
-    next.social_links = [];
-    next.instagram = '';
-    next.facebook = '';
-    next.youtube = '';
-    next.twitter = '';
-    next.custom_links = [];
+    next.social_links = baseline ? (baseline.social_links ?? []) : [];
+    next.instagram = baseline ? (baseline.instagram ?? '') : '';
+    next.facebook = baseline ? (baseline.facebook ?? '') : '';
+    next.youtube = baseline ? (baseline.youtube ?? '') : '';
+    next.twitter = baseline ? (baseline.twitter ?? '') : '';
+    next.custom_links = baseline ? (baseline.custom_links ?? []) : [];
   }
   if (!ent.canUseBookingAndWhatsappCta) {
-    next.queue_enabled = false;
-    next.whatsapp_enabled = false;
-    next.whatsapp_message = '';
-    if (Array.isArray(next.quick_actions)) {
+    next.queue_enabled = baseline ? Boolean(baseline.queue_enabled) : false;
+    next.whatsapp_enabled = baseline ? Boolean(baseline.whatsapp_enabled) : false;
+    next.whatsapp_message = baseline ? (baseline.whatsapp_message ?? '') : '';
+    if (!baseline && Array.isArray(next.quick_actions)) {
       next.quick_actions = next.quick_actions.filter((a) => a !== 'WhatsApp');
+    } else if (baseline) {
+      next.quick_actions = baseline.quick_actions ?? [];
     }
   }
   if (!ent.canUseAdvancedCustomization && baseline) {
@@ -307,9 +314,16 @@ export async function getLivePlanCatalog(): Promise<PlanCatalogEntry[]> {
   }
 }
 
-export async function getLivePlanEntitlements(rawPlan?: string | null): Promise<PlanEntitlements> {
+export async function getLivePlanEntitlements(
+  rawPlanOrProfile?: string | PlanLifecycleProfileInput | null,
+): Promise<PlanEntitlements> {
   const catalog = await getLivePlanCatalog();
-  return resolvePlanEntitlements(rawPlan, catalog);
+  const profileInput: PlanLifecycleProfileInput | null =
+    typeof rawPlanOrProfile === 'string'
+      ? { plan: rawPlanOrProfile }
+      : rawPlanOrProfile ?? null;
+  const lifecycle = evaluatePlanLifecycle(profileInput);
+  return resolvePlanEntitlements(lifecycle.effectivePlan, catalog);
 }
 
 /** React hook returning live plan entitlements synced with Supabase `plan_catalog`. */
@@ -321,12 +335,20 @@ export function usePlanCatalog() {
   });
 }
 
-export function usePlanEntitlements(rawPlan?: string | null): {
+export function usePlanEntitlements(
+  rawPlanOrProfile?: string | PlanLifecycleProfileInput | null,
+): {
   entitlements: PlanEntitlements;
+  lifecycle: PlanLifecycleSnapshot;
   catalog: PlanCatalogEntry[];
   isLoading: boolean;
 } {
   const { data: catalog = DEFAULT_PLAN_CATALOG, isLoading } = usePlanCatalog();
-  const entitlements = resolvePlanEntitlements(rawPlan, catalog);
-  return { entitlements, catalog, isLoading };
+  const profileInput: PlanLifecycleProfileInput | null =
+    typeof rawPlanOrProfile === 'string'
+      ? { plan: rawPlanOrProfile }
+      : rawPlanOrProfile ?? null;
+  const lifecycle = evaluatePlanLifecycle(profileInput);
+  const entitlements = resolvePlanEntitlements(lifecycle.effectivePlan, catalog);
+  return { entitlements, lifecycle, catalog, isLoading };
 }

@@ -8,6 +8,7 @@ import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { SkeletonArticle } from '../components/common/Skeleton';
+import { useSmartBack } from '../hooks/useSmartBack';
 
 const TAG_COLORS: Record<string, string> = {
   Guide: 'bg-[#007AFF]',
@@ -23,6 +24,7 @@ async function fetchGuide(slug: string | undefined): Promise<Guide | undefined> 
 
 export const GuideArticlePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  const goBack = useSmartBack('/resources/guides');
   const { data: guide, isLoading } = useSWR(['guide', slug], () => fetchGuide(slug));
 
   if (isLoading) {
@@ -184,13 +186,14 @@ export const GuideArticlePage: React.FC = () => {
         </article>
 
         <ScrollReveal direction="down" distance={24} amount={0.1} margin="0px 0px 0px 0px">
-          <Link
-            to="/resources/guides"
-            className="mt-6 w-full h-12 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F9F9FB] transition-colors flex items-center justify-center gap-2 text-[14px] font-semibold text-[#007AFF]"
+          <button
+            type="button"
+            onClick={() => goBack()}
+            className="mt-6 w-full h-12 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F9F9FB] transition-colors flex items-center justify-center gap-2 text-[14px] font-semibold text-[#007AFF] cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 -rotate-180" aria-hidden="true" />
             Back to all guides
-          </Link>
+          </button>
         </ScrollReveal>
       </main>
 

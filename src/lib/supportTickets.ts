@@ -162,9 +162,9 @@ export async function submitSupportTicket(input: {
         metadata: { ticket_id: ticket.ticket_id, replies: [] },
       });
       if (!error) return ticket;
-      throw new Error(error.message || 'Could not submit support ticket to Supabase.');
+      throw new Error(error.message || 'Could not submit support ticket.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not submit support ticket to Supabase.');
+      throw err instanceof Error ? err : new Error('Could not submit support ticket.');
     }
   }
 
@@ -261,13 +261,13 @@ export async function replyToTicket(
         if (!error && data) return rowToTicket(data as TicketRow);
         console.warn('[v0] support_tickets reply failed:', error?.message);
       }
-      throw new Error('Could not reply to support ticket in Supabase.');
+      throw new Error('Could not reply to support ticket.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not reply to support ticket in Supabase.');
+      throw err instanceof Error ? err : new Error('Could not reply to support ticket.');
     }
   }
 
-  if (isSupabaseConfigured) throw new Error('Could not reply to support ticket in Supabase.');
+  if (isSupabaseConfigured) throw new Error('Could not reply to support ticket.');
   // Local fallback
   const tickets = readLocal();
   const idx = tickets.findIndex((t) => t.ticket_id === ticketId);
@@ -290,12 +290,12 @@ export async function setTicketStatus(ticketId: string, status: TicketStatus): P
         .update({ status, updated_at: new Date().toISOString() })
         .eq('metadata->>ticket_id', ticketId);
       if (!error) return;
-      throw new Error(error.message || 'Could not update support ticket in Supabase.');
+      throw new Error(error.message || 'Could not update support ticket.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not update support ticket in Supabase.');
+      throw err instanceof Error ? err : new Error('Could not update support ticket.');
     }
   }
-  if (isSupabaseConfigured) throw new Error('Could not update support ticket in Supabase.');
+  if (isSupabaseConfigured) throw new Error('Could not update support ticket.');
   const tickets = readLocal();
   const idx = tickets.findIndex((t) => t.ticket_id === ticketId);
   if (idx !== -1) {
@@ -357,13 +357,13 @@ export async function addUserReply(
         if (!error) return { ok: true };
         console.warn('[v0] support_tickets user reply failed:', error.message);
       }
-      throw new Error('Could not save user reply to support ticket in Supabase.');
+      throw new Error('Could not save your reply to this support ticket.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not save user reply to support ticket in Supabase.');
+      throw err instanceof Error ? err : new Error('Could not save your reply to this support ticket.');
     }
   }
 
-  if (isSupabaseConfigured) throw new Error('Could not save user reply to support ticket in Supabase.');
+  if (isSupabaseConfigured) throw new Error('Could not save your reply to this support ticket.');
   // Local fallback
   const local = readLocal();
   const idx = local.findIndex((t) => t.ticket_id === ticketId);

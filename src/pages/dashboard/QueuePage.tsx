@@ -35,7 +35,7 @@ export const QueuePage: React.FC = () => {
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; service: string; token: number } | null>(null);
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements } = usePlanEntitlements(profile);
 
   const targetIds = useMemo(
     () => collectOwnedTargetIds(profile?.id, websites),

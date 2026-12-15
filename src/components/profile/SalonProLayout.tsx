@@ -1132,7 +1132,6 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
                       <ImagePlus className="w-3.5 h-3.5" />
                       Tap to Take or Upload Photo
                     </p>
-                    <p className={`text-[11px] mt-0.5 ${mutedText}`}>JPG, PNG, WEBP · Auto-compressed</p>
                   </div>
                 </button>
               )}

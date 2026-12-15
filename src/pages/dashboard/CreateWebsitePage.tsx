@@ -31,11 +31,14 @@ import { ProPaywallModal } from '../../components/templates/ProPaywallModal';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
 import { displaySlugUrl } from '../../lib/siteConfig';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 export const CreateWebsitePage: React.FC = () => {
   const navigate = useNavigate();
+  const goBack = useSmartBack('/dashboard/websites');
   const [searchParams, setSearchParams] = useSearchParams();
   const autoLaunchedRef = useRef<string | null>(null);
   const [query, setQuery] = useState('');
@@ -53,7 +56,7 @@ export const CreateWebsitePage: React.FC = () => {
   const { data: overrides } = useTemplateOverrides();
   const { data: existingSites = [] } = useSWR('my-websites', fetchMyWebsites);
   const { entitlements } = usePlanEntitlements(
-    userProfile?.plan || StorageService.getActiveUser()?.plan,
+    userProfile || StorageService.getActiveUser(),
   );
 
   useEffect(() => {
@@ -177,7 +180,19 @@ export const CreateWebsitePage: React.FC = () => {
 
   const launchTemplate = (picked: PageTemplate) => {
     const alreadyUsed = existingByTemplate.has(picked.id);
-    if (!alreadyUsed && atWebsiteLimit) return;
+    if (!alreadyUsed && atWebsiteLimit) {
+      planDrawer.open({
+        title: `You’ve reached your ${entitlements.planName} plan website limit`,
+        description: `Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Upgrade your plan to create more websites.`,
+        currentPlan: entitlements.planId,
+        requiredPlan: upgradeTarget === 'starter' ? 'starter' : 'pro',
+        highlights: ['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'Instant publishing'],
+        templateName: picked.name,
+        templateId: picked.id,
+        source: 'create-website-limit',
+      });
+      return;
+    }
     if (!alreadyUsed && isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
       setPaywallTemplate(picked);
       return;
@@ -235,11 +250,11 @@ export const CreateWebsitePage: React.FC = () => {
     <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
       <button
         type="button"
-        onClick={() => navigate('/dashboard/websites')}
+        onClick={() => goBack()}
         className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to My Websites
+        Back
       </button>
 
       <ScrollReveal direction="down" distance={26} amount={0.1} margin="0px 0px 0px 0px">

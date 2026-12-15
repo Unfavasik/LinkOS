@@ -4,30 +4,25 @@ import { motion } from 'motion/react';
 import { Home, LayoutGrid, Plus, Tag, LayoutDashboard, UserRound, ShieldCheck } from 'lucide-react';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
+import { getPublicMobileDockTabs, resolveNavRole } from '../../lib/navigationFlow';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
+
+const TAB_ICONS: Record<string, React.ElementType> = {
+  home: Home,
+  templates: LayoutGrid,
+  create: Plus,
+  pricing: Tag,
+  dashboard: LayoutDashboard,
+  admin: ShieldCheck,
+  login: UserRound,
+};
 
 export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
   const loggedIn = Boolean(useActiveUser());
   const admin = useIsAdmin();
-
-  const tabs = [
-    { label: 'Home', match: 'Home', icon: Home, to: '/', isPrimaryAction: false },
-    { label: 'Templates', match: 'Templates', icon: LayoutGrid, to: '/templates', isPrimaryAction: false },
-    {
-      label: 'Create',
-      match: 'Create',
-      icon: Plus,
-      to: loggedIn ? '/dashboard/websites/new' : '/signup',
-      isPrimaryAction: true,
-    },
-    { label: 'Pricing', match: 'Pricing', icon: Tag, to: '/pricing', isPrimaryAction: false },
-    admin
-      ? { label: 'Admin', match: 'Admin Panel', icon: ShieldCheck, to: '/admin', isPrimaryAction: false }
-      : loggedIn
-        ? { label: 'Dashboard', match: 'My Account', icon: LayoutDashboard, to: '/dashboard', isPrimaryAction: false }
-        : { label: 'Log In', match: 'Log In', icon: UserRound, to: '/login', isPrimaryAction: false },
-  ];
+  const role = resolveNavRole(loggedIn, admin);
+  const tabs = getPublicMobileDockTabs(role);
 
   return (
     <nav
@@ -36,16 +31,18 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
     >
       <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[28px] p-1.5">
         <div className="grid grid-cols-5 items-center gap-0.5">
-          {tabs.map(({ label, match, icon: Icon, to, isPrimaryAction }) => {
-            const isActive = label === active || match === active;
+          {tabs.map((tab) => {
+            const Icon = TAB_ICONS[tab.id] || Home;
+            const isActive = tab.label === active || tab.matchKeys.includes(active);
+            const to = tab.to || '/';
 
-            if (isPrimaryAction) {
+            if (tab.isPrimaryAction) {
               return (
                 <Link
-                  key={label}
+                  key={tab.id}
                   to={to}
                   aria-current={isActive ? 'page' : undefined}
-                  aria-label={label}
+                  aria-label={tab.label}
                   className="relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 >
                   <motion.span
@@ -62,7 +59,7 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
 
             return (
               <Link
-                key={label}
+                key={tab.id}
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
@@ -90,7 +87,7 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
                     fillOpacity={isActive ? 0.16 : 0}
                   />
                   <span className={`whitespace-nowrap leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
-                    {label}
+                    {tab.label}
                   </span>
                 </motion.span>
               </Link>

@@ -32,13 +32,14 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../../lib/templateService';
 import { usePlanEntitlements, nextUpgradeTier } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { fetchMyWebsites } from '../../lib/websites';
 import useSWR from 'swr';
 
 export const TemplatesPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const navigate = useNavigate();
-  const { entitlements } = usePlanEntitlements(profile?.plan || StorageService.getActiveUser()?.plan);
+  const { entitlements } = usePlanEntitlements(profile || StorageService.getActiveUser());
   const { data: overrides } = useTemplateOverrides();
   const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
 
@@ -145,7 +146,19 @@ export const TemplatesPage: React.FC = () => {
     }
     if (atWebsiteLimit) {
       setSelected(null);
-      navigate('/pricing');
+      const nextTier = nextUpgradeTier(entitlements.planId) || 'pro';
+      planDrawer.open({
+        title: `Website limit reached (${myWebsites.length}/${entitlements.websiteLimit})`,
+        description: `Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} ${
+          entitlements.websiteLimit === 1 ? 'website' : 'websites'
+        }. Upgrade your plan to launch a new website with ${tpl.name}.`,
+        currentPlan: entitlements.planId,
+        requiredPlan: nextTier === 'starter' ? 'starter' : 'pro',
+        highlights: ['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'All Premium Templates'],
+        templateName: tpl.name,
+        templateId: tpl.id,
+        source: 'dashboard-templates-limit',
+      });
       return;
     }
     setWizardTemplate(tpl);

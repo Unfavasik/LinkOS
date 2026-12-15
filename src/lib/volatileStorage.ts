@@ -28,6 +28,9 @@ class VolatileStorage implements Storage {
   }
 }
 
+export const SPLASH_SEEN_STORAGE_KEY = 'linkos-splash-seen';
+export const SPLASH_SKIP_ONCE_STORAGE_KEY = 'linkos-splash-skip-once';
+
 export function isSupabaseAuthStorageKey(key: string): boolean {
   return (
     /^sb-[a-z0-9-]+-auth-token(?:-.+)?$/i.test(key) ||
@@ -35,11 +38,15 @@ export function isSupabaseAuthStorageKey(key: string): boolean {
   );
 }
 
+export function isPreservedUiSessionKey(key: string): boolean {
+  return key === SPLASH_SEEN_STORAGE_KEY || key === SPLASH_SKIP_ONCE_STORAGE_KEY;
+}
+
 export function removeLegacyStorageKeys(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
   const keysToRemove: string[] = [];
   for (let i = 0; i < storage.length; i++) {
     const k = storage.key(i);
-    if (k && !isSupabaseAuthStorageKey(k)) {
+    if (k && !isSupabaseAuthStorageKey(k) && !isPreservedUiSessionKey(k)) {
       keysToRemove.push(k);
     }
   }
@@ -61,8 +68,18 @@ function resolveBrowserAuthStorage(): Storage {
   }
 }
 
+function resolveBrowserSessionStorage(): Storage {
+  if (typeof window === 'undefined') return new VolatileStorage();
+  try {
+    return window.sessionStorage;
+  } catch {
+    return new VolatileStorage();
+  }
+}
+
 export const volatileStorage: Storage = new VolatileStorage();
 export const volatileSessionStorage: Storage = new VolatileStorage();
+export const browserSessionStorage: Storage = resolveBrowserSessionStorage();
 export const supabaseAuthStorage: Storage = resolveBrowserAuthStorage();
 
 /** Remove legacy app data left by older LinkOS builds while keeping Supabase's auth session intact across tabs and reloads. */

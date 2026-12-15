@@ -21,8 +21,10 @@ import {
   ListOrdered,
   Check,
   Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { evaluatePlanLifecycle, formatPlanStatusSummary } from '../../lib/planLifecycle';
 import {
   syncBaseTemplatesToSupabase,
   PROMO_BADGES,
@@ -969,7 +971,21 @@ interface PlanUserRow {
   display_name: string | null;
   avatar_url: string | null;
   plan: string | null;
+  plan_status?: string | null;
+  plan_expires_at?: string | null;
+  plan_grace_until?: string | null;
+  previous_plan?: string | null;
+  plan_billing_cycle?: string | null;
 }
+
+const DURATION_OPTIONS: Array<{ value: string; label: string; days: number | null; cycle: string | null }> = [
+  { value: 'none', label: 'No expiry', days: null, cycle: null },
+  { value: '30', label: '30 days (Monthly)', days: 30, cycle: 'monthly' },
+  { value: '90', label: '90 days', days: 90, cycle: 'custom' },
+  { value: '365', label: '365 days (Yearly)', days: 365, cycle: 'yearly' },
+  { value: 'grace', label: 'Grace period (-1d)', days: -1, cycle: 'monthly' },
+  { value: 'expire', label: 'Expire now', days: 0, cycle: null },
+];
 
 async function fetchOrders(): Promise<OrderRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
@@ -984,14 +1000,31 @@ async function fetchOrders(): Promise<OrderRow[]> {
 
 async function fetchPlanUsers(): Promise<PlanUserRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
-  const [{ data: accounts, error: accountsError }, { data: profiles, error: profilesError }] = await Promise.all([
+  const [{ data: accounts, error: accountsError }, profileRes] = await Promise.all([
     supabase.from('user_profiles').select('user_id, email, username, display_name, avatar_url').order('created_at', { ascending: false }).limit(500),
-    supabase.from('profiles').select('user_id, plan').limit(500),
+    supabase.from('profiles').select('user_id, plan, plan_status, plan_expires_at, plan_grace_until, previous_plan, plan_billing_cycle').limit(500),
   ]);
   if (accountsError) throw accountsError;
-  if (profilesError) throw profilesError;
-  const planByUser = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.plan]));
-  return (accounts ?? []).map((account) => ({ ...account, plan: planByUser.get(account.user_id) ?? 'free' })) as PlanUserRow[];
+  let profiles: Array<Record<string, unknown>> = (profileRes.data ?? []) as Array<Record<string, unknown>>;
+  // Fallback if lifecycle migration columns are not applied yet
+  if (profileRes.error) {
+    const fallback = await supabase.from('profiles').select('user_id, plan').limit(500);
+    if (fallback.error) throw fallback.error;
+    profiles = (fallback.data ?? []) as Array<Record<string, unknown>>;
+  }
+  const profileByUser = new Map(profiles.map((profile) => [String(profile.user_id), profile]));
+  return (accounts ?? []).map((account) => {
+    const p = profileByUser.get(account.user_id);
+    return {
+      ...account,
+      plan: (p?.plan as string | null) ?? 'free',
+      plan_status: (p?.plan_status as string | null) ?? null,
+      plan_expires_at: (p?.plan_expires_at as string | null) ?? null,
+      plan_grace_until: (p?.plan_grace_until as string | null) ?? null,
+      previous_plan: (p?.previous_plan as string | null) ?? null,
+      plan_billing_cycle: (p?.plan_billing_cycle as string | null) ?? null,
+    };
+  }) as PlanUserRow[];
 }
 
 export const AdminPlansPage: React.FC = () => {
@@ -1001,14 +1034,16 @@ export const AdminPlansPage: React.FC = () => {
   const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('admin-plan-catalog', fetchAllPlans);
   const [search, setSearch] = useState('');
   const [draftPlans, setDraftPlans] = useState<Record<string, string>>({});
+  const [draftDurations, setDraftDurations] = useState<Record<string, string>>({});
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
+  const [syncingExpired, setSyncingExpired] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const planCounts = useMemo(() => {
     const counts: Record<string, number> = Object.fromEntries(plans.map((plan) => [plan.id, 0]));
     for (const user of planUsers ?? []) {
-      const key = (user.plan || 'free').toLowerCase();
-      counts[key in counts ? key : 'free'] += 1;
+      const effective = evaluatePlanLifecycle(user).effectivePlan;
+      counts[effective in counts ? effective : 'free'] += 1;
     }
     return counts;
   }, [planUsers, plans]);
@@ -1023,28 +1058,78 @@ export const AdminPlansPage: React.FC = () => {
     );
   }, [planUsers, search]);
 
+  const runExpirySync = async () => {
+    if (!supabase || syncingExpired) return;
+    setSyncingExpired(true);
+    setUpdateMessage(null);
+    const { data, error: syncError } = await supabase.rpc('process_expired_linkos_plans');
+    setSyncingExpired(false);
+    if (syncError) {
+      setUpdateMessage({
+        type: 'error',
+        text: syncError.message || 'Could not run expiry sync. Please try again.',
+      });
+      return;
+    }
+    const res = (data ?? {}) as { processed?: number; expired?: number; in_grace?: number };
+    setUpdateMessage({
+      type: 'success',
+      text: `Expiry sync completed: ${res.processed ?? 0} checked, ${res.expired ?? 0} downgraded to Free, ${res.in_grace ?? 0} in grace period.`,
+    });
+    await mutate('admin-plan-users');
+  };
+
   const savePlan = async (user: PlanUserRow) => {
     if (!supabase) return;
     const nextPlan = draftPlans[user.user_id] || user.plan || 'free';
+    const durationKey = draftDurations[user.user_id] ?? 'none';
+    const durationSpec = DURATION_OPTIONS.find((d) => d.value === durationKey) ?? DURATION_OPTIONS[0];
     setSavingUserId(user.user_id);
     setUpdateMessage(null);
-    const { error: updateError } = await supabase.rpc('admin_assign_user_plan', {
+
+    const payload: Record<string, unknown> = {
       p_user_id: user.user_id,
       p_plan: nextPlan,
-    });
+    };
+    if (durationSpec.days !== null) {
+      payload.p_duration_days = durationSpec.days;
+      payload.p_billing_cycle = durationSpec.cycle;
+    }
+
+    let { error: updateError } = await supabase.rpc('admin_assign_user_plan', payload);
+    // Graceful fallback if the 5-arg RPC migration hasn't been pushed yet
+    if (updateError && durationSpec.days !== null && /function.*admin_assign_user_plan/i.test(updateError.message || '')) {
+      const retry = await supabase.rpc('admin_assign_user_plan', {
+        p_user_id: user.user_id,
+        p_plan: nextPlan,
+      });
+      updateError = retry.error;
+    }
+
     setSavingUserId(null);
     if (updateError) {
       setUpdateMessage({ type: 'error', text: updateError.message || 'Could not update this plan.' });
       return;
     }
-    setUpdateMessage({ type: 'success', text: `${user.display_name || user.email || 'User'} is now on the ${plans.find((plan) => plan.id === nextPlan)?.name || nextPlan} plan.` });
+    const planLabel = plans.find((plan) => plan.id === nextPlan)?.name || nextPlan;
+    const durationNote =
+      durationSpec.days === 0
+        ? ' (expired & excess websites paused)'
+        : durationSpec.days !== null
+        ? ` (${durationSpec.label})`
+        : '';
+    setUpdateMessage({
+      type: 'success',
+      text: `${user.display_name || user.email || 'User'} updated to ${planLabel}${durationNote}. Website quotas synced automatically.`,
+    });
     setDraftPlans((current) => { const next = { ...current }; delete next[user.user_id]; return next; });
+    setDraftDurations((current) => { const next = { ...current }; delete next[user.user_id]; return next; });
     await mutate('admin-plan-users');
   };
 
   return (
     <div>
-      <PageHeader title="Plans & Payments" subtitle="Edit the public plan catalog and assign plans to users." />
+      <PageHeader title="Plans & Payments" subtitle="Edit the public plan catalog, assign timed plans, and run expiry reconciliation." />
       <PlanCatalogEditor />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
@@ -1066,18 +1151,46 @@ export const AdminPlansPage: React.FC = () => {
 
       <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
         <div className={`${PANEL} overflow-hidden mb-5`}>
-          <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Assign a user plan</p><p className="text-[12px] text-[#6B7280] mt-0.5">Only LinkOS owners and admins can change plans.</p></div>
-            <div className="w-full sm:w-72"><SearchInput value={search} onChange={setSearch} label="Search users" placeholder="Search name, username, or email" /></div>
+          <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div><p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Assign a user plan &amp; expiry</p><p className="text-[12px] text-[#6B7280] mt-0.5">Downgrades and expiries automatically pause excess websites without deleting data; renewals restore them.</p></div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={runExpirySync}
+                disabled={syncingExpired}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[12.5px] font-semibold text-[#1C1C1E] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#007AFF] ${syncingExpired ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {syncingExpired ? 'Syncing…' : 'Run Expiry Sync'}
+              </button>
+              <div className="w-full sm:w-64"><SearchInput value={search} onChange={setSearch} label="Search users" placeholder="Search name, username, or email" /></div>
+            </div>
           </div>
           {updateMessage && <div className={`mx-4 mt-3 rounded-lg px-3 py-2 text-[13px] ${updateMessage.type === 'success' ? 'bg-[#ECFDF3] text-[#15803D]' : 'bg-[#FEF2F2] text-[#B91C1C]'}`}>{updateMessage.text}</div>}
           {planUsersError ? <div className="p-4"><ErrorState /></div> : !planUsers ? <LoadingRows rows={4} /> : visibleUsers.length === 0 ? <EmptyState title="No users found" sub="Try a different name, username, or email." /> : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px]"><thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]"><tr><th className={TH}>User</th><th className={TH}>Current plan</th><th className={TH}>Assign plan</th><th className={TH}>Action</th></tr></thead>
+              <table className="w-full min-w-[860px]"><thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]"><tr><th className={TH}>User</th><th className={TH}>Plan &amp; Status</th><th className={TH}>Assign plan</th><th className={TH}>Duration / Expiry</th><th className={TH}>Action</th></tr></thead>
                 <tbody className="divide-y divide-[#E5E5EA]">{visibleUsers.map((user) => {
                   const selectedPlan = draftPlans[user.user_id] || user.plan || 'free';
-                  const changed = selectedPlan !== (user.plan || 'free');
-                  return <tr key={user.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors"><td className={TD}><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#E5E5EA] overflow-hidden flex items-center justify-center text-[13px] font-semibold text-[#6B7280]">{user.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : (user.display_name || user.username || user.email || 'U').charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="font-semibold text-[#1C1C1E] truncate">{user.display_name || user.username || 'Unnamed user'}</p><p className="text-[12px] text-[#6B7280] truncate">{user.email || (user.username ? `@${user.username}` : 'No email')}</p></div></div></td><td className={TD}><Badge tone={planTone(user.plan === 'free' ? null : user.plan)}>{plans.find((plan) => plan.id === user.plan)?.name || 'Free'}</Badge></td><td className={TD}><select value={selectedPlan} onChange={(event) => setDraftPlans((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]">{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}{plan.is_active ? '' : ' (inactive)'}</option>)}</select></td><td className={TD}><button type="button" onClick={() => savePlan(user)} disabled={!changed || savingUserId === user.user_id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-40"><Save className="w-3.5 h-3.5" aria-hidden="true" />{savingUserId === user.user_id ? 'Saving…' : 'Save'}</button></td></tr>;
+                  const selectedDuration = draftDurations[user.user_id] ?? 'none';
+                  const changed = selectedPlan !== (user.plan || 'free') || selectedDuration !== 'none';
+                  const life = evaluatePlanLifecycle(user);
+                  return (
+                    <tr key={user.user_id} className="hover:bg-[#F2F2F7]/60 transition-colors">
+                      <td className={TD}><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#E5E5EA] overflow-hidden flex items-center justify-center text-[13px] font-semibold text-[#6B7280]">{user.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : (user.display_name || user.username || user.email || 'U').charAt(0).toUpperCase()}</div><div className="min-w-0"><p className="font-semibold text-[#1C1C1E] truncate">{user.display_name || user.username || 'Unnamed user'}</p><p className="text-[12px] text-[#6B7280] truncate">{user.email || (user.username ? `@${user.username}` : 'No email')}</p></div></div></td>
+                      <td className={TD}>
+                        <div className="flex flex-col gap-0.5">
+                          <div><Badge tone={planTone(life.effectivePlan === 'free' ? null : life.effectivePlan)}>{plans.find((plan) => plan.id === life.effectivePlan)?.name || 'Free'}</Badge></div>
+                          <span className={`text-[11.5px] tabular-nums ${life.isExpired ? 'text-[#B91C1C] font-medium' : life.isInGracePeriod ? 'text-[#B45309] font-medium' : 'text-[#6B7280]'}`}>
+                            {formatPlanStatusSummary(life)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className={TD}><select aria-label={`Plan for ${user.email || user.username || 'user'}`} value={selectedPlan} onChange={(event) => setDraftPlans((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]">{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}{plan.is_active ? '' : ' (inactive)'}</option>)}</select></td>
+                      <td className={TD}><select aria-label={`Duration for ${user.email || user.username || 'user'}`} value={selectedDuration} onChange={(event) => setDraftDurations((current) => ({ ...current, [user.user_id]: event.target.value }))} className="rounded-lg border border-[#D1D1D6] bg-white px-2.5 py-2 text-[13px] text-[#1C1C1E] outline-none focus:border-[#007AFF]">{DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}</select></td>
+                      <td className={TD}><button type="button" onClick={() => savePlan(user)} disabled={!changed || savingUserId === user.user_id} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007AFF] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"><Save className="w-3.5 h-3.5" aria-hidden="true" />{savingUserId === user.user_id ? 'Saving…' : 'Save'}</button></td>
+                    </tr>
+                  );
                 })}</tbody>
               </table>
             </div>

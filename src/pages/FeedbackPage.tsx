@@ -8,6 +8,7 @@ import { FeedbackForm } from '../components/feedback/FeedbackForm';
 import { FeedbackRightRail } from '../components/feedback/FeedbackRightRail';
 import { FeedbackSuccess } from '../components/feedback/FeedbackSuccess';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { iosToast } from '../lib/iosToastStore';
 
 export const FeedbackPage: React.FC = () => {
   const [ticketId, setTicketId] = useState<string | null>(null);
@@ -41,7 +42,12 @@ export const FeedbackPage: React.FC = () => {
             ) : (
               <>
                 <ScrollReveal direction="down" distance={32} delay={0.05} amount={0.1}>
-                  <FeedbackForm onSuccess={setTicketId} />
+                  <FeedbackForm
+                    onSuccess={(id) => {
+                      setTicketId(id);
+                      iosToast.success('Feedback Sent', 'Thank you! Our team will review it privately.');
+                    }}
+                  />
                 </ScrollReveal>
                 <ScrollReveal direction="right" distance={36} delay={0.1} amount={0.1} className="md:col-start-2 lg:col-start-3">
                   <FeedbackRightRail />

@@ -5,6 +5,10 @@ import { submitSupportTicket, type SupportTicket } from '../../lib/supportTicket
 import { StorageService } from '../../lib/storage';
 import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { supabase } from '../../lib/supabase';
+import {
+  mergeActiveUserIdentity,
+  shouldClearActiveUserOnAuthEvent,
+} from '../../lib/authSession';
 import { IosIcon } from '../common/IosIcon';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 
@@ -52,23 +56,34 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
     const restoreAccount = async () => {
       let next = StorageService.getActiveUser();
       if (!next && supabase) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session?.user) {
-          next = { id: data.session.user.id, email: data.session.user.email || '' };
-          StorageService.setActiveUser(next);
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.user) {
+            next = mergeActiveUserIdentity(StorageService.getActiveUser(), {
+              id: data.session.user.id,
+              email: data.session.user.email || '',
+            });
+            StorageService.setActiveUser(next);
+          }
+        } catch {
+          // Keep current state if offline
         }
       }
       if (alive) setAccount(next);
     };
     void restoreAccount();
 
-    const subscription = supabase?.auth.onAuthStateChange((_event, session) => {
-      if (!session?.user) {
+    const subscription = supabase?.auth.onAuthStateChange((event, session) => {
+      if (shouldClearActiveUserOnAuthEvent(event, session)) {
         StorageService.setActiveUser(null);
         setAccount(null);
         return;
       }
-      const next = { id: session.user.id, email: session.user.email || '' };
+      if (!session?.user) return;
+      const next = mergeActiveUserIdentity(StorageService.getActiveUser(), {
+        id: session.user.id,
+        email: session.user.email || '',
+      });
       StorageService.setActiveUser(next);
       setAccount(next);
     }).data.subscription;
@@ -111,7 +126,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
     setFileError('');
     try {
       if (isImage) {
-        const uploadedUrl = await attachUp.runFile(f, 'Converting image to WebP…', (report) =>
+        const uploadedUrl = await attachUp.runFile(f, 'Uploading image…', (report) =>
           StorageService.uploadImage(f, 'products', report),
         );
         const baseName = f.name.replace(/\.[^.]+$/, '') || 'attachment';
@@ -152,7 +167,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
         message.trim(),
         relatedTemplate.trim() ? `Related template: ${relatedTemplate.trim()}` : '',
         fileUrl && /^https?:\/\//i.test(fileUrl)
-          ? `Attachment (WebP): ${fileUrl}`
+          ? `Attachment: ${fileUrl}`
           : file
           ? `Attachment: ${file.name}`
           : '',

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
+import { iosToast } from '../../lib/iosToastStore';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -83,8 +84,10 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { TemplateSite } from '../../components/profile/TemplateSite';
 import { THEME_PALETTES, FONT_STACKS, getContrastText } from '../../lib/theme';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 const CATEGORY_OPTIONS = [
   'Café & Restaurant',
@@ -148,6 +151,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   } | null>();
   const { templateId, websiteId } = useParams<{ templateId: string; websiteId: string }>();
   const navigate = useNavigate();
+  const goBack = useSmartBack(
+    templateMode ? '/admin/templates' : websiteMode ? '/dashboard/websites' : '/dashboard',
+  );
   const { mutate: globalMutate } = useSWRConfig();
 
   const [formData, setFormData] = useState<Profile | null>(null);
@@ -156,12 +162,6 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [toast, setToast] = useState<{
-    show: boolean;
-    type: 'success' | 'error';
-    title: string;
-    description?: string;
-  } | null>(null);
 
   const triggerToast = (
     title: string,
@@ -169,10 +169,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     type: 'success' | 'error' = 'success'
   ) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ show: true, type, title, description });
+    if (type === 'error') {
+      iosToast.error(title, description);
+    } else if (/unpublish/i.test(title)) {
+      iosToast.unpublished(title, description);
+    } else if (/publish/i.test(title)) {
+      iosToast.published(title, description);
+    } else if (/save/i.test(title)) {
+      iosToast.saved(title, description);
+    } else if (/copi/i.test(title)) {
+      iosToast.copied(title, description);
+    } else {
+      iosToast.success(title, description);
+    }
     setSavedToast(true);
     toastTimerRef.current = setTimeout(() => {
-      setToast(null);
       setSavedToast(false);
     }, 3200);
   };
@@ -235,7 +246,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   // Hooks must run unconditionally — this sits above the early returns below.
   const up = useUploadProgress();
   const { entitlements } = usePlanEntitlements(
-    outletCtx?.profile?.plan || formData?.plan || StorageService.getActiveUser()?.plan
+    outletCtx?.profile || formData || StorageService.getActiveUser()
   );
   const enforcePlan = !templateMode;
   const canUseContactLocation = !enforcePlan || entitlements.canUseContactLocation;
@@ -445,7 +456,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
         <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Template not found</p>
-        <button type="button" onClick={() => navigate('/admin/templates')} className="mt-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white transition-colors">
+        <button type="button" onClick={() => goBack('/admin/templates')} className="mt-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white transition-colors">
           Back to Templates
         </button>
       </div>
@@ -460,7 +471,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       <div className="mx-auto max-w-2xl p-4 sm:p-6">
         <button
           type="button"
-          onClick={() => navigate('/dashboard/websites')}
+          onClick={() => goBack('/dashboard/websites')}
           className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -1124,9 +1135,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => navigate('/admin/templates')}
+              onClick={() => goBack('/admin/templates')}
               aria-label="Back to templates"
-              className="w-9 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] transition-colors shrink-0"
+              className="w-9 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] transition-colors shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4.5 h-4.5" />
             </button>
@@ -1182,9 +1193,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate('/dashboard')}
-              aria-label="Back to dashboard"
-              className="p-2 rounded-full text-[#1C1C1E] hover:bg-black/5 transition-colors"
+              onClick={() => goBack()}
+              aria-label="Go back"
+              className="p-2 rounded-full text-[#1C1C1E] hover:bg-black/5 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -1441,7 +1452,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             <p className="mt-2 text-center text-[12px] text-[#6B7280]">
               {templateMode
                 ? 'This cover appears on the Templates gallery card, detail page, and template hero.'
-                : 'Recommended size: 1200 x 630 (JPG, PNG, WebP)'}
+                : 'Recommended size: 1200 × 630'}
             </p>
             <input
               ref={coverInputRef}
@@ -1611,36 +1622,68 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           <SectionCard title="Contact Information">
             <div className="divide-y divide-[#E5E5EA]">
               {([
-                { key: 'whatsapp', icon: MessageCircle, color: 'green' as IosIconColor, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v), locked: !canUseBookingAndWhatsapp, req: 'Pro' },
-                { key: 'call', icon: Phone, color: 'blue' as IosIconColor, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v), locked: false, req: '' },
-                { key: 'email', icon: Mail, color: 'teal' as IosIconColor, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v), locked: false, req: '' },
-                { key: 'website', icon: Link2, color: 'blue' as IosIconColor, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v), locked: false, req: '' },
-                { key: 'location', icon: MapPin, color: 'orange' as IosIconColor, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v), locked: !canUseContactLocation, req: 'Starter+' },
+                { key: 'whatsapp', icon: MessageCircle, color: 'green' as IosIconColor, label: 'WhatsApp', value: formData.whatsapp, setVal: (v: string) => set('whatsapp', v), locked: !canUseBookingAndWhatsapp, req: 'Pro', featureKey: 'booking_whatsapp' as const },
+                { key: 'call', icon: Phone, color: 'blue' as IosIconColor, label: 'Call', value: formData.phone, setVal: (v: string) => set('phone', v), locked: false, req: '', featureKey: null },
+                { key: 'email', icon: Mail, color: 'teal' as IosIconColor, label: 'Email', value: formData.email, setVal: (v: string) => set('email', v), locked: false, req: '', featureKey: null },
+                { key: 'website', icon: Link2, color: 'blue' as IosIconColor, label: 'Website', value: formData.website, setVal: (v: string) => set('website', v), locked: false, req: '', featureKey: null },
+                { key: 'location', icon: MapPin, color: 'orange' as IosIconColor, label: 'Location', value: [formData.city, formData.state].filter(Boolean).join(', '), setVal: (v: string) => set('city', v), locked: !canUseContactLocation, req: 'Starter+', featureKey: 'contact_location' as const },
               ] as const).map((row) => (
-                <div key={row.key} className={`flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 ${row.locked ? 'opacity-60' : ''}`}>
+                <div key={row.key} className={`flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 ${row.locked ? 'opacity-80' : ''}`}>
                   <IosIcon icon={row.icon} color={row.color} size="row" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <p className="text-[14px] font-semibold text-[#1C1C1E]">{row.label}</p>
-                      {row.locked && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                      {row.locked && row.featureKey && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            planDrawer.openForFeature(row.featureKey, {
+                              currentPlan: entitlements.planId,
+                              source: `editor-contact-${row.key}`,
+                            })
+                          }
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500] hover:underline cursor-pointer"
+                        >
                           <Lock className="w-3 h-3" /> {row.req}
-                        </span>
+                        </button>
                       )}
                     </div>
-                    <input
-                      type="text"
-                      value={row.locked ? '' : (row.value || '')}
-                      disabled={row.locked}
-                      onChange={(e) => !row.locked && row.setVal(e.target.value)}
-                      placeholder={row.locked ? `Available on ${row.req} plan` : `Enter ${row.label.toLowerCase()}`}
-                      className="w-full bg-transparent text-[14px] text-[#3C3C43] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF] transition-colors disabled:cursor-not-allowed"
-                    />
+                    {row.locked && row.featureKey ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          planDrawer.openForFeature(row.featureKey, {
+                            currentPlan: entitlements.planId,
+                            source: `editor-contact-${row.key}`,
+                          })
+                        }
+                        className="w-full text-left bg-transparent text-[13.5px] text-[#8E8E93] hover:text-[#007AFF] transition-colors cursor-pointer"
+                      >
+                        Tap to unlock on {row.req} plan
+                      </button>
+                    ) : (
+                      <input
+                        type="text"
+                        value={row.value || ''}
+                        onChange={(e) => row.setVal(e.target.value)}
+                        placeholder={`Enter ${row.label.toLowerCase()}`}
+                        className="w-full bg-transparent text-[14px] text-[#3C3C43] placeholder:text-[#8E8E93] outline-none border-b border-transparent focus:border-[#007AFF] transition-colors"
+                      />
+                    )}
                   </div>
                   <Toggle
                     on={!row.locked && contactVis[row.key]}
                     label={`${row.label} visible`}
-                    onChange={() => !row.locked && setContactVis((v) => ({ ...v, [row.key]: !v[row.key] }))}
+                    onChange={() => {
+                      if (row.locked && row.featureKey) {
+                        planDrawer.openForFeature(row.featureKey, {
+                          currentPlan: entitlements.planId,
+                          source: `editor-contact-toggle-${row.key}`,
+                        });
+                        return;
+                      }
+                      setContactVis((v) => ({ ...v, [row.key]: !v[row.key] }));
+                    }}
                   />
                 </div>
               ))}
@@ -2197,26 +2240,49 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                         <label className="flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] mb-1">
                           Offer Price (₹)
                           {!canUseDiscounts && (
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                planDrawer.openForFeature('discounts_offers', {
+                                  currentPlan: entitlements.planId,
+                                  source: 'editor-offer-price',
+                                })
+                              }
+                              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500] hover:underline cursor-pointer"
+                            >
                               <Lock className="w-3 h-3" /> Pro
-                            </span>
+                            </button>
                           )}
                         </label>
                         <div className="flex items-center gap-2.5">
-                          <input
-                            type="text"
-                            placeholder={canUseDiscounts ? '-' : 'Pro plan'}
-                            disabled={!canUseDiscounts}
-                            value={canUseDiscounts ? (p.offer_price ?? '') : ''}
-                            onChange={(e) => {
-                              if (!canUseDiscounts) return;
-                              const val = e.target.value.replace(/[^0-9.]/g, '');
-                              handleProductChange(p.id, {
-                                offer_price: val ? Number(val) : undefined,
-                              });
-                            }}
-                            className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors disabled:bg-[#F2F2F7] disabled:opacity-65 disabled:cursor-not-allowed"
-                          />
+                          {canUseDiscounts ? (
+                            <input
+                              type="text"
+                              placeholder="-"
+                              value={p.offer_price ?? ''}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/[^0-9.]/g, '');
+                                handleProductChange(p.id, {
+                                  offer_price: val ? Number(val) : undefined,
+                                });
+                              }}
+                              className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-white px-3 text-[14px] font-medium text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                planDrawer.openForFeature('discounts_offers', {
+                                  currentPlan: entitlements.planId,
+                                  source: 'editor-offer-price',
+                                })
+                              }
+                              className="w-28 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:border-[#FF9500]/60 px-3 text-[13px] font-medium text-[#8E8E93] flex items-center justify-between transition-colors cursor-pointer"
+                            >
+                              <span>Pro plan</span>
+                              <Lock className="w-3 h-3 text-[#FF9500]" />
+                            </button>
+                          )}
 
                           {/* Offer Price Toggle */}
                           <button
@@ -2224,9 +2290,14 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                             role="switch"
                             aria-checked={canUseDiscounts && hasOffer}
                             aria-label="Toggle offer price discount"
-                            disabled={!canUseDiscounts}
                             onClick={() => {
-                              if (!canUseDiscounts) return;
+                              if (!canUseDiscounts) {
+                                planDrawer.openForFeature('discounts_offers', {
+                                  currentPlan: entitlements.planId,
+                                  source: 'editor-offer-toggle',
+                                });
+                                return;
+                              }
                               if (hasOffer) {
                                 handleProductChange(p.id, { offer_price: undefined });
                               } else {
@@ -2235,8 +2306,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                                 });
                               }
                             }}
-                            className={`relative w-10 rounded-full transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
-                              canUseDiscounts && hasOffer ? 'bg-[#007AFF]' : 'bg-[#D1D1D6]'
+                            className={`relative w-10 rounded-full transition-colors shrink-0 cursor-pointer ${
+                              !canUseDiscounts
+                                ? 'bg-[#D1D1D6] opacity-65'
+                                : hasOffer
+                                ? 'bg-[#007AFF]'
+                                : 'bg-[#D1D1D6]'
                             }`}
                             style={{ height: 22 }}
                           >
@@ -2932,45 +3007,6 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </aside>
         )}
       </div>
-
-      {/* ── Fixed Floating Toast Notification ── */}
-      <AnimatePresence>
-        {toast?.show && (
-          <motion.div
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: 32, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white/95 backdrop-blur-xl border shadow-xl min-w-[300px] max-w-[92vw] sm:max-w-md ${
-              toast.type === 'error'
-                ? 'border-[#FF3B30]/35 text-[#1C1C1E]'
-                : 'border-[#E5E5EA] text-[#1C1C1E]'
-            }`}
-          >
-            <IosIcon icon={toast.type === 'error' ? X : Check} color={toast.type === 'error' ? 'red' : 'green'} size="row" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold text-[#1C1C1E] tracking-[-0.01em]">
-                {toast.title}
-              </p>
-              {toast.description && (
-                <p className="text-[13px] text-[#6B7280] mt-0.5 truncate">
-                  {toast.description}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg transition-colors shrink-0 cursor-pointer"
-              aria-label="Close notification"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

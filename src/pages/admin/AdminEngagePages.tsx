@@ -16,6 +16,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { iosToast } from '../../lib/iosToastStore';
 import {
   PageHeader,
   Badge,
@@ -370,11 +371,17 @@ export const AdminAnnouncementsPage: React.FC = () => {
         link: '/announcements',
       });
     }
+    const wasPublished = publishNow;
     setTitle('');
     setBody('');
     setPublishNow(true);
     refresh();
     setSent(true);
+    if (wasPublished) {
+      iosToast.published('Announcement Published', 'Visible to all users now.');
+    } else {
+      iosToast.saved('Draft Saved', 'Announcement saved as draft.');
+    }
     window.setTimeout(() => setSent(false), 2500);
   };
 
@@ -484,6 +491,11 @@ export const AdminAnnouncementsPage: React.FC = () => {
                         });
                       }
                       refresh();
+                      if (publishing) {
+                        iosToast.published('Announcement Published', `"${a.title}" is now public.`);
+                      } else {
+                        iosToast.unpublished('Announcement Unpublished', `"${a.title}" moved to draft.`);
+                      }
                     }}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#007AFF] hover:bg-[#007AFF]/10 transition-colors shrink-0"
                   >
@@ -494,6 +506,7 @@ export const AdminAnnouncementsPage: React.FC = () => {
                     aria-label={`Delete ${a.title}`}
                     onClick={async () => {
                       await deleteAnnouncement(a.id);
+                      iosToast.deleted('Announcement Deleted', `"${a.title}" removed.`);
                       refresh();
                     }}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors shrink-0"
@@ -669,7 +682,7 @@ export const AdminNotificationsPage: React.FC = () => {
             id="notif-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Server maintenance tonight"
+            placeholder="e.g. Scheduled maintenance tonight"
             className="w-full h-10 px-3.5 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
           />
           <label htmlFor="notif-body" className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1.5 mt-3.5">

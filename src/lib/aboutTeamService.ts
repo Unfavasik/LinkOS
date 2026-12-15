@@ -12,7 +12,7 @@ const MEDIA_BUCKET = 'site-assets';
 
 function requireSupabase() {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase is not connected.');
+    throw new Error('Service is temporarily unavailable.');
   }
   return supabase;
 }
@@ -65,11 +65,11 @@ export async function uploadTeamMemberPhotoWebp(
   const client = requireSupabase();
 
   if (!isSupportedImageFile(file)) {
-    throw new Error('Please choose a valid image file (JPG, PNG, WebP, AVIF, or GIF).');
+    throw new Error('Please choose a valid image file.');
   }
   const maxRaw = getMaxRawImageBytes();
   if (file.size > maxRaw) {
-    throw new Error('Image is too large (max 25 MB before WebP conversion).');
+    throw new Error('Image is too large (max 25 MB).');
   }
 
   // Always convert to WebP before saving to Supabase Storage
@@ -80,7 +80,7 @@ export async function uploadTeamMemberPhotoWebp(
   });
 
   if (webpFile.type !== 'image/webp' || !webpFile.name.endsWith('.webp')) {
-    throw new Error('Could not convert image to WebP format in this browser.');
+    throw new Error('Could not process this image in this browser.');
   }
 
   const safeSlug =
@@ -99,7 +99,7 @@ export async function uploadTeamMemberPhotoWebp(
   });
 
   if (uploadError) {
-    throw new Error(uploadError.message || 'Could not upload WebP photo to Supabase Storage.');
+    throw new Error(uploadError.message || 'Could not upload photo.');
   }
 
   const { data } = client.storage.from(MEDIA_BUCKET).getPublicUrl(objectPath);

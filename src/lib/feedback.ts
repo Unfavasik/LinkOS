@@ -171,11 +171,11 @@ export async function submitFeedback(input: {
       if (/is_public|column/i.test(error.message || '')) {
         const retry = await supabase.from('feedback').insert(basePayload);
         if (!retry.error) return item;
-        throw new Error(retry.error.message || 'Could not submit feedback to Supabase.');
+        throw new Error(retry.error.message || 'Could not submit feedback.');
       }
-      throw new Error(error.message || 'Could not submit feedback to Supabase.');
+      throw new Error(error.message || 'Could not submit feedback.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not submit feedback to Supabase.');
+      throw err instanceof Error ? err : new Error('Could not submit feedback.');
     }
   }
 
@@ -295,12 +295,12 @@ export async function setFeedbackStatus(id: string, status: FeedbackStatus): Pro
         .update({ status, updated_at: new Date().toISOString() })
         .eq('id', id);
       if (!error) return;
-      throw new Error(error.message || 'Could not update feedback in Supabase.');
+      throw new Error(error.message || 'Could not update feedback.');
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not update feedback in Supabase.');
+      throw err instanceof Error ? err : new Error('Could not update feedback.');
     }
   }
-  if (isSupabaseConfigured) throw new Error('Could not update feedback in Supabase.');
+  if (isSupabaseConfigured) throw new Error('Could not update feedback.');
   const items = readLocal();
   const idx = items.findIndex((f) => f.id === id);
   if (idx !== -1) {
@@ -339,10 +339,10 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
       }
       return;
     } catch (err) {
-      throw err instanceof Error ? err : new Error('Could not reply to feedback in Supabase.');
+      throw err instanceof Error ? err : new Error('Could not reply to feedback.');
     }
   }
-  if (isSupabaseConfigured) throw new Error('Could not reply to feedback in Supabase.');
+  if (isSupabaseConfigured) throw new Error('Could not reply to feedback.');
   const items = readLocal();
   const idx = items.findIndex((f) => f.id === id);
   if (idx !== -1) {

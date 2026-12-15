@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, AlertCircle, Check, ChevronDown, MailCheck, ShieldCheck } from 'lucide-react';
 import { LinkOsLogo } from '../common/LinkOsLogo';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 /* ------------------------------------------------------------------ */
 /* Top navigation — white bar on desktop, transparent on mobile dark  */
@@ -15,15 +16,18 @@ const NAV_LINKS = [
   { label: 'Resources', to: '/' },
 ];
 
-export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant }) => (
+export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant }) => {
+  const goBack = useSmartBack('/');
+  return (
   <header className="relative z-10 flex items-center justify-center px-4 py-3 md:justify-between md:border-b md:border-[#E5E5EA] md:bg-white md:px-8">
-    <Link
-      to="/"
+    <button
+      type="button"
+      onClick={() => goBack()}
       aria-label="Go back"
-      className="absolute left-4 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white md:hidden"
+      className="absolute left-4 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white md:hidden cursor-pointer"
     >
       <ArrowLeft className="h-4 w-4" />
-    </Link>
+    </button>
 
     <Link to="/" aria-label="Linkos home">
       {/* The logo artwork has white "Link" text — dark pill on the white bar,
@@ -43,13 +47,14 @@ export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant 
 
     <div className="hidden items-center gap-3 md:flex">
       {variant === 'login' ? (
-        <Link
-          to="/"
-          className="flex items-center gap-2 rounded-full bg-[#F2F2F7] px-4 py-2 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA]"
+        <button
+          type="button"
+          onClick={() => goBack()}
+          className="flex items-center gap-2 rounded-full bg-[#F2F2F7] px-4 py-2 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Home
-        </Link>
+          Back
+        </button>
       ) : (
         <>
           <span className="text-[13px] text-[#6B7280]">Already have an account?</span>
@@ -70,7 +75,8 @@ export const AuthTopNav: React.FC<{ variant: 'login' | 'signup' }> = ({ variant 
       )}
     </div>
   </header>
-);
+  );
+};
 
 /* ------------------------------------------------------------------ */
 /* Shell — dark brand panel (desktop) + light form column             */

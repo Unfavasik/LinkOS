@@ -1,3 +1,9 @@
+import {
+  computeRotatedBoundingBox,
+  computeScaledCropSize,
+  normalizeRotation,
+} from './avatarCropMath';
+
 /**
  * Client-side image -> WebP conversion via canvas.
  * Every image upload is normalized to WebP before storage.
@@ -57,6 +63,11 @@ export interface CropArea {
   height: number;
 }
 
+export interface CropToWebpOptions extends Pick<WebpConvertOptions, 'maxSize' | 'quality'> {
+  /** Optional clockwise rotation in degrees (0, 90, 180, 270, etc.). */
+  rotation?: number;
+}
+
 /**
  * Crop a region (in source-image pixels, e.g. from react-easy-crop's
  * croppedAreaPixels) out of the file and export it as an optimized WebP.
@@ -64,15 +75,33 @@ export interface CropArea {
 export async function cropToWebp(
   file: File,
   area: CropArea,
-  options: Pick<WebpConvertOptions, 'maxSize' | 'quality'> = {}
+  options: CropToWebpOptions = {}
 ): Promise<File> {
-  const { maxSize = DEFAULT_MAX_SIZE, quality = DEFAULT_QUALITY } = options;
+  const { maxSize = DEFAULT_MAX_SIZE, quality = DEFAULT_QUALITY, rotation = 0 } = options;
   if (!area.width || !area.height) throw new Error('Please select a crop area.');
 
   const source = await loadImageSource(file);
-  const scale = Math.min(1, maxSize / Math.max(area.width, area.height));
-  const outW = Math.max(1, Math.round(area.width * scale));
-  const outH = Math.max(1, Math.round(area.height * scale));
+  const srcWidth = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+  const srcHeight = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+  if (!srcWidth || !srcHeight) throw new Error('Could not read the selected image.');
+
+  const normalizedRot = normalizeRotation(rotation);
+  const { width: outW, height: outH } = computeScaledCropSize(area.width, area.height, maxSize);
+  if (!outW || !outH) throw new Error('Please select a crop area.');
+
+  let drawSource: CanvasImageSource = source as CanvasImageSource;
+  if (normalizedRot !== 0) {
+    const bBox = computeRotatedBoundingBox(srcWidth, srcHeight, normalizedRot);
+    const rotCanvas = document.createElement('canvas');
+    rotCanvas.width = Math.max(1, bBox.width);
+    rotCanvas.height = Math.max(1, bBox.height);
+    const rotCtx = rotCanvas.getContext('2d');
+    if (!rotCtx) throw new Error('Canvas is not supported in this browser.');
+    rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+    rotCtx.rotate((normalizedRot * Math.PI) / 180);
+    rotCtx.drawImage(source as CanvasImageSource, -srcWidth / 2, -srcHeight / 2);
+    drawSource = rotCanvas;
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = outW;
@@ -80,7 +109,7 @@ export async function cropToWebp(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas is not supported in this browser.');
   ctx.drawImage(
-    source as CanvasImageSource,
+    drawSource,
     area.x,
     area.y,
     area.width,
@@ -94,7 +123,7 @@ export async function cropToWebp(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/webp', quality)
   );
-  if (!blob) throw new Error('WebP conversion is not supported in this browser.');
+  if (!blob) throw new Error('Image processing is not supported in this browser.');
 
   const baseName =
     file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 40) || 'avatar';
@@ -112,7 +141,7 @@ export async function ensureWebp(file: File): Promise<File> {
   if (file.type === 'image/webp' && file.size <= 2 * 1024 * 1024) return file;
   const converted = await convertToWebp(file, { maxSize: 1600, square: false, quality: 0.85 });
   if (converted.type !== 'image/webp' || !converted.name.toLowerCase().endsWith('.webp')) {
-    throw new Error('Image could not be converted to WebP. Please choose another image.');
+    throw new Error('Could not process this image. Please choose another image.');
   }
   return converted;
 }
@@ -155,7 +184,7 @@ export async function convertToWebp(file: File, options: WebpConvertOptions = {}
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/webp', quality)
   );
-  if (!blob) throw new Error('WebP conversion is not supported in this browser.');
+  if (!blob) throw new Error('Image processing is not supported in this browser.');
 
   const baseName =
     file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 40) || 'avatar';

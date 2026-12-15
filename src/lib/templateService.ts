@@ -194,7 +194,7 @@ export function sortTemplatesByAdminOrder<
 export async function saveTemplatesOrder(
   ordered: Array<{ id: string; services?: TemplateServices | null }>,
 ): Promise<{ error?: string }> {
-  if (!isSupabaseConfigured || !supabase) return { error: 'Supabase is not connected' };
+  if (!isSupabaseConfigured || !supabase) return { error: 'Service is temporarily unavailable.' };
   const now = new Date().toISOString();
   const results = await Promise.all(
     ordered.map((row, idx) => {
@@ -220,7 +220,7 @@ export async function updateTemplate(
   id: string,
   patch: Partial<Pick<TemplateOverride, 'name' | 'description' | 'category' | 'theme' | 'accent_color' | 'button_style' | 'font_family' | 'layout' | 'services' | 'cover_url' | 'preview_url' | 'popularity' | 'is_pro' | 'is_active' | 'tags'>>
 ): Promise<{ error?: string }> {
-  if (!isSupabaseConfigured || !supabase) return { error: 'Supabase is not connected' };
+  if (!isSupabaseConfigured || !supabase) return { error: 'Service is temporarily unavailable.' };
   const base = TEMPLATES.find((t) => t.id === id);
   const row = {
     id,

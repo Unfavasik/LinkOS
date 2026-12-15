@@ -80,6 +80,12 @@ export interface Profile {
   whatsapp_enabled?: boolean;
   show_branding?: boolean;
   plan: PlanTier;
+  plan_started_at?: string | null;
+  plan_expires_at?: string | null;
+  plan_grace_until?: string | null;
+  plan_status?: 'active' | 'grace' | 'expired' | 'downgraded' | null;
+  previous_plan?: PlanTier | null;
+  plan_billing_cycle?: 'monthly' | 'yearly' | 'custom' | null;
   verified?: boolean;
   is_suspended?: boolean;
   instagram?: string;

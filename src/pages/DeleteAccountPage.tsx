@@ -37,6 +37,7 @@ import {
   submitAccountDeletionRequest,
   type AccountDeletionRequest,
 } from '../lib/accountDeletion';
+import { useSmartBack } from '../hooks/useSmartBack';
 
 interface DeleteAccountPageProps {
   standalone?: boolean;
@@ -53,6 +54,7 @@ const DATA_SCOPE_ITEMS = [
 
 export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone = false }) => {
   const navigate = useNavigate();
+  const goBack = useSmartBack(standalone ? '/legal' : '/dashboard/settings');
   const [loading, setLoading] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [accountHandle, setAccountHandle] = useState<string>('');
@@ -140,7 +142,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
       });
       setPendingRequest(req);
       setNoticeMsg(
-        `Your account deletion request has been received. All of your data will be permanently removed from our servers within ${DELETION_GRACE_DAYS} days.`,
+        `Your account deletion request has been received. All of your data will be permanently removed within ${DELETION_GRACE_DAYS} days.`,
       );
       setConfirmText('');
       setAcknowledged(false);
@@ -179,20 +181,21 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <SeoHead
         title="Delete Account — Linkos"
-        description="Submit a permanent account deletion request. All account and storefront data is permanently deleted from Linkos servers within 7 days."
+        description="Submit a permanent account deletion request. All account and storefront data is permanently deleted within 7 days."
       />
 
       {/* Back navigation */}
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to={standalone ? '/legal' : '/dashboard/settings'}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#6B7280] hover:text-[#1C1C1E] transition-colors"
+        <button
+          type="button"
+          onClick={() => goBack()}
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#6B7280] hover:text-[#1C1C1E] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{standalone ? 'Back to Policies' : 'Back to Settings'}</span>
-        </Link>
+        </button>
         <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FF3B30]">
-          {DELETION_GRACE_DAYS}-Day Server Purge
+          {DELETION_GRACE_DAYS}-Day Deletion Window
         </span>
       </div>
 
@@ -205,7 +208,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
               Delete Your Account
             </h1>
             <p className="mt-1.5 text-[14.5px] text-[#3C3C43] leading-[1.5]">
-              When you apply for account deletion, your public pages go offline immediately and all of your data is permanently erased from our servers within{' '}
+              When you apply for account deletion, your public pages go offline immediately and all of your data is permanently erased within{' '}
               <strong className="font-semibold text-[#111827]">{DELETION_GRACE_DAYS} days</strong>.
             </p>
           </div>
@@ -229,9 +232,9 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
           </div>
           <div className="rounded-xl bg-[#FF3B30]/[0.07] border border-[#FF3B30]/20 p-3.5">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#FF3B30]">Step 3 · Day 7</p>
-            <p className="mt-1 text-[14px] font-semibold text-[#1C1C1E]">Permanent Server Wipe</p>
+            <p className="mt-1 text-[14px] font-semibold text-[#1C1C1E]">Permanent Removal</p>
             <p className="mt-0.5 text-[12.5px] text-[#6B7280] leading-[1.4]">
-              All records and media are permanently deleted from our servers.
+              All records and media are permanently deleted.
             </p>
           </div>
         </div>
@@ -312,7 +315,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
               </p>
               <h2 className="mt-0.5 text-[20px] font-bold tracking-[-0.01em] text-[#111827]">
                 {countdown.isDue
-                  ? 'Queued for final server purge'
+                  ? 'Queued for permanent deletion'
                   : `${countdown.daysRemaining} day${countdown.daysRemaining === 1 ? '' : 's'}, ${countdown.hoursRemaining} hour${countdown.hoursRemaining === 1 ? '' : 's'} remaining`}
               </h2>
               <p className="mt-1 text-[14px] text-[#3C3C43] leading-[1.5]">
@@ -320,7 +323,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
                 <strong className="font-semibold text-[#111827]">
                   {accountHandle || 'your account'}
                 </strong>{' '}
-                is scheduled to be permanently deleted from our servers on{' '}
+                is scheduled to be permanently deleted on{' '}
                 <strong className="font-semibold text-[#111827]">{countdown.formattedDate}</strong>.
               </p>
             </div>
@@ -380,7 +383,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
               <IosIcon icon={ShieldAlert} color="orange" size="row" />
               <div>
                 <h2 className="text-[16px] font-semibold text-[#1C1C1E]">
-                  What will be permanently deleted from our servers
+                  What will be permanently deleted
                 </h2>
                 <p className="text-[13px] text-[#6B7280]">
                   After the 7-day window ends, none of the data below can be recovered.
@@ -477,7 +480,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
                 className="mt-0.5 h-4 w-4 rounded accent-[#FF3B30]"
               />
               <span className="text-[13.5px] text-[#3C3C43] leading-[1.45]">
-                I understand my public pages will be taken offline immediately and all my data will be permanently deleted from Linkos servers within{' '}
+                I understand my public pages will be taken offline immediately and all my data will be permanently deleted within{' '}
                 <strong className="font-semibold text-[#1C1C1E]">{DELETION_GRACE_DAYS} days</strong> unless I cancel before then.
               </span>
             </label>

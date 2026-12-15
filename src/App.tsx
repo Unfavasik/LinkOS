@@ -1,5 +1,3 @@
-import { volatileSessionStorage } from './lib/volatileStorage';
-
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { mutate as mutateSWR } from 'swr';
@@ -70,26 +68,23 @@ import { EditProfilePage } from './pages/dashboard/EditProfilePage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService } from './lib/storage';
 import { extractMetadataUsername } from './lib/accountUsername';
+import {
+  mergeActiveUserIdentity,
+  readPersistedSupabaseSessionUser,
+  shouldClearActiveUserOnAuthEvent,
+} from './lib/authSession';
+import { supabaseAuthStorage } from './lib/volatileStorage';
 import { verifyAdmin } from './lib/adminAuth';
 import useSWR from 'swr';
 import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
-import { SPLASH_SKIP_ONCE_KEY, SplashScreen } from './components/common/SplashScreen';
+import { dispatchPullToRefresh } from './lib/pullToRefresh';
 import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
+import { IosToastViewport } from './components/common/IosToastViewport';
+import { NetworkStatusMonitor } from './components/common/NetworkStatusMonitor';
+import { PlanUpgradeDrawer } from './components/common/PlanUpgradeDrawer';
 import { isPlatformHost } from './lib/siteConfig';
-
-/**
- * SPA navigations preserve the previous scroll offset, which can make a
- * route change look like nothing happened on long pages. Reset to the top
- * whenever the path changes.
- */
-const ScrollToTop: React.FC = () => {
-  const { pathname } = useLocation();
-  React.useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [pathname]);
-  return null;
-};
+import { NavigationScrollManager } from './components/common/NavigationScrollManager';
 
 /**
  * Listens for Supabase OAuth redirects and persists active session
@@ -97,36 +92,70 @@ const ScrollToTop: React.FC = () => {
 const AuthSynchronizer: React.FC = () => {
   React.useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
+    const client = supabase;
 
-    const syncSession = (session: Session | null) => {
-      const user = session?.user;
-      if (!user) {
-        StorageService.setActiveUser(null);
-        return;
-      }
+    const applySessionUser = (session: Session) => {
+      const user = session.user;
       const email = user.email || '';
       const prev = StorageService.getActiveUser();
       const metaUsername = extractMetadataUsername(user.user_metadata);
-      StorageService.setActiveUser({
+      const merged = mergeActiveUserIdentity(prev, {
         id: user.id,
         email,
-        username: metaUsername || (prev?.id === user.id ? prev.username : undefined),
-        plan: prev?.id === user.id ? prev.plan : undefined,
+        username: metaUsername || undefined,
+        business_name:
+          typeof user.user_metadata?.business_name === 'string'
+            ? user.user_metadata.business_name
+            : typeof user.user_metadata?.full_name === 'string'
+              ? user.user_metadata.full_name
+              : undefined,
       });
-      // Do not block auth restoration on an admin lookup.
+      StorageService.setActiveUser(merged);
       window.setTimeout(() => void verifyAdmin(email, user.id), 0);
     };
 
-    // Restore the persisted Supabase session before protected layouts run.
-    void supabase.auth.getSession().then(({ data }) => syncSession(data.session));
+    // Hydrate persisted Supabase session without wiping an active session on transient errors.
+    const hydrate = async () => {
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (error) return;
+        if (data.session?.user) {
+          applySessionUser(data.session);
+        } else if (!readPersistedSupabaseSessionUser(supabaseAuthStorage)) {
+          // Only clear if browser storage also confirms there is no persisted session.
+          const current = StorageService.getActiveUser();
+          if (current && !current.id.startsWith('user_')) {
+            StorageService.setActiveUser(null);
+          }
+        }
+      } catch {
+        // Offline or transient failure: preserve existing session state.
+      }
+    };
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') syncSession(null);
-      else if (session?.user) syncSession(session);
+    void hydrate();
+
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      if (shouldClearActiveUserOnAuthEvent(event, session)) {
+        StorageService.setActiveUser(null);
+        return;
+      }
+      if (session?.user) {
+        applySessionUser(session);
+      }
     });
+
+    const onVisibilityOrOnline = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void hydrate();
+    };
+    window.addEventListener('online', onVisibilityOrOnline);
+    document.addEventListener('visibilitychange', onVisibilityOrOnline);
 
     return () => {
       authListener?.subscription?.unsubscribe();
+      window.removeEventListener('online', onVisibilityOrOnline);
+      document.removeEventListener('visibilitychange', onVisibilityOrOnline);
     };
   }, []);
 
@@ -150,23 +179,27 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const useGlobalGlass = isPlatformGlassRoute(pathname);
   const handleAppRefresh = async () => {
-    // Revalidate mounted SWR resources before the real reload. The one-shot
-    // flag lets every StorageService/Supabase page fetch fresh data without
-    // replaying the full-screen entry splash after the reload.
-    const tasks: Array<Promise<unknown>> = [mutateSWR(() => true)];
+    // Revalidate mounted SWR caches, page-level pull-to-refresh listeners, and
+    // the active Supabase session smoothly in-place without triggering a full
+    // browser reload or flashing full-screen loading overlays.
+    const tasks: Array<Promise<unknown>> = [
+      mutateSWR(() => true),
+      dispatchPullToRefresh(4500),
+    ];
     if (supabase) tasks.push(supabase.auth.getSession());
     await Promise.race([
       Promise.allSettled(tasks),
       new Promise<void>((resolve) => window.setTimeout(resolve, 4500)),
     ]);
-    volatileSessionStorage.setItem(SPLASH_SKIP_ONCE_KEY, '1');
-    window.location.reload();
   };
 
   return (
     <div className={`ios-app relative min-h-screen ${useGlobalGlass ? 'ios-glass-theme' : ''}`}>
       {useGlobalGlass && <IosGlassBackdrop />}
       <div className="relative z-10 min-h-screen">{children}</div>
+      <NetworkStatusMonitor />
+      <PlanUpgradeDrawer />
+      <IosToastViewport />
       <PullToRefresh onRefresh={handleAppRefresh} />
     </div>
   );
@@ -219,7 +252,9 @@ export default function App() {
     return (
       <MotionConfig reducedMotion="user">
         <BrowserRouter>
-          <ScrollToTop />
+          <NavigationScrollManager />
+          <NetworkStatusMonitor />
+          <IosToastViewport />
           <Routes>
             <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
           </Routes>
@@ -232,8 +267,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <AppShell>
-          <SplashScreen />
-          <ScrollToTop />
+          <NavigationScrollManager />
           <AuthSynchronizer />
           <MaintenanceGate>
           <Routes>

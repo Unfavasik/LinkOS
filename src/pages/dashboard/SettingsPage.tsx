@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   Settings,
-  Database,
   Globe,
   AtSign,
   Check,
@@ -18,17 +17,22 @@ import {
   EyeOff,
   Loader2,
 } from 'lucide-react';
+import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import { StorageService } from '../../lib/storage';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { fetchMyWebsites } from '../../lib/websites';
 import { Profile } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { LinkosBrand } from '../../components/common/LinkOsLogo';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { PlanLimitError, shouldShowLinkosBranding, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanLifecycleBanner } from '../../components/dashboard/PlanLifecycleBanner';
+import { PlanLimitError, nextUpgradeTier, shouldShowLinkosBranding, usePlanEntitlements } from '../../lib/planLimits';
+import { formatPlanStatusSummary, summarizePlanWebsiteUsage } from '../../lib/planLifecycle';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { getAppHost, getConfiguredPlatformHost } from '../../lib/siteConfig';
+import { iosToast } from '../../lib/iosToastStore';
+import { planDrawer } from '../../lib/planDrawerStore';
 import {
   DELETION_GRACE_DAYS,
   getDeletionCountdown,
@@ -41,7 +45,9 @@ export const SettingsPage: React.FC = () => {
     profile: Profile | null;
     setProfile: (p: Profile) => void;
   }>();
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements, lifecycle } = usePlanEntitlements(profile);
+  const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
+  const websiteUsage = summarizePlanWebsiteUsage(myWebsites, entitlements.websiteLimit);
 
   const [username, setUsername] = useState(profile?.username || '');
   const [usernameStatus, setUsernameStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
@@ -162,15 +168,19 @@ export const SettingsPage: React.FC = () => {
       setUsername(updated.username);
       setUsernameStatus('same');
       setSaveSuccess(true);
+      iosToast.saved('Page URL Saved', `Your page address is now /${updated.username}`);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
       if (err instanceof PlanLimitError) {
         setSaveError(err.message);
+        iosToast.error('Plan Limit', err.message);
       } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
         setUsernameStatus('taken');
         setSaveError(err.message);
+        iosToast.error('Username Unavailable', err.message);
       } else {
         setSaveError('Could not update your page URL. Please try again.');
+        iosToast.error('Save Failed', 'Could not update your page URL.');
       }
     }
   };
@@ -197,11 +207,19 @@ export const SettingsPage: React.FC = () => {
               Account &amp; Page Settings
             </h1>
             <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-              Manage your active plan limits, public username, custom domain routing, and data storage.
+              Manage your active plan limits, public username, and custom domain settings.
             </p>
           </div>
         </div>
       </ScrollReveal>
+
+      <PlanLifecycleBanner
+        lifecycle={lifecycle}
+        entitlements={entitlements}
+        liveWebsiteCount={websiteUsage.liveCount}
+        pausedWebsiteCount={websiteUsage.planPausedCount}
+        totalWebsiteCount={websiteUsage.totalCount}
+      />
 
       {/* 0. Active Plan & Quotas */}
       <ScrollReveal direction="down" distance={28} amount={0.1}>
@@ -209,17 +227,18 @@ export const SettingsPage: React.FC = () => {
           <div className="flex items-start gap-3.5">
             <IosIcon icon={Crown} color={entitlements.planId === 'pro' ? 'orange' : 'blue'} size="row" />
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
-                Active Subscription
+              <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] tabular-nums">
+                Active Subscription · {formatPlanStatusSummary(lifecycle)}
               </p>
               <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
                 <LinkosBrand /> {entitlements.planName} Plan
               </h2>
-              <p className="mt-1 text-[13px] text-[#6B7280]">
+              <p className="mt-1 text-[13px] text-[#6B7280] tabular-nums">
                 {entitlements.websiteLimit === null
                   ? 'Unlimited websites'
-                  : `Up to ${entitlements.websiteLimit} ${entitlements.websiteLimit === 1 ? 'website' : 'websites'}`}{' '}
-                ·{' '}
+                  : `Up to ${entitlements.websiteLimit} ${entitlements.websiteLimit === 1 ? 'website' : 'websites'}`}
+                {websiteUsage.planPausedCount > 0 ? ` (${websiteUsage.liveCount} live · ${websiteUsage.planPausedCount} paused)` : ''}
+                {' · '}
                 {entitlements.productLimit === null
                   ? 'Unlimited products & services'
                   : `Up to ${entitlements.productLimit} products/services`}{' '}
@@ -227,13 +246,34 @@ export const SettingsPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <Link
-            to="/pricing"
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-          >
-            {entitlements.planId === 'pro' ? 'View Plans' : 'Upgrade Plan'}
-            <ArrowRight className="w-4 h-4 text-white" />
-          </Link>
+          {entitlements.planId === 'pro' ? (
+            <Link
+              to="/pricing"
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+            >
+              View Plans
+              <ArrowRight className="w-4 h-4 text-white" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const nextTier = nextUpgradeTier(entitlements.planId) || 'pro';
+                planDrawer.open({
+                  title: nextTier === 'starter' ? 'Upgrade Your Plan' : 'Upgrade to Linkos Pro',
+                  description:
+                    'Compare Starter and Pro right here to unlock more websites, unlimited products, custom domains, and analytics.',
+                  currentPlan: entitlements.planId,
+                  requiredPlan: nextTier === 'starter' ? 'starter' : 'pro',
+                  source: 'settings-subscription-card',
+                });
+              }}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors cursor-pointer"
+            >
+              Upgrade Plan
+              <ArrowRight className="w-4 h-4 text-white" />
+            </button>
+          )}
         </div>
       </ScrollReveal>
 
@@ -306,13 +346,19 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <Link
-                to="/pricing"
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#007AFF] transition-colors"
+              <button
+                type="button"
+                onClick={() =>
+                  planDrawer.openForFeature('remove_branding', {
+                    currentPlan: entitlements.planId,
+                    source: 'settings-branding',
+                  })
+                }
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F8F9FB] hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#007AFF] transition-colors cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" />
                 Upgrade to Hide
-              </Link>
+              </button>
             )}
           </div>
         </div>
@@ -503,15 +549,17 @@ export const SettingsPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="md"
-                label="Connect Custom Domain"
-                icon={<Globe className="w-4 h-4" />}
-                isDisabled={!entitlements.canUseExternalDomain}
+                label={entitlements.canUseExternalDomain ? 'Connect Custom Domain' : 'Unlock Custom Domain'}
+                icon={entitlements.canUseExternalDomain ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                 onClick={() => {
-                  setDomainNotice(
-                    entitlements.canUseExternalDomain
-                      ? `DNS verification queued for ${customDomain.trim() || 'your domain'}.`
-                      : 'Custom domains are available on the Linkos Pro plan.'
-                  );
+                  if (!entitlements.canUseExternalDomain) {
+                    planDrawer.openForFeature('external_domain', {
+                      currentPlan: entitlements.planId,
+                      source: 'settings-custom-domain',
+                    });
+                    return;
+                  }
+                  setDomainNotice(`DNS verification queued for ${customDomain.trim() || 'your domain'}.`);
                   setTimeout(() => setDomainNotice(null), 3500);
                 }}
               />
@@ -535,55 +583,7 @@ export const SettingsPage: React.FC = () => {
       </div>
       </ScrollReveal>
 
-      {/* 3. Database & Storage Status */}
-      <ScrollReveal direction="left" distance={34} amount={0.12}>
-        <div className="bg-white p-6 rounded-2xl border border-[#E5E5EA]">
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6 items-center">
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <IosIcon icon={Database} color="orange" size="row" />
-                <div>
-                  <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                    Database &amp; Backend Persistence
-                  </h2>
-                  <p className="text-[13px] text-[#6B7280]">
-                    Current data synchronization and cloud storage connection mode.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-medium text-[#3C3C43]">Connection Mode</span>
-                  <span
-                    className={`text-[13px] font-semibold ${
-                      isSupabaseConfigured ? 'text-[#34C759]' : 'text-[#6B7280]'
-                    }`}
-                  >
-                    {isSupabaseConfigured ? 'Supabase Cloud Connected' : 'Local Storage Engine'}
-                  </span>
-                </div>
-
-                <p className="text-[13px] text-[#6B7280] leading-[1.45]">
-                  {isSupabaseConfigured
-                    ? 'Your workspace is actively synced with your remote Supabase PostgreSQL database.'
-                    : 'Linkos is running with its LocalStorage fallback engine. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to connect a cloud database.'}
-                </p>
-              </div>
-            </div>
-
-            <HairlineAccent
-              figure="cabinet"
-              surface="muted"
-              caption="Workspace persistence"
-              label="Cloud database storage cabinet"
-              className="rounded-xl border border-[#E5E5EA] p-3"
-            />
-          </div>
-        </div>
-      </ScrollReveal>
-
-      {/* 4. Reset Demo Data */}
+      {/* 3. Reset Demo Data */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
         <div className="bg-white p-5 rounded-2xl border border-[#FF3B30]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -610,7 +610,7 @@ export const SettingsPage: React.FC = () => {
         </div>
       </ScrollReveal>
 
-      {/* 5. Delete Account (7-Day Permanent Server Deletion) */}
+      {/* 4. Delete Account (7-Day Permanent Deletion) */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
         <div className="bg-white p-5 rounded-2xl border border-[#FF3B30]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -620,14 +620,14 @@ export const SettingsPage: React.FC = () => {
                 Delete Account Permanently
               </h3>
               <p className="text-[13px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Apply to permanently remove your account, websites, products, and all stored data from our servers within {DELETION_GRACE_DAYS} days.
+                Apply to permanently remove your account, websites, products, and all stored data within {DELETION_GRACE_DAYS} days.
               </p>
               {deletionCountdown && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#FF3B30]">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {deletionCountdown.isDue
-                      ? 'Scheduled for final server deletion'
+                      ? 'Scheduled for permanent deletion'
                       : `Deletion scheduled · ${deletionCountdown.daysRemaining}d ${deletionCountdown.hoursRemaining}h remaining (${deletionCountdown.formattedDate})`}
                   </span>
                 </p>

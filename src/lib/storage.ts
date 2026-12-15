@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { PlanTier, Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CUSTOMERS, DEMO_ORDERS } from '../data/demoData';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
-import { volatileStorage } from './volatileStorage';
+import { volatileStorage, supabaseAuthStorage } from './volatileStorage';
+import { readPersistedSupabaseSessionUser } from './authSession';
 import { ensureWebp, getMaxRawImageBytes, isSupportedImageFile } from './imageConvert';
 import { toUserProfilesRow, applyUserProfilesRow, type UserProfileRow } from './userProfiles';
 import { clearAdminCache } from './adminCache';
@@ -215,7 +216,18 @@ export const StorageService = {
   getActiveUser(): ActiveUser | null {
     try {
       const data = volatileStorage.getItem(STORAGE_KEYS.ACTIVE_USER);
-      return data ? JSON.parse(data) : null;
+      if (data) return JSON.parse(data);
+      // Synchronously recover the signed-in user from Supabase's persisted
+      // browser session so reloads and public<->dashboard navigation never
+      // flash logged-out or kick users back to /login.
+      if (isSupabaseConfigured) {
+        const persisted = readPersistedSupabaseSessionUser(supabaseAuthStorage);
+        if (persisted) {
+          volatileStorage.setItem(STORAGE_KEYS.ACTIVE_USER, JSON.stringify(persisted));
+          return persisted;
+        }
+      }
+      return null;
     } catch {
       return null;
     }
@@ -250,7 +262,7 @@ export const StorageService = {
 
   setUserPlan(plan: string) {
     void plan;
-    throw new Error('Plan changes are server-controlled and cannot be made in the browser.');
+    throw new Error('Plan changes cannot be made here.');
   },
 
   async updateUserPlan(plan: string): Promise<PlanTier> {
@@ -259,7 +271,7 @@ export const StorageService = {
     // this method non-mutating prevents DevTools/volatileStorage/API tampering.
     void plan;
     const current = normalizePlanTier(this.getActiveUser()?.plan);
-    throw new Error(`Plan changes are server-controlled. Current plan: ${current}.`);
+    throw new Error(`Plan changes are managed through billing. Current plan: ${current}.`);
   },
 
   loginDemoUser(): Profile {
@@ -355,6 +367,22 @@ export const StorageService = {
     this.setActiveUser(null);
     if (isSupabaseConfigured && supabase) {
       supabase.auth.signOut().catch(() => {});
+    }
+    // Remove persisted Supabase auth keys synchronously so immediate route
+    // checks do not re-hydrate a signed-out session while signOut() finishes.
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < supabaseAuthStorage.length; i++) {
+        const k = supabaseAuthStorage.key(i);
+        if (k && (/^sb-[a-z0-9-]+-auth-token(?:-.+)?$/i.test(k) || k === 'supabase.auth.token')) {
+          keysToRemove.push(k);
+        }
+      }
+      for (const k of keysToRemove) {
+        supabaseAuthStorage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage access errors in private browsing
     }
   },
 
@@ -522,7 +550,7 @@ export const StorageService = {
     if (currentClean && clean === currentClean) return true;
 
     if (!isSupabaseConfigured || !supabase) {
-      throw new Error('Supabase is not connected. Username availability cannot be checked.');
+      throw new Error('Could not check username availability right now.');
     }
 
     const { data, error } = await supabase.rpc('check_username_available', {
@@ -651,8 +679,14 @@ export const StorageService = {
       : '';
 
     if (isSupabaseConfigured && supabase) {
-      const { data: authData } = await supabase.auth.getUser();
-      const authUser = authData?.user;
+      let authUser = (await supabase.auth.getUser().catch(() => ({ data: { user: null } }))).data
+        ?.user;
+      if (!authUser) {
+        const { data: sessionData } = await supabase.auth
+          .getSession()
+          .catch(() => ({ data: { session: null } }));
+        authUser = sessionData?.session?.user ?? null;
+      }
       if (!authUser || authUser.id !== userId) {
         throw new Error('Please sign in again to update your username.');
       }
@@ -711,7 +745,7 @@ export const StorageService = {
         if (mutation.error.code === 'P0001' && mutation.error.message) {
           throw new Error(mutation.error.message);
         }
-        throw new Error(mutation.error.message || 'Could not update username in Supabase.');
+        throw new Error(mutation.error.message || 'Could not update username.');
       }
 
       // Mirror into Supabase auth metadata (best-effort) so session listeners stay in sync
@@ -966,7 +1000,7 @@ export const StorageService = {
   throw new Error(error.message);
   }
   if (error) {
-    throw new Error(error.message || 'Supabase rejected the profile update.');
+    throw new Error(error.message || 'Could not update profile.');
   }
   if (!error && data) {
   const mergedSaved: Profile = {
@@ -986,12 +1020,12 @@ export const StorageService = {
   ) {
     throw err;
   }
-    throw err instanceof Error ? err : new Error('Could not save profile to Supabase.');
+    throw err instanceof Error ? err : new Error('Could not save profile. Please try again.');
   }
   }
 
   if (isSupabaseConfigured) {
-    throw new Error('Could not save profile to Supabase. No local-only profile was created.');
+    throw new Error('Could not save profile. Please try again.');
   }
 
   this.saveProfileLocal(sanitized);
@@ -1367,7 +1401,7 @@ export const StorageService = {
       } catch (err) {
         console.warn('Supabase saveProduct error:', err);
       }
-      throw new Error('Could not save product to Supabase. No local-only product was created.');
+      throw new Error('Could not save product. Please try again.');
     }
 
     this.saveProductLocal(sanitized);
@@ -1392,7 +1426,7 @@ export const StorageService = {
         const { error } = await supabase.from('products').delete().eq('id', productId);
         if (error) throw error;
       } catch (err) {
-        throw err instanceof Error ? err : new Error('Could not delete product from Supabase.');
+        throw err instanceof Error ? err : new Error('Could not delete product. Please try again.');
       }
     }
 
@@ -1436,7 +1470,7 @@ export const StorageService = {
           return data as LinkItem;
         }
       } catch { /* handled by the fail-closed error below */ }
-      throw new Error('Could not save link to Supabase. No local-only link was created.');
+      throw new Error('Could not save link. Please try again.');
     }
 
     this.saveLinkLocal(link);
@@ -1683,7 +1717,7 @@ export const StorageService = {
           return data as Customer;
         }
       } catch {}
-      throw new Error('Could not save customer to Supabase. No local-only customer was created.');
+      throw new Error('Could not save customer. Please try again.');
     }
 
     this.saveCustomerLocal(customer);
@@ -2050,7 +2084,7 @@ export const StorageService = {
           if (retry.error) throw retry.error;
         }
       } catch (err) {
-        throw err instanceof Error ? err : new Error('Could not create queue entry in Supabase.');
+        throw err instanceof Error ? err : new Error('Could not create queue entry.');
       }
 
       // 2. Persist booking order in Supabase (items jsonb always stores photo & token even before migration)
@@ -2076,7 +2110,7 @@ export const StorageService = {
           if (retry.error) throw retry.error;
         }
       } catch (err) {
-        throw err instanceof Error ? err : new Error('Could not create booking order in Supabase.');
+        throw err instanceof Error ? err : new Error('Could not create booking order.');
       }
     }
 
@@ -2153,7 +2187,7 @@ export const StorageService = {
   async compressCustomerPhoto(file: File, onProgress?: (pct: number) => void): Promise<string> {
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      throw new Error('Please upload a JPG, PNG, or WEBP photo.');
+      throw new Error('Please upload a valid photo.');
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('Photo must be under 5MB.');
@@ -2190,7 +2224,7 @@ export const StorageService = {
           onProgress?.(65);
           const webp = canvas.toDataURL('image/webp', 0.78);
           if (!webp.startsWith('data:image/webp;')) {
-            reject(new Error('WebP conversion is not supported in this browser.'));
+            reject(new Error('Photo processing is not supported in this browser.'));
             return;
           }
           resolve(webp);
@@ -2214,7 +2248,7 @@ export const StorageService = {
   async uploadImage(file: File, bucket: 'logos' | 'products' | 'avatars' | 'covers' | 'site-assets' = 'products', onProgress?: (pct: number) => void): Promise<string> {
     // Validate file type
     if (!isSupportedImageFile(file)) {
-      throw new Error('Unsupported image format. Please upload a supported image such as JPG, PNG, WebP, SVG, GIF, BMP, or AVIF.');
+      throw new Error('Unsupported image format. Please choose another image.');
     }
 
     // Validate raw input size before browser-side conversion.
@@ -2228,7 +2262,7 @@ export const StorageService = {
     // aspect ratio preserved.
     const stored = await ensureWebp(file);
     if (stored.type !== 'image/webp' || !stored.name.toLowerCase().endsWith('.webp')) {
-      throw new Error('Images must be converted to WebP before they can be saved.');
+      throw new Error('Could not process this image. Please try another one.');
     }
     onProgress?.(15);
 
@@ -2251,7 +2285,7 @@ export const StorageService = {
         // In a configured production backend, never persist a local data URL
         // after a failed server upload. That would bypass storage policies and
         // make the UI appear successful while Supabase has no media record.
-        throw err instanceof Error ? err : new Error('Supabase image upload failed.');
+        throw err instanceof Error ? err : new Error('Image upload failed.');
       }
     }
 
@@ -2372,7 +2406,7 @@ export const StorageService = {
           return data.publicUrl;
         }
       } catch (err) {
-        throw err instanceof Error ? err : new Error('Supabase video upload failed.');
+        throw err instanceof Error ? err : new Error('Video upload failed.');
       }
     }
 

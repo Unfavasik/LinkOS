@@ -218,7 +218,7 @@ async function fetchUserAccounts(): Promise<UserAccountRow[]> {
 }
 
 async function fetchUserDetail(userId: string): Promise<UserDetailData> {
-  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured');
+  if (!isSupabaseConfigured || !supabase) throw new Error('Service is temporarily unavailable.');
   const client = supabase;
 
   const fetchAccountRow = async () => {

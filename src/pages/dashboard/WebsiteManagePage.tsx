@@ -3,11 +3,11 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import {
   ArrowLeft, ExternalLink, Eye, Globe, LayoutTemplate, Loader2, Settings,
   Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock, AlertCircle,
-  ShieldAlert, LifeBuoy,
+  ShieldAlert, LifeBuoy, PauseCircle, ArrowLeftRight, Crown,
 } from 'lucide-react';
 import useSWR, { useSWRConfig } from 'swr';
 import {
-  fetchWebsite, updateWebsite, setWebsiteStatus, deleteWebsite, websiteUrl,
+  fetchWebsite, updateWebsite, setWebsiteStatus, selectActivePlanWebsite, deleteWebsite, websiteUrl,
   isSlugAvailable, suggestSlugs, slugify,
 } from '../../lib/websites';
 import { isSiteEffectivelySuspended } from '../../lib/suspension';
@@ -16,11 +16,14 @@ import { StorageService } from '../../lib/storage';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
-import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { PlanLimitError, planDisplayName, usePlanEntitlements } from '../../lib/planLimits';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { SkeletonWebsiteManage } from '../../components/common/Skeleton';
 import { getAppHost, fullSlugUrl } from '../../lib/siteConfig';
+import { iosToast } from '../../lib/iosToastStore';
 import type { Profile } from '../../types';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 const SECTIONS: { id: 'overview' | 'content' | 'design' | 'analytics' | 'seo' | 'settings'; label: string; icon: React.ElementType; color: IosIconColor }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutTemplate, color: 'blue' },
@@ -36,13 +39,15 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 export const WebsiteManagePage: React.FC = () => {
   const { websiteId = '' } = useParams<{ websiteId: string }>();
   const navigate = useNavigate();
+  const goBack = useSmartBack('/dashboard/websites');
   const { mutate: globalMutate } = useSWRConfig();
   const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
-  const { entitlements } = usePlanEntitlements(
-    outletCtx?.profile?.plan || StorageService.getActiveUser()?.plan
+  const { entitlements, lifecycle } = usePlanEntitlements(
+    outletCtx?.profile || StorageService.getActiveUser()?.plan
   );
   const [section, setSection] = useState<SectionId>('overview');
   const [publishing, setPublishing] = useState(false);
+  const [swappingActive, setSwappingActive] = useState(false);
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -128,7 +133,7 @@ export const WebsiteManagePage: React.FC = () => {
         </p>
         <button
           type="button"
-          onClick={() => navigate('/dashboard/websites')}
+          onClick={() => goBack()}
           className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -147,7 +152,7 @@ export const WebsiteManagePage: React.FC = () => {
       <div className="p-4 sm:p-6 max-w-2xl mx-auto">
         <button
           type="button"
-          onClick={() => navigate('/dashboard/websites')}
+          onClick={() => goBack()}
           className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -184,7 +189,10 @@ export const WebsiteManagePage: React.FC = () => {
                     try {
                       await deleteWebsite(site.id);
                       await globalMutate('my-websites');
+                      iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
                       navigate('/dashboard/websites');
+                    } catch {
+                      iosToast.error('Delete Failed', 'Could not delete website.');
                     } finally {
                       setDeletingSite(false);
                     }
@@ -230,18 +238,64 @@ export const WebsiteManagePage: React.FC = () => {
 
   const tpl = getTemplateById(site.template_id);
   const url = websiteUrl(site);
-  const isLive = site.status === 'live';
+  const isLive = site.status === 'live' && !site.plan_paused;
+  const isPlanPaused = Boolean(site.plan_paused);
+
+  const handleMakeActive = async () => {
+    if (swappingActive) return;
+    setSwappingActive(true);
+    try {
+      const res = await selectActivePlanWebsite(site.id);
+      if (!res.ok) {
+        iosToast.error('Could Not Switch Site', res.error || 'Please try again.');
+        return;
+      }
+      iosToast.published('Active Website Switched', `"${site.name}" is now live.`);
+      await Promise.all([mutate(), globalMutate('my-websites')]);
+    } catch {
+      iosToast.error('Could Not Switch Site', 'Please try again.');
+    } finally {
+      setSwappingActive(false);
+    }
+  };
 
   const publish = async () => {
+    if (isPlanPaused) {
+      await handleMakeActive();
+      return;
+    }
     setPublishing(true);
-    await setWebsiteStatus(site.id, isLive ? 'draft' : 'live');
-    setPublishing(false);
-    mutate();
+    try {
+      const nextStatus = isLive ? 'draft' : 'live';
+      await setWebsiteStatus(site.id, nextStatus);
+      if (nextStatus === 'live') {
+        iosToast.published('Website Published', `"${site.name}" is now live.`);
+      } else {
+        iosToast.unpublished('Website Unpublished', `"${site.name}" is now a draft.`);
+      }
+      await Promise.all([mutate(), globalMutate('my-websites')]);
+    } catch (err) {
+      if (err instanceof PlanLimitError) {
+        iosToast.error('Live Website Limit', err.message);
+        planDrawer.open({
+          title: 'Live Website Limit Reached',
+          description: err.message,
+          currentPlan: entitlements.planId,
+          requiredPlan: lifecycle.renewalTargetPlan,
+          source: 'website-manage-publish',
+        });
+      } else {
+        iosToast.error('Update Failed', 'Could not change publication status.');
+      }
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const copyUrl = () => {
     navigator.clipboard?.writeText(`https://${url}`).catch(() => {});
     setCopied(true);
+    iosToast.copied('Link Copied', url);
     setTimeout(() => setCopied(false), 1500);
   };
 
@@ -263,16 +317,20 @@ export const WebsiteManagePage: React.FC = () => {
         slug: nextSlug,
       });
       setSettingsSaved(true);
+      iosToast.saved('Website Settings Saved', 'Your changes have been saved.');
       window.setTimeout(() => setSettingsSaved(false), 2500);
       mutate();
     } catch (err) {
       if (err instanceof PlanLimitError) {
         setSettingsError(err.message);
+        iosToast.error('Plan Limit', err.message);
       } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
         setSlugStatus('taken');
         setSettingsError(err.message);
+        iosToast.error('Address Unavailable', err.message);
       } else {
         setSettingsError('Could not save website settings. Please try again.');
+        iosToast.error('Save Failed', 'Could not save website settings.');
       }
     } finally {
       setSavingSettings(false);
@@ -287,12 +345,58 @@ export const WebsiteManagePage: React.FC = () => {
     <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
       <button
         type="button"
-        onClick={() => navigate('/dashboard/websites')}
+        onClick={() => goBack()}
         className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]"
       >
         <ArrowLeft className="w-4 h-4" />
-        My Websites
+        Back
       </button>
+
+      {isPlanPaused && (
+        <div className="mt-3 rounded-2xl border border-[#FF9500]/45 bg-[#FFFBF2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <IosIcon icon={PauseCircle} color="orange" size="row" />
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold text-[#B45309]">
+                Paused · {entitlements.planName} Plan Limit
+              </p>
+              <p className="text-[14px] font-semibold text-[#111827]">
+                This website is safely paused — no data was deleted
+              </p>
+              <p className="mt-0.5 text-[13px] text-[#4B5563]">
+                Switch this into your active live slot or renew {planDisplayName(lifecycle.renewalTargetPlan)} to keep all websites online at once.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleMakeActive}
+              disabled={swappingActive}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+              {swappingActive ? 'Switching...' : 'Make Active Site'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                planDrawer.open({
+                  title: `Renew ${planDisplayName(lifecycle.renewalTargetPlan)} to Restore All Websites`,
+                  description: `All your paused websites and settings are preserved and come back online automatically when you renew.`,
+                  currentPlan: entitlements.planId,
+                  requiredPlan: lifecycle.renewalTargetPlan,
+                  source: 'website-manage-paused-banner',
+                })
+              }
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF9500]/45 bg-white hover:bg-[#FEF3C7] text-[13px] font-semibold text-[#B45309] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+              Renew {planDisplayName(lifecycle.renewalTargetPlan)}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
@@ -306,10 +410,10 @@ export const WebsiteManagePage: React.FC = () => {
                   <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#111827] truncate">{site.name}</h1>
                   <span
                     className={`text-[12px] font-semibold shrink-0 ${
-                      isLive ? 'text-[#34C759]' : 'text-[#FF9500]'
+                      isPlanPaused ? 'text-[#B45309]' : isLive ? 'text-[#34C759]' : 'text-[#FF9500]'
                     }`}
                   >
-                    {isLive ? 'Live' : 'Draft'}
+                    {isPlanPaused ? 'Paused (Plan)' : isLive ? 'Live' : 'Draft'}
                   </span>
                 </div>
                 <button

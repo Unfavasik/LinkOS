@@ -29,6 +29,7 @@ import { useUploadProgress, UploadProgressBar } from '../../components/UploadPro
 import { IosIcon } from '../../components/common/IosIcon';
 import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { iosToast } from '../../lib/iosToastStore';
 
 async function fetchGuides(): Promise<Guide[]> {
   return loadAllGuides();
@@ -274,10 +275,13 @@ export const AdminGuidesPage: React.FC = () => {
     const res = await saveGuide(toSave);
     setSaving(false);
     if (!res.ok) {
-      setFormError(res.error || 'Could not save the guide.');
+      const msg = res.error || 'Could not save the guide.';
+      setFormError(msg);
+      iosToast.error('Save Failed', msg);
       return;
     }
     setNotice(`Guide "${toSave.title}" saved successfully.`);
+    iosToast.saved('Guide Saved', `"${toSave.title}" saved successfully.`);
     setEditing(null);
     mutate();
   };
@@ -286,11 +290,18 @@ export const AdminGuidesPage: React.FC = () => {
     if (!window.confirm(`Delete guide "${guide.title}"? This cannot be undone.`)) return;
     await deleteGuide(guide.id!);
     setNotice(`Guide "${guide.title}" deleted.`);
+    iosToast.deleted('Guide Deleted', `"${guide.title}" has been removed.`);
     mutate();
   };
 
   const togglePublish = async (guide: Guide) => {
-    await saveGuide({ ...guide, is_published: !guide.is_published });
+    const nextPublished = !guide.is_published;
+    await saveGuide({ ...guide, is_published: nextPublished });
+    if (nextPublished) {
+      iosToast.published('Guide Published', `"${guide.title}" is now public.`);
+    } else {
+      iosToast.unpublished('Guide Unpublished', `"${guide.title}" moved to draft.`);
+    }
     mutate();
   };
 
@@ -300,7 +311,7 @@ export const AdminGuidesPage: React.FC = () => {
       <div>
         <PageHeader
           title={editing.id ? 'Edit Guide' : 'New Guide'}
-          subtitle="Steps render in order. Images become WebP, videos become WebM — automatically."
+          subtitle="Steps render in order."
           actions={
             <span className="inline-flex items-center gap-2">
               <button
@@ -513,7 +524,7 @@ export const AdminGuidesPage: React.FC = () => {
                 className={`${INPUT_CLS} h-9 text-[13px]`}
               />
               <p className="text-[12px] text-[#6B7280]">
-                Uploaded videos are converted to WebM and stored on Supabase. The label above becomes the player heading.
+                The label above becomes the player heading.
               </p>
             </div>
             </div>
@@ -622,7 +633,7 @@ export const AdminGuidesPage: React.FC = () => {
     <div>
       <PageHeader
         title="Guides & Tutorials"
-        subtitle="Articles shown on the Resources page. Uploaded images are converted to WebP."
+        subtitle="Articles shown on the Resources page."
         actions={
           <button
             type="button"

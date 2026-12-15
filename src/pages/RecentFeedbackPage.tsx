@@ -33,6 +33,7 @@ import { SkeletonListRows } from '../components/common/Skeleton';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { StorageService } from '../lib/storage';
+import { shouldClearActiveUserOnAuthEvent } from '../lib/authSession';
 import {
   fetchPublicFeedbackBoard,
   toggleFeedbackVote,
@@ -155,20 +156,50 @@ export const RecentFeedbackPage: React.FC = () => {
     };
 
     const syncUser = async () => {
+      const cached = StorageService.getActiveUser();
+      if (cached && active) {
+        setViewer({
+          id: cached.id,
+          username: cached.username || '',
+          handle: formatAccountHandle({
+            accountUsername: cached.username,
+            displayName: cached.business_name,
+            fallback: 'Linkos Member',
+          }),
+        });
+        setViewerLoading(false);
+      }
+
       try {
-        const { data } = await client.auth.getUser();
-        await hydrateViewer(data.user ?? null);
+        const { data, error } = await client.auth.getSession();
+        if (error) {
+          if (active) setViewerLoading(false);
+          return;
+        }
+        if (data.session?.user) {
+          await hydrateViewer(data.session.user);
+        } else if (!cached) {
+          await hydrateViewer(null);
+        } else if (active) {
+          setViewerLoading(false);
+        }
       } catch {
         if (active) {
-          setViewer(null);
+          if (!cached) setViewer(null);
           setViewerLoading(false);
         }
       }
     };
 
     void syncUser();
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
-      void hydrateViewer(session?.user ?? null);
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      if (shouldClearActiveUserOnAuthEvent(event, session)) {
+        void hydrateViewer(null);
+        return;
+      }
+      if (session?.user) {
+        void hydrateViewer(session.user);
+      }
     });
     const unsubActive = StorageService.subscribeActiveUser((activeUser) => {
       if (!active || !activeUser) return;

@@ -18,6 +18,7 @@ import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { fetchMaintenanceSettings, type MaintenanceSettings } from '../../lib/maintenance';
 import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from '../../lib/aboutTeam';
+import { iosToast } from '../../lib/iosToastStore';
 
 /* ---------- Analytics ---------- */
 
@@ -150,7 +151,7 @@ export const AdminAnalyticsPage: React.FC = () => {
               label="Platform analytics telemetry diagram"
             />
             <p className="mt-2 text-[12px] text-[#6B7280] leading-[1.45]">
-              Real-time page impressions and click actions synced from Supabase analytics_events.
+              Real-time page impressions and click actions across all websites.
             </p>
           </div>
         </ScrollReveal>
@@ -247,15 +248,22 @@ export const AdminSettingsPage: React.FC = () => {
   const toggleMaintenance = async () => {
     if (!supabase || !maintenance) return;
     setMaintenanceBusy(true);
+    const nextMode = !maintenance.maintenance_mode;
     try {
       const { error: updateError } = await supabase
         .from('system_settings')
-        .update({ maintenance_mode: !maintenance.maintenance_mode, updated_at: new Date().toISOString() })
+        .update({ maintenance_mode: nextMode, updated_at: new Date().toISOString() })
         .eq('id', 'global');
       if (updateError) throw updateError;
       await refreshMaintenance();
+      if (nextMode) {
+        iosToast.warning('Maintenance Mode On', 'Public visitors now see the maintenance page.');
+      } else {
+        iosToast.published('Platform Live', 'Maintenance mode turned off.');
+      }
     } catch (updateError) {
       console.log('[v0] maintenance mode update failed:', updateError);
+      iosToast.error('Update Failed', 'Could not toggle maintenance mode.');
     } finally {
       setMaintenanceBusy(false);
     }
@@ -283,14 +291,18 @@ export const AdminSettingsPage: React.FC = () => {
           ? 'New account signups are now open.'
           : 'New account signups are now paused. Existing users can still log in.',
       });
+      if (nextAllowed) {
+        iosToast.published('Signups Reopened', 'New users can now register.');
+      } else {
+        iosToast.warning('Signups Paused', 'Existing users can still sign in.');
+      }
     } catch (err) {
-      setSignupStatusNote({
-        tone: 'err',
-        text:
-          err instanceof Error
-            ? err.message
-            : 'Could not update signup setting. Make sure migration 20261212170000 is applied.',
-      });
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Could not update signup setting. Please try again.';
+      setSignupStatusNote({ tone: 'err', text: msg });
+      iosToast.error('Update Failed', msg);
     } finally {
       setSignupBusy(false);
     }
@@ -313,11 +325,11 @@ export const AdminSettingsPage: React.FC = () => {
       setSignupMsgDraft(null);
       await refreshMaintenance();
       setSignupStatusNote({ tone: 'ok', text: 'Paused signup message saved.' });
+      iosToast.saved('Message Saved', 'Paused signup notice updated.');
     } catch (err) {
-      setSignupStatusNote({
-        tone: 'err',
-        text: err instanceof Error ? err.message : 'Could not save signup message.',
-      });
+      const msg = err instanceof Error ? err.message : 'Could not save signup message.';
+      setSignupStatusNote({ tone: 'err', text: msg });
+      iosToast.error('Save Failed', msg);
     } finally {
       setSignupBusy(false);
     }
@@ -400,7 +412,7 @@ export const AdminSettingsPage: React.FC = () => {
                   </Badge>
                 </div>
                 <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] max-w-xl">
-                  Control whether new visitors can create accounts on Linkos. When turned off, new registrations are blocked in both the app and Supabase, while existing users can still sign in.
+                  Control whether new visitors can create accounts on Linkos. When turned off, new registrations are paused while existing users can still sign in.
                 </p>
               </div>
             </div>
@@ -462,7 +474,7 @@ export const AdminSettingsPage: React.FC = () => {
           <div>
             <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Role-based access control</h2>
             <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5]">
-              Owner, Admin, and Support permissions are verified server-side against your admins table before unlocking billing, user management, or system settings.
+              Owner, Admin, and Support permissions are verified automatically before unlocking billing, user management, or system settings.
             </p>
           </div>
         </div>

@@ -13,12 +13,14 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ScrollReveal } from '../components/landing/ScrollMotion';
+import { useSmartBack } from '../hooks/useSmartBack';
 
 const AUTH_BG_VIDEO = '/assets/aistudio/motionsites-background-0d05813f_f20b016b.mp4';
 const AUTH_BG_POSTER = '/assets/aistudio/auth-bg-poster.webp';
 
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
+  const goBack = useSmartBack('/login');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,7 +42,7 @@ export const ResetPasswordPage: React.FC = () => {
       return;
     }
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not configured. Please open the reset link again from the deployed app.');
+      setError('Unable to verify your reset link right now. Please open the link again or try later.');
       return;
     }
 
@@ -85,13 +87,14 @@ export const ResetPasswordPage: React.FC = () => {
       {/* Sticky Frosted Apple iOS Navigation Bar (without Linkos logo) */}
       <header className="ios-glass-nav sticky top-0 z-30">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
-          <Link
-            to="/login"
-            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={() => goBack()}
+            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
-            Login
-          </Link>
+            Back
+          </button>
           <Link
             to="/"
             className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"

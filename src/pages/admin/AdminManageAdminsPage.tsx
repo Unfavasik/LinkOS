@@ -47,7 +47,7 @@ export const AdminManageAdminsPage: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not configured.');
+      setError('Admin service is temporarily unavailable.');
       setLoading(false);
       return;
     }
@@ -113,7 +113,7 @@ export const AdminManageAdminsPage: React.FC = () => {
 
     setInviting(false);
     setNotice(
-      `${normalized} added with "${role}" role. They just log in with this Gmail and their password — Supabase verifies the role and opens the Admin Panel directly. (First time? They can use the Sign Up page with the same Gmail.)`
+      `${normalized} added with "${role}" role. They can log in with this Gmail and their password to open the Admin Panel directly. (First time? They can use the Sign Up page with the same Gmail.)`
     );
     setEmail('');
     setRole('admin');
@@ -217,8 +217,8 @@ export const AdminManageAdminsPage: React.FC = () => {
         )}
         <p className="mt-3 text-[12px] leading-[1.45] text-[#6B7280]">
           The invited Gmail gets its role instantly. They log in with this Gmail + their own
-          password — Supabase checks the role and sends them straight to the Admin Panel, same as
-          the owner. If they have never made an account, they sign up once with the same Gmail.
+          password and go straight to the Admin Panel, same as the owner. If they have never made
+          an account, they sign up once with the same Gmail.
         </p>
         </form>
       </ScrollReveal>

@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { Switch } from '@astryxdesign/core/Switch';
+import { iosToast } from '../../lib/iosToastStore';
 import {
   DEFAULT_FOUNDER_QUOTE,
   getTeamMemberInitials,
@@ -180,7 +181,7 @@ export const AdminAboutTeamPage: React.FC = () => {
       );
       setEditor((curr) => (curr ? { ...curr, image_url: publicUrl } : curr));
       const kb = Math.max(1, Math.round(webpFile.size / 1024));
-      setUploadMeta(`Converted to WebP (${kb} KB) & uploaded to Supabase`);
+      setUploadMeta(`Photo uploaded (${kb} KB)`);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not convert and upload photo.');
     } finally {
@@ -209,17 +210,21 @@ export const AdminAboutTeamPage: React.FC = () => {
 
       if (editor.editingId) {
         await updateTeamMember(editor.editingId, payload, editor.previousImageUrl);
-        showBanner('ok', `${editor.name.trim()} updated on Supabase.`);
+        showBanner('ok', `${editor.name.trim()} updated.`);
+        iosToast.saved('Member Saved', `${editor.name.trim()} has been updated.`);
       } else {
         await createTeamMember(payload);
         showBanner('ok', `${editor.name.trim()} added to About Team.`);
+        iosToast.saved('Member Added', `${editor.name.trim()} added to About Team.`);
       }
 
       await mutate();
       setEditor(null);
       setUploadMeta(null);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not save member.');
+      const msg = err instanceof Error ? err.message : 'Could not save member.';
+      setFormError(msg);
+      iosToast.error('Save Failed', msg);
     } finally {
       setSaving(false);
     }
@@ -237,8 +242,15 @@ export const AdminAboutTeamPage: React.FC = () => {
           ? `${member.name} is now visible on the About page.`
           : `${member.name} and all their details are now hidden from the About page.`,
       );
+      if (next) {
+        iosToast.madePublic('Made Public', `${member.name} is now visible on About.`);
+      } else {
+        iosToast.hidden('Hidden', `${member.name} is now hidden from About.`);
+      }
     } catch (err) {
-      showBanner('err', err instanceof Error ? err.message : 'Could not update visibility.');
+      const msg = err instanceof Error ? err.message : 'Could not update visibility.';
+      showBanner('err', msg);
+      iosToast.error('Update Failed', msg);
     } finally {
       setActionBusyId(null);
     }
@@ -270,8 +282,11 @@ export const AdminAboutTeamPage: React.FC = () => {
       setConfirmDeleteId(null);
       await mutate();
       showBanner('ok', `${member.name} was removed.`);
+      iosToast.deleted('Member Removed', `${member.name} deleted from About Team.`);
     } catch (err) {
-      showBanner('err', err instanceof Error ? err.message : 'Could not delete member.');
+      const msg = err instanceof Error ? err.message : 'Could not delete member.';
+      showBanner('err', msg);
+      iosToast.error('Delete Failed', msg);
     } finally {
       setActionBusyId(null);
     }
@@ -281,7 +296,7 @@ export const AdminAboutTeamPage: React.FC = () => {
     <div>
       <PageHeader
         title="About Team"
-        subtitle="Manage founder and team photos, names, roles, and public visibility on the About page. Photos auto-convert to WebP."
+        subtitle="Manage founder and team photos, names, roles, and public visibility on the About page."
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             <Link
@@ -332,7 +347,7 @@ export const AdminAboutTeamPage: React.FC = () => {
           { label: 'Total Members', value: String(stats.total), icon: Users, color: 'blue' as IosIconColor },
           { label: 'Public on About', value: String(stats.pub), icon: Eye, color: 'green' as IosIconColor },
           { label: 'Hidden', value: String(stats.hid), icon: EyeOff, color: 'orange' as IosIconColor },
-          { label: 'WebP Photos', value: String(stats.withPhoto), icon: ImageIcon, color: 'purple' as IosIconColor },
+          { label: 'Photos', value: String(stats.withPhoto), icon: ImageIcon, color: 'purple' as IosIconColor },
         ] as const).map(({ label, value, icon, color }, idx) => (
           <ScrollReveal
             key={label}
@@ -388,7 +403,7 @@ export const AdminAboutTeamPage: React.FC = () => {
       {/* Team List */}
       <div className={`${PANEL} overflow-hidden`}>
         {error ? (
-          <ErrorState message="Run the latest Supabase migration (20261212170000_about_team_and_signup_toggle.sql) if this table is not created yet." />
+          <ErrorState message="Could not load team members right now. Please try again." />
         ) : !members ? (
           <LoadingRows rows={4} />
         ) : filtered.length === 0 ? (
@@ -532,7 +547,7 @@ export const AdminAboutTeamPage: React.FC = () => {
                   {confirmingDelete && (
                     <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex flex-wrap items-center justify-between gap-3">
                       <p className="text-[13px] font-medium text-[#D70015]">
-                        Remove <strong>{member.name}</strong> permanently from Supabase?
+                        Remove <strong>{member.name}</strong> permanently?
                       </p>
                       <div className="flex items-center gap-2">
                         <button
@@ -592,7 +607,7 @@ export const AdminAboutTeamPage: React.FC = () => {
                     {editor.editingId ? 'Edit Team Member' : 'Add Team Member'}
                   </h2>
                   <p className="text-[12px] text-[#6B7280] truncate">
-                    Auto-converts photos to WebP in Supabase
+                    Update profile photo, role, and visibility
                   </p>
                 </div>
                 <button
@@ -639,9 +654,6 @@ export const AdminAboutTeamPage: React.FC = () => {
                       <div className="min-w-0 flex-1 space-y-2">
                         <div>
                           <p className="text-[14px] font-semibold text-[#1C1C1E]">Member Photo</p>
-                          <p className="mt-0.5 text-[12px] text-[#6B7280] leading-[1.4]">
-                            JPG, PNG, or WebP · saved as compressed WebP.
-                          </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">

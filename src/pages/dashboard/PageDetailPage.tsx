@@ -26,6 +26,7 @@ import { StorageService } from '../../lib/storage';
 import { buildPagesFromProfile } from './pagesData';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 const CHART_POINTS = [180, 320, 420, 640, 780, 1248, 1080, 1420];
 const CHART_DAYS = ['Sep 13', 'Sep 14', 'Sep 15', 'Sep 16', 'Sep 17', 'Sep 18', 'Sep 19'];
@@ -50,6 +51,7 @@ export const PageDetailPage: React.FC = () => {
   const { pageId } = useParams<{ pageId: string }>();
   const { profile } = useOutletContext<{ profile: Profile | null; setProfile: (p: Profile | null) => void }>();
   const navigate = useNavigate();
+  const goBack = useSmartBack('/dashboard');
   const [copied, setCopied] = useState(false);
   const [range, setRange] = useState('Last 7 Days');
   const [liveStats, setLiveStats] = useState<{ views: string; clicks: string } | null>(null);
@@ -115,9 +117,9 @@ export const PageDetailPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => navigate('/dashboard')}
-            aria-label="Back to dashboard"
-            className="p-2 rounded-full bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] text-[#1C1C1E] shrink-0"
+            onClick={() => goBack()}
+            aria-label="Go back"
+            className="p-2 rounded-full bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] text-[#1C1C1E] shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>

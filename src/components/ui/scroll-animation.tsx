@@ -57,6 +57,7 @@ export interface ScrollAnimationProps extends Omit<MotionComponentProps, 'childr
   delay?: number;
   direction?: Direction;
   distance?: number;
+  skipInitialHide?: boolean;
 }
 
 const ScrollAnimation = forwardRef<HTMLDivElement, ScrollAnimationProps>(
@@ -69,6 +70,7 @@ const ScrollAnimation = forwardRef<HTMLDivElement, ScrollAnimationProps>(
       delay = 0,
       direction = 'down',
       distance = 100,
+      skipInitialHide = false,
       ...rest
     },
     ref
@@ -92,6 +94,14 @@ const ScrollAnimation = forwardRef<HTMLDivElement, ScrollAnimationProps>(
       hidden: hiddenVariant,
       visible: visibleVariant,
     };
+
+    if (skipInitialHide) {
+      return (
+        <div ref={ref} className={cn(className)}>
+          {children}
+        </div>
+      );
+    }
 
     return (
       <motion.div

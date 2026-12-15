@@ -78,7 +78,7 @@ const RANGE_CONFIG: Record<
 export const AnalyticsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements } = usePlanEntitlements(profile);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'all'>('30d');

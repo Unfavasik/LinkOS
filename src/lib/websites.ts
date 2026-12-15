@@ -34,6 +34,10 @@ export interface WebsiteSummary {
   status: 'draft' | 'live';
   is_suspended: boolean;
   suspended_at?: string | null;
+  plan_paused: boolean;
+  plan_paused_at?: string | null;
+  plan_paused_reason?: string | null;
+  was_live_before_pause: boolean;
   template_id: string;
   template_name: string;
   cover: string;
@@ -387,7 +391,7 @@ export function findWebsiteByTemplate(
 async function assertCanCreateWebsite(templateId: string) {
   const profile = await StorageService.getCurrentUserProfile().catch(() => null);
   const entitlements = await getLivePlanEntitlements(
-    profile?.plan || StorageService.getActiveUser()?.plan || 'free',
+    profile || StorageService.getActiveUser()?.plan || 'free',
   );
   const existingSites = await fetchMyWebsites();
 
@@ -550,7 +554,7 @@ export async function updateWebsite(
     throw new Error('This website is suspended by administration and cannot be edited.');
   }
   const entitlements = await getLivePlanEntitlements(
-    profile?.plan || StorageService.getActiveUser()?.plan || 'free',
+    profile || StorageService.getActiveUser()?.plan || 'free',
   );
 
   const safePatch = { ...patch };
@@ -589,6 +593,29 @@ export async function updateWebsite(
     );
   }
 
+  if (safePatch.status === 'live' && existing) {
+    if (existing.plan_paused) {
+      throw new PlanLimitError(
+        `This website is paused because your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit ?? 1} live website${entitlements.websiteLimit === 1 ? '' : 's'}. Switch it to your active site or upgrade to publish all sites.`,
+        'WEBSITE_LIMIT',
+        nextUpgradeTier(entitlements.planId) || 'pro',
+      );
+    }
+    if (existing.status !== 'live' && entitlements.websiteLimit !== null) {
+      const allSites = await fetchMyWebsites();
+      const otherLiveCount = allSites.filter(
+        (s) => s.id !== existing.id && !s.is_suspended && !s.plan_paused && s.status === 'live',
+      ).length;
+      if (otherLiveCount >= entitlements.websiteLimit) {
+        throw new PlanLimitError(
+          `Your ${entitlements.planName} plan allows up to ${entitlements.websiteLimit} live website${entitlements.websiteLimit === 1 ? '' : 's'}. Swap your active website or upgrade to publish more.`,
+          'WEBSITE_LIMIT',
+          nextUpgradeTier(entitlements.planId) || 'pro',
+        );
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from('websites')
     .update({ ...safePatch, updated_at: new Date().toISOString() })
@@ -600,7 +627,11 @@ export async function updateWebsite(
       throw new Error('This URL slug is already taken. Please choose another one.');
     }
     if (error.code === 'P0001' && error.message) {
-      throw new Error(error.message);
+      throw new PlanLimitError(
+        error.message,
+        'WEBSITE_LIMIT',
+        nextUpgradeTier(entitlements.planId) || 'pro',
+      );
     }
     console.log('[v0] updateWebsite failed:', error.message);
     return null;
@@ -612,6 +643,60 @@ export async function updateWebsite(
 export async function setWebsiteStatus(id: string, status: 'draft' | 'live'): Promise<boolean> {
   const updated = await updateWebsite(id, { status });
   return updated?.status === status;
+}
+
+export interface PlanLifecycleSyncResult {
+  ok: boolean;
+  effective_plan?: string;
+  plan_status?: string;
+  previous_plan?: string | null;
+  live_count?: number;
+  paused_count?: number;
+  newly_paused?: number;
+  restored_count?: number;
+}
+
+/**
+ * Sync the signed-in user's plan expiry / grace / website pause state in Supabase.
+ * Silently returns null if the migration RPC has not been applied yet.
+ */
+export async function syncMyPlanLifecycle(): Promise<PlanLifecycleSyncResult | null> {
+  if (!isSupabaseConfigured || !supabase || !(await currentUserId())) return null;
+  try {
+    const { data, error } = await supabase.rpc('sync_my_plan_lifecycle');
+    if (error || !data || typeof data !== 'object') return null;
+    return data as PlanLifecycleSyncResult;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Atomically swap which website occupies an active live slot under the user's
+ * current plan limit (e.g. choosing which 1 of 5 websites stays live on Free).
+ */
+export async function selectActivePlanWebsite(
+  websiteId: string,
+): Promise<{ ok: boolean; activatedId?: string; pausedIds?: string[]; error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !(await currentUserId())) {
+    return { ok: false, error: 'Please sign in to manage your websites.' };
+  }
+  const { data, error } = await supabase.rpc('select_active_plan_website', {
+    p_website_id: websiteId,
+  });
+  if (error) {
+    return { ok: false, error: error.message || 'Could not switch active website.' };
+  }
+  const payload = (data ?? {}) as {
+    ok?: boolean;
+    activated_id?: string;
+    paused_ids?: string[];
+  };
+  return {
+    ok: payload.ok !== false,
+    activatedId: payload.activated_id || websiteId,
+    pausedIds: Array.isArray(payload.paused_ids) ? payload.paused_ids : [],
+  };
 }
 
 export async function deleteWebsite(id: string): Promise<boolean> {
@@ -637,6 +722,10 @@ export function summarize(w: WebsiteRecord): WebsiteSummary {
     status: w.status,
     is_suspended: Boolean(w.is_suspended),
     suspended_at: w.suspended_at ?? null,
+    plan_paused: Boolean(w.plan_paused),
+    plan_paused_at: w.plan_paused_at ?? null,
+    plan_paused_reason: w.plan_paused_reason ?? null,
+    was_live_before_pause: Boolean(w.was_live_before_pause),
     template_id: w.template_id,
     template_name: tpl?.name || w.template_id || 'Custom',
     cover: w.content?.cover_url || w.content?.logo_url || '/images/cafe/cover.webp',

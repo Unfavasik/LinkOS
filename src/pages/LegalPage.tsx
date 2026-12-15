@@ -411,7 +411,7 @@ const POLICIES: Policy[] = [
       'Clear, transparent steps for permanently deleting your Linkos account, public storefronts, uploaded media, and personal records.',
     summaryPoints: [
       'Deleting your account immediately unpublishes all public Linkos pages and QR links.',
-      'All account records, websites, catalogs, and data are permanently purged from our servers within 7 days.',
+      'All account records, websites, catalogs, and data are permanently removed within 7 days.',
       'You can cancel your deletion request anytime during the 7-day grace window before permanent removal.',
     ],
     sections: [
@@ -419,7 +419,7 @@ const POLICIES: Policy[] = [
         id: 'deleting-account',
         number: '01',
         title: 'Requesting Permanent Account Deletion',
-        body: 'You can apply for permanent account deletion anytime from the Delete Account page or Dashboard → Settings. Once confirmed, your profile, storefronts, product catalogs, orders, analytics, and stored records are scheduled for permanent deletion from our servers within 7 days.',
+        body: 'You can apply for permanent account deletion anytime from the Delete Account page or Dashboard → Settings. Once confirmed, your profile, storefronts, product catalogs, orders, analytics, and stored records are scheduled for permanent deletion within 7 days.',
       },
       {
         id: 'immediate-unpublish',
@@ -430,8 +430,8 @@ const POLICIES: Policy[] = [
       {
         id: 'legal-retention',
         number: '03',
-        title: 'Permanent Server Purge & Legal Retention',
-        body: 'Once the 7-day window completes, all account and business data is permanently purged from our active servers and cannot be recovered. Minimal transaction invoices or security audit records may be retained strictly as required by tax, accounting, or anti-fraud regulations.',
+        title: 'Permanent Deletion & Legal Retention',
+        body: 'Once the 7-day window completes, all account and business data is permanently deleted and cannot be recovered. Minimal transaction invoices or security audit records may be retained strictly as required by tax, accounting, or anti-fraud regulations.',
       },
     ],
   },
@@ -1292,7 +1292,7 @@ export const LegalPage: React.FC = () => {
                               Ready to delete your account?
                             </p>
                             <p className="mt-0.5 text-[13px] text-[#6B7280] leading-[1.45]">
-                              Submit a deletion request online — all of your data will be permanently erased from our servers within 7 days.
+                              Submit a deletion request online — all of your data will be permanently erased within 7 days.
                             </p>
                           </div>
                         </div>

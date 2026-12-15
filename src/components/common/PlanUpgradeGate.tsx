@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowRight, Crown, Lock, Sparkles } from 'lucide-react';
 import { IosIcon } from './IosIcon';
 import type { PlanTier } from '../../types';
 import { planDisplayName } from '../../lib/planLimits';
+import { planDrawer, type PaidPlanTier } from '../../lib/planDrawerStore';
 
 interface PlanLimitBannerProps {
   title: string;
@@ -24,6 +24,18 @@ export const PlanLimitBanner: React.FC<PlanLimitBannerProps> = ({
   compact = false,
 }) => {
   const targetLabel = planDisplayName(requiredPlan);
+  const drawerTarget: PaidPlanTier = requiredPlan === 'starter' ? 'starter' : 'pro';
+
+  const handleOpenDrawer = () => {
+    planDrawer.open({
+      title,
+      description,
+      currentPlan,
+      requiredPlan: drawerTarget,
+      source: 'plan-limit-banner',
+    });
+  };
+
   return (
     <div
       role="status"
@@ -45,13 +57,14 @@ export const PlanLimitBanner: React.FC<PlanLimitBannerProps> = ({
           <p className="mt-0.5 text-[13px] text-[#6B7280] leading-[1.45]">{description}</p>
         </div>
       </div>
-      <Link
-        to="/pricing"
-        className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold whitespace-nowrap transition-colors"
+      <button
+        type="button"
+        onClick={handleOpenDrawer}
+        className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
       >
         Upgrade to {targetLabel}
         <ArrowRight className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-      </Link>
+      </button>
     </div>
   );
 };
@@ -76,6 +89,18 @@ export const PlanFeatureLock: React.FC<PlanFeatureLockProps> = ({
 }) => {
   const targetLabel = planDisplayName(requiredPlan);
   const currentLabel = planDisplayName(currentPlan);
+  const drawerTarget: PaidPlanTier = requiredPlan === 'starter' ? 'starter' : 'pro';
+
+  const handleOpenDrawer = () => {
+    planDrawer.open({
+      title,
+      description,
+      currentPlan,
+      requiredPlan: drawerTarget,
+      highlights,
+      source: 'plan-feature-lock',
+    });
+  };
 
   return (
     <div
@@ -116,14 +141,15 @@ export const PlanFeatureLock: React.FC<PlanFeatureLockProps> = ({
       )}
 
       <div className="mt-5 flex justify-center">
-        <Link
-          to="/pricing"
-          className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold whitespace-nowrap transition-colors"
+        <button
+          type="button"
+          onClick={handleOpenDrawer}
+          className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
         >
           <Lock className="w-4 h-4 text-white" aria-hidden="true" />
           Unlock with {targetLabel}
           <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-        </Link>
+        </button>
       </div>
     </div>
   );

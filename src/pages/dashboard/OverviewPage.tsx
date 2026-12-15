@@ -14,9 +14,9 @@ import {
   ChevronRight,
   Share2,
   UserPen,
+  Lock,
 } from 'lucide-react';
 import useSWR from 'swr';
-import { Button } from '@astryxdesign/core/Button';
 import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
@@ -28,15 +28,33 @@ import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { Skeleton, SkeletonListRows, SkeletonStatGrid } from '../../components/common/Skeleton';
 import { displaySlugUrl } from '../../lib/siteConfig';
+import { usePlanEntitlements } from '../../lib/planLimits';
+import { summarizePlanWebsiteUsage } from '../../lib/planLifecycle';
+import { planDrawer } from '../../lib/planDrawerStore';
+import { PlanLifecycleBanner } from '../../components/dashboard/PlanLifecycleBanner';
 
 const formatMetric = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value));
+
+const getOwnerInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'L';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
 
 export const OverviewPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null; setProfile: (p: Profile | null) => void }>();
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [liveStats, setLiveStats] = useState<{ views: number; clicks: number; monthViews: number } | null>(null);
 
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [profile?.avatar_url]);
+
   const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
+  const { entitlements, lifecycle } = usePlanEntitlements(profile);
+  const websiteUsage = summarizePlanWebsiteUsage(websites, entitlements.websiteLimit);
 
   useEffect(() => {
     let mounted = true;
@@ -72,8 +90,8 @@ export const OverviewPage: React.FC = () => {
     displayName: ownerName,
     fallback: 'Linkos Member',
   });
-  const isPro = profile?.plan === 'pro';
-  const isPaidPlan = isPro || profile?.plan === 'starter';
+  const isPro = entitlements.planId === 'pro';
+  const isPaidPlan = isPro || entitlements.planId === 'starter';
 
   const stats: { icon: React.ElementType; value: string; label: string; color: IosIconColor }[] = [
     { icon: FileText, value: String(websites.length), label: 'Websites', color: 'blue' },
@@ -92,17 +110,27 @@ export const OverviewPage: React.FC = () => {
   if (!profile) {
     return (
       <div className="max-w-6xl space-y-5" role="status" aria-label="Loading dashboard">
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <Skeleton className="w-14 h-14 rounded-full shrink-0" />
-            <div className="space-y-2">
-              <Skeleton className="h-6 w-44 rounded-lg" />
-              <Skeleton className="h-3.5 w-56 rounded-md" />
+        <div className="rounded-[24px] bg-white border border-[#E5E5EA] overflow-hidden">
+          <div className="p-5 sm:px-6 sm:py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <Skeleton className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] shrink-0" />
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-40 rounded-lg" />
+                <Skeleton className="h-3.5 w-52 rounded-md" />
+              </div>
+            </div>
+            <div className="hidden md:flex items-center gap-2">
+              <Skeleton className="h-10 w-24 rounded-xl" />
+              <Skeleton className="h-10 w-28 rounded-xl" />
+              <Skeleton className="h-10 w-36 rounded-xl" />
             </div>
           </div>
-          <div className="hidden sm:flex items-center gap-2">
-            <Skeleton className="h-10 w-24 rounded-xl" />
-            <Skeleton className="h-10 w-28 rounded-xl" />
+          <div className="md:hidden border-t border-[#EFEFF4] bg-[#F8F9FB] px-4 py-3.5 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-11 rounded-xl" />
+              <Skeleton className="h-11 rounded-xl" />
+            </div>
+            <Skeleton className="h-11 w-full rounded-xl" />
           </div>
         </div>
         <SkeletonStatGrid count={4} />
@@ -113,64 +141,158 @@ export const OverviewPage: React.FC = () => {
     );
   }
 
+  const planDisplayLabel = isPro ? 'Pro plan' : entitlements.planId === 'starter' ? 'Starter plan' : 'Free plan';
+  const showAvatarImage = Boolean(profile.avatar_url && !avatarLoadError);
+
   return (
     <div className="max-w-6xl space-y-5">
-      {/* Top workspace header */}
-      <ScrollReveal direction="down" distance={28} amount={0.1}>
-        <section className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src={profile?.avatar_url || '/images/default-avatar.png'}
-              alt={`${ownerName} profile photo`}
-              className="w-14 h-14 rounded-full object-cover border border-[#E5E5EA] shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] leading-tight text-[#111827] truncate">
-                  {ownerName}
-                </h1>
-                <span className="w-4 h-4 rounded-full bg-[#007AFF] flex items-center justify-center shrink-0" aria-label="Verified">
-                  <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 fill-none stroke-white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.5 5 9l4.5-6" /></svg>
-                </span>
-                {isPaidPlan && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#D97706] shrink-0">
-                    <Crown className="w-3.5 h-3.5" /> {profile?.plan === 'starter' ? 'Starter' : 'Pro'}
+      {/* Top workspace profile card */}
+      <ScrollReveal direction="down" distance={24} amount={0.1}>
+        <section
+          data-testid="overview-profile-card"
+          className="rounded-[24px] bg-white border border-[#E5E5EA] shadow-[0_2px_14px_rgba(15,23,42,0.04)] overflow-hidden"
+        >
+          <div className="p-5 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            {/* Identity Cluster */}
+            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+              <Link
+                to="/dashboard/profile"
+                aria-label="Open profile"
+                className="relative shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 rounded-[18px]"
+              >
+                {showAvatarImage ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={`${ownerName} profile photo`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarLoadError(true)}
+                    className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] object-cover ring-1 ring-black/[0.06] shadow-xs group-hover:scale-[1.02] transition-transform duration-150 bg-[#F2F2F7]"
+                  />
+                ) : (
+                  <div className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] bg-[#4F46E5] text-white font-bold text-[20px] sm:text-[22px] tracking-[-0.02em] flex items-center justify-center ring-1 ring-black/[0.06] shadow-xs group-hover:scale-[1.02] transition-transform duration-150">
+                    {getOwnerInitials(ownerName)}
+                  </div>
+                )}
+              </Link>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h1 className="text-[21px] sm:text-[24px] font-bold tracking-[-0.025em] leading-tight text-[#111827] truncate">
+                    {ownerName}
+                  </h1>
+                  <span
+                    className="w-[18px] h-[18px] rounded-full bg-[#007AFF] flex items-center justify-center shrink-0"
+                    aria-label="Verified"
+                  >
+                    <svg
+                      viewBox="0 0 12 12"
+                      className="w-2.5 h-2.5 fill-none stroke-white"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M2.5 6.5 5 9l4.5-6" />
+                    </svg>
                   </span>
+                  {isPaidPlan && (
+                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B45309] shrink-0 whitespace-nowrap">
+                      <Crown className="w-3.5 h-3.5 text-[#D97706]" />
+                      {entitlements.planId === 'starter' ? 'Starter' : 'Pro'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-1 flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[13px] text-[#6B7280]">
+                  <span className="font-medium text-[#3C3C43] truncate max-w-[160px] sm:max-w-none">
+                    {ownerHandle}
+                  </span>
+                  <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
+                  <Link
+                    to="/dashboard/websites"
+                    className="font-semibold text-[#007AFF] hover:text-[#0066D6] tabular-nums whitespace-nowrap transition-colors"
+                  >
+                    {websites.length} website{websites.length === 1 ? '' : 's'}
+                  </Link>
+                  <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
+                  <span className="font-medium text-[#6B7280] whitespace-nowrap">
+                    {planDisplayLabel}
+                  </span>
+                </div>
+
+                {profile.bio && (
+                  <p className="mt-1 text-[13px] text-[#6B7280] truncate">
+                    {profile.bio}
+                  </p>
                 )}
               </div>
-              <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                {ownerHandle} · <span className="font-mono text-[#007AFF]">{websites.length} website{websites.length === 1 ? '' : 's'}</span>
-              </p>
+            </div>
+
+            {/* Desktop Action Cluster */}
+            <div className="hidden md:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsShareOpen(true)}
+                data-testid="overview-share-btn-desktop"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 text-[#4B5563]" />
+                Share Profile
+              </button>
+              <Link
+                to="/dashboard/profile"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] transition-all whitespace-nowrap shrink-0"
+              >
+                <UserPen className="w-4 h-4 text-[#4B5563]" />
+                Edit Profile
+              </Link>
+              <Link
+                to="/dashboard/websites/new"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white text-[13.5px] font-semibold shadow-sm shadow-[#007AFF]/20 transition-all whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4 stroke-[2.25] text-white" />
+                Create Website
+              </Link>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {profile && (
-              <Button
-                label="Share Profile"
-                icon={<Share2 className="w-4 h-4" />}
-                variant="secondary"
-                size="sm"
+          {/* Mobile Touch-First Action Tray */}
+          <div className="md:hidden border-t border-[#EFEFF4] bg-[#F8F9FB] px-4 py-3.5 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
                 onClick={() => setIsShareOpen(true)}
-              />
-            )}
-            <Link
-              to="/dashboard/profile"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap"
-            >
-              <UserPen className="w-3.5 h-3.5" />
-              Edit Profile
-            </Link>
+                data-testid="overview-share-btn-mobile"
+                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] shadow-[0_1px_2px_rgba(15,23,42,0.03)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 text-[#4B5563] shrink-0" />
+                Share Profile
+              </button>
+              <Link
+                to="/dashboard/profile"
+                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] shadow-[0_1px_2px_rgba(15,23,42,0.03)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
+              >
+                <UserPen className="w-4 h-4 text-[#4B5563] shrink-0" />
+                Edit Profile
+              </Link>
+            </div>
             <Link
               to="/dashboard/websites/new"
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap"
+              className="w-full h-11 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] text-white text-[14px] font-semibold shadow-sm shadow-[#007AFF]/25 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-4 h-4 stroke-[2.25] text-white shrink-0" />
               Create Website
             </Link>
           </div>
         </section>
       </ScrollReveal>
+
+      <PlanLifecycleBanner
+        lifecycle={lifecycle}
+        entitlements={entitlements}
+        liveWebsiteCount={websiteUsage.liveCount}
+        pausedWebsiteCount={websiteUsage.planPausedCount}
+        totalWebsiteCount={websiteUsage.totalCount}
+      />
 
       {/* Main 2-column desktop workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,360px)] gap-5 items-start">
@@ -199,16 +321,40 @@ export const OverviewPage: React.FC = () => {
             <section>
               <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Quick Actions</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {quickActions.map(({ icon, label, to, color }) => (
-                  <Link
-                    key={label}
-                    to={to}
-                    className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
-                  >
-                    <IosIcon icon={icon} color={color} size="feature" />
-                    <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
-                  </Link>
-                ))}
+                {quickActions.map(({ icon, label, to, color }) => {
+                  const isLockedAnalytics = to === '/dashboard/analytics' && !entitlements.canUseAnalytics;
+                  if (isLockedAnalytics) {
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() =>
+                          planDrawer.openForFeature('basic_analytics', {
+                            currentPlan: entitlements.planId,
+                            source: 'overview-quick-action',
+                          })
+                        }
+                        className="relative rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#FF9500]/60 transition-colors cursor-pointer"
+                      >
+                        <span className="absolute top-2.5 right-2.5 text-[#FF9500]" aria-label="Starter plan feature">
+                          <Lock className="w-3.5 h-3.5" />
+                        </span>
+                        <IosIcon icon={icon} color={color} size="feature" />
+                        <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <Link
+                      key={label}
+                      to={to}
+                      className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
+                    >
+                      <IosIcon icon={icon} color={color} size="feature" />
+                      <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           </ScrollReveal>
@@ -296,12 +442,23 @@ export const OverviewPage: React.FC = () => {
                     <p className="text-[12px] text-[#6B7280] leading-[1.4]">Custom domain, analytics &amp; unlimited items.</p>
                   </div>
                 </div>
-                <Link
-                  to="/dashboard/settings"
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-white px-3.5 h-9 text-[13px] font-semibold shrink-0 transition-colors"
+                <button
+                  type="button"
+                  onClick={() =>
+                    planDrawer.open({
+                      title: 'Upgrade to Linkos Pro',
+                      description:
+                        'Unlock custom domains, live queue & WhatsApp booking, traffic analytics, discounts, customer reviews, and unlimited catalogs.',
+                      currentPlan: entitlements.planId,
+                      requiredPlan: 'pro',
+                      highlights: ['Custom Domain', 'Live Queue & Booking', 'Analytics', 'Unlimited Catalogs'],
+                      source: 'overview-upgrade-banner',
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-white px-3.5 h-9 text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
                 >
                   Upgrade
-                </Link>
+                </button>
               </section>
             </ScrollReveal>
           )}
@@ -361,19 +518,28 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
         <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden divide-y divide-[#E5E5EA]">
           {list.slice(0, 4).map((site) => {
             const suspended = isSiteEffectivelySuspended(site, profile);
+            const planPaused = !suspended && site.plan_paused;
             return (
               <Link
                 key={site.id}
                 to={suspended ? '/dashboard/websites' : `/dashboard/websites/${site.id}`}
                 className={`flex items-center gap-3 p-3.5 transition-colors ${
-                  suspended ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA]' : 'hover:bg-[#F9F9FB]'
+                  suspended
+                    ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA]'
+                    : planPaused
+                    ? 'bg-[#FFFBF2] hover:bg-[#FFF4DF]'
+                    : 'hover:bg-[#F9F9FB]'
                 }`}
               >
                 <img
                   src={site.cover}
                   alt={`${site.name} preview`}
                   className={`w-12 h-12 rounded-xl object-cover border ${
-                    suspended ? 'border-[#FF3B30]/40 grayscale-[35%] opacity-75' : 'border-[#E5E5EA]'
+                    suspended
+                      ? 'border-[#FF3B30]/40 grayscale-[35%] opacity-75'
+                      : planPaused
+                      ? 'border-[#FF9500]/40 opacity-85'
+                      : 'border-[#E5E5EA]'
                   }`}
                 />
                 <div className="flex-1 min-w-0">
@@ -385,19 +551,21 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
                       className={`text-[12px] font-semibold shrink-0 ${
                         suspended
                           ? 'text-[#FF3B30]'
+                          : planPaused
+                          ? 'text-[#B45309]'
                           : site.status === 'live'
                           ? 'text-[#248A3D]'
                           : 'text-[#C96900]'
                       }`}
                     >
-                      {suspended ? 'Suspended' : site.status === 'live' ? 'Live' : 'Draft'}
+                      {suspended ? 'Suspended' : planPaused ? 'Paused (Plan)' : site.status === 'live' ? 'Live' : 'Draft'}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                    {site.template_name} · <span className={`font-mono ${suspended ? 'text-[#B91C1C] line-through' : 'text-[#007AFF]'}`}>{displaySlugUrl(site.slug)}</span>
+                    {site.template_name} · <span className={`font-mono ${suspended ? 'text-[#B91C1C] line-through' : planPaused ? 'text-[#92400E]' : 'text-[#007AFF]'}`}>{displaySlugUrl(site.slug)}</span>
                   </p>
                 </div>
-                <ChevronRight className={`w-4 h-4 shrink-0 ${suspended ? 'text-[#FF3B30]/60' : 'text-[#C7C7CC]'}`} />
+                <ChevronRight className={`w-4 h-4 shrink-0 ${suspended ? 'text-[#FF3B30]/60' : planPaused ? 'text-[#FF9500]/70' : 'text-[#C7C7CC]'}`} />
               </Link>
             );
           })}

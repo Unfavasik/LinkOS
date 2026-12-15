@@ -103,7 +103,7 @@ export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
 }
 
 export async function saveGuide(guide: Guide): Promise<{ ok: boolean; error?: string }> {
-  if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase is not connected.' };
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Service is temporarily unavailable.' };
   const payload = {
     slug: guide.slug,
     title: guide.title,
@@ -134,7 +134,7 @@ export async function saveGuide(guide: Guide): Promise<{ ok: boolean; error?: st
 }
 
 export async function deleteGuide(id: string): Promise<{ ok: boolean; error?: string }> {
-  if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Supabase is not connected.' };
+  if (!isSupabaseConfigured || !supabase) return { ok: false, error: 'Service is temporarily unavailable.' };
   const { error } = await supabase.from('guides').delete().eq('id', id);
   return error ? { ok: false, error: error.message } : { ok: true };
 }

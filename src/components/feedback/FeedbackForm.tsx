@@ -47,7 +47,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
     }
     setScreenshotError('');
     try {
-      const uploadedUrl = await screenshotUp.runFile(file, 'Converting to WebP…', (report) =>
+      const uploadedUrl = await screenshotUp.runFile(file, 'Uploading screenshot…', (report) =>
         StorageService.uploadImage(file, 'products', report),
       );
       const baseName = file.name.replace(/\.[^.]+$/, '') || 'screenshot';
@@ -74,7 +74,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
     setSubmitting(true);
     try {
       const attachmentNote = screenshotUrl && /^https?:\/\//i.test(screenshotUrl)
-        ? `\n\nScreenshot (WebP): ${screenshotUrl}`
+        ? `\n\nScreenshot: ${screenshotUrl}`
         : screenshot
         ? `\n\nScreenshot: ${screenshot}`
         : '';
@@ -168,7 +168,6 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
             >
               <ImagePlus className="w-6 h-6 text-blue-500" aria-hidden="true" />
               <span className="text-[12px] font-semibold text-slate-700">Click to upload or drag and drop</span>
-              <span className="text-[10.5px] text-slate-400">Any image format — auto-saved as WebP</span>
               <input
                 id="fb-screenshot"
                 type="file"

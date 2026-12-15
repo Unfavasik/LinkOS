@@ -725,7 +725,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {!s.live && (
         <p className="text-center text-[12px] text-[#6B7280]">
-          Showing sample metrics — live Supabase data appears when business records exist.
+          Showing sample metrics — live data appears when business records exist.
         </p>
       )}
     </div>

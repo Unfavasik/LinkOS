@@ -95,7 +95,7 @@ export const AttachmentModal: React.FC<{
                 const webpFile = await ensureWebp(file);
                 converted.push(webpFile);
               } catch (err: any) {
-                setError(err?.message || `Could not convert "${file.name}" to WebP.`);
+                setError(err?.message || `Could not process "${file.name}".`);
               }
             } else {
               await new Promise<void>((resolve) => {

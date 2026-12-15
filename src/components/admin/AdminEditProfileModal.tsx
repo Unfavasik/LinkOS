@@ -43,7 +43,7 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
   const handleFile = (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file (JPG, PNG, WebP, etc.).');
+      setError('Please choose an image file.');
       return;
     }
     setError('');
@@ -151,7 +151,7 @@ export const AdminEditProfileModal: React.FC<AdminEditProfileModalProps> = ({
             </span>
           </button>
           <p className="text-[12px] text-[#6B7280] text-center">
-            {uploading ? 'Uploading...' : 'Click the avatar to upload — crop, then saved as WebP'}
+            {uploading ? 'Uploading...' : 'Click the avatar to upload and crop'}
           </p>
           <UploadProgressBar {...up} tone="light" className="w-full" />
           <input

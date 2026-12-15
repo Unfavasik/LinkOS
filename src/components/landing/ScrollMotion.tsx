@@ -8,6 +8,7 @@ import {
 } from 'motion/react';
 import { ArrowUp } from 'lucide-react';
 import ScrollAnimation, { type Direction } from '../ui/scroll-animation';
+import { getLastNavigationType } from '../../lib/navigationRestore';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -99,6 +100,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 }) => {
   const scrollDir = useScrollDirection();
   const resolvedDirection: Direction = direction ?? scrollDir;
+  const skipInitialHide = getLastNavigationType() === 'POP';
 
   return (
     <ScrollAnimation
@@ -106,6 +108,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       distance={distance}
       delay={delay}
       viewport={{ once, amount, margin }}
+      skipInitialHide={skipInitialHide}
       className={className}
     >
       {children}

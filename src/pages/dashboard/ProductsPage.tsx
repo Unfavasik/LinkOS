@@ -18,10 +18,12 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
+import { planDrawer } from '../../lib/planDrawerStore';
+import { iosToast } from '../../lib/iosToastStore';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements } = usePlanEntitlements(profile);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -116,6 +118,7 @@ export const ProductsPage: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       await StorageService.deleteProduct(id);
+      iosToast.deleted('Item Deleted', 'Product removed from your catalog.');
       loadProducts();
     }
   };
@@ -123,6 +126,11 @@ export const ProductsPage: React.FC = () => {
   const handleToggleAvailability = async (p: Product) => {
     const updated: Product = { ...p, available: !p.available };
     await StorageService.saveProduct(updated);
+    if (updated.available) {
+      iosToast.madePublic('Item Visible', `"${p.name}" is now available on your page.`);
+    } else {
+      iosToast.hidden('Item Hidden', `"${p.name}" is hidden from customers.`);
+    }
     loadProducts();
   };
 
@@ -179,13 +187,18 @@ export const ProductsPage: React.FC = () => {
     try {
       await StorageService.saveProduct(productPayload);
       setIsModalOpen(false);
+      iosToast.saved(
+        editingProduct ? 'Item Updated' : 'Item Saved',
+        `"${productPayload.name}" saved to your catalog.`,
+      );
       loadProducts();
     } catch (err) {
-      setSaveError(
+      const msg =
         err instanceof PlanLimitError
           ? err.message
-          : 'Could not save this item. Please try again.',
-      );
+          : 'Could not save this item. Please try again.';
+      setSaveError(msg);
+      iosToast.error('Save Failed', msg);
     }
   };
 
@@ -220,16 +233,32 @@ export const ProductsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={handleOpenCreate}
-            disabled={atProductLimit}
-            className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:bg-[#D1D1D6] disabled:text-[#6B7280] disabled:cursor-not-allowed text-white text-[14px] font-semibold transition-colors shrink-0"
+            onClick={() => {
+              if (atProductLimit) {
+                planDrawer.open({
+                  title: 'Product limit reached',
+                  description: `Your ${entitlements.planName} plan allows up to ${entitlements.productLimit} products or services. Upgrade to Starter or Pro for unlimited catalog items.`,
+                  currentPlan: entitlements.planId,
+                  requiredPlan: 'starter',
+                  highlights: ['Unlimited Products & Services', 'Discounts & Offer Pricing (Pro)', 'Instant Catalog Sync'],
+                  source: 'products-limit-button',
+                });
+                return;
+              }
+              handleOpenCreate();
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl text-white text-[14px] font-semibold transition-colors shrink-0 cursor-pointer ${
+              atProductLimit
+                ? 'bg-[#FF9500] hover:bg-[#e68600]'
+                : 'bg-[#007AFF] hover:bg-[#0066D6]'
+            }`}
           >
             {atProductLimit ? (
-              <Lock className="w-4 h-4" />
+              <Lock className="w-4 h-4 text-white" />
             ) : (
               <Plus className="w-4 h-4 text-white" />
             )}
-            <span>{atProductLimit ? 'Limit Reached' : 'Add New Item'}</span>
+            <span>{atProductLimit ? 'Upgrade to Add More' : 'Add New Item'}</span>
           </button>
         </div>
       </ScrollReveal>
@@ -457,22 +486,46 @@ export const ProductsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label className="flex items-center justify-between gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
                     <span>Offer Price (₹)</span>
                     {!entitlements.canUseDiscounts && (
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          planDrawer.openForFeature('discounts_offers', {
+                            currentPlan: entitlements.planId,
+                            source: 'products-offer-price',
+                          })
+                        }
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500] hover:text-[#D97706] cursor-pointer"
+                      >
                         <Lock className="w-3 h-3" /> Pro
-                      </span>
+                      </button>
                     )}
                   </label>
-                  <input
-                    type="number"
-                    disabled={!entitlements.canUseDiscounts}
-                    value={entitlements.canUseDiscounts ? formData.offer_price : ''}
-                    onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })}
-                    placeholder={entitlements.canUseDiscounts ? 'Optional' : 'Pro plan'}
-                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white disabled:bg-[#F2F2F7] disabled:opacity-65 disabled:cursor-not-allowed"
-                  />
+                  {entitlements.canUseDiscounts ? (
+                    <input
+                      type="number"
+                      value={formData.offer_price}
+                      onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        planDrawer.openForFeature('discounts_offers', {
+                          currentPlan: entitlements.planId,
+                          source: 'products-offer-price-input',
+                        })
+                      }
+                      className="w-full px-3.5 h-10 text-left text-[13px] font-medium text-[#8E8E93] border border-[#E5E5EA] rounded-xl bg-[#F2F2F7] hover:border-[#FF9500]/60 hover:text-[#1C1C1E] transition-colors flex items-center justify-between cursor-pointer"
+                    >
+                      <span>Pro plan</span>
+                      <Lock className="w-3.5 h-3.5 text-[#FF9500]" />
+                    </button>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">

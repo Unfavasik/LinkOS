@@ -61,6 +61,7 @@ import { Toggle, TipBox, StarInput, SOCIAL_PLATFORMS, BrandIcon, SERVICE_ICONS }
 import { PlanLimitError, nextUpgradeTier, usePlanEntitlements } from '../../lib/planLimits';
 import { isProTemplate, useTemplateOverrides } from '../../lib/templateService';
 import { PlanFeatureLock, PlanLimitBanner } from '../common/PlanUpgradeGate';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { LinkosBrand } from '../common/LinkOsLogo';
 
 interface TemplateApplyWizardProps {
@@ -827,7 +828,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           { strictSlug: true },
         );
         if (!site) {
-          setPublishError('Website was not saved. Please sign in with Supabase and try again. Your data was not saved locally.');
+          setPublishError('Website was not saved. Please sign in and try again.');
           return;
         }
         void globalMutate('my-websites');
@@ -885,7 +886,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         setUsernameStatus('taken');
         setPublishError(err.message);
       } else if (websiteMode) {
-        setPublishError('Website could not be saved to Supabase. Please check your connection and try again.');
+        setPublishError('Could not save your website. Please check your connection and try again.');
       } else {
         setPublishError('Could not publish your page. Please try again.');
       }
@@ -1569,13 +1570,15 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          onClose();
-                          navigate('/pricing');
+                          planDrawer.openForFeature('remove_branding', {
+                            currentPlan: entitlements.planId,
+                            source: 'template-wizard-branding',
+                          });
                         }}
-                        className="shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#007AFF] hover:bg-[#F2F2F7] transition-colors"
+                        className="shrink-0 inline-flex items-center gap-1 px-3 h-8 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#007AFF] hover:bg-[#F2F2F7] transition-colors cursor-pointer"
                       >
                         <Lock className="w-3 h-3" />
-                        Pro
+                        Upgrade
                       </button>
                     )}
                   </div>
@@ -1618,7 +1621,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                       <div className="w-28 h-28 rounded-xl border-2 border-dashed border-zinc-200 flex flex-col items-center justify-center gap-1.5 shrink-0">
                         <Camera className="w-5 h-5 text-zinc-400" />
                         <p className="text-[11px] font-bold text-zinc-700">Upload Logo</p>
-                        <p className="text-[9px] text-zinc-400">JPG, PNG, WebP (Max 2MB)</p>
+                        <p className="text-[9px] text-zinc-400">Max 2MB</p>
                         <button
                           type="button"
                           onClick={() => logoInputRef.current?.click()}
@@ -1670,7 +1673,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                         {coverUrl ? 'Change Cover' : 'Upload Cover'}
                       </button>
                     </div>
-                    <p className="mt-1.5 text-[10px] text-zinc-400 text-center">Recommended size: 1200 × 630 (JPG, PNG, WebP)</p>
+                    <p className="mt-1.5 text-[10px] text-zinc-400 text-center">Recommended size: 1200 × 630</p>
                     <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
                   </div>
                 </div>
@@ -1923,9 +1926,13 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   <p className="text-[11px] text-zinc-500 mt-0.5 mb-2">Choose which buttons to display at the top of your page.</p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {QUICK_ACTIONS.map((action) => {
-                      const locked =
-                        (action === 'WhatsApp' && !entitlements.canUseBookingAndWhatsappCta) ||
-                        (action === 'Directions' && !entitlements.canUseContactLocation);
+                      const lockedFeatureKey =
+                        action === 'WhatsApp' && !entitlements.canUseBookingAndWhatsappCta
+                          ? ('booking_whatsapp' as const)
+                          : action === 'Directions' && !entitlements.canUseContactLocation
+                          ? ('contact_location' as const)
+                          : null;
+                      const locked = Boolean(lockedFeatureKey);
                       const on = !locked && quickActions.includes(action);
                       return (
                         <button
@@ -1933,18 +1940,26 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                           type="button"
                           role="checkbox"
                           aria-checked={on}
-                          disabled={locked}
-                          onClick={() => !locked && setQuickActions((qa) => (on ? qa.filter((a) => a !== action) : [...qa, action]))}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors ${
+                          onClick={() => {
+                            if (lockedFeatureKey) {
+                              planDrawer.openForFeature(lockedFeatureKey, {
+                                currentPlan: entitlements.planId,
+                                source: `template-wizard-action-${action.toLowerCase()}`,
+                              });
+                              return;
+                            }
+                            setQuickActions((qa) => (on ? qa.filter((a) => a !== action) : [...qa, action]));
+                          }}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
                             locked
-                              ? 'border-zinc-200 bg-zinc-50 text-zinc-400 opacity-65 cursor-not-allowed'
+                              ? 'border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-[#FF9500]/60'
                               : on
                               ? 'border-zinc-300 bg-white text-zinc-900'
                               : 'border-zinc-200 bg-zinc-50 text-zinc-400'
                           }`}
                         >
                           <span className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${on ? 'bg-blue-600' : 'border border-zinc-300 bg-white'}`}>
-                            {locked ? <Lock className="w-2.5 h-2.5 text-zinc-400" /> : on && <Check className="w-3 h-3 text-white" />}
+                            {locked ? <Lock className="w-2.5 h-2.5 text-[#FF9500]" /> : on && <Check className="w-3 h-3 text-white" />}
                           </span>
                           {action}
                         </button>

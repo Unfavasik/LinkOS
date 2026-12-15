@@ -10,6 +10,10 @@ export interface PublicWebsiteRecord {
   status: 'draft' | 'live';
   is_suspended?: boolean;
   suspended_at?: string | null;
+  plan_paused?: boolean;
+  plan_paused_at?: string | null;
+  plan_paused_reason?: string | null;
+  was_live_before_pause?: boolean;
   content: Profile;
   created_at: string;
   updated_at: string;
@@ -18,11 +22,13 @@ export interface PublicWebsiteRecord {
 export type ResolvedPublicSlugResult =
   | { kind: 'website'; website: PublicWebsiteRecord }
   | { kind: 'profile'; profile: Profile }
-  | { kind: 'suspended'; slug: string };
+  | { kind: 'suspended'; slug: string }
+  | { kind: 'plan_paused'; slug: string };
 
 export type ResolvedCustomDomainResult =
   | { kind: 'website'; website: PublicWebsiteRecord }
-  | { kind: 'suspended'; domain: string };
+  | { kind: 'suspended'; domain: string }
+  | { kind: 'plan_paused'; domain: string };
 
 export const normalizeWebsiteStatus = (status: unknown): 'draft' | 'live' =>
   status === 'live' ? 'live' : 'draft';
@@ -37,6 +43,10 @@ export function parsePublicWebsiteRow(row: Record<string, unknown>): PublicWebsi
     status: normalizeWebsiteStatus(row.status),
     is_suspended: Boolean(row.is_suspended),
     suspended_at: (row.suspended_at as string | null | undefined) ?? null,
+    plan_paused: Boolean(row.plan_paused),
+    plan_paused_at: (row.plan_paused_at as string | null | undefined) ?? null,
+    plan_paused_reason: (row.plan_paused_reason as string | null | undefined) ?? null,
+    was_live_before_pause: Boolean(row.was_live_before_pause),
     content: ((row.content ?? {}) as Profile),
     created_at: (row.created_at as string) || '',
     updated_at: (row.updated_at as string) || '',
@@ -67,6 +77,9 @@ export function parseResolvedPublicSlugPayload(
   if (payload.kind === 'suspended') {
     return { kind: 'suspended', slug: clean };
   }
+  if (payload.kind === 'plan_paused') {
+    return { kind: 'plan_paused', slug: clean };
+  }
   return null;
 }
 
@@ -87,6 +100,9 @@ export function parseResolvedCustomDomainPayload(
   }
   if (payload.kind === 'suspended') {
     return { kind: 'suspended', domain: cleanHost };
+  }
+  if (payload.kind === 'plan_paused') {
+    return { kind: 'plan_paused', domain: cleanHost };
   }
   return null;
 }

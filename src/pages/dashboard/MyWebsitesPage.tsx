@@ -13,19 +13,39 @@ import {
   Lock,
   ShieldAlert,
   LifeBuoy,
+  PauseCircle,
+  Crown,
+  ArrowLeftRight,
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
-import { fetchMyWebsites, deleteWebsite, setWebsiteStatus, summarize, type WebsiteSummary } from '../../lib/websites';
+import {
+  fetchMyWebsites,
+  deleteWebsite,
+  setWebsiteStatus,
+  selectActivePlanWebsite,
+  summarize,
+  type WebsiteSummary,
+} from '../../lib/websites';
 import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
+import { PlanLifecycleBanner } from '../../components/dashboard/PlanLifecycleBanner';
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
+import { planDrawer } from '../../lib/planDrawerStore';
 import { SkeletonCardGrid } from '../../components/common/Skeleton';
-import { usePlanEntitlements, nextUpgradeTier, planDisplayName } from '../../lib/planLimits';
+import {
+  PlanLimitError,
+  usePlanEntitlements,
+  nextUpgradeTier,
+  planDisplayName,
+  type PlanTier,
+} from '../../lib/planLimits';
+import { summarizePlanWebsiteUsage } from '../../lib/planLifecycle';
 import { displaySlugUrl } from '../../lib/siteConfig';
+import { iosToast } from '../../lib/iosToastStore';
 import type { Profile } from '../../types';
 
 const timeAgo = (iso: string) => {
@@ -41,19 +61,47 @@ const timeAgo = (iso: string) => {
 const WebsiteCard: React.FC<{
   site: WebsiteSummary;
   isSuspended: boolean;
+  currentPlan: PlanTier;
+  renewalTargetPlan: 'starter' | 'pro';
+  liveLimit: number | null;
   onChanged: () => void;
-}> = ({ site, isSuspended, onChanged }) => {
+}> = ({ site, isSuspended, currentPlan, renewalTargetPlan, liveLimit, onChanged }) => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [swapping, setSwapping] = useState(false);
+
+  const handleMakeActive = async () => {
+    if (swapping) return;
+    setSwapping(true);
+    try {
+      const res = await selectActivePlanWebsite(site.id);
+      if (!res.ok) {
+        iosToast.error('Could Not Switch Site', res.error || 'Please try again.');
+        return;
+      }
+      iosToast.published(
+        'Active Website Updated',
+        `"${site.name}" is now live under your ${planDisplayName(currentPlan)} plan.`,
+      );
+      onChanged();
+    } catch {
+      iosToast.error('Could Not Switch Site', 'Please try again.');
+    } finally {
+      setSwapping(false);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     setDeleting(true);
     try {
       await deleteWebsite(site.id);
+      iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
       onChanged();
+    } catch {
+      iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
     } finally {
       setDeleting(false);
       setConfirmingDelete(false);
@@ -144,6 +192,122 @@ const WebsiteCard: React.FC<{
     );
   }
 
+  if (site.plan_paused) {
+    const renewalLabel = planDisplayName(renewalTargetPlan);
+    return (
+      <div
+        data-testid="website-card-plan-paused"
+        className="group relative rounded-2xl border border-[#FF9500]/45 bg-[#FFFBF2] overflow-hidden"
+      >
+        <div className="relative h-36 overflow-hidden bg-[#FEF3C7]">
+          <img
+            src={site.cover}
+            alt={`${site.name} preview`}
+            className="w-full h-full object-cover opacity-70 grayscale-[20%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#78350F]/60 via-[#FF9500]/10 to-transparent" />
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FF9500] text-white shadow-sm">
+            <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            Paused · Plan Limit
+          </span>
+        </div>
+
+        <div className="p-4">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+              {site.name}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] truncate">
+              <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {site.template_name}
+            </p>
+            <p className="mt-1 font-mono text-[12px] text-[#92400E] truncate">
+              {displaySlugUrl(site.slug)}
+            </p>
+          </div>
+
+          <p className="mt-2.5 text-[12px] leading-[1.45] text-[#78350F]">
+            Safely paused — all pages and products are preserved. Make this your active site ({liveLimit ?? 1} live on {planDisplayName(currentPlan)}) or renew {renewalLabel} to bring all sites back online.
+          </p>
+
+          {confirmingDelete ? (
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {deleting ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(false)}
+                disabled={deleting}
+                className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleMakeActive}
+                  disabled={swapping}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  {swapping ? 'Switching...' : 'Make Active Site'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    planDrawer.open({
+                      title: `Renew ${renewalLabel} to Restore "${site.name}"`,
+                      description: `Renewing ${renewalLabel} automatically unpauses all your websites and restores full features without losing any data.`,
+                      currentPlan,
+                      requiredPlan: renewalTargetPlan,
+                      highlights: [
+                        'Auto-restores paused websites',
+                        'All products & designs intact',
+                        renewalTargetPlan === 'pro' ? 'Up to 5 live websites' : 'Up to 3 live websites',
+                      ],
+                      source: 'paused-website-card',
+                    })
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#FF9500]/45 bg-white hover:bg-[#FEF3C7] text-[13px] font-semibold text-[#B45309] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                  Renew
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#6B7280]">
+                <Link
+                  to={`/dashboard/websites/${site.id}/edit`}
+                  className="inline-flex items-center gap-1 hover:text-[#007AFF] transition-colors"
+                >
+                  <Pencil className="w-3 h-3" aria-hidden="true" />
+                  Edit draft
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center gap-1 text-[#FF3B30] hover:underline cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="group relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
       <Link to={`/dashboard/websites/${site.id}`} className="block">
@@ -186,8 +350,29 @@ const WebsiteCard: React.FC<{
                   className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5"
                   onClick={async () => {
                     setMenuOpen(false);
-                    await setWebsiteStatus(site.id, site.status === 'live' ? 'draft' : 'live');
-                    onChanged();
+                    const nextStatus = site.status === 'live' ? 'draft' : 'live';
+                    try {
+                      await setWebsiteStatus(site.id, nextStatus);
+                      if (nextStatus === 'live') {
+                        iosToast.published('Website Published', `"${site.name}" is now live.`);
+                      } else {
+                        iosToast.unpublished('Website Unpublished', `"${site.name}" moved to draft.`);
+                      }
+                      onChanged();
+                    } catch (err) {
+                      if (err instanceof PlanLimitError) {
+                        iosToast.error('Live Website Limit', err.message);
+                        planDrawer.open({
+                          title: 'Live Website Limit Reached',
+                          description: err.message,
+                          currentPlan,
+                          requiredPlan: renewalTargetPlan,
+                          source: 'my-websites-publish-menu',
+                        });
+                      } else {
+                        iosToast.error('Update Failed', 'Could not update website status.');
+                      }
+                    }
                   }}
                 >
                   <IosIcon icon={Globe} color={site.status === 'live' ? 'red' : 'green'} size="compact" />
@@ -287,14 +472,19 @@ const WebsiteCard: React.FC<{
 export const MyWebsitesPage: React.FC = () => {
   const outletCtx = useOutletContext<{ profile: Profile | null } | null>();
   const profile = outletCtx?.profile ?? null;
-  const { entitlements } = usePlanEntitlements(profile?.plan);
+  const { entitlements, lifecycle } = usePlanEntitlements(profile);
   const { data: sites, isLoading, mutate } = useSWR('my-websites', fetchMyWebsites);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft' | 'suspended'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'draft' | 'paused' | 'suspended'>('all');
 
   const list = (sites ?? []).map(summarize);
-  const suspendedCount = list.filter((s) => isSiteEffectivelySuspended(s, profile)).length;
-  const liveCount = list.filter((s) => !isSiteEffectivelySuspended(s, profile) && s.status === 'live').length;
-  const draftCount = list.filter((s) => !isSiteEffectivelySuspended(s, profile) && s.status !== 'live').length;
+  const usage = summarizePlanWebsiteUsage(
+    list.map((s) => ({ ...s, is_suspended: isSiteEffectivelySuspended(s, profile) })),
+    entitlements.websiteLimit,
+  );
+  const suspendedCount = usage.suspendedCount;
+  const pausedCount = usage.planPausedCount;
+  const liveCount = usage.liveCount;
+  const draftCount = usage.draftCount;
   const atWebsiteLimit =
     entitlements.websiteLimit !== null && list.length >= entitlements.websiteLimit;
   const upgradeTarget = nextUpgradeTier(entitlements.planId) || 'pro';
@@ -305,13 +495,15 @@ export const MyWebsitesPage: React.FC = () => {
       : list.filter((s) => {
           const siteSuspended = isSiteEffectivelySuspended(s, profile);
           if (statusFilter === 'suspended') return siteSuspended;
-          if (statusFilter === 'live') return !siteSuspended && s.status === 'live';
-          return !siteSuspended && s.status !== 'live';
+          if (statusFilter === 'paused') return !siteSuspended && s.plan_paused;
+          if (statusFilter === 'live') return !siteSuspended && !s.plan_paused && s.status === 'live';
+          return !siteSuspended && !s.plan_paused && s.status !== 'live';
         });
 
-  const filterOptions: Array<{ value: 'all' | 'live' | 'draft' | 'suspended'; label: string }> = [
+  const filterOptions: Array<{ value: 'all' | 'live' | 'draft' | 'paused' | 'suspended'; label: string }> = [
     { value: 'all', label: `All (${list.length})` },
     { value: 'live', label: `Live (${liveCount})` },
+    ...(pausedCount > 0 ? [{ value: 'paused' as const, label: `Paused (${pausedCount})` }] : []),
     { value: 'draft', label: `Draft (${draftCount})` },
     ...(suspendedCount > 0 ? [{ value: 'suspended' as const, label: `Suspended (${suspendedCount})` }] : []),
   ];
@@ -341,6 +533,7 @@ export const MyWebsitesPage: React.FC = () => {
                 {filterOptions.map((opt) => {
                   const active = statusFilter === opt.value;
                   const isSuspendedTab = opt.value === 'suspended';
+                  const isPausedTab = opt.value === 'paused';
                   return (
                     <button
                       key={opt.value}
@@ -348,13 +541,17 @@ export const MyWebsitesPage: React.FC = () => {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setStatusFilter(opt.value)}
-                      className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                      className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
                         active
                           ? isSuspendedTab
                             ? 'bg-[#FF3B30] text-white'
+                            : isPausedTab
+                            ? 'bg-[#FF9500] text-white'
                             : 'bg-[#007AFF] text-white'
                           : isSuspendedTab
                           ? 'text-[#FF3B30] hover:bg-[#FFF5F5]'
+                          : isPausedTab
+                          ? 'text-[#B45309] hover:bg-[#FFFBF2]'
                           : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
                       }`}
                     >
@@ -375,7 +572,17 @@ export const MyWebsitesPage: React.FC = () => {
         </div>
       </ScrollReveal>
 
-      {atWebsiteLimit && (
+      <PlanLifecycleBanner
+        lifecycle={lifecycle}
+        entitlements={entitlements}
+        liveWebsiteCount={liveCount}
+        pausedWebsiteCount={pausedCount}
+        totalWebsiteCount={list.length}
+        hideManageSitesLink
+        className="mt-4"
+      />
+
+      {atWebsiteLimit && pausedCount === 0 && !lifecycle.isExpired && (
         <div className="mt-4">
           <PlanLimitBanner
             title="Website limit reached"
@@ -454,22 +661,35 @@ export const MyWebsitesPage: React.FC = () => {
               <WebsiteCard
                 site={site}
                 isSuspended={isSiteEffectivelySuspended(site, profile)}
+                currentPlan={entitlements.planId}
+                renewalTargetPlan={lifecycle.renewalTargetPlan}
+                liveLimit={entitlements.websiteLimit}
                 onChanged={() => mutate()}
               />
             </ScrollReveal>
           ))}
           <ScrollReveal direction="down" distance={30} amount={0.1} margin="0px 0px 0px 0px">
             {atWebsiteLimit ? (
-              <Link
-                to="/pricing"
-                className="flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 bg-[#FFFBF2] px-5 text-center text-[#1C1C1E] hover:border-[#FF9500] transition-colors"
+              <button
+                type="button"
+                onClick={() =>
+                  planDrawer.open({
+                    title: 'Website limit reached',
+                    description: `Your ${entitlements.planName} plan supports up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Upgrade to ${planDisplayName(upgradeTarget)} to create more websites.`,
+                    currentPlan: entitlements.planId,
+                    requiredPlan: upgradeTarget === 'starter' ? 'starter' : 'pro',
+                    highlights: ['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'Instant publishing'],
+                    source: 'my-websites-limit-card',
+                  })
+                }
+                className="w-full flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 bg-[#FFFBF2] px-5 text-center text-[#1C1C1E] hover:border-[#FF9500] transition-colors cursor-pointer"
               >
                 <IosIcon icon={Lock} color="orange" size="feature" />
                 <span className="text-[15px] font-semibold">Website Limit Reached</span>
                 <span className="text-[13px] text-[#6B7280] max-w-[220px] leading-[1.45]">
                   Upgrade to {planDisplayName(upgradeTarget)} to create more websites.
                 </span>
-              </Link>
+              </button>
             ) : (
               <Link
                 to="/dashboard/websites/new"

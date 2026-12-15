@@ -48,6 +48,7 @@ import { getSignupsClosedMessage, isNewSignupAllowed } from '../../lib/aboutTeam
 import { getAuthRedirectBanner } from '../../lib/feedbackBoard';
 import { ScrollReveal } from '../landing/ScrollMotion';
 import { AnimatedSuccessCheckmark } from './AnimatedSuccessCheckmark';
+import { useSmartBack } from '../../hooks/useSmartBack';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -219,6 +220,7 @@ const IosSpringSwitch: React.FC<{
 
 export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initialMode }) => {
   const navigate = useNavigate();
+  const goBack = useSmartBack('/');
   const [searchParams] = useSearchParams();
   const initialQueryUsername = sanitizeAccountUsernameInput(searchParams.get('username') || '');
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -317,7 +319,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setError(null);
     setInfo(null);
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not connected. Login is unavailable until the server is configured.');
+      setError('Login is temporarily unavailable. Please try again later.');
       return;
     }
     setLoading(true);
@@ -384,7 +386,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     }
 
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not connected. Signup is unavailable until the server is configured.');
+      setError('Sign up is temporarily unavailable. Please try again later.');
       return;
     }
 
@@ -521,7 +523,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       return;
     }
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not connected. Social login is unavailable until the server is configured.');
+      setError('Social login is temporarily unavailable. Please try again later.');
       return;
     }
     if (isSupabaseConfigured && supabase) {
@@ -560,13 +562,14 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       <header className="ios-glass-nav sticky top-0 z-30">
         {/* Mobile & Tablet Bar (< lg) */}
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:hidden">
-          <Link
-            to="/"
-            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={() => goBack()}
+            className="inline-flex min-h-[44px] items-center gap-0.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5 -ml-1.5" strokeWidth={2.2} aria-hidden="true" />
-            <span>Home</span>
-          </Link>
+            <span>Back</span>
+          </button>
 
           <button
             type="button"
