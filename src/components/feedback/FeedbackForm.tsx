@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ImagePlus, Paperclip, Send, X } from 'lucide-react';
 import { submitFeedback, type FeedbackType } from '../../lib/feedback';
+import { isValidEmailAddress } from '../../lib/emailValidation';
 import { StorageService } from '../../lib/storage';
 import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
@@ -64,6 +65,10 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
     e.preventDefault();
     if (message.trim().length < 5) {
       setError('Please write a short message (at least 5 characters).');
+      return;
+    }
+    if (email.trim() && !isValidEmailAddress(email.trim())) {
+      setError('Please enter a valid email address or leave the field empty.');
       return;
     }
     if (!consent) {
@@ -152,6 +157,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
               setMessage(e.target.value.slice(0, 1000));
               if (error) setError('');
             }}
+            maxLength={1000}
             rows={6}
             placeholder="Tell us more about your feedback..."
             className="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-white text-[13.5px] leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 transition resize-none"
@@ -213,6 +219,7 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              maxLength={254}
               placeholder="you@example.com"
               className={inputCls}
             />

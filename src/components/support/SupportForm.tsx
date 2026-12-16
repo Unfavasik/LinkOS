@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User, X } from 'lucide-react';
 import { submitSupportTicket, type SupportTicket } from '../../lib/supportTickets';
+import { isValidEmailAddress } from '../../lib/emailValidation';
 import { StorageService } from '../../lib/storage';
 import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { supabase } from '../../lib/supabase';
@@ -160,6 +161,10 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
       setError('Please fill in all the required fields marked with *');
       return;
     }
+    if (!isValidEmailAddress(email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -224,7 +229,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
               </label>
               <div className="relative">
                 <User className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input id="sup-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" className={`${inputCls} pl-9 md:pl-3.5`} />
+                <input id="sup-name" type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} placeholder="Enter your name" className={`${inputCls} pl-9 md:pl-3.5`} />
               </div>
             </div>
             <div>
@@ -233,7 +238,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
               </label>
               <div className="relative">
                 <Mail className="md:hidden w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input id="sup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className={`${inputCls} pl-9 md:pl-3.5`} />
+                <input id="sup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="Enter your email" className={`${inputCls} pl-9 md:pl-3.5`} />
               </div>
             </div>
           </div>

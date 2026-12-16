@@ -1,6 +1,7 @@
 import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { StorageService } from './storage';
+import { isValidEmailAddress } from './emailValidation';
 
 /**
  * Support tickets: users submit via Contact Support; owner/admin/support see
@@ -127,6 +128,17 @@ export async function submitSupportTicket(input: {
   avatar_url?: string | null;
 }): Promise<SupportTicket> {
   const user = StorageService.getActiveUser();
+  const email = input.email.trim();
+  const name = input.name?.trim() || user?.business_name?.trim() || 'Guest user';
+  const subject = input.subject.trim();
+  const message = input.message.trim();
+  if (!isValidEmailAddress(email)) throw new Error('Please enter a valid email address.');
+  if (!name || name.length > 200) throw new Error('Name must be between 1 and 200 characters.');
+  if (!subject || subject.length > 180) throw new Error('Subject must be between 1 and 180 characters.');
+  if (!message || message.length > 10000) throw new Error('Message must be between 1 and 10,000 characters.');
+  if (!['general', 'account', 'billing', 'technical', 'bug', 'feature_request'].includes(input.category)) {
+    throw new Error('Please choose a valid support category.');
+  }
   const now = new Date().toISOString();
   // user_id is a uuid column — only send it when the id is a real UUID.
   const userId = user?.id && UUID_RE.test(user.id) ? user.id : null;
@@ -134,13 +146,13 @@ export async function submitSupportTicket(input: {
     id: crypto.randomUUID(),
     ticket_id: makeTicketId(),
     user_id: userId,
-    name: input.name?.trim() || user?.business_name || 'Guest user',
-    email: input.email,
+    name,
+    email,
     username: input.username || user?.username || null,
     avatar_url: input.avatar_url || null,
     category: input.category,
-    subject: input.subject,
-    message: input.message,
+    subject,
+    message,
     status: 'open',
     priority: 'normal',
     replies: [],

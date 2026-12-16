@@ -1092,6 +1092,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                           id="auth-login-email"
                           type="email"
                           required
+                          maxLength={254}
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
@@ -1296,6 +1297,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                             id="auth-signup-email"
                             type="email"
                             required
+                            maxLength={254}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"

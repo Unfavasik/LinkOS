@@ -2,6 +2,7 @@ import { volatileStorage } from './volatileStorage';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { sendNotification } from './userNotifications';
 import type { PublicFeedbackItem } from './feedbackBoard';
+import { isValidEmailAddress } from './emailValidation';
 
 /**
  * User feedback stored in public.feedback. Authenticated submissions are linked
@@ -114,6 +115,19 @@ export async function submitFeedback(input: {
   subject?: string;
   email?: string;
 }): Promise<FeedbackItem> {
+  const optionalEmail = input.email?.trim() || '';
+  if (!['general', 'bug', 'feature_request', 'testimonial', 'complaint'].includes(input.feedback_type)) {
+    throw new Error('Please choose a valid feedback type.');
+  }
+  if (input.subject && input.subject.trim().length > 120) {
+    throw new Error('Subject must be 120 characters or fewer.');
+  }
+  if (input.message.trim().length < 5 || input.message.trim().length > 10000) {
+    throw new Error('Message must be between 5 and 10,000 characters.');
+  }
+  if (input.rating !== null && (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5)) {
+    throw new Error('Rating must be between 1 and 5.');
+  }
   let authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null = null;
   if (isSupabaseConfigured && supabase) {
     try {
@@ -129,12 +143,17 @@ export async function submitFeedback(input: {
     .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
     ?.trim();
   const verifiedEmail = authUser?.email?.trim() || '';
+  if (!verifiedEmail && optionalEmail && !isValidEmailAddress(optionalEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  const storedEmail = verifiedEmail || optionalEmail || 'guest@linkos.app';
+  if (!isValidEmailAddress(storedEmail)) throw new Error('Please enter a valid email address.');
   const now = new Date().toISOString();
   const item: FeedbackItem = {
     // This unpredictable UUID doubles as the private guest tracking reference.
     id: crypto.randomUUID(),
     user_id: authUser?.id && UUID_RE.test(authUser.id) ? authUser.id : null,
-    email: verifiedEmail || input.email?.trim() || 'guest@linkos.app',
+    email: storedEmail,
     name: authUser ? accountName || verifiedEmail.split('@')[0] || 'LinkOS user' : 'Guest user',
     feedback_type: input.feedback_type,
     message: input.subject?.trim() ? `${input.subject.trim()}\n\n${input.message}` : input.message,
