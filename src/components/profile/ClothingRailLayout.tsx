@@ -25,6 +25,7 @@ import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../
 import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { toSafeMapsUrl } from '../../lib/safeUrl';
 import { ClothingRailHero, GarmentThumbnail } from '../ui/product-rail-gallery';
 import {
   DEFAULT_RAIL_GARMENTS,
@@ -192,11 +193,10 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
       text || profile.whatsapp_message || `Hi ${profile.business_name}, I'd love to check sizes & stock from your clothing store.`,
     )}`;
 
-  const mapsUrl =
-    profile.google_maps_url ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
-    )}`;
+  const mapsUrl = toSafeMapsUrl(
+    profile.google_maps_url,
+    [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
+  );
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();

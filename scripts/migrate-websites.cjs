@@ -60,6 +60,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.websites TO authenticated;
 GRANT SELECT ON public.websites TO anon;
 `;
 
+const fs = require('fs');
+const ssl = process.env.SUPABASE_DB_SSL_CA
+  ? { rejectUnauthorized: true, ca: fs.readFileSync(process.env.SUPABASE_DB_SSL_CA, 'utf8') }
+  : { rejectUnauthorized: true };
+
 async function runOn(host) {
   const client = new Client({
     host,
@@ -67,7 +72,7 @@ async function runOn(host) {
     user: `postgres.${REF}`,
     password,
     database: 'postgres',
-    ssl: { rejectUnauthorized: false },
+    ssl,
     connectionTimeoutMillis: 8000,
   });
   try {

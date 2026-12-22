@@ -81,7 +81,6 @@ export function toUserProfilesRow(profile: Profile): UserProfileRow {
     email: profile.email || null,
     display_name: profile.business_name || null,
     avatar_url: profile.avatar_url || null,
-    role: toUserProfileRole(profile.role),
     location: buildLocation(profile) || null,
     phone: profile.phone || null,
     bio: profile.bio || null,

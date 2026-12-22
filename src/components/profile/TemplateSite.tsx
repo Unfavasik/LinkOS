@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import { Profile, Product, LinkItem, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { toSafeMapsUrl } from '../../lib/safeUrl';
 import { getTemplateById } from '../../data/templates';
 import { ProductCard } from './ProductCard';
 import { LinksList } from './LinksList';
@@ -59,10 +60,10 @@ const whatsappHref = (profile: Profile) =>
 const telHref = (profile: Profile) => `tel:${profile.phone.replace(/[^0-9+]/g, '')}`;
 
 const mapsHref = (profile: Profile) =>
-  profile.google_maps_url ||
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  toSafeMapsUrl(
+    profile.google_maps_url,
     [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name
-  )}`;
+  );
 
 function track(profile: Profile, event: Parameters<typeof StorageService.recordAnalyticsEvent>[1], source: string) {
   StorageService.recordAnalyticsEvent(profile.id, event, { source }).catch(() => {});

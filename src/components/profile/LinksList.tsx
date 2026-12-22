@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { LinkItem, Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { toSafeHref } from '../../lib/safeUrl';
 
 interface LinksListProps {
   links: LinkItem[];
@@ -54,23 +55,10 @@ export const LinksList: React.FC<LinksListProps> = ({ links, profile }) => {
     });
   };
 
-  const getSafeHref = (rawUrl: string): string | null => {
-    const value = rawUrl.trim();
-    if (!value) return null;
-    try {
-      const parsed = new URL(value, window.location.origin);
-      const allowedProtocols = new Set(['http:', 'https:', 'mailto:', 'tel:']);
-      if (!allowedProtocols.has(parsed.protocol)) return null;
-      return parsed.href;
-    } catch {
-      return null;
-    }
-  };
-
   return (
     <div className="space-y-2 max-w-md mx-auto px-4">
       {links.map((link) => {
-        const safeHref = getSafeHref(link.url);
+        const safeHref = toSafeHref(link.url);
         if (!safeHref) return null;
         return (
           <a

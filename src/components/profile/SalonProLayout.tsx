@@ -25,6 +25,7 @@ import { LinkItem, Product, Profile, QueueEntry, Review, ServiceItem } from '../
 import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { toSafeMapsUrl } from '../../lib/safeUrl';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
 import { SiteFooter } from './TemplateSite';
@@ -369,11 +370,10 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
       )}`
     : '';
   const telHref = profile.phone ? `tel:${profile.phone.replace(/[^0-9+]/g, '')}` : '';
-  const mapsHref =
-    profile.google_maps_url ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
-    )}`;
+  const mapsHref = toSafeMapsUrl(
+    profile.google_maps_url,
+    [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
+  );
 
   const coverUrl = profile.cover_url?.trim() || DEFAULT_SALON_COVER;
   const logoUrl = profile.logo_url?.trim() || DEFAULT_SALON_LOGO;

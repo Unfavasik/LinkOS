@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, FileImage, FileText, X } from 'lucide-react';
 import { formatSize } from './AttachmentModal';
 import type { TicketAttachment } from '../../lib/supportTickets';
+import { toSafeAttachmentUrl } from '../../lib/safeUrl';
 
 export interface RenderAttachment {
   name: string;
@@ -11,7 +12,7 @@ export interface RenderAttachment {
   isImage: boolean;
 }
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp)$/i;
 // Older replies stored attachment names as a trailing "Attachments: a.jpg (98 KB)"
 // text line (singular "Attachment:" on the first ticket message).
 const LEGACY_ATTACH_RE = /\n(?:Attachments?):\s*([^\n]+)\s*$/;
@@ -50,10 +51,11 @@ export function splitMessageAttachments(
 }
 
 const DownloadButton: React.FC<{ attachment: RenderAttachment; dark?: boolean }> = ({ attachment, dark }) => {
-  if (!attachment.dataUrl) return null;
+  const safeUrl = toSafeAttachmentUrl(attachment.dataUrl);
+  if (!safeUrl) return null;
   return (
     <a
-      href={attachment.dataUrl}
+      href={safeUrl}
       download={attachment.name}
       aria-label={`Download ${attachment.name}`}
       title={`Download ${attachment.name}`}
@@ -130,9 +132,9 @@ const Lightbox: React.FC<{ attachment: RenderAttachment; onClose: () => void }> 
         <X className="w-5 h-5" aria-hidden="true" />
       </button>
       <figure onClick={(e) => e.stopPropagation()} className="flex max-h-full max-w-full flex-col items-center gap-3 cursor-default">
-        {a.dataUrl?.trim() && (
+        {toSafeAttachmentUrl(a.dataUrl) && (
           <img
-            src={a.dataUrl.trim()}
+            src={toSafeAttachmentUrl(a.dataUrl)!}
             alt={`${a.name} — full size preview`}
             className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
           />
@@ -162,7 +164,8 @@ const ImageCard: React.FC<{ attachment: RenderAttachment; dark?: boolean }> = ({
     if (el && el.complete && el.naturalWidth > 0) setLoaded(true);
   };
 
-  if (broken || !a.dataUrl?.trim()) return <FileCard attachment={a} dark={dark} />;
+  const safeUrl = toSafeAttachmentUrl(a.dataUrl);
+  if (broken || !safeUrl) return <FileCard attachment={a} dark={dark} />;
 
   return (
     <li className="w-full max-w-[280px]">
@@ -177,7 +180,7 @@ const ImageCard: React.FC<{ attachment: RenderAttachment; dark?: boolean }> = ({
         >
           <img
             ref={imgRef}
-            src={a.dataUrl.trim()}
+            src={safeUrl}
             alt={`${a.name} preview`}
             onLoad={() => setLoaded(true)}
             onError={() => setBroken(true)}

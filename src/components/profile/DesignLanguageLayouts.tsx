@@ -10,6 +10,7 @@ import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { LinkosBrand } from '../common/LinkOsLogo';
 import { ScrollReveal } from '../landing/ScrollMotion';
 import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
+import { toSafeInstagramUrl, toSafeMapsUrl } from '../../lib/safeUrl';
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -148,7 +149,7 @@ export function TerminalLayout({ profile, products, links, reviews, onSelectProd
         <div className="grid grid-cols-3 gap-2">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="border border-[#1E3321] hover:bg-[#132013] py-2.5 text-center text-[11px] text-[#4CAF50]">[ whatsapp ]</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="border border-[#1E3321] hover:bg-[#132013] py-2.5 text-center text-[11px] text-[#4CAF50]">[ call ]</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="border border-[#1E3321] hover:bg-[#132013] py-2.5 text-center text-[11px] text-[#4CAF50]">[ map ]</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="border border-[#1E3321] hover:bg-[#132013] py-2.5 text-center text-[11px] text-[#4CAF50]">[ map ]</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -189,7 +190,7 @@ export function EditorialLayout({ profile, products, links, reviews, onSelectPro
         <div className="grid grid-cols-3 gap-2 py-2 border-y border-[#1A1611]/25">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="py-2.5 text-center text-[11px] uppercase tracking-widest hover:bg-[#1A1611] hover:text-[#F7F2E9] transition-colors">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="py-2.5 text-center text-[11px] uppercase tracking-widest hover:bg-[#1A1611] hover:text-[#F7F2E9] transition-colors">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-2.5 text-center text-[11px] uppercase tracking-widest hover:bg-[#1A1611] hover:text-[#F7F2E9] transition-colors">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="py-2.5 text-center text-[11px] uppercase tracking-widest hover:bg-[#1A1611] hover:text-[#F7F2E9] transition-colors">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -227,7 +228,7 @@ export function StorybookLayout({ profile, products, links, reviews, onSelectPro
         <div className="mt-6 grid grid-cols-3 gap-2.5">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#9C6B2F] text-white text-xs font-semibold py-3 shadow">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="rounded-full bg-[#9C6B2F] text-white text-xs font-semibold py-3 shadow">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white dark:bg-[#111B2E] border border-[#E8D9C3] text-xs font-semibold py-3 shadow-sm">Directions</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white dark:bg-[#111B2E] border border-[#E8D9C3] text-xs font-semibold py-3 shadow-sm">Directions</a>
         </div>
         <QueueSection profile={profile} />
         <div className="my-8 text-[#D9C6A5] text-xl tracking-[1em] pl-2">✻ ✻ ✻</div>
@@ -271,7 +272,7 @@ export function AuroraLayout({ profile, products, links, reviews, onSelectProduc
         <div className="mt-6 grid grid-cols-3 gap-2.5">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/10 backdrop-blur border border-white/15 py-3 text-center text-xs font-semibold hover:bg-white/20">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="rounded-xl bg-white/10 backdrop-blur border border-white/15 py-3 text-center text-xs font-semibold hover:bg-white/20">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/10 backdrop-blur border border-white/15 py-3 text-center text-xs font-semibold hover:bg-white/20">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/10 backdrop-blur border border-white/15 py-3 text-center text-xs font-semibold hover:bg-white/20">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -312,7 +313,7 @@ export function SwissLayout({ profile, products, links, reviews, onSelectProduct
         <div className="grid grid-cols-3 border-b border-[#111111]">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="py-4 text-center text-[11px] font-bold uppercase tracking-widest border-r border-[#111111] hover:bg-[#E4032E] hover:text-white transition-colors">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="py-4 text-center text-[11px] font-bold uppercase tracking-widest border-r border-[#111111] hover:bg-[#E4032E] hover:text-white transition-colors">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-4 text-center text-[11px] font-bold uppercase tracking-widest hover:bg-[#E4032E] hover:text-white transition-colors">Directions</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="py-4 text-center text-[11px] font-bold uppercase tracking-widest hover:bg-[#E4032E] hover:text-white transition-colors">Directions</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -356,7 +357,7 @@ export function VelvetLayout({ profile, products, links, reviews, onSelectProduc
         <div className="mt-8 grid grid-cols-3 gap-px bg-[#C9A96A]/30 border border-[#C9A96A]/30">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-[#0D0B08] py-3.5 text-center text-[11px] uppercase tracking-[0.2em] hover:bg-[#1A150D]">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="bg-[#0D0B08] py-3.5 text-center text-[11px] uppercase tracking-[0.2em] hover:bg-[#1A150D]">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#0D0B08] py-3.5 text-center text-[11px] uppercase tracking-[0.2em] hover:bg-[#1A150D]">Locate</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="bg-[#0D0B08] py-3.5 text-center text-[11px] uppercase tracking-[0.2em] hover:bg-[#1A150D]">Locate</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -444,7 +445,7 @@ export function DarkroomLayout({ profile, products, links, reviews, onSelectProd
         <div className="grid grid-cols-3 gap-px bg-white/10">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-[#0C0C0D] py-4 text-center text-[11px] uppercase tracking-widest hover:bg-[#161617]">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="bg-[#0C0C0D] py-4 text-center text-[11px] uppercase tracking-widest hover:bg-[#161617]">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#0C0C0D] py-4 text-center text-[11px] uppercase tracking-widest hover:bg-[#161617]">Find Us</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="bg-[#0C0C0D] py-4 text-center text-[11px] uppercase tracking-widest hover:bg-[#161617]">Find Us</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -491,7 +492,7 @@ export function GraphiteLayout({ profile, products, links, reviews, onSelectProd
           <div className="mt-5 grid grid-cols-3 gap-2">
             {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="border border-[#D4D4D8] py-2.5 text-center text-[11px] font-mono uppercase hover:bg-[#18181B] hover:text-white">whatsapp</a>}
             {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="border border-[#D4D4D8] py-2.5 text-center text-[11px] font-mono uppercase hover:bg-[#18181B] hover:text-white">call</a>}
-            <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="border border-[#D4D4D8] py-2.5 text-center text-[11px] font-mono uppercase hover:bg-[#18181B] hover:text-white">map</a>
+            <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="border border-[#D4D4D8] py-2.5 text-center text-[11px] font-mono uppercase hover:bg-[#18181B] hover:text-white">map</a>
           </div>
         </div>
         <QueueSection profile={profile} />
@@ -536,7 +537,7 @@ export function BentoLayout({ profile, products, links, reviews, onSelectProduct
         <div className="grid grid-cols-3 gap-3">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-white rounded-2xl p-4 flex flex-col justify-between min-h-20 hover:-translate-y-0.5 transition-transform shadow-sm"><MessageCircle className="w-4 h-4 text-[#25D366]" /><span className="text-xs font-bold mt-3">WhatsApp</span></a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="bg-white rounded-2xl p-4 flex flex-col justify-between min-h-20 hover:-translate-y-0.5 transition-transform shadow-sm"><Phone className="w-4 h-4 text-[#1C1B1A]" /><span className="text-xs font-bold mt-3">Call</span></a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-white rounded-2xl p-4 flex flex-col justify-between min-h-20 hover:-translate-y-0.5 transition-transform shadow-sm"><Navigation className="w-4 h-4 text-[#1C1B1A]" /><span className="text-xs font-bold mt-3">Directions</span></a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="bg-white rounded-2xl p-4 flex flex-col justify-between min-h-20 hover:-translate-y-0.5 transition-transform shadow-sm"><Navigation className="w-4 h-4 text-[#1C1B1A]" /><span className="text-xs font-bold mt-3">Directions</span></a>
         </div>
         <QueueSection profile={profile} />
         {products.length > 0 && (
@@ -607,7 +608,7 @@ export function BlueprintLayout({ profile, products, links, reviews, onSelectPro
           <div className="mt-5 flex flex-wrap gap-2">
             {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-[#12314E] text-white font-mono text-[11px] uppercase tracking-wider">WhatsApp</a>}
             {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="px-4 py-2 border border-[#12314E] font-mono text-[11px] uppercase tracking-wider">Call</a>}
-            <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 border border-[#12314E] font-mono text-[11px] uppercase tracking-wider">Directions</a>
+            <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="px-4 py-2 border border-[#12314E] font-mono text-[11px] uppercase tracking-wider">Directions</a>
           </div>
         </div>
         <QueueSection profile={profile} />
@@ -652,7 +653,7 @@ export function BrutalLayout({ profile, products, links, reviews, onSelectProduc
         <div className="mt-5 grid grid-cols-3 gap-3">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="border-[3px] border-black bg-white dark:bg-[#111B2E] py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#000]">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="border-[3px] border-black bg-white dark:bg-[#111B2E] py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#000]">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="border-[3px] border-black bg-white dark:bg-[#111B2E] py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#000]">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="border-[3px] border-black bg-white dark:bg-[#111B2E] py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_#000]">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -693,7 +694,7 @@ export function NotebookLayout({ profile, products, links, reviews, onSelectProd
         <div className="mt-6 flex flex-wrap gap-2">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-[#2B2B33] text-white rounded text-xs font-bold -rotate-1">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="px-4 py-2 bg-[#9B4F44] text-white rounded text-xs font-bold rotate-1">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="px-4 py-2 border-2 border-[#2B2B33] rounded text-xs font-bold -rotate-1 bg-white">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="px-4 py-2 border-2 border-[#2B2B33] rounded text-xs font-bold -rotate-1 bg-white">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -735,7 +736,7 @@ export function StickerLayout({ profile, products, links, reviews, onSelectProdu
         <div className="mt-6 grid grid-cols-3 gap-3">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-[#22C55E] border-4 border-[#1F2937] rounded-2xl py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#1F2937] -rotate-1 active:rotate-0">Chat</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="bg-[#3B82F6] text-white border-4 border-[#1F2937] rounded-2xl py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#1F2937] rotate-1 active:rotate-0">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="bg-[#FACC15] border-4 border-[#1F2937] rounded-2xl py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#1F2937] -rotate-1 active:rotate-0">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="bg-[#FACC15] border-4 border-[#1F2937] rounded-2xl py-3 text-center text-xs font-black uppercase shadow-[4px_4px_0_#1F2937] -rotate-1 active:rotate-0">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -777,7 +778,7 @@ export function LinenLayout({ profile, products, links, reviews, onSelectProduct
         <div className="mt-10 grid grid-cols-3 gap-3 text-[11px] uppercase tracking-[0.2em]">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="py-3.5 bg-[#4A4238] text-[#F5F1EA] text-center">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="py-3.5 border border-[#C9BBA4] text-center">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="py-3.5 border border-[#C9BBA4] text-center">Visit</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="py-3.5 border border-[#C9BBA4] text-center">Visit</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -817,7 +818,7 @@ export function CandyLayout({ profile, products, links, reviews, onSelectProduct
         <div className="mt-8 grid grid-cols-3 gap-2.5">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#F472B6] text-white text-xs font-black py-3.5 shadow-[0_4px_0_#BE185D] active:translate-y-1 active:shadow-none text-center">Chat</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="rounded-full bg-[#A78BFA] text-white text-xs font-black py-3.5 shadow-[0_4px_0_#6D28D9] active:translate-y-1 active:shadow-none text-center">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#6EE7B7] text-[#064E3B] text-xs font-black py-3.5 shadow-[0_4px_0_#059669] active:translate-y-1 active:shadow-none text-center">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#6EE7B7] text-[#064E3B] text-xs font-black py-3.5 shadow-[0_4px_0_#059669] active:translate-y-1 active:shadow-none text-center">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -857,7 +858,7 @@ export function MonoLayout({ profile, products, links, reviews, onSelectProduct,
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-8 decoration-2">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="underline underline-offset-8 decoration-2">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-8 decoration-2">Directions</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-8 decoration-2">Directions</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -895,7 +896,7 @@ export function DuskLayout({ profile, products, links, reviews, onSelectProduct,
         <div className="mt-7 grid grid-cols-3 gap-2">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#F2A65A] text-[#171334] py-3 text-center text-xs font-black">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="rounded-lg bg-white/10 border border-white/15 py-3 text-center text-xs font-bold">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-white/10 border border-white/15 py-3 text-center text-xs font-bold">Map</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-white/10 border border-white/15 py-3 text-center text-xs font-bold">Map</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -939,7 +940,7 @@ export function ForestLayout({ profile, products, links, reviews, onSelectProduc
         <div className="mt-7 grid grid-cols-3 gap-2">
           {profile.whatsapp && <a href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#A7C4A0] text-[#122B1D] py-3 text-center text-xs font-black">WhatsApp</a>}
           {profile.phone && <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="rounded-full border border-[#2E5A3C] py-3 text-center text-xs font-bold">Call</a>}
-          <a href={profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address || profile.business_name)}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#2E5A3C] py-3 text-center text-xs font-bold">Visit</a>
+          <a href={toSafeMapsUrl(profile.google_maps_url, profile.address || profile.business_name)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#2E5A3C] py-3 text-center text-xs font-bold">Visit</a>
         </div>
         <QueueSection profile={profile} />
         <ScrollReveal direction="up" distance={18}>
@@ -1055,7 +1056,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
       ? profile.services.map((s) => s.name)
       : CAFE_DEFAULTS.serviceTags;
   const openNow = hours.length ? parseOpenNow(hours) : true;
-  const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
+  const mapsHref = toSafeMapsUrl(profile.google_maps_url, [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name);
   const wa = entitlements.canUseBookingAndWhatsappCta
     ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
     : '';
@@ -1341,7 +1342,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
             </a>
           )}
           {igHandle && (
-            <a href={profile.instagram!.startsWith('http') ? profile.instagram : `https://instagram.com/${igHandle}`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-[#121924] border border-white/5 p-3 hover:border-white/15 transition-colors">
+            <a href={toSafeInstagramUrl(profile.instagram, igHandle) || '#'} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-[#121924] border border-white/5 p-3 hover:border-white/15 transition-colors">
               <Instagram className="w-4 h-4 text-pink-400" />
               <p className="mt-1.5 text-[11px] font-bold truncate">@{igHandle}</p>
               <p className="text-[10px] text-zinc-500">Follow us</p>
@@ -1411,7 +1412,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
     ? (profile.gallery?.length ? profile.gallery : GARAGE_DEFAULTS.gallery)
     : [];
   const openNow = hours.length ? parseOpenNow(hours) : true;
-  const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
+  const mapsHref = toSafeMapsUrl(profile.google_maps_url, [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name);
   const wa = entitlements.canUseBookingAndWhatsappCta
     ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
     : '';
@@ -1717,7 +1718,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
                 </a>
               )}
               {igHandle && (
-                <a href={profile.instagram!.startsWith('http') ? profile.instagram : `https://instagram.com/${igHandle}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 hover:text-blue-600">
+                <a href={toSafeInstagramUrl(profile.instagram, igHandle) || '#'} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 hover:text-blue-600">
                   <Instagram className="w-3.5 h-3.5 text-pink-500 shrink-0" /> <span className="truncate">@{igHandle}</span>
                 </a>
               )}
@@ -1867,7 +1868,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
   const gallery = entitlements.canUsePhotoGallery
     ? (profile.gallery?.length ? profile.gallery : GODI_DEFAULTS.productImages)
     : [];
-  const mapsHref = profile.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name)}`;
+  const mapsHref = toSafeMapsUrl(profile.google_maps_url, [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name);
   const wa = entitlements.canUseBookingAndWhatsappCta
     ? (profile.whatsapp?.replace(/[^0-9]/g, '') || profile.phone?.replace(/[^0-9]/g, ''))
     : '';

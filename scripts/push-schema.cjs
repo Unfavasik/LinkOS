@@ -38,26 +38,41 @@ function splitStatements(sql) {
     process.exit(1);
   }
 
+  const caPath = process.env.SUPABASE_DB_SSL_CA;
+  const ssl = caPath
+    ? { rejectUnauthorized: true, ca: fs.readFileSync(caPath, 'utf8') }
+    : { rejectUnauthorized: true };
+
+  if (!process.argv.includes('--confirm-destructive-reset') || process.env.ALLOW_SCHEMA_RESET !== '1') {
+    console.error(
+      'Refusing to drop public schema without both ALLOW_SCHEMA_RESET=1 and --confirm-destructive-reset.'
+    );
+    process.exit(1);
+  }
+
   const client = new Client({
     host: `aws-0-${REGION}.pooler.supabase.com`,
     port: 6543,
     user: `postgres.${ref}`,
     password,
     database: 'postgres',
-    ssl: { rejectUnauthorized: false },
+    ssl,
     connectionTimeoutMillis: 10000,
   });
   await client.connect();
   console.log('[v0] connected');
 
-  // Wipe any pre-existing objects in public (user asked for a clean slate),
-  // then restore Supabase's default grants on the schema.
+  // Wipe any pre-existing objects in public only when explicitly confirmed,
+  // then restore least-privilege schema grants (service_role only).
   console.log('[v0] dropping existing public schema...');
   await client.query('drop schema public cascade;');
   await client.query('create schema public;');
-  await client.query("grant usage on schema public to anon, authenticated, service_role;");
-  await client.query("alter default privileges in schema public grant all on tables to anon, authenticated, service_role;");
-  await client.query("alter default privileges in schema public grant all on functions to anon, authenticated, service_role;");
+  await client.query('grant usage on schema public to anon, authenticated, service_role;');
+  await client.query('grant all on schema public to service_role;');
+  await client.query('alter default privileges in schema public grant all on tables to service_role;');
+  await client.query('alter default privileges in schema public grant all on functions to service_role;');
+  await client.query('alter default privileges in schema public revoke all on tables from public, anon, authenticated;');
+  await client.query('alter default privileges in schema public revoke all on functions from public, anon, authenticated;');
   console.log('[v0] public schema reset');
 
   const sql = fs.readFileSync('supabase/schema.sql', 'utf8');

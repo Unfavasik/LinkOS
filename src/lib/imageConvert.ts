@@ -18,9 +18,60 @@ export function getMaxRawImageBytes(): number {
   return MAX_RAW_IMAGE_BYTES;
 }
 
-/** Images accepted by the conversion pipeline. Output is always WebP. */
+/** Images accepted by the conversion pipeline (raster only; SVG disallowed). Output is always WebP. */
 export function isSupportedImageFile(file: File): boolean {
-  return /^(image\/(jpeg|jpg|png|webp|svg\+xml|gif|bmp|avif))$/i.test(file.type);
+  return /^(image\/(jpeg|jpg|png|webp|gif|bmp|avif))$/i.test(file.type);
+}
+
+/** Verify leading magic bytes match a supported raster image format (do not trust file.type alone). */
+export async function hasValidImageMagicBytes(file: File): Promise<boolean> {
+  const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (header.length < 4) return false;
+  // JPEG: FF D8 FF
+  if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    header.length >= 8 &&
+    header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 &&
+    header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a
+  ) return true;
+  // GIF: GIF87a / GIF89a
+  if (
+    header.length >= 6 &&
+    header[0] === 0x47 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x38 &&
+    (header[4] === 0x37 || header[4] === 0x39) && header[5] === 0x61
+  ) return true;
+  // WEBP: RIFF....WEBP
+  if (
+    header.length >= 12 &&
+    header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
+    header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50
+  ) return true;
+  // BMP: BM
+  if (header[0] === 0x42 && header[1] === 0x4d) return true;
+  // AVIF: ....ftypavif / ftypavis
+  if (
+    header.length >= 12 &&
+    header[4] === 0x66 && header[5] === 0x74 && header[6] === 0x79 && header[7] === 0x70 &&
+    header[8] === 0x61 && header[9] === 0x76 && header[10] === 0x69 && (header[11] === 0x66 || header[11] === 0x73)
+  ) return true;
+  return false;
+}
+
+/** Verify leading magic bytes match a supported video container format. */
+export async function hasValidVideoMagicBytes(file: File): Promise<boolean> {
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (header.length < 4) return false;
+  // WebM / MKV (EBML): 1A 45 DF A3
+  if (header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3) return true;
+  // MP4 / MOV (ISO BMFF): ....ftyp
+  if (
+    header.length >= 8 &&
+    header[4] === 0x66 && header[5] === 0x74 && header[6] === 0x79 && header[7] === 0x70
+  ) return true;
+  // Ogg: OggS
+  if (header[0] === 0x4f && header[1] === 0x67 && header[2] === 0x67 && header[3] === 0x53) return true;
+  return false;
 }
 
 async function loadImageSource(file: File): Promise<ImageBitmap | HTMLImageElement> {
@@ -138,6 +189,9 @@ export async function cropToWebp(
  * 1600px so quality is preserved.
  */
 export async function ensureWebp(file: File): Promise<File> {
+  if (!(await hasValidImageMagicBytes(file))) {
+    throw new Error('Selected file is not a valid image.');
+  }
   if (file.type === 'image/webp' && file.size <= 2 * 1024 * 1024) return file;
   const converted = await convertToWebp(file, { maxSize: 1600, square: false, quality: 0.85 });
   if (converted.type !== 'image/webp' || !converted.name.toLowerCase().endsWith('.webp')) {

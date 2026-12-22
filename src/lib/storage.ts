@@ -4,7 +4,13 @@ import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CU
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { volatileStorage, supabaseAuthStorage } from './volatileStorage';
 import { readPersistedSupabaseSessionUser } from './authSession';
-import { ensureWebp, getMaxRawImageBytes, isSupportedImageFile } from './imageConvert';
+import {
+  ensureWebp,
+  getMaxRawImageBytes,
+  hasValidImageMagicBytes,
+  hasValidVideoMagicBytes,
+  isSupportedImageFile,
+} from './imageConvert';
 import { toUserProfilesRow, applyUserProfilesRow, type UserProfileRow } from './userProfiles';
 import { clearAdminCache } from './adminCache';
 import {
@@ -151,7 +157,6 @@ const PROFILE_DB_FIELDS = [
   'cover_url',
   'avatar_url',
   'bio',
-  'role',
   'github',
   'business_hours',
   'gallery',
@@ -175,8 +180,6 @@ const PROFILE_DB_FIELDS = [
   'template_id',
   'layout',
   'whatsapp_enabled',
-  'plan',
-  'verified',
   'instagram',
   'facebook',
   'youtube',
@@ -190,8 +193,6 @@ const PROFILE_DB_FIELDS = [
   'quick_actions',
   'pin_code',
   'is_published',
-  'is_suspended',
-  'created_at',
   'updated_at',
 ] as const;
 
@@ -1148,7 +1149,6 @@ export const StorageService = {
         email: details.email,
         display_name: details.displayName || null,
         username: details.username || null,
-        role: 'user',
       };
       if (hasOnboarding) {
         insertPayload.signup_persona = normalizedOnboarding.signup_persona;
@@ -1163,7 +1163,6 @@ export const StorageService = {
           email: details.email,
           display_name: details.displayName || null,
           username: details.username || null,
-          role: 'user',
         };
         if (hasOnboarding) {
           fallbackInsert.social_links = buildSocialLinksOnboardingFallback(null, normalizedOnboarding);
@@ -2254,10 +2253,14 @@ export const StorageService = {
     // Validate raw input size before browser-side conversion.
     const maxSize = getMaxRawImageBytes();
     if (file.size > maxSize) {
-      throw new Error('Image size exceeds 5MB. Please choose a smaller image.');
+      throw new Error('Image size exceeds 20MB. Please choose a smaller image.');
     }
 
-    // Every stored image, including SVG input, must be WebP. Avatars arrive
+    if (!(await hasValidImageMagicBytes(file))) {
+      throw new Error('Selected file is not a valid image.');
+    }
+
+    // Every stored image must be WebP. Avatars arrive
     // pre-cropped; covers/gallery/products are converted here with their
     // aspect ratio preserved.
     const stored = await ensureWebp(file);
@@ -2309,6 +2312,10 @@ export const StorageService = {
     const maxSize = 100 * 1024 * 1024;
     if (file.size > maxSize) {
       throw new Error('Video size exceeds 100MB. Please choose a smaller video.');
+    }
+
+    if (!(await hasValidVideoMagicBytes(file))) {
+      throw new Error('Selected file is not a valid video.');
     }
 
     // Every stored video becomes WebM. Re-encoding runs in the browser with

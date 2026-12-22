@@ -4,12 +4,14 @@ import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
 import { ensureWebp, isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB per non-image file
+const MAX_FILES = 10;
+const BLOCKED_EXT_RE = /\.(svg|html?|xhtml|m?js|cjs|ts|tsx|jsx|php|phtml|py|rb|sh|bash|exe|msi|bat|cmd|ps1|vbs|dll|scr|xml)$/i;
+const ALLOWED_DOC_EXT_RE = /\.(pdf|docx?|txt|csv|rtf|jpe?g|png|webp|gif|bmp|avif|mp4|webm|mov|mkv|ogg)$/i;
 
 const FILE_TYPES = [
-  { label: 'Images', accept: 'image/*', icon: FileText },
-  { label: 'Documents', accept: '.pdf,.doc,.docx,.txt', icon: FileText },
-  { label: 'Videos', accept: 'video/*', icon: FileVideo },
-  { label: 'Other Files', accept: '*', icon: FileText },
+  { label: 'Images', accept: '.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif', icon: FileText },
+  { label: 'Documents', accept: '.pdf,.doc,.docx,.txt,.csv', icon: FileText },
+  { label: 'Videos', accept: '.mp4,.webm,.mov,.mkv,.ogg', icon: FileVideo },
 ];
 
 export const formatSize = (bytes: number) => {
@@ -73,7 +75,16 @@ export const AttachmentModal: React.FC<{
   const addFiles = async (incoming: FileList | File[] | null) => {
     if (!incoming) return;
     const rawFiles: File[] = [];
+    let count = files.length;
     for (const f of Array.from(incoming)) {
+      if (count >= MAX_FILES) {
+        setError(`You can attach up to ${MAX_FILES} files at a time.`);
+        break;
+      }
+      if (BLOCKED_EXT_RE.test(f.name) || !ALLOWED_DOC_EXT_RE.test(f.name)) {
+        setError(`"${f.name}" is not an allowed file type.`);
+        continue;
+      }
       const isImage = isSupportedImageFile(f);
       const limit = isImage ? getMaxRawImageBytes() : MAX_SIZE;
       if (f.size > limit) {
@@ -81,6 +92,7 @@ export const AttachmentModal: React.FC<{
         continue;
       }
       rawFiles.push(f);
+      count++;
     }
     if (rawFiles.length) {
       setError('');

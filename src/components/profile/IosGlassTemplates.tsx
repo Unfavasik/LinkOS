@@ -43,6 +43,7 @@ import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../
 import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { toSafeHref, toSafeMapsUrl } from '../../lib/safeUrl';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { SiteFooter } from './TemplateSite';
 
@@ -119,11 +120,9 @@ function buildTelUrl(profile: Profile): string {
 }
 
 function buildMapsUrl(profile: Profile): string {
-  return (
-    profile.google_maps_url ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
-    )}`
+  return toSafeMapsUrl(
+    profile.google_maps_url,
+    [profile.address, profile.city, profile.state].filter(Boolean).join(', ') || profile.business_name,
   );
 }
 
@@ -651,10 +650,13 @@ const IosGlassGalleryAndAboutPage: React.FC<{
             <div className="mt-4 border-t border-[#E5E5EA] pt-4">
               <p className="mb-2.5 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Connected Links</p>
               <div className="divide-y divide-[#E5E5EA] overflow-hidden rounded-[18px] border border-white/85 bg-white/70">
-                {links.slice(0, 6).map((lnk, idx) => (
+                {links.slice(0, 6).map((lnk, idx) => {
+                  const safeHref = toSafeHref(lnk.url);
+                  if (!safeHref) return null;
+                  return (
                   <a
                     key={`${lnk.id}-${idx}`}
-                    href={lnk.url}
+                    href={safeHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackGlassEvent(profile, 'link_click', lnk.title)}
@@ -666,7 +668,8 @@ const IosGlassGalleryAndAboutPage: React.FC<{
                     </div>
                     <ChevronRight className="h-4 w-4 text-[#C7C7CC]" aria-hidden="true" />
                   </a>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -40,6 +40,11 @@ create policy "Users can delete own saved templates" on saved_templates for dele
 create index if not exists saved_templates_user_idx on saved_templates (user_id, created_at desc);
 `;
 
+const { readFileSync } = await import('fs');
+const ssl = process.env.SUPABASE_DB_SSL_CA
+  ? { rejectUnauthorized: true, ca: readFileSync(process.env.SUPABASE_DB_SSL_CA, 'utf8') }
+  : { rejectUnauthorized: true };
+
 for (const region of regions) {
   const host = `aws-0-${region}.pooler.supabase.com`;
   const client = new Client({
@@ -48,7 +53,7 @@ for (const region of regions) {
     user: `postgres.${ref}`,
     password,
     database: 'postgres',
-    ssl: { rejectUnauthorized: false },
+    ssl,
     connectionTimeoutMillis: 8000,
   });
   try {
