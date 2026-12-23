@@ -25,6 +25,7 @@ export type TemplateLayout =
   | 'candy' | 'mono' | 'dusk' | 'forest' | 'market'
   | 'cafe' | 'garage' | 'godi' | 'salon'
   | 'clothing-rail'
+  | 'photo-studio'
   | 'ios-clinic' | 'ios-boutique' | 'ios-estate' | 'ios-studio' | 'ios-fitness';
 
 export interface PageTemplate {
@@ -54,6 +55,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
   'Services',
   'Retail',
   'Beauty & Spa',
+  'Creative',
   'Health',
   'Real Estate',
   'Tech',
@@ -224,6 +226,22 @@ const BASE_TEMPLATES: PageTemplate[] = [
     is_pro: false,
     cover_url: '/images/collage/clothing.webp',
     preview_url: '/images/cards/retail.webp',
+  },
+  {
+    id: 'lumina-photo-studio',
+    name: 'Lumina Frame Studio',
+    category: 'Creative',
+    description: 'Sunlit editorial photography & film studio website — filterable portfolio with interactive lightbox, transparent package collections, 3-step client experience, testimonials, and instant date inquiry form.',
+    tags: ['photography', 'studio', 'wedding', 'editorial', 'portfolio', 'New'],
+    theme: 'neutral',
+    accent_color: '#8F7248',
+    button_style: 'pill',
+    font_family: 'playfair',
+    layout: 'photo-studio',
+    popularity: 99,
+    is_pro: false,
+    cover_url: '/images/lumina/hero.webp',
+    preview_url: '/images/lumina/wedding.webp',
   },
 ];
 

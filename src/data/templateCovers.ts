@@ -78,6 +78,8 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   'ios-estate-glass': '/images/cards/estate.png',
   'ios-studio-glass': '/images/cards/office.png',
   'ios-fitness-glass': '/images/cards/gym.webp',
+  // Editorial Creative Studio Series
+  'lumina-photo-studio': '/images/lumina/hero.webp',
 };
 
 const CATEGORY_FALLBACKS: Record<string, string> = {

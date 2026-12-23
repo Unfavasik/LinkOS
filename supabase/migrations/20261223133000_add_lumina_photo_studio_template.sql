@@ -1,0 +1,51 @@
+-- Seed the editorial Creative category template: Lumina Frame Studio
+insert into public.templates (
+  id,
+  name,
+  category,
+  description,
+  tags,
+  theme,
+  accent_color,
+  button_style,
+  font_family,
+  layout,
+  popularity,
+  is_pro,
+  is_active,
+  cover_url,
+  preview_url
+)
+values (
+  'lumina-photo-studio',
+  'Lumina Frame Studio',
+  'Creative',
+  'Sunlit editorial photography & film studio website — filterable portfolio with interactive lightbox, transparent package collections, 3-step client experience, testimonials, and instant date inquiry form.',
+  '["photography","studio","wedding","editorial","portfolio","New"]'::jsonb,
+  'neutral',
+  '#8F7248',
+  'pill',
+  'playfair',
+  'photo-studio',
+  99,
+  false,
+  true,
+  '/images/lumina/hero.webp',
+  '/images/lumina/wedding.webp'
+)
+on conflict (id) do update set
+  name = excluded.name,
+  category = excluded.category,
+  description = excluded.description,
+  tags = excluded.tags,
+  theme = excluded.theme,
+  accent_color = excluded.accent_color,
+  button_style = excluded.button_style,
+  font_family = excluded.font_family,
+  layout = excluded.layout,
+  popularity = excluded.popularity,
+  is_pro = excluded.is_pro,
+  is_active = excluded.is_active,
+  cover_url = excluded.cover_url,
+  preview_url = excluded.preview_url,
+  updated_at = now();

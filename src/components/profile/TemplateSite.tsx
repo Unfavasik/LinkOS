@@ -34,6 +34,7 @@ import {
 } from './DesignLanguageLayouts';
 import { SalonProLayout } from './SalonProLayout';
 import { ClothingRailLayout } from './ClothingRailLayout';
+import { PhotoStudioLayout } from './PhotoStudioLayout';
 import {
   IosClinicGlassLayout,
   IosBoutiqueGlassLayout,
@@ -913,6 +914,8 @@ const TemplateSiteLayout: React.FC<TemplateSiteProps> = (props) => {
       return <SalonProLayout {...props} />;
     case 'clothing-rail':
       return <ClothingRailLayout {...props} />;
+    case 'photo-studio':
+      return <PhotoStudioLayout {...props} />;
     case 'ios-clinic':
       return <IosClinicGlassLayout {...props} />;
     case 'ios-boutique':
