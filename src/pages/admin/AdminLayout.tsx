@@ -456,8 +456,12 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 type="button"
                 aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
                 aria-expanded={notifOpen}
-                onClick={() => setNotifOpen((v) => !v)}
-                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                onClick={() => {
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next && unread > 0) markAllRead(notifications);
+                }}
+                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#6B7280] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer"
               >
                 <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
                 {unread > 0 && (
@@ -478,12 +482,8 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                     {unread > 0 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          markAllRead();
-                          setNotifOpen(false);
-                          setTimeout(() => setNotifOpen(true), 0);
-                        }}
-                        className="inline-flex items-center gap-1 text-[13px] font-medium text-[#007AFF] hover:underline transition-colors"
+                        onClick={() => markAllRead(notifications)}
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-[#007AFF] hover:underline transition-colors cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" /> Mark all read
                       </button>

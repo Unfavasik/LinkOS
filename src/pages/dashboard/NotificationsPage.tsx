@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Megaphone, ChevronRight, CheckCheck } from 'lucide-react';
 import {
   useUserNotifications,
-  markAllNotificationsRead,
-  getLastReadAt,
   type UserNotification,
 } from '../../lib/userNotifications';
 import { IosIcon } from '../../components/common/IosIcon';
@@ -14,13 +12,17 @@ import { SkeletonListRows } from '../../components/common/Skeleton';
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-const NotificationRow: React.FC<{ item: UserNotification; unread: boolean }> = ({ item, unread }) => {
+const NotificationRow: React.FC<{
+  item: UserNotification;
+  unread: boolean;
+  onOpen?: () => void;
+}> = ({ item, unread, onOpen }) => {
   const isAnnouncement = item.kind === 'announcement';
   const inner = (
     <div
       className={`flex items-start gap-3.5 px-5 py-4 transition-colors ${
-        item.link ? 'hover:bg-[#F2F2F7]/60 cursor-pointer' : ''
-      }`}
+        unread ? 'bg-[#007AFF]/[0.04]' : ''
+      } ${item.link ? 'hover:bg-[#F2F2F7]/60 cursor-pointer' : ''}`}
     >
       <IosIcon
         icon={isAnnouncement ? Megaphone : Bell}
@@ -43,17 +45,39 @@ const NotificationRow: React.FC<{ item: UserNotification; unread: boolean }> = (
       {item.link && <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0 mt-1" />}
     </div>
   );
-  return item.link ? <Link to={item.link}>{inner}</Link> : inner;
+  return item.link ? (
+    <Link to={item.link} onClick={onOpen}>
+      {inner}
+    </Link>
+  ) : (
+    inner
+  );
 };
 
 export const NotificationsPage: React.FC = () => {
-  const { items, unread, isLoading, refresh } = useUserNotifications();
-  const lastReadAt = getLastReadAt();
+  const { items, lastReadAt, unread, isLoading, markAllRead } = useUserNotifications();
+  // Capture the watermark on arrival so newly seen items still show a subtle
+  // "new" highlight during this visit while the header bell clears immediately.
+  const [visitBaseline, setVisitBaseline] = useState<number | null>(null);
+  const autoMarkedRef = useRef(false);
 
-  const markRead = () => {
-    markAllNotificationsRead();
-    refresh();
+  useEffect(() => {
+    if (isLoading || items.length === 0 || autoMarkedRef.current) return;
+    if (unread > 0) {
+      setVisitBaseline(lastReadAt);
+      autoMarkedRef.current = true;
+      markAllRead();
+    } else if (visitBaseline === null) {
+      setVisitBaseline(lastReadAt);
+    }
+  }, [isLoading, items.length, unread, lastReadAt, markAllRead, visitBaseline]);
+
+  const handleManualMarkRead = () => {
+    markAllRead();
+    setVisitBaseline(Date.now());
   };
+
+  const displayBaseline = visitBaseline ?? lastReadAt;
 
   return (
     <div className="space-y-5">
@@ -73,12 +97,12 @@ export const NotificationsPage: React.FC = () => {
           {items.length > 0 && (
             <button
               type="button"
-              onClick={markRead}
+              onClick={handleManualMarkRead}
               disabled={unread === 0}
-              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 disabled:opacity-50 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]/70 disabled:opacity-50 transition-colors shrink-0 cursor-pointer"
             >
               <CheckCheck className="w-4 h-4 text-[#007AFF]" />
-              Mark all read{unread > 0 ? ` (${unread})` : ''}
+              {unread > 0 ? `Mark all read (${unread})` : 'All caught up'}
             </button>
           )}
         </div>
@@ -104,7 +128,11 @@ export const NotificationsPage: React.FC = () => {
             <ul className="divide-y divide-[#E5E5EA]">
               {items.map((n) => (
                 <li key={n.id}>
-                  <NotificationRow item={n} unread={new Date(n.created_at).getTime() > lastReadAt} />
+                  <NotificationRow
+                    item={n}
+                    unread={new Date(n.created_at).getTime() > displayBaseline}
+                    onOpen={handleManualMarkRead}
+                  />
                 </li>
               ))}
             </ul>
