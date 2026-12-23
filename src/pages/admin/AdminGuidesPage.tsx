@@ -207,6 +207,7 @@ export const AdminGuidesPage: React.FC = () => {
   const [notice, setNotice] = useState('');
   const [formError, setFormError] = useState('');
   const [tagsText, setTagsText] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const heroFileRef = useRef<HTMLInputElement>(null);
   const heroUp = useUploadProgress();
   const videoFileRef = useRef<HTMLInputElement>(null);
@@ -287,7 +288,6 @@ export const AdminGuidesPage: React.FC = () => {
   };
 
   const handleDelete = async (guide: Guide) => {
-    if (!window.confirm(`Delete guide "${guide.title}"? This cannot be undone.`)) return;
     const res = await deleteGuide(guide.id!);
     if (!res.ok) {
       const msg = res.error || 'Could not delete the guide.';
@@ -295,6 +295,7 @@ export const AdminGuidesPage: React.FC = () => {
       iosToast.error('Delete Failed', msg);
       return;
     }
+    setConfirmDeleteId(null);
     setFormError('');
     setNotice(`Guide "${guide.title}" deleted.`);
     iosToast.deleted('Guide Deleted', `"${guide.title}" has been removed.`);
@@ -774,14 +775,33 @@ export const AdminGuidesPage: React.FC = () => {
                         >
                           <Pencil className="w-4 h-4" aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(g)}
-                          aria-label={`Delete ${g.title}`}
-                          className="p-2 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {confirmDeleteId === g.id ? (
+                          <span className="inline-flex items-center gap-1 ml-1">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="h-7 px-2 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] text-[11.5px] font-semibold text-[#1C1C1E] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(g)}
+                              className="h-7 px-2 rounded-lg bg-[#FF3B30] hover:bg-[#e0332a] text-[11.5px] font-semibold text-white cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(g.id ?? null)}
+                            aria-label={`Delete ${g.title}`}
+                            className="p-2 rounded-lg hover:bg-[#FF3B30]/10 text-[#FF3B30] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </span>
                     </td>
                   </tr>
