@@ -449,11 +449,19 @@ const AdminUserDetail: React.FC<{
     setBusy(true);
     setActionError(null);
     try {
+      const nextSuspended = !isAccountSuspended;
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ is_suspended: !isAccountSuspended })
+        .update({ is_suspended: nextSuspended })
         .eq('id', data.profile.id);
       if (updateError) throw updateError;
+      if (data.websites.length > 0) {
+        const { error: sitesError } = await supabase
+          .from('websites')
+          .update({ is_suspended: nextSuspended })
+          .eq('owner_id', account.user_id);
+        if (sitesError) throw sitesError;
+      }
       await Promise.all([mutate(), Promise.resolve(onChangedGlobal?.())]);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not update account lock status.');
@@ -1357,7 +1365,7 @@ export const AdminBusinessesPage: React.FC = () => {
                             </a>
                             {siteSuspended ? (
                               <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF3B30]/12 text-[#FF3B30]">
-                                Suspended
+                                {r.is_suspended ? 'User Suspended' : 'Site Suspended'}
                               </span>
                             ) : site.status !== 'live' ? (
                               <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF9500]/12 text-[#C27000]">
@@ -1484,7 +1492,7 @@ export const AdminBusinessesPage: React.FC = () => {
                                       </a>
                                       {siteSuspended ? (
                                         <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF3B30]/12 text-[#FF3B30]">
-                                          Suspended
+                                          {r.is_suspended ? 'User Suspended' : 'Site Suspended'}
                                         </span>
                                       ) : site.status !== 'live' ? (
                                         <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#FF9500]/12 text-[#C27000]">

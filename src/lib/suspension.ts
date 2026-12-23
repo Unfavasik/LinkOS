@@ -11,6 +11,7 @@ export interface ModerationWebsiteLike {
 
 export interface BusinessModerationSummary {
   status: 'suspended' | 'partial_suspended' | 'live' | 'draft';
+  scope: 'user' | 'site' | 'none';
   label: string;
   tone: 'red' | 'amber' | 'green' | 'slate';
   totalWebsites: number;
@@ -41,10 +42,24 @@ export function computeBusinessModerationSummary(
     (w) => !isSiteEffectivelySuspended(w, profile) && w.status !== 'live',
   ).length;
 
-  if (profile.is_suspended || (totalWebsites > 0 && suspendedWebsites === totalWebsites)) {
+  if (profile.is_suspended) {
     return {
       status: 'suspended',
-      label: 'Suspended',
+      scope: 'user',
+      label: 'User Suspended',
+      tone: 'red',
+      totalWebsites,
+      suspendedWebsites,
+      liveWebsites,
+      draftWebsites,
+    };
+  }
+
+  if (totalWebsites > 0 && suspendedWebsites === totalWebsites) {
+    return {
+      status: 'suspended',
+      scope: 'site',
+      label: 'Site Suspended',
       tone: 'red',
       totalWebsites,
       suspendedWebsites,
@@ -56,7 +71,8 @@ export function computeBusinessModerationSummary(
   if (suspendedWebsites > 0) {
     return {
       status: 'partial_suspended',
-      label: `${suspendedWebsites}/${totalWebsites} Suspended`,
+      scope: 'site',
+      label: `${suspendedWebsites}/${totalWebsites} Sites Suspended`,
       tone: 'amber',
       totalWebsites,
       suspendedWebsites,
@@ -68,6 +84,7 @@ export function computeBusinessModerationSummary(
   if (profile.is_published || liveWebsites > 0) {
     return {
       status: 'live',
+      scope: 'none',
       label: 'Live',
       tone: 'green',
       totalWebsites,
@@ -79,6 +96,7 @@ export function computeBusinessModerationSummary(
 
   return {
     status: 'draft',
+    scope: 'none',
     label: 'Draft',
     tone: 'slate',
     totalWebsites,
@@ -90,20 +108,20 @@ export function computeBusinessModerationSummary(
 
 export interface AccountHeroStatus {
   status: 'live' | 'suspended';
-  label: 'Live' | 'Suspended';
+  label: 'Live' | 'User Suspended';
   tone: 'green' | 'red';
 }
 
 /**
  * Account-level badge for the Admin User Detail hero card.
- * Shows "Suspended" ONLY when the user's account itself is locked/suspended,
+ * Shows "User Suspended" ONLY when the user's account itself is locked/suspended,
  * never merely because individual websites are suspended.
  */
 export function computeAccountHeroStatus(
   profile?: Pick<ModerationProfileLike, 'is_suspended'> | null,
 ): AccountHeroStatus {
   if (profile?.is_suspended) {
-    return { status: 'suspended', label: 'Suspended', tone: 'red' };
+    return { status: 'suspended', label: 'User Suspended', tone: 'red' };
   }
   return { status: 'live', label: 'Live', tone: 'green' };
 }

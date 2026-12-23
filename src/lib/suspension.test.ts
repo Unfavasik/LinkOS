@@ -34,7 +34,8 @@ test('computeBusinessModerationSummary derives live, draft, partial, and suspend
     ],
   );
   assert.equal(partial.status, 'partial_suspended');
-  assert.equal(partial.label, '1/2 Suspended');
+  assert.equal(partial.scope, 'site');
+  assert.equal(partial.label, '1/2 Sites Suspended');
   assert.equal(partial.suspendedWebsites, 1);
 
   // Full suspension when all websites are suspended
@@ -46,7 +47,8 @@ test('computeBusinessModerationSummary derives live, draft, partial, and suspend
     ],
   );
   assert.equal(allSitesSuspended.status, 'suspended');
-  assert.equal(allSitesSuspended.label, 'Suspended');
+  assert.equal(allSitesSuspended.scope, 'site');
+  assert.equal(allSitesSuspended.label, 'Site Suspended');
 
   // Account-level suspension marks all websites effectively suspended
   const accountSuspended = computeBusinessModerationSummary(
@@ -54,6 +56,8 @@ test('computeBusinessModerationSummary derives live, draft, partial, and suspend
     [{ id: 'w1', status: 'live', is_suspended: false }],
   );
   assert.equal(accountSuspended.status, 'suspended');
+  assert.equal(accountSuspended.scope, 'user');
+  assert.equal(accountSuspended.label, 'User Suspended');
   assert.equal(accountSuspended.suspendedWebsites, 1);
   assert.equal(isSiteEffectivelySuspended({ is_suspended: false }, { is_suspended: true }), true);
 });
@@ -115,10 +119,10 @@ test('computeAccountHeroStatus reflects only account suspension while countSuspe
   assert.equal(activeHero.label, 'Live');
   assert.equal(activeHero.tone, 'green');
 
-  // Locked account shows Suspended
+  // Locked account shows User Suspended
   const lockedHero = computeAccountHeroStatus({ is_suspended: true });
   assert.equal(lockedHero.status, 'suspended');
-  assert.equal(lockedHero.label, 'Suspended');
+  assert.equal(lockedHero.label, 'User Suspended');
   assert.equal(lockedHero.tone, 'red');
 
   // Counts only individually suspended websites

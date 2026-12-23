@@ -160,16 +160,26 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
     setStatusNote(null);
     try {
       const nextSuspended = !accountSuspended;
-      const { error } = await supabase
+      const { error: profileError } = await supabase
         .from('profiles')
         .update({ is_suspended: nextSuspended })
         .eq('id', business.id);
-      if (error) throw error;
+      if (profileError) throw profileError;
+
+      if (websites.length > 0) {
+        const { error: sitesError } = await supabase
+          .from('websites')
+          .update({ is_suspended: nextSuspended })
+          .eq('owner_id', business.user_id);
+        if (sitesError) throw sitesError;
+      }
+
       await onUpdated();
+      setSelectedIds([]);
       setStatusNote(
         nextSuspended
-          ? 'Entire business account locked.'
-          : 'Business account access restored.',
+          ? 'User account and all websites suspended.'
+          : 'User account and websites restored.',
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not update business account.');
@@ -254,6 +264,19 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
             </div>
           )}
 
+          {accountSuspended && (
+            <div className="rounded-2xl border border-[#FF3B30]/35 bg-[#FFF2F2] px-3.5 py-3 flex items-start gap-2.5 text-[13px] text-[#991B1B]">
+              <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#FF3B30]" />
+              <div>
+                <p className="font-semibold text-[#991B1B]">User Account Suspended</p>
+                <p className="mt-0.5 text-[12px] text-[#B91C1C]">
+                  All websites under this user are automatically suspended. Click{' '}
+                  <strong className="font-semibold">Restore Account</strong> below to unlock the user and reactivate their websites.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Websites checklist card */}
           <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
             <div className="px-4 py-3 border-b border-[#E5E5EA] flex items-center justify-between gap-2">
@@ -262,10 +285,12 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
                   Websites ({websites.length})
                 </h3>
                 <p className="text-[12px] text-[#6B7280]">
-                  Tick websites below to suspend or restore individually.
+                  {accountSuspended
+                    ? 'All websites are suspended because this user account is locked.'
+                    : 'Tick websites below to suspend or restore individually.'}
                 </p>
               </div>
-              {selectedIds.length > 0 && (
+              {selectedIds.length > 0 && !accountSuspended && (
                 <span className="rounded-lg bg-[#007AFF]/10 px-2.5 py-1 text-[12px] font-semibold text-[#007AFF] tabular-nums">
                   {selectedIds.length} selected
                 </span>
@@ -285,6 +310,7 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
             ) : (
               <div className="divide-y divide-[#E5E5EA]">
                 {/* Select All row */}
+                {!accountSuspended && (
                 <button
                   type="button"
                   role="checkbox"
@@ -315,10 +341,11 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
                     {allSelected ? 'Clear' : 'All'}
                   </span>
                 </button>
+                )}
 
                 {/* Website rows */}
                 {websites.map((site) => {
-                  const checked = selectedIds.includes(site.id);
+                  const checked = !accountSuspended && selectedIds.includes(site.id);
                   const effectivelySuspended = Boolean(site.is_suspended || accountSuspended);
                   return (
                     <div
@@ -335,19 +362,26 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
                         type="button"
                         role="checkbox"
                         aria-checked={checked}
+                        disabled={accountSuspended}
                         onClick={() => handleToggleOne(site.id)}
-                        className="flex flex-1 items-center gap-3 min-w-0 text-left"
+                        className="flex flex-1 items-center gap-3 min-w-0 text-left disabled:cursor-not-allowed"
                       >
                         <span
                           className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                            checked
+                            accountSuspended
+                              ? 'bg-[#FF3B30]/15 border-[#FF3B30]/40 text-[#FF3B30]'
+                              : checked
                               ? site.is_suspended
                                 ? 'bg-[#34C759] border-[#34C759] text-white'
                                 : 'bg-[#FF3B30] border-[#FF3B30] text-white'
                               : 'bg-white border-[#C7C7CC] text-transparent'
                           }`}
                         >
-                          <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                          {accountSuspended ? (
+                            <Lock className="w-3 h-3" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                          )}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
@@ -358,8 +392,10 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
                             >
                               {site.name || site.slug}
                             </span>
-                            {effectivelySuspended ? (
-                              <Badge tone="red">Suspended</Badge>
+                            {accountSuspended ? (
+                              <Badge tone="red">User Suspended</Badge>
+                            ) : site.is_suspended ? (
+                              <Badge tone="red">Site Suspended</Badge>
                             ) : site.status === 'live' ? (
                               <Badge tone="green">Live</Badge>
                             ) : (
@@ -412,8 +448,8 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
               </div>
               <p className="mt-0.5 text-[12px] text-[#6B7280] leading-[1.4]">
                 {accountSuspended
-                  ? 'Account login to Dashboard is currently blocked.'
-                  : 'Lock the entire dashboard account across all websites.'}
+                  ? 'User account & all websites are currently suspended.'
+                  : 'Suspend the user account and all of their websites.'}
               </p>
             </div>
             <button
@@ -430,13 +466,13 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
                 ? 'Saving...'
                 : accountSuspended
                 ? 'Restore Account'
-                : 'Lock Account'}
+                : 'Suspend User'}
             </button>
           </section>
         </div>
 
         {/* Sticky Footer */}
-        {websites.length > 0 && (
+        {websites.length > 0 && !accountSuspended && (
           <div className="bg-white border-t border-[#E5E5EA] px-5 py-3.5 flex flex-col sm:flex-row gap-2.5">
             {toUnsuspendIds.length > 0 && (
               <button
