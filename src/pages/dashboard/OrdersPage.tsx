@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Ticket,
   Globe,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { StorageService } from '../../lib/storage';
@@ -217,6 +218,16 @@ export const OrdersPage: React.FC = () => {
                               Token #{bookingToken}
                             </span>
                           )}
+                          {(() => {
+                            const match = (order.notes || '').match(/\b(Table\s*#?\s*[0-9a-zA-Z-]+|Takeaway)\b/i);
+                            if (!match) return null;
+                            return (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#8F471F] bg-[#C26D3A]/12 border border-[#C26D3A]/25 px-2 py-0.5 rounded-md tabular-nums">
+                                <UtensilsCrossed className="w-3 h-3" />
+                                {match[1]}
+                              </span>
+                            );
+                          })()}
                           <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                             {order.customer_name}
                           </span>

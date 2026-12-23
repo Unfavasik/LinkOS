@@ -80,6 +80,7 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   'ios-fitness-glass': '/images/cards/gym.webp',
   // Editorial Creative Studio Series
   'lumina-photo-studio': '/images/lumina/hero.webp',
+  'roast-hearth-cafe': '/images/roast-cafe/hero.webp',
 };
 
 const CATEGORY_FALLBACKS: Record<string, string> = {

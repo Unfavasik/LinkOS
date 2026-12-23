@@ -26,6 +26,7 @@ export type TemplateLayout =
   | 'cafe' | 'garage' | 'godi' | 'salon'
   | 'clothing-rail'
   | 'photo-studio'
+  | 'table-cafe'
   | 'ios-clinic' | 'ios-boutique' | 'ios-estate' | 'ios-studio' | 'ios-fitness';
 
 export interface PageTemplate {
@@ -242,6 +243,22 @@ const BASE_TEMPLATES: PageTemplate[] = [
     is_pro: false,
     cover_url: '/images/lumina/hero.webp',
     preview_url: '/images/lumina/wedding.webp',
+  },
+  {
+    id: 'roast-hearth-cafe',
+    name: 'Roast & Hearth Table QR Café',
+    category: 'Food & Cafe',
+    description: 'Full-stack café ordering website with per-table QR codes (?table=1..N) — guests scan at the table, browse animated category tabs, add to cart, and send orders directly to your dashboard with their exact table number.',
+    tags: ['cafe', 'table qr', 'menu', 'cart', 'ordering', 'Hot', 'New'],
+    theme: 'neutral',
+    accent_color: '#C26D3A',
+    button_style: 'pill',
+    font_family: 'playfair',
+    layout: 'table-cafe',
+    popularity: 100,
+    is_pro: false,
+    cover_url: '/images/roast-cafe/hero.webp',
+    preview_url: '/images/roast-cafe/latte.webp',
   },
 ];
 

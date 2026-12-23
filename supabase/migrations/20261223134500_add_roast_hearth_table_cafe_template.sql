@@ -1,0 +1,51 @@
+-- Seed the full-stack Table QR Café template: Roast & Hearth Table QR Café
+insert into public.templates (
+  id,
+  name,
+  category,
+  description,
+  tags,
+  theme,
+  accent_color,
+  button_style,
+  font_family,
+  layout,
+  popularity,
+  is_pro,
+  is_active,
+  cover_url,
+  preview_url
+)
+values (
+  'roast-hearth-cafe',
+  'Roast & Hearth Table QR Café',
+  'Food & Cafe',
+  'Full-stack café ordering website with per-table QR codes (?table=1..N) — guests scan at the table, browse animated category tabs, add to cart, and send orders directly to your dashboard with their exact table number.',
+  '["cafe","table qr","menu","cart","ordering","Hot","New"]'::jsonb,
+  'neutral',
+  '#C26D3A',
+  'pill',
+  'playfair',
+  'table-cafe',
+  100,
+  false,
+  true,
+  '/images/roast-cafe/hero.webp',
+  '/images/roast-cafe/latte.webp'
+)
+on conflict (id) do update set
+  name = excluded.name,
+  category = excluded.category,
+  description = excluded.description,
+  tags = excluded.tags,
+  theme = excluded.theme,
+  accent_color = excluded.accent_color,
+  button_style = excluded.button_style,
+  font_family = excluded.font_family,
+  layout = excluded.layout,
+  popularity = excluded.popularity,
+  is_pro = excluded.is_pro,
+  is_active = excluded.is_active,
+  cover_url = excluded.cover_url,
+  preview_url = excluded.preview_url,
+  updated_at = now();
