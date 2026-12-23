@@ -97,7 +97,11 @@ const WebsiteCard: React.FC<{
   const handleConfirmDelete = async () => {
     setDeleting(true);
     try {
-      await deleteWebsite(site.id);
+      const ok = await deleteWebsite(site.id);
+      if (!ok) {
+        iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
+        return;
+      }
       iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
       onChanged();
     } catch {
@@ -352,7 +356,11 @@ const WebsiteCard: React.FC<{
                     setMenuOpen(false);
                     const nextStatus = site.status === 'live' ? 'draft' : 'live';
                     try {
-                      await setWebsiteStatus(site.id, nextStatus);
+                      const ok = await setWebsiteStatus(site.id, nextStatus);
+                      if (!ok) {
+                        iosToast.error('Update Failed', 'Could not update website status.');
+                        return;
+                      }
                       if (nextStatus === 'live') {
                         iosToast.published('Website Published', `"${site.name}" is now live.`);
                       } else {

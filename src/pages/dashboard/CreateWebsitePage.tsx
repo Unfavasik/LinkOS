@@ -217,7 +217,19 @@ export const CreateWebsitePage: React.FC = () => {
     setSearchParams(nextParams, { replace: true });
 
     const alreadyUsed = existingByTemplate.has(picked.id);
-    if (!alreadyUsed && atWebsiteLimit) return;
+    if (!alreadyUsed && atWebsiteLimit) {
+      planDrawer.open({
+        title: `You’ve reached your ${entitlements.planName} plan website limit`,
+        description: `Your ${entitlements.planName} plan includes up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Upgrade your plan to launch a website with ${picked.name}.`,
+        currentPlan: entitlements.planId,
+        requiredPlan: upgradeTarget === 'starter' ? 'starter' : 'pro',
+        highlights: ['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'Instant publishing'],
+        templateName: picked.name,
+        templateId: picked.id,
+        source: 'create-website-query-limit',
+      });
+      return;
+    }
     if (!alreadyUsed && isProTemplate(picked) && !entitlements.canUsePremiumTemplates) {
       setPaywallTemplate(picked);
       return;
@@ -232,6 +244,10 @@ export const CreateWebsitePage: React.FC = () => {
     mergedTemplates,
     existingByTemplate,
     atWebsiteLimit,
+    upgradeTarget,
+    entitlements.planName,
+    entitlements.planId,
+    entitlements.websiteLimit,
     entitlements.canUsePremiumTemplates,
   ]);
 

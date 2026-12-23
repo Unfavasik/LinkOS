@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { StorageService } from '../../lib/storage';
 import { fetchMyWebsites } from '../../lib/websites';
 import { Profile } from '../../types';
@@ -40,6 +41,14 @@ import {
   type AccountDeletionRequest,
 } from '../../lib/accountDeletion';
 
+interface WebsiteDomainRow {
+  id: string;
+  website_id: string;
+  domain: string;
+  verified: boolean;
+  status: string;
+}
+
 export const SettingsPage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
     profile: Profile | null;
@@ -52,21 +61,64 @@ export const SettingsPage: React.FC = () => {
   const [username, setUsername] = useState(profile?.username || '');
   const [usernameStatus, setUsernameStatus] = useState<'same' | 'short' | 'checking' | 'free' | 'taken'>('same');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
+  const [savingUsername, setSavingUsername] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // Custom domain preview
-  const [customDomain, setCustomDomain] = useState('anantseatcovers.in');
+  // Custom domain (backed by public.website_domains)
+  const [selectedWebsiteId, setSelectedWebsiteId] = useState('');
+  const [customDomain, setCustomDomain] = useState('');
+  const [existingDomainRow, setExistingDomainRow] = useState<WebsiteDomainRow | null>(null);
+  const [domainSaving, setDomainSaving] = useState(false);
+  const [domainError, setDomainError] = useState<string | null>(null);
   const [domainNotice, setDomainNotice] = useState<string | null>(null);
   const [deletionReq, setDeletionReq] = useState<AccountDeletionRequest | null>(null);
   const [brandingSaving, setBrandingSaving] = useState(false);
   const [brandingSaved, setBrandingSaved] = useState(false);
+  const [brandingError, setBrandingError] = useState<string | null>(null);
 
   const isBrandingShown = shouldShowLinkosBranding(profile, entitlements);
+
+  useEffect(() => {
+    if (!selectedWebsiteId && myWebsites.length > 0) {
+      setSelectedWebsiteId(myWebsites[0].id);
+    }
+  }, [myWebsites, selectedWebsiteId]);
+
+  useEffect(() => {
+    let alive = true;
+    async function loadDomain() {
+      if (!isSupabaseConfigured || !supabase || !selectedWebsiteId || !entitlements.canUseExternalDomain) {
+        if (alive) setExistingDomainRow(null);
+        return;
+      }
+      const { data, error } = await supabase
+        .from('website_domains')
+        .select('id, website_id, domain, verified, status')
+        .eq('website_id', selectedWebsiteId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!alive) return;
+      if (!error && data) {
+        const row = data as WebsiteDomainRow;
+        setExistingDomainRow(row);
+        setCustomDomain(row.domain || '');
+      } else {
+        setExistingDomainRow(null);
+        setCustomDomain('');
+      }
+    }
+    void loadDomain();
+    return () => {
+      alive = false;
+    };
+  }, [selectedWebsiteId, entitlements.canUseExternalDomain]);
 
   const handleToggleBranding = async (nextShow: boolean) => {
     if (!profile || !entitlements.canRemoveBranding || brandingSaving) return;
     setBrandingSaving(true);
+    setBrandingError(null);
     try {
       const updated = await StorageService.saveProfile({
         ...profile,
@@ -74,7 +126,12 @@ export const SettingsPage: React.FC = () => {
       });
       setProfile(updated);
       setBrandingSaved(true);
+      iosToast.saved('Branding Updated', nextShow ? 'Linkos branding is now visible.' : 'Linkos branding is now hidden.');
       setTimeout(() => setBrandingSaved(false), 2000);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not update branding preference.';
+      setBrandingError(msg);
+      iosToast.error('Update Failed', msg);
     } finally {
       setBrandingSaving(false);
     }
@@ -156,11 +213,13 @@ export const SettingsPage: React.FC = () => {
     if (
       !profile ||
       !clean ||
+      savingUsername ||
       usernameStatus !== 'free' ||
       !entitlements.canUseCustomDomain
     ) {
       return;
     }
+    setSavingUsername(true);
     setSaveError(null);
     try {
       const updated = await StorageService.saveProfile({ ...profile, username: clean });
@@ -179,13 +238,83 @@ export const SettingsPage: React.FC = () => {
         setSaveError(err.message);
         iosToast.error('Username Unavailable', err.message);
       } else {
-        setSaveError('Could not update your page URL. Please try again.');
-        iosToast.error('Save Failed', 'Could not update your page URL.');
+        const msg = err instanceof Error ? err.message : 'Could not update your page URL. Please try again.';
+        setSaveError(msg);
+        iosToast.error('Save Failed', msg);
       }
+    } finally {
+      setSavingUsername(false);
+    }
+  };
+
+  const handleConnectDomain = async () => {
+    if (!entitlements.canUseExternalDomain) {
+      planDrawer.openForFeature('external_domain', {
+        currentPlan: entitlements.planId,
+        source: 'settings-custom-domain',
+      });
+      return;
+    }
+    const cleanDomain = customDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (!cleanDomain || !cleanDomain.includes('.')) {
+      setDomainError('Please enter a valid domain name (for example, yourbusiness.com).');
+      return;
+    }
+    if (!selectedWebsiteId) {
+      setDomainError('Create a website first before connecting a custom domain.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setDomainError('Custom domains require a live backend connection.');
+      return;
+    }
+    setDomainSaving(true);
+    setDomainError(null);
+    setDomainNotice(null);
+    try {
+      const res = existingDomainRow
+        ? await supabase
+            .from('website_domains')
+            .update({ domain: cleanDomain })
+            .eq('id', existingDomainRow.id)
+            .select('id, website_id, domain, verified, status')
+            .single()
+        : await supabase
+            .from('website_domains')
+            .insert({ website_id: selectedWebsiteId, domain: cleanDomain })
+            .select('id, website_id, domain, verified, status')
+            .single();
+      if (res.error) {
+        if (res.error.code === '23505') {
+          throw new Error('This domain is already connected to another website.');
+        }
+        if (res.error.code === 'P0001' && res.error.message) {
+          throw new Error(res.error.message);
+        }
+        throw new Error(res.error.message || 'Could not save custom domain.');
+      }
+      if (res.data) {
+        const saved = res.data as WebsiteDomainRow;
+        setExistingDomainRow(saved);
+        setCustomDomain(saved.domain);
+        setDomainNotice(
+          saved.verified
+            ? `${saved.domain} is connected and verified.`
+            : `${saved.domain} saved. Point your DNS CNAME record to ${getConfiguredPlatformHost()} for verification.`,
+        );
+        iosToast.saved('Domain Saved', `${saved.domain} (${saved.status || 'pending'})`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not connect custom domain.';
+      setDomainError(msg);
+      iosToast.error('Domain Error', msg);
+    } finally {
+      setDomainSaving(false);
     }
   };
 
   const handleResetDemo = () => {
+    if (isSupabaseConfigured) return;
     if (
       window.confirm(
         'Reset to standard demo data? This will restore Urban Brew Café initial demo state.'
@@ -294,16 +423,19 @@ export const SettingsPage: React.FC = () => {
                   </h2>
                   <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FF9500]">
                     <Crown className="w-3.5 h-3.5" />
-                    Pro control
+                    Starter &amp; Pro
                   </span>
                 </div>
                 <p className="text-[13px] text-[#6B7280] mt-0.5">
                   {!entitlements.canRemoveBranding
-                    ? '“Powered by Linkos” is shown at the bottom of your templates. Upgrade to Pro to hide it.'
+                    ? '“Powered by Linkos” is shown at the bottom of your templates. Upgrade to Starter or Pro to hide it.'
                     : isBrandingShown
                     ? '“Powered by Linkos” is currently shown at the bottom of your website.'
                     : '“Powered by Linkos” is currently hidden on your website.'}
                 </p>
+                {brandingError && (
+                  <p className="mt-1.5 text-[12.5px] font-medium text-[#FF3B30]">{brandingError}</p>
+                )}
               </div>
             </div>
 
@@ -415,7 +547,7 @@ export const SettingsPage: React.FC = () => {
               <input
                 type="text"
                 value={username}
-                disabled={!entitlements.canUseCustomDomain}
+                disabled={!entitlements.canUseCustomDomain || savingUsername}
                 onChange={(e) => handleUsernameChange(e.target.value)}
                 className="flex-1 min-w-0 px-3.5 py-2.5 text-[14px] font-mono font-medium text-[#1C1C1E] outline-hidden bg-transparent disabled:cursor-not-allowed"
               />
@@ -481,11 +613,12 @@ export const SettingsPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="md"
-                label="Update URL"
-                icon={<Save className="w-4 h-4" />}
+                label={savingUsername ? 'Updating...' : 'Update URL'}
+                icon={savingUsername ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 isDisabled={
                   !entitlements.canUseCustomDomain ||
-                  usernameStatus !== 'free'
+                  usernameStatus !== 'free' ||
+                  savingUsername
                 }
                 onClick={handleSaveUsername}
               />
@@ -527,14 +660,47 @@ export const SettingsPage: React.FC = () => {
             )}
 
             <div className="max-w-md space-y-3">
+              {entitlements.canUseExternalDomain && myWebsites.length > 1 && (
+                <select
+                  aria-label="Select website for custom domain"
+                  value={selectedWebsiteId}
+                  onChange={(e) => {
+                    setSelectedWebsiteId(e.target.value);
+                    setDomainError(null);
+                    setDomainNotice(null);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl bg-white focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden"
+                >
+                  {myWebsites.map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.name} (/{site.slug})
+                    </option>
+                  ))}
+                </select>
+              )}
+
               <input
                 type="text"
                 value={customDomain}
-                disabled={!entitlements.canUseExternalDomain}
-                onChange={(e) => setCustomDomain(e.target.value)}
+                disabled={!entitlements.canUseExternalDomain || domainSaving}
+                onChange={(e) => {
+                  setCustomDomain(e.target.value);
+                  setDomainError(null);
+                }}
                 placeholder="yourbusiness.com"
                 className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white disabled:bg-[#F2F2F7] disabled:opacity-70 disabled:cursor-not-allowed"
               />
+
+              {existingDomainRow && (
+                <p className="text-[12.5px] text-[#6B7280]">
+                  Current binding:{' '}
+                  <span className="font-mono font-medium text-[#1C1C1E]">{existingDomainRow.domain}</span>{' '}
+                  ·{' '}
+                  <span className={existingDomainRow.verified ? 'text-[#34C759] font-semibold' : 'text-[#FF9500] font-semibold'}>
+                    {existingDomainRow.verified ? 'Verified' : existingDomainRow.status || 'Pending verification'}
+                  </span>
+                </p>
+              )}
 
               <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] text-[13px] space-y-1.5">
                 <div className="text-[#6B7280] font-medium text-[12px]">
@@ -549,20 +715,31 @@ export const SettingsPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="md"
-                label={entitlements.canUseExternalDomain ? 'Connect Custom Domain' : 'Unlock Custom Domain'}
-                icon={entitlements.canUseExternalDomain ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                onClick={() => {
-                  if (!entitlements.canUseExternalDomain) {
-                    planDrawer.openForFeature('external_domain', {
-                      currentPlan: entitlements.planId,
-                      source: 'settings-custom-domain',
-                    });
-                    return;
-                  }
-                  setDomainNotice(`DNS verification queued for ${customDomain.trim() || 'your domain'}.`);
-                  setTimeout(() => setDomainNotice(null), 3500);
-                }}
+                isDisabled={domainSaving}
+                label={
+                  !entitlements.canUseExternalDomain
+                    ? 'Unlock Custom Domain'
+                    : domainSaving
+                    ? 'Saving...'
+                    : existingDomainRow
+                    ? 'Update Custom Domain'
+                    : 'Connect Custom Domain'
+                }
+                icon={
+                  domainSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : entitlements.canUseExternalDomain ? (
+                    <Globe className="w-4 h-4" />
+                  ) : (
+                    <Lock className="w-4 h-4" />
+                  )
+                }
+                onClick={handleConnectDomain}
               />
+
+              {domainError && (
+                <p className="text-[13px] font-medium text-[#FF3B30]">{domainError}</p>
+              )}
 
               {domainNotice && (
                 <p className="text-[13px] font-medium text-[#007AFF]">
@@ -583,32 +760,34 @@ export const SettingsPage: React.FC = () => {
       </div>
       </ScrollReveal>
 
-      {/* 3. Reset Demo Data */}
-      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
-        <div className="bg-white p-5 rounded-2xl border border-[#FF3B30]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <IosIcon icon={RotateCcw} color="red" size="row" />
-            <div>
-              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                Reset Demo Business Data
-              </h3>
-              <p className="text-[13px] text-[#6B7280] mt-0.5">
-                Restore sample products, reviews, and test leads for Urban Brew Café.
-              </p>
+      {/* 3. Reset Demo Data (local/offline dev only — never shown against live Supabase) */}
+      {!isSupabaseConfigured && (
+        <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+          <div className="bg-white p-5 rounded-2xl border border-[#FF3B30]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <IosIcon icon={RotateCcw} color="red" size="row" />
+              <div>
+                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Reset Demo Business Data
+                </h3>
+                <p className="text-[13px] text-[#6B7280] mt-0.5">
+                  Restore sample products, reviews, and test leads for Urban Brew Café.
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0">
+              <Button
+                variant="destructive"
+                size="md"
+                label="Reset Demo"
+                icon={<RotateCcw className="w-4 h-4" />}
+                onClick={handleResetDemo}
+              />
             </div>
           </div>
-
-          <div className="shrink-0">
-            <Button
-              variant="destructive"
-              size="md"
-              label="Reset Demo"
-              icon={<RotateCcw className="w-4 h-4" />}
-              onClick={handleResetDemo}
-            />
-          </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 4. Delete Account (7-Day Permanent Deletion) */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">

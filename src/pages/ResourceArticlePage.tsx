@@ -4,7 +4,6 @@ import { Link, useParams, Navigate } from 'react-router-dom';
 import {
   ChevronRight,
   CheckCircle2,
-  PlayCircle,
 } from 'lucide-react';
 import { RESOURCE_ARTICLES, type ArticleStep } from '../data/resources';
 import { MobileTabBar } from '../components/common/MobileTabBar';
@@ -101,9 +100,9 @@ export const ResourceArticlePage: React.FC = () => {
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] flex-wrap">
           <Link to="/resources" className="text-[#007AFF] hover:underline font-medium">Resources</Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
-          <span className="text-[#6B7280] font-medium">Guides</span>
+          <Link to="/resources/guides" className="text-[#007AFF] hover:underline font-medium">Guides</Link>
           <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
-          <span className="text-[#1C1C1E] font-medium">Create Your First Page</span>
+          <span className="text-[#1C1C1E] font-medium truncate max-w-[220px]">{article.title}</span>
         </nav>
 
         <article className="mt-4 rounded-2xl border border-[#E5E5EA] bg-white p-5 sm:p-7">
@@ -141,18 +140,6 @@ export const ResourceArticlePage: React.FC = () => {
               </ul>
             </section>
           </ScrollReveal>
-
-          {article.video && (
-            <ScrollReveal direction="down" distance={28} amount={0.14}>
-              <button
-                type="button"
-                className="mt-6 w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] transition-colors flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
-              >
-                <PlayCircle className="w-5 h-5 text-white" aria-hidden="true" />
-                {article.video}
-              </button>
-            </ScrollReveal>
-          )}
 
           <hr className="mt-8 border-[#E5E5EA]" />
 

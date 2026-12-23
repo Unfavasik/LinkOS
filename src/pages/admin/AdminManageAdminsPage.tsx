@@ -89,7 +89,7 @@ export const AdminManageAdminsPage: React.FC = () => {
     const inviterId = StorageService.getActiveUser()?.id || 'root_admin';
 
     // Insert directly into admins table so they have instant access
-    await supabase!
+    const { error: upsertErr } = await supabase!
       .from('admins')
       .upsert(
         {
@@ -101,6 +101,12 @@ export const AdminManageAdminsPage: React.FC = () => {
         },
         { onConflict: 'email' }
       );
+
+    if (upsertErr) {
+      setInviting(false);
+      setFormError(upsertErr.message || 'Could not add this admin. Please try again.');
+      return;
+    }
 
     // Also record invite for audit (non-blocking on failure)
     try {
@@ -136,6 +142,11 @@ export const AdminManageAdminsPage: React.FC = () => {
   };
 
   const removeAdmin = async (admin: AdminRecord) => {
+    if (admin.role === 'owner') {
+      setError('The owner account cannot be removed.');
+      return;
+    }
+    if (!window.confirm(`Remove admin access for ${admin.email}?`)) return;
     setError('');
     const { error: delErr } = await supabase!.from('admins').delete().eq('id', admin.id);
     if (delErr) setError(delErr.message);

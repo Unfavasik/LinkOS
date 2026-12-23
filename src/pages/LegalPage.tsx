@@ -480,7 +480,7 @@ const BANNER_CLASS_BY_COLOR: Partial<Record<IosIconColor, string>> = {
 };
 
 export const LegalPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
 
   const resolvePolicyParam = useCallback(() => {
@@ -592,17 +592,14 @@ export const LegalPage: React.FC = () => {
   const prevPolicy = activeIndex > 0 ? POLICIES[activeIndex - 1] : null;
   const nextPolicy = activeIndex < POLICIES.length - 1 ? POLICIES[activeIndex + 1] : null;
 
-  const handleSelectPolicy = useCallback((id: string) => {
-    setActiveId(id);
-    setSearchQuery('');
-    // Update URL silently without triggering a full React Router reconciliation cycle
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.set('policy', id);
-      url.hash = '';
-      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-    }
-  }, []);
+  const handleSelectPolicy = useCallback(
+    (id: string) => {
+      setActiveId(id);
+      setSearchQuery('');
+      setSearchParams({ policy: id }, { replace: true });
+    },
+    [setSearchParams],
+  );
 
   const handleCopyUrl = (sectionId?: string) => {
     if (typeof window === 'undefined') return;

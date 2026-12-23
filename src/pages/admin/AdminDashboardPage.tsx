@@ -18,7 +18,6 @@ import {
   Store,
   FileText,
   CreditCard,
-  Plus,
   ArrowRight,
   ChevronRight,
   TrendingUp,
@@ -39,7 +38,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { StorageService } from '../../lib/storage';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
-import { getEffectiveRole } from '../../lib/supportMode';
+import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
@@ -64,6 +63,7 @@ interface AdminStats {
   totalBusinesses: number;
   totalPages: number;
   totalRevenue: number;
+  planCounts: { free: number; pro: number; starter: number; other: number };
   live: boolean;
 }
 
@@ -74,6 +74,7 @@ const DEMO_STATS: AdminStats = {
   totalBusinesses: 3892,
   totalPages: 5721,
   totalRevenue: 124580,
+  planCounts: { free: 62, pro: 26, starter: 10, other: 2 },
   live: false,
 };
 
@@ -81,7 +82,7 @@ async function fetchStats(): Promise<AdminStats> {
   if (!isSupabaseConfigured || !supabase) return DEMO_STATS;
   try {
     const [profilesRes, accountsRes, websitesRes, ordersRes] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('profiles').select('plan', { count: 'exact' }).limit(5000),
       supabase.from('user_profiles').select('user_id', { count: 'exact', head: true }),
       supabase.from('websites').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('total_amount'),
@@ -90,11 +91,20 @@ async function fetchStats(): Promise<AdminStats> {
     const totalUsers = accountsRes.count ?? 0;
     const totalPages = websitesRes.count ?? 0;
     const totalRevenue = (ordersRes.data ?? []).reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    const planCounts = { free: 0, pro: 0, starter: 0, other: 0 };
+    for (const p of profilesRes.data ?? []) {
+      const plan = String(p.plan || 'free').toLowerCase();
+      if (plan === 'pro') planCounts.pro += 1;
+      else if (plan === 'starter') planCounts.starter += 1;
+      else if (plan === 'free') planCounts.free += 1;
+      else planCounts.other += 1;
+    }
     return {
       totalUsers,
       totalBusinesses,
       totalPages,
       totalRevenue,
+      planCounts,
       live: true,
     };
   } catch {
@@ -123,27 +133,29 @@ interface SupportStats {
   live: boolean;
 }
 
-const DEMO_SUPPORT_STATS: SupportStats = { totalInquiries: 342, newThisWeek: 28, withContact: 291, live: false };
+const DEMO_SUPPORT_STATS: SupportStats = { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: false };
 
 async function fetchSupportStats(): Promise<SupportStats> {
   if (!isSupabaseConfigured || !supabase) return DEMO_SUPPORT_STATS;
   try {
-    const { data, count } = await supabase
-      .from('customers')
-      .select('phone, email, created_at', { count: 'exact' })
+    const { data, count, error } = await supabase
+      .from('support_tickets')
+      .select('status, email, created_at', { count: 'exact' })
       .order('created_at', { ascending: false })
       .limit(500);
-    const rows = (data as { phone: string | null; email: string | null; created_at: string }[]) ?? [];
-    if (!count) return DEMO_SUPPORT_STATS;
+    if (error) return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: false };
+    const rows = (data as { status: string | null; email: string | null; created_at: string }[]) ?? [];
+    if (!count) return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: true };
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const openRows = rows.filter((r) => r.status !== 'resolved' && r.status !== 'closed');
     return {
-      totalInquiries: count,
+      totalInquiries: openRows.length,
       newThisWeek: rows.filter((r) => new Date(r.created_at).getTime() >= weekAgo).length,
-      withContact: rows.filter((r) => r.phone || r.email).length,
+      withContact: rows.filter((r) => Boolean(r.email)).length,
       live: true,
     };
   } catch {
-    return DEMO_SUPPORT_STATS;
+    return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: false };
   }
 }
 
@@ -277,6 +289,7 @@ const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
 
 export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  useSupportModeActive();
   const { data: stats } = useSWR<AdminStats>('admin-stats', fetchStats, { refreshInterval: 60_000 });
   const { data: businesses } = useSWR<BusinessRow[]>('admin-businesses', fetchBusinesses, { refreshInterval: 60_000 });
   const role = getEffectiveRole(getCachedAdmin()?.role);
@@ -290,7 +303,19 @@ export const AdminDashboardPage: React.FC = () => {
 
   const s = stats ?? DEMO_STATS;
   const sup = supportStats ?? DEMO_SUPPORT_STATS;
-  const rows = businesses && businesses.length > 0 ? businesses : DEMO_BUSINESSES;
+  const rows = s.live ? (businesses ?? []) : (businesses && businesses.length > 0 ? businesses : DEMO_BUSINESSES);
+  const planChartData = useMemo(() => {
+    if (!s.live) return PLAN_DATA;
+    const total = s.planCounts.free + s.planCounts.pro + s.planCounts.starter + s.planCounts.other;
+    if (total === 0) return [];
+    const pct = (n: number) => Math.round((n / total) * 100);
+    return [
+      { name: 'Free', value: pct(s.planCounts.free), color: '#007AFF' },
+      { name: 'Pro', value: pct(s.planCounts.pro), color: '#AF52DE' },
+      { name: 'Starter', value: pct(s.planCounts.starter), color: '#34C759' },
+      { name: 'Others', value: pct(s.planCounts.other), color: '#8E8E93' },
+    ].filter((p) => p.value > 0);
+  }, [s.live, s.planCounts]);
 
   const adminName = useMemo(() => {
     const raw = StorageService.getActiveUser()?.email?.split('@')[0] || 'Admin';
@@ -358,8 +383,8 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => navigate('/admin/businesses')}
                 className="flex items-center gap-2 h-11 px-5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
               >
-                <Plus className="w-4 h-4 text-white" aria-hidden="true" />
-                Add New Business
+                View Businesses
+                <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -370,13 +395,13 @@ export const AdminDashboardPage: React.FC = () => {
       {role === 'support' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <ScrollReveal direction="down" distance={26} delay={0} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={LifeBuoy} iconColor="blue" label="Open Inquiries" value={nf.format(sup.totalInquiries)} delta="Live" deltaNote="customer ticket queue" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+            <StatCard icon={LifeBuoy} iconColor="blue" label="Open Tickets" value={nf.format(sup.totalInquiries)} delta={sup.live ? 'Live' : '—'} deltaNote="support ticket queue" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={Inbox} iconColor="teal" label="New This Week" value={nf.format(sup.newThisWeek)} delta="+9%" deltaNote="vs last week" color="#30B0C7" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+            <StatCard icon={Inbox} iconColor="teal" label="New This Week" value={nf.format(sup.newThisWeek)} delta={sup.live ? 'Live' : '—'} deltaNote="last 7 days" color="#30B0C7" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={MessageSquare} iconColor="green" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="phone or email on file" color="#34C759" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+            <StatCard icon={MessageSquare} iconColor="green" label="With Contact Info" value={nf.format(sup.withContact)} delta="Reachable" deltaNote="email on file" color="#34C759" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.15} amount={0.1} margin="0px 0px 0px 0px">
             <StatCard icon={Users} iconColor="purple" label="User Lookup" value="Search" delta="Basic view" deltaNote="email-based lookup" color="#AF52DE" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
@@ -385,17 +410,17 @@ export const AdminDashboardPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <ScrollReveal direction="down" distance={26} delay={0} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={Users} iconColor="blue" label="Total Users" value={nf.format(s.totalUsers)} delta="+12%" deltaNote="+1,340 this month" color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
+            <StatCard icon={Users} iconColor="blue" label="Total Users" value={nf.format(s.totalUsers)} delta={s.live ? 'Live' : '+12%'} deltaNote={s.live ? 'registered accounts' : '+1,340 this month'} color="#007AFF" spark={[3, 4, 3.5, 5, 4.5, 6, 7]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={Store} iconColor="purple" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta="+18%" deltaNote="+600 this month" color="#AF52DE" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
+            <StatCard icon={Store} iconColor="purple" label="Total Businesses" value={nf.format(s.totalBusinesses)} delta={s.live ? 'Live' : '+18%'} deltaNote={s.live ? 'business profiles' : '+600 this month'} color="#AF52DE" spark={[2, 3, 2.8, 4, 3.6, 5, 6]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
-            <StatCard icon={FileText} iconColor="teal" label="Total Pages" value={nf.format(s.totalPages)} delta="+22%" deltaNote="+1,020 this month" color="#30B0C7" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
+            <StatCard icon={FileText} iconColor="teal" label="Total Pages" value={nf.format(s.totalPages)} delta={s.live ? 'Live' : '+22%'} deltaNote={s.live ? 'created websites' : '+1,020 this month'} color="#30B0C7" spark={[2, 2.6, 3, 2.8, 4, 4.6, 5.4]} />
           </ScrollReveal>
           <ScrollReveal direction="down" distance={26} delay={0.15} amount={0.1} margin="0px 0px 0px 0px">
             {can.viewRevenue(role) ? (
-              <StatCard icon={CreditCard} iconColor="green" label="Total Revenue" value={inr.format(s.totalRevenue)} delta="+28%" deltaNote="+₹27,400 this month" color="#34C759" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
+              <StatCard icon={CreditCard} iconColor="green" label="Storefront GMV" value={inr.format(s.totalRevenue)} delta={s.live ? 'Live' : '+28%'} deltaNote="storefront orders total" color="#34C759" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
             ) : (
               <StatCard icon={ClipboardList} iconColor="orange" label="Pending Issues" value="View" delta="Queue" deltaNote="orders & bookings" color="#FF9500" spark={[1.5, 2, 1.8, 2.6, 3, 3.8, 4.6]} />
             )}
@@ -413,7 +438,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {(
                   [
                     { icon: Search, color: 'blue' as IosIconColor, title: 'Look up a user', sub: 'Find account by email or name', to: '/admin/users' },
-                    { icon: Inbox, color: 'teal' as IosIconColor, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/inquiries' },
+                    { icon: Inbox, color: 'teal' as IosIconColor, title: 'Open ticket queue', sub: 'Reply, assign and resolve inquiries', to: '/admin/support' },
                     { icon: Store, color: 'purple' as IosIconColor, title: 'Preview a business page', sub: 'Check the public profile', to: '/admin/businesses' },
                   ] as const
                 ).map(({ icon, color, title, sub, to }) => (
@@ -459,52 +484,70 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
           {/* Views & Clicks */}
           <ScrollReveal direction="left" distance={34} amount={0.08} margin="0px 0px 0px 0px">
-            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Views and clicks chart">
+            <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full flex flex-col" aria-label="Views and clicks chart">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Views &amp; Clicks</h2>
-                <div className="flex items-center gap-4 mt-1.5">
-                  <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#007AFF]" aria-hidden="true" /> Page Views
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#AF52DE]" aria-hidden="true" /> Link Clicks
-                  </span>
-                </div>
+                {!s.live && (
+                  <div className="flex items-center gap-4 mt-1.5">
+                    <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#007AFF]" aria-hidden="true" /> Page Views
+                    </span>
+                    <span className="flex items-center gap-1.5 text-[13px] text-[#3C3C43]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#AF52DE]" aria-hidden="true" /> Link Clicks
+                    </span>
+                  </div>
+                )}
               </div>
-              <SegmentedControl
-                label="Chart date range"
-                value={range}
-                onChange={(val) => setRange((val as '7d' | '30d' | '90d') || '7d')}
-                size="sm"
-              >
-                <SegmentedControlItem value="7d" label="7 Days" />
-                <SegmentedControlItem value="30d" label="30 Days" />
-                <SegmentedControlItem value="90d" label="90 Days" />
-              </SegmentedControl>
+              {s.live ? (
+                <Link to="/admin/analytics" className="flex items-center gap-1 text-[13px] font-semibold text-[#007AFF] hover:underline">
+                  Open Analytics <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <SegmentedControl
+                  label="Chart date range"
+                  value={range}
+                  onChange={(val) => setRange((val as '7d' | '30d' | '90d') || '7d')}
+                  size="sm"
+                >
+                  <SegmentedControlItem value="7d" label="7 Days" />
+                  <SegmentedControlItem value="30d" label="30 Days" />
+                  <SegmentedControlItem value="90d" label="90 Days" />
+                </SegmentedControl>
+              )}
             </div>
-            <div className="mt-4 h-[240px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
-                  <defs>
-                    <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#007AFF" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="clicksFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#AF52DE" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#AF52DE" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} dy={8} />
-                  <YAxis tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(0,0,0,0.12)', strokeDasharray: '4 4' }} />
-                  <Area type="monotone" dataKey="views" name="views" stroke="#007AFF" strokeWidth={2.5} fill="url(#viewsFill)" dot={false} activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }} />
-                  <Area type="monotone" dataKey="clicks" name="clicks" stroke="#AF52DE" strokeWidth={2.5} fill="url(#clicksFill)" dot={false} activeDot={{ r: 4, fill: '#AF52DE', stroke: '#fff', strokeWidth: 2 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            {s.live ? (
+              <div className="mt-4 flex-1 min-h-[200px] rounded-xl border border-dashed border-[#E5E5EA] bg-[#F9F9FB] flex flex-col items-center justify-center p-6 text-center">
+                <BarChart3 className="w-8 h-8 text-[#8E8E93] mb-2" aria-hidden="true" />
+                <p className="text-[14px] font-semibold text-[#1C1C1E]">View detailed traffic in Analytics</p>
+                <p className="mt-1 text-[13px] text-[#6B7280] max-w-xs">
+                  Live page view and click breakdowns are tracked in the Analytics section.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 h-[240px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -12 }}>
+                    <defs>
+                      <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#007AFF" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#007AFF" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="clicksFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#AF52DE" stopOpacity={0.22} />
+                        <stop offset="100%" stopColor="#AF52DE" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.06)" vertical={false} />
+                    <XAxis dataKey="day" tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} dy={8} />
+                    <YAxis tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(0,0,0,0.12)', strokeDasharray: '4 4' }} />
+                    <Area type="monotone" dataKey="views" name="views" stroke="#007AFF" strokeWidth={2.5} fill="url(#viewsFill)" dot={false} activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }} />
+                    <Area type="monotone" dataKey="clicks" name="clicks" stroke="#AF52DE" strokeWidth={2.5} fill="url(#clicksFill)" dot={false} activeDot={{ r: 4, fill: '#AF52DE', stroke: '#fff', strokeWidth: 2 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
             </section>
           </ScrollReveal>
 
@@ -513,34 +556,45 @@ export const AdminDashboardPage: React.FC = () => {
             <ScrollReveal direction="right" distance={34} delay={0.07} amount={0.08} margin="0px 0px 0px 0px">
               <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Plan distribution chart">
                 <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Plan Distribution</h2>
-                <div className="relative mt-2 h-[210px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={PLAN_DATA} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
-                        {PLAN_DATA.map((p) => (
-                          <Cell key={p.name} fill={p.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value, name) => [`${value}%`, String(name)]}
-                        contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <p className="text-[22px] font-bold text-[#111827] leading-none tabular-nums">12.5K</p>
-                    <p className="text-[12px] text-[#6B7280] mt-1">Users</p>
+                {planChartData.length === 0 ? (
+                  <div className="mt-4 h-[210px] rounded-xl border border-dashed border-[#E5E5EA] bg-[#F9F9FB] flex flex-col items-center justify-center p-6 text-center">
+                    <p className="text-[14px] font-semibold text-[#1C1C1E]">No profiles yet</p>
+                    <p className="mt-1 text-[13px] text-[#6B7280]">Plan distribution appears as businesses register.</p>
                   </div>
-                </div>
-                <ul className="mt-3 space-y-2.5">
-                  {PLAN_DATA.map((p) => (
-                    <li key={p.name} className="flex items-center gap-2.5 text-[14px]">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-                      <span className="text-[#3C3C43] font-medium flex-1">{p.name}</span>
-                      <span className="text-[#1C1C1E] font-semibold tabular-nums">{p.value}%</span>
-                    </li>
-                  ))}
-                </ul>
+                ) : (
+                  <>
+                    <div className="relative mt-2 h-[210px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={planChartData} dataKey="value" innerRadius={68} outerRadius={95} paddingAngle={2} strokeWidth={0} startAngle={90} endAngle={-270}>
+                            {planChartData.map((p) => (
+                              <Cell key={p.name} fill={p.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value, name) => [`${value}%`, String(name)]}
+                            contentStyle={{ background: '#FFFFFF', border: '1px solid #E5E5EA', borderRadius: 12, fontSize: 13, color: '#1C1C1E' }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <p className="text-[22px] font-bold text-[#111827] leading-none tabular-nums">
+                          {s.live ? nf.format(s.totalBusinesses) : '12.5K'}
+                        </p>
+                        <p className="text-[12px] text-[#6B7280] mt-1">{s.live ? 'Profiles' : 'Users'}</p>
+                      </div>
+                    </div>
+                    <ul className="mt-3 space-y-2.5">
+                      {planChartData.map((p) => (
+                        <li key={p.name} className="flex items-center gap-2.5 text-[14px]">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
+                          <span className="text-[#3C3C43] font-medium flex-1">{p.name}</span>
+                          <span className="text-[#1C1C1E] font-semibold tabular-nums">{p.value}%</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </section>
             </ScrollReveal>
           )}
@@ -558,94 +612,111 @@ export const AdminDashboardPage: React.FC = () => {
               View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="text-[12px] font-semibold text-[#6B7280] border-b border-[#E5E5EA]">
-                  <th className="py-2.5 pr-3 font-semibold w-10">#</th>
-                  <th className="py-2.5 pr-3 font-semibold">Business Name</th>
-                  <th className="py-2.5 pr-3 font-semibold">Owner</th>
-                  <th className="py-2.5 pr-3 font-semibold">Plan</th>
-                  <th className="py-2.5 pr-3 font-semibold">Status</th>
-                  <th className="py-2.5 font-semibold">Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((b, i) => (
-                  <tr key={b.id} className="border-b border-[#E5E5EA] last:border-0 hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className="py-3 pr-3 text-[13px] text-[#6B7280] tabular-nums">{i + 1}</td>
-                    <td className="py-3 pr-3">
-                      <span className="flex items-center gap-2.5">
-                        <span className="w-8 h-8 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-center text-[12px] font-semibold text-[#1C1C1E] shrink-0 overflow-hidden">
-                          {b.avatar_url?.trim() || b.logo_url?.trim() ? (
-                            <img src={b.avatar_url?.trim() || b.logo_url?.trim()} alt="" aria-hidden="true" className="w-full h-full object-cover" />
-                          ) : (
-                            (b.business_name || 'B').slice(0, 1).toUpperCase()
-                          )}
-                        </span>
-                        <span className="text-[14px] font-semibold text-[#1C1C1E] whitespace-nowrap">{b.business_name || 'Unnamed'}</span>
-                      </span>
-                    </td>
-                    <td className="py-3 pr-3 text-[13px] text-[#6B7280] whitespace-nowrap">{b.email || '—'}</td>
-                    <td className="py-3 pr-3">{planBadge(b.plan)}</td>
-                    <td className="py-3 pr-3">{statusBadge(b)}</td>
-                    <td className="py-3 text-[13px] text-[#6B7280] whitespace-nowrap tabular-nums">{dateLabel(b.created_at)}</td>
+          {rows.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-dashed border-[#E5E5EA] bg-[#F9F9FB] py-10 px-4 text-center">
+              <p className="text-[14px] font-semibold text-[#1C1C1E]">No businesses registered yet</p>
+              <p className="mt-1 text-[13px] text-[#6B7280]">New business profiles will appear here automatically.</p>
+            </div>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="text-[12px] font-semibold text-[#6B7280] border-b border-[#E5E5EA]">
+                    <th className="py-2.5 pr-3 font-semibold w-10">#</th>
+                    <th className="py-2.5 pr-3 font-semibold">Business Name</th>
+                    <th className="py-2.5 pr-3 font-semibold">Owner</th>
+                    <th className="py-2.5 pr-3 font-semibold">Plan</th>
+                    <th className="py-2.5 pr-3 font-semibold">Status</th>
+                    <th className="py-2.5 font-semibold">Created</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((b, i) => (
+                    <tr key={b.id} className="border-b border-[#E5E5EA] last:border-0 hover:bg-[#F2F2F7]/60 transition-colors">
+                      <td className="py-3 pr-3 text-[13px] text-[#6B7280] tabular-nums">{i + 1}</td>
+                      <td className="py-3 pr-3">
+                        <span className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-center text-[12px] font-semibold text-[#1C1C1E] shrink-0 overflow-hidden">
+                            {b.avatar_url?.trim() || b.logo_url?.trim() ? (
+                              <img src={b.avatar_url?.trim() || b.logo_url?.trim()} alt="" aria-hidden="true" className="w-full h-full object-cover" />
+                            ) : (
+                              (b.business_name || 'B').slice(0, 1).toUpperCase()
+                            )}
+                          </span>
+                          <span className="text-[14px] font-semibold text-[#1C1C1E] whitespace-nowrap">{b.business_name || 'Unnamed'}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-[13px] text-[#6B7280] whitespace-nowrap">{b.email || '—'}</td>
+                      <td className="py-3 pr-3">{planBadge(b.plan)}</td>
+                      <td className="py-3 pr-3">{statusBadge(b)}</td>
+                      <td className="py-3 text-[13px] text-[#6B7280] whitespace-nowrap tabular-nums">{dateLabel(b.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           </section>
         </ScrollReveal>
 
         {/* Recent Activity */}
         <ScrollReveal direction="right" distance={34} delay={0.07} amount={0.08} margin="0px 0px 0px 0px">
-          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full" aria-label="Recent activity">
+          <section className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 h-full flex flex-col" aria-label="Recent activity">
             <div className="flex items-center justify-between">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Recent Activity</h2>
               <Link to="/admin/analytics" className="flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:underline transition-colors">
                 View All <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
-            <ul className="mt-4 divide-y divide-[#E5E5EA]">
-              {ACTIVITY.map(({ icon, color, title, sub, time }) => (
-                <li key={title} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <IosIcon icon={icon} color={color} size="row" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
-                    <p className="text-[13px] text-[#6B7280] truncate">{sub}</p>
-                  </div>
-                  <span className="text-[12px] text-[#6B7280] whitespace-nowrap tabular-nums">{time}</span>
-                </li>
-              ))}
-            </ul>
+            {s.live ? (
+              <div className="mt-4 flex-1 rounded-xl border border-dashed border-[#E5E5EA] bg-[#F9F9FB] py-8 px-4 flex flex-col items-center justify-center text-center">
+                <p className="text-[14px] font-semibold text-[#1C1C1E]">No live activity feed yet</p>
+                <p className="mt-1 text-[13px] text-[#6B7280]">Check Recent Businesses, Orders, and Support Tickets for the latest updates.</p>
+              </div>
+            ) : (
+              <ul className="mt-4 divide-y divide-[#E5E5EA]">
+                {ACTIVITY.map(({ icon, color, title, sub, time }) => (
+                  <li key={title} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <IosIcon icon={icon} color={color} size="row" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px] font-semibold text-[#1C1C1E]">{title}</p>
+                      <p className="text-[13px] text-[#6B7280] truncate">{sub}</p>
+                    </div>
+                    <span className="text-[12px] text-[#6B7280] whitespace-nowrap tabular-nums">{time}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </ScrollReveal>
       </div>
 
       {/* Interactive Platform Architecture Strip (Hairline) */}
       {role !== 'support' && (
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Platform systems overview">
+        <section className={`grid grid-cols-1 ${role === 'owner' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`} aria-label="Platform systems overview">
           {[
             {
               figure: 'cabinet' as const,
               title: 'Tenant Workspaces',
               caption: `${nf.format(s.totalBusinesses)} active business profiles`,
               to: '/admin/businesses',
+              ownerOnly: false,
             },
             {
               figure: 'plot' as const,
               title: 'Traffic Telemetry',
-              caption: `${nf.format(s.totalPages)} published pages indexed`,
+              caption: `${nf.format(s.totalPages)} pages created`,
               to: '/admin/analytics',
+              ownerOnly: false,
             },
             {
               figure: 'vault' as const,
               title: 'Access & Security',
               caption: 'Role-scoped admin permissions active',
               to: '/admin/manage-admins',
+              ownerOnly: true,
             },
-          ].map((card, idx) => (
+          ].filter((card) => !card.ownerOnly || role === 'owner').map((card, idx) => (
             <ScrollReveal
               key={card.title}
               direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}

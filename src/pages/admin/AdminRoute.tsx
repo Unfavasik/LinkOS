@@ -1,17 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Link, Navigate, Outlet } from 'react-router-dom';
 import { StorageService } from '../../lib/storage';
-import { verifyAdmin } from '../../lib/adminAuth';
+import { verifyAdminDetailed } from '../../lib/adminAuth';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AdminLayout } from './AdminLayout';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
 
 /** Guards the admin panel using a fresh active-admin lookup for the Supabase session. */
 export const AdminRoute: React.FC = () => {
-  const [status, setStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
+  const [status, setStatus] = useState<'checking' | 'allowed' | 'denied' | 'error'>('checking');
   const [deniedPath, setDeniedPath] = useState<'/dashboard' | '/login'>('/dashboard');
-  const statusRef = useRef<'checking' | 'allowed' | 'denied'>('checking');
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const statusRef = useRef<'checking' | 'allowed' | 'denied' | 'error'>('checking');
   const verifiedUserIdRef = useRef<string | null>(null);
   statusRef.current = status;
 
@@ -40,13 +41,14 @@ export const AdminRoute: React.FC = () => {
     if (status !== 'checking') return;
     let alive = true;
 
-    // Safety timeout: never stay stuck on loading for more than 5 seconds
+    // Safety timeout: never stay stuck on loading, and show retry UI instead of
+    // bouncing an admin to /dashboard on slow connections.
     const timeout = setTimeout(() => {
       if (alive) {
-        setDeniedPath(StorageService.getActiveUser() ? '/dashboard' : '/login');
-        setStatus('denied');
+        setErrorMessage('Verification timed out. Please check your connection and try again.');
+        setStatus('error');
       }
-    }, 5000);
+    }, 5500);
 
     const checkAccess = async () => {
       try {
@@ -67,6 +69,11 @@ export const AdminRoute: React.FC = () => {
             }
           } catch (e) {
             console.log('[v0] AdminRoute session check error:', e);
+            if (alive) {
+              setErrorMessage('Could not verify your session due to a network error.');
+              setStatus('error');
+            }
+            return;
           }
         }
 
@@ -79,12 +86,20 @@ export const AdminRoute: React.FC = () => {
           return;
         }
 
-        const admin = await verifyAdmin(user.email, user.id);
-        if (alive) {
-          verifiedUserIdRef.current = admin ? user.id : null;
-          setDeniedPath('/dashboard');
-          setStatus(admin ? 'allowed' : 'denied');
+        const result = await verifyAdminDetailed(user.email, user.id);
+        if (!alive) return;
+        if (result.status === 'error') {
+          setErrorMessage(
+            result.reason === 'timeout'
+              ? 'Admin verification timed out. Please try again.'
+              : 'Unable to reach verification server. Please check your connection and retry.',
+          );
+          setStatus('error');
+          return;
         }
+        verifiedUserIdRef.current = result.status === 'admin' ? user.id : null;
+        setDeniedPath('/dashboard');
+        setStatus(result.status === 'admin' ? 'allowed' : 'denied');
       } finally {
         clearTimeout(timeout);
       }
@@ -106,6 +121,46 @@ export const AdminRoute: React.FC = () => {
           <div className="inline-flex items-center gap-2 text-[13.5px] text-[#3C3C43] font-medium">
             <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" aria-hidden="true" />
             <span>Opening Admin Panel...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="min-h-screen bg-[#F2F2F7] flex items-center justify-center px-5">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-2xl bg-white border border-[#E5E5EA] p-7 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF9500]/12">
+            <AlertCircle className="h-6 w-6 text-[#FF9500]" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-[18px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            Unable to verify admin access
+          </h1>
+          <p className="mt-1.5 text-[14px] text-[#6B7280] leading-[1.45]">
+            {errorMessage || 'A temporary connection problem interrupted verification.'}
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage('');
+                setStatus('checking');
+              }}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+            <Link
+              to="/"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              Back to Home
+            </Link>
           </div>
         </div>
       </div>

@@ -30,7 +30,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
-import { StorageService } from '../lib/storage';
+import { useActiveUser } from '../lib/storage';
 import { normalizePlanTier } from '../lib/planLimits';
 import useSWR from 'swr';
 
@@ -55,6 +55,8 @@ const ICON_COLORS: Record<string, IosIconColor> = {
 };
 
 export const ResourcesPage: React.FC = () => {
+  const activeUser = useActiveUser();
+  const isProUser = normalizePlanTier(activeUser?.plan) === 'pro';
   const [chip, setChip] = useState<ResourceChip>('All');
   const [query, setQuery] = useState('');
 
@@ -200,36 +202,31 @@ export const ResourcesPage: React.FC = () => {
         )}
 
         {/* Plan card — show Pro Active instead of Go Pro for existing Pro subscribers */}
-        {(() => {
-          const isProUser = normalizePlanTier(StorageService.getActiveUser()?.plan) === 'pro';
-          return (
-            <ScrollReveal direction="left" distance={36} amount={0.12}>
-              <Link
-                to="/pricing"
-                className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3.5 hover:border-[#007AFF]/40 transition-colors"
-              >
-                <IosIcon icon={Crown} color={isProUser ? 'green' : 'orange'} size="feature" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                    {isProUser ? 'Pro Plan · Active' : 'Go Pro'}
-                  </span>
-                  <span className="block text-[13px] leading-[1.45] text-[#6B7280]">
-                    {isProUser
-                      ? 'All premium templates, guides, and Pro benefits are unlocked on your account.'
-                      : 'Get access to premium templates, advanced guides and exclusive resources.'}
-                  </span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
-              </Link>
-            </ScrollReveal>
-          );
-        })()}
+        <ScrollReveal direction="left" distance={36} amount={0.12}>
+          <Link
+            to="/pricing"
+            className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3.5 hover:border-[#007AFF]/40 transition-colors"
+          >
+            <IosIcon icon={Crown} color={isProUser ? 'green' : 'orange'} size="feature" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                {isProUser ? 'Pro Plan · Active' : 'Go Pro'}
+              </span>
+              <span className="block text-[13px] leading-[1.45] text-[#6B7280]">
+                {isProUser
+                  ? 'All premium templates, guides, and Pro benefits are unlocked on your account.'
+                  : 'Get access to premium templates, advanced guides and exclusive resources.'}
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+          </Link>
+        </ScrollReveal>
 
         {/* Popular Resources */}
         <ScrollReveal direction="down" distance={32} amount={0.1} margin="0px 0px 0px 0px">
           <div className="mt-7 flex items-center justify-between">
             <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Popular Resources</h2>
-            <Link to="/resources" className="text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]">
+            <Link to="/resources/guides" className="text-[14px] font-medium text-[#007AFF] hover:text-[#0066D6]">
               View All
             </Link>
           </div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Globe, ArrowRight, ChevronRight } from 'lucide-react';
-import { resolvePublicCustomDomain, resolvePublicSlug } from '../lib/websites';
+import { fetchMyWebsites, resolvePublicCustomDomain, resolvePublicSlug } from '../lib/websites';
 import { pickResolvedProducts } from '../lib/publicResolution';
 import { StorageService, useActiveUser } from '../lib/storage';
 import { useIsAdmin } from '../lib/adminAuth';
@@ -39,6 +39,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
   const [loading, setLoading] = useState(true);
   const [isSuspended, setIsSuspended] = useState(false);
   const [isPlanPaused, setIsPlanPaused] = useState(false);
+  const [isPlanPausedOwner, setIsPlanPausedOwner] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const activeUser = useActiveUser();
@@ -90,6 +91,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
       setLinks([]);
       setIsSuspended(false);
       setIsPlanPaused(false);
+      setIsPlanPausedOwner(false);
       if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
         return;
@@ -105,7 +107,20 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
       }
       if (resolution?.kind === 'plan_paused') {
         setIsPlanPaused(true);
-        setLoading(false);
+        const ownerId = (resolution as { owner_id?: string | null; user_id?: string | null }).owner_id
+          ?? (resolution as { user_id?: string | null }).user_id
+          ?? null;
+        if (activeUser?.id && ownerId) {
+          setIsPlanPausedOwner(activeUser.id === ownerId);
+        } else if (activeUser?.id && cleanSlug) {
+          const mine = await fetchMyWebsites().catch(() => []);
+          if (isMounted) {
+            setIsPlanPausedOwner(
+              mine.some((site) => normalizePublicSlug(site.slug) === cleanSlug && Boolean(site.plan_paused)),
+            );
+          }
+        }
+        if (isMounted) setLoading(false);
         return;
       }
       const site = resolution?.kind === 'website' ? resolution.website : null;
@@ -145,7 +160,7 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug, normalizedDomain]);
+  }, [cleanSlug, normalizedDomain, activeUser?.id]);
 
   if (loading) {
     return <SkeletonPublicSite />;
@@ -185,10 +200,10 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
           <div className="mt-6 space-y-2.5">
             {!normalizedDomain && activeUser && (
               <Link
-                to={isAdmin ? '/admin' : isPlanPaused ? '/dashboard/websites' : '/dashboard'}
+                to={isAdmin ? '/admin' : isPlanPaused && isPlanPausedOwner ? '/dashboard/websites' : '/dashboard'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
               >
-                <span>{isAdmin ? 'Back to Admin Panel' : isPlanPaused ? 'Reactivate in My Websites' : 'Back to Dashboard'}</span>
+                <span>{isAdmin ? 'Back to Admin Panel' : isPlanPaused && isPlanPausedOwner ? 'Reactivate in My Websites' : 'Back to Dashboard'}</span>
                 <ArrowRight className="w-4 h-4 text-white" />
               </Link>
             )}

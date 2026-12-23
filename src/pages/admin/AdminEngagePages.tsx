@@ -342,7 +342,7 @@ export const AdminAnnouncementsPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [publishNow, setPublishNow] = useState(true);
-  const [sent, setSent] = useState(false);
+  const [sentStatus, setSentStatus] = useState<'published' | 'draft' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -361,9 +361,14 @@ export const AdminAnnouncementsPage: React.FC = () => {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim()) return;
-    const saved = await addAnnouncement({ title, body, published: publishNow });
+    const wasPublished = publishNow;
+    const saved = await addAnnouncement({ title, body, published: wasPublished });
+    if (!saved) {
+      iosToast.error('Save Failed', 'Could not save the announcement. Please try again.');
+      return;
+    }
     // A published announcement also lands in every user's notifications.
-    if (saved && publishNow) {
+    if (wasPublished) {
       await sendNotification({
         kind: 'announcement',
         title: saved.title,
@@ -371,18 +376,17 @@ export const AdminAnnouncementsPage: React.FC = () => {
         link: '/announcements',
       });
     }
-    const wasPublished = publishNow;
     setTitle('');
     setBody('');
     setPublishNow(true);
     refresh();
-    setSent(true);
+    setSentStatus(wasPublished ? 'published' : 'draft');
     if (wasPublished) {
       iosToast.published('Announcement Published', 'Visible to all users now.');
     } else {
       iosToast.saved('Draft Saved', 'Announcement saved as draft.');
     }
-    window.setTimeout(() => setSent(false), 2500);
+    window.setTimeout(() => setSentStatus(null), 2500);
   };
 
   return (
@@ -435,9 +439,9 @@ export const AdminAnnouncementsPage: React.FC = () => {
             <Send className="w-4 h-4 text-white" aria-hidden="true" />
             Save Announcement
           </button>
-          {sent && (
+          {sentStatus && (
             <p className="mt-2 text-[13px] font-medium text-[#15803D] text-center" role="status">
-              Announcement saved{publishNow ? ' and published' : ' as draft'}.
+              Announcement saved{sentStatus === 'published' ? ' and published' : ' as draft'}.
             </p>
           )}
           </form>
@@ -480,7 +484,11 @@ export const AdminAnnouncementsPage: React.FC = () => {
                     title={a.published ? 'Unpublish' : 'Publish'}
                     onClick={async () => {
                       const publishing = !a.published;
-                      await updateAnnouncement(a.id, { published: publishing });
+                      const ok = await updateAnnouncement(a.id, { published: publishing });
+                      if (!ok) {
+                        iosToast.error('Update Failed', `Could not ${publishing ? 'publish' : 'unpublish'} "${a.title}".`);
+                        return;
+                      }
                       // Publishing a draft fans it out to user notifications too.
                       if (publishing) {
                         await sendNotification({
@@ -505,7 +513,11 @@ export const AdminAnnouncementsPage: React.FC = () => {
                     type="button"
                     aria-label={`Delete ${a.title}`}
                     onClick={async () => {
-                      await deleteAnnouncement(a.id);
+                      const ok = await deleteAnnouncement(a.id);
+                      if (!ok) {
+                        iosToast.error('Delete Failed', `Could not delete "${a.title}".`);
+                        return;
+                      }
                       iosToast.deleted('Announcement Deleted', `"${a.title}" removed.`);
                       refresh();
                     }}
@@ -528,6 +540,7 @@ export const AdminAnnouncementsPage: React.FC = () => {
 
 interface ProfileOption {
   id: string;
+  user_id: string;
   business_name: string | null;
   username: string | null;
 }
@@ -549,7 +562,7 @@ export const AdminNotificationsPage: React.FC = () => {
     if (isSupabaseConfigured && supabase) {
       supabase
         .from('profiles')
-        .select('id, business_name, username')
+        .select('id, user_id, business_name, username')
         .order('created_at', { ascending: false })
         .limit(300)
         .then(({ data }) => {
@@ -651,11 +664,11 @@ export const AdminNotificationsPage: React.FC = () => {
                       key={u.id}
                       type="button"
                       onClick={() => {
-                        setRecipient(u.id);
-                        setUserQuery(u.business_name || u.username || u.id);
+                        setRecipient(u.user_id);
+                        setUserQuery(u.business_name || u.username || u.user_id);
                       }}
                       className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                        recipient === u.id ? 'bg-[#007AFF]/8' : 'hover:bg-[#F2F2F7]'
+                        recipient === u.user_id ? 'bg-[#007AFF]/8' : 'hover:bg-[#F2F2F7]'
                       }`}
                     >
                       <span className="w-7 h-7 rounded-full bg-[#007AFF]/12 text-[#007AFF] text-[11px] font-semibold flex items-center justify-center shrink-0">
@@ -667,7 +680,7 @@ export const AdminNotificationsPage: React.FC = () => {
                         </span>
                         {u.username && <span className="block text-[12px] text-[#6B7280] truncate">{displaySlugUrl(u.username)}</span>}
                       </span>
-                      {recipient === u.id && <Badge tone="green">Selected</Badge>}
+                      {recipient === u.user_id && <Badge tone="green">Selected</Badge>}
                     </button>
                   ))
                 )}

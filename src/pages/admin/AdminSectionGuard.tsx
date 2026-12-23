@@ -2,7 +2,7 @@ import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { canAccessSection, type AdminSection } from '../../lib/adminPermissions';
-import { getEffectiveRole } from '../../lib/supportMode';
+import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { IosIcon } from '../../components/common/IosIcon';
 
 /**
@@ -15,9 +15,13 @@ export const AdminSectionGuard: React.FC<{
   section: AdminSection;
   children: React.ReactNode;
 }> = ({ section, children }) => {
-  const role = getEffectiveRole(getCachedAdmin()?.role);
+  const supportModeActive = useSupportModeActive();
+  const cachedAdmin = getCachedAdmin();
+  const role = cachedAdmin
+    ? (supportModeActive ? 'support' : getEffectiveRole(cachedAdmin.role))
+    : null;
 
-  if (!canAccessSection(role, section)) {
+  if (!cachedAdmin || !role || !canAccessSection(role, section)) {
     return (
       <div className="max-w-lg mx-auto mt-10">
         <div

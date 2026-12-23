@@ -68,59 +68,77 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+
+  const loadDeletionState = React.useCallback(async (isAlive: () => boolean) => {
+    setLoading(true);
+    setLoadError(null);
+    setErrorMsg(null);
+    try {
+      let user = StorageService.getActiveUser();
+      let sessionUser: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null = null;
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) {
+          throw new Error(sessionError.message || 'Unable to verify your session right now.');
+        }
+        if (data.session?.user) {
+          sessionUser = data.session.user;
+          user = {
+            id: data.session.user.id,
+            email: data.session.user.email || '',
+            username: user?.id === data.session.user.id ? user.username : undefined,
+            business_name: user?.id === data.session.user.id ? user.business_name : undefined,
+          };
+        } else {
+          user = null;
+        }
+      }
+      if (!isAlive()) return;
+      if (!user) {
+        setIsSignedIn(false);
+        setPendingRequest(null);
+        return;
+      }
+      setIsSignedIn(true);
+      const identity = await StorageService.resolveViewerIdentity(
+        sessionUser ?? { id: user.id, email: user.email },
+      );
+      if (isAlive()) {
+        setAccountHandle(
+          identity.handle ||
+            formatAccountHandle({
+              accountUsername: user.username,
+              displayName: user.business_name,
+              fallback: 'your account',
+            }),
+        );
+      }
+      const req = await getMyAccountDeletionRequest();
+      if (isAlive()) setPendingRequest(req);
+    } catch (err) {
+      if (isAlive()) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Unable to check your account deletion status. Please try again.';
+        setPendingRequest(null);
+        setLoadError(msg);
+        setErrorMsg(msg);
+      }
+    } finally {
+      if (isAlive()) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      setLoading(true);
-      try {
-        let user = StorageService.getActiveUser();
-        let sessionUser: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null = null;
-        if (isSupabaseConfigured && supabase) {
-          const { data } = await supabase.auth.getSession();
-          if (data.session?.user) {
-            sessionUser = data.session.user;
-            if (!user) {
-              user = {
-                id: data.session.user.id,
-                email: data.session.user.email || '',
-              };
-            }
-          }
-        }
-        if (!alive) return;
-        if (!user) {
-          setIsSignedIn(false);
-          setPendingRequest(null);
-          return;
-        }
-        setIsSignedIn(true);
-        const identity = await StorageService.resolveViewerIdentity(
-          sessionUser ?? { id: user.id, email: user.email },
-        );
-        if (alive) {
-          setAccountHandle(
-            identity.handle ||
-              formatAccountHandle({
-                accountUsername: user.username,
-                displayName: user.business_name,
-                fallback: 'your account',
-              }),
-          );
-        }
-        const req = await getMyAccountDeletionRequest();
-        if (alive) setPendingRequest(req);
-      } catch {
-        if (alive) setPendingRequest(null);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
+    void loadDeletionState(() => alive);
     return () => {
       alive = false;
     };
-  }, []);
+  }, [loadDeletionState]);
 
   const canSubmit =
     acknowledged &&
@@ -274,6 +292,36 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
           </div>
           <Skeleton className="h-11 w-44 rounded-xl" />
         </div>
+      ) : loadError ? (
+        <section className="rounded-2xl bg-white border border-[#E5E5EA] p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <IosIcon icon={AlertTriangle} color="orange" size="row" />
+            <div>
+              <h2 className="text-[17px] font-semibold text-[#1C1C1E]">
+                Could not load deletion status
+              </h2>
+              <p className="mt-1 text-[14px] text-[#6B7280] leading-[1.5]">
+                {loadError}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => void loadDeletionState(() => true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-5 h-11 text-[14px] font-semibold text-white transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4 text-white" />
+              <span>Retry</span>
+            </button>
+            <Link
+              to="/help/contact"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/75 px-5 h-11 text-[14px] font-medium text-[#1C1C1E] transition-colors"
+            >
+              <span>Contact Support</span>
+            </Link>
+          </div>
+        </section>
       ) : !isSignedIn ? (
         <section className="rounded-2xl bg-white border border-[#E5E5EA] p-6 space-y-5">
           <div className="flex items-start gap-3">
@@ -290,7 +338,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ standalone
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
-              to="/login"
+              to={`/login?redirect=${encodeURIComponent(standalone ? '/delete-account' : '/dashboard/delete-account')}`}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-5 h-11 text-[14px] font-semibold text-white transition-colors"
             >
               <span>Sign In to Delete Account</span>

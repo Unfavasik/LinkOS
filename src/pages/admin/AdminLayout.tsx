@@ -39,7 +39,7 @@ import { StorageService } from '../../lib/storage';
 import { useAdminNotifications, markAllRead, getLastReadAt, type AdminNotification } from '../../lib/adminNotifications';
 import { getCachedAdmin, verifyAdmin, type AdminRecord } from '../../lib/adminAuth';
 import { canAccessSection, normalizeRole, type AdminSection } from '../../lib/adminPermissions';
-import { isSupportModeActive, setSupportMode, getEffectiveRole } from '../../lib/supportMode';
+import { setSupportMode, getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { AdminEditProfileModal } from '../../components/admin/AdminEditProfileModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import ScrollAnimation from '../../components/ui/scroll-animation';
@@ -146,7 +146,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const [editOpen, setEditOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [supportMode, setSupportModeState] = useState(isSupportModeActive());
+  const supportMode = useSupportModeActive();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +155,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const { items: notifications, unread, isLoading: notifsLoading } = useAdminNotifications();
 
   const actualRole = normalizeRole(admin?.role);
-  const effectiveRole = getEffectiveRole(admin?.role);
+  const effectiveRole = supportMode ? 'support' : getEffectiveRole(admin?.role);
   const inSupportMode = effectiveRole === 'support';
 
   const accessibleNav = NAV_ITEMS.filter((item) => canAccessSection(effectiveRole, item.section));
@@ -167,7 +167,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
 
   const toggleSupportMode = (on: boolean) => {
     setSupportMode(on);
-    setSupportModeState(on);
   };
 
   useEffect(() => {
@@ -237,6 +236,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   }, []);
 
   const handleLogout = () => {
+    setSupportMode(false);
     StorageService.logout();
     navigate('/login');
   };

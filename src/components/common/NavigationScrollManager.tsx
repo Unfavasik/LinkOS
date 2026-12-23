@@ -50,10 +50,6 @@ export const NavigationScrollManager: React.FC = () => {
   const location = useLocation();
   const navigationType = useNavigationType() as NavigationActionType;
 
-  // Update synchronously before sibling <Routes> children render so ScrollReveal
-  // can skip hidden entrance opacity when returning via Back/Forward (POP).
-  setLastNavigationType(navigationType);
-
   const activeEntryRef = useRef<{
     key: string;
     routeKey: string;
@@ -130,10 +126,14 @@ export const NavigationScrollManager: React.FC = () => {
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return;
 
+    setLastNavigationType(navigationType);
+
     const nextRouteKey = buildRouteKey(location.pathname, location.search);
     const prevPathname = prevPathnameRef.current;
 
-    recordInAppNavigationVisit();
+    if (prevPathname === null || (navigationType === 'PUSH' && prevPathname !== location.pathname)) {
+      recordInAppNavigationVisit();
+    }
 
     const plan = resolveScrollRestorePlan({
       navigationType,
@@ -198,6 +198,7 @@ export const NavigationScrollManager: React.FC = () => {
     let rafId: number | null = null;
     let timeoutId: number | null = null;
     let observer: ResizeObserver | null = null;
+    let lastProgrammaticY: number | null = null;
     const startedAt = performance.now();
 
     isRestoringRef.current = true;
@@ -211,11 +212,20 @@ export const NavigationScrollManager: React.FC = () => {
       observer?.disconnect();
       window.removeEventListener('wheel', cancelOnUserInput);
       window.removeEventListener('touchstart', cancelOnUserInput);
+      window.removeEventListener('pointerdown', cancelOnUserInput);
+      window.removeEventListener('scroll', cancelOnScroll);
       window.removeEventListener('keydown', cancelOnScrollKey);
     };
 
     const cancelOnUserInput = () => {
       finish();
+    };
+
+    const cancelOnScroll = () => {
+      if (lastProgrammaticY === null) return;
+      if (Math.abs(window.scrollY - lastProgrammaticY) > 6) {
+        finish();
+      }
     };
 
     const cancelOnScrollKey = (e: KeyboardEvent) => {
@@ -226,18 +236,25 @@ export const NavigationScrollManager: React.FC = () => {
 
     window.addEventListener('wheel', cancelOnUserInput, { passive: true });
     window.addEventListener('touchstart', cancelOnUserInput, { passive: true });
+    window.addEventListener('pointerdown', cancelOnUserInput, { passive: true });
+    window.addEventListener('scroll', cancelOnScroll, { passive: true });
     window.addEventListener('keydown', cancelOnScrollKey, { passive: true });
 
-    const attemptRestore = () => {
-      if (cancelled) return;
-
-      window.scrollTo({ top: targetY, left: targetX, behavior: 'instant' });
-      restoreScrollableContainers(containers);
-
+    const scrollProgrammatically = () => {
       const maxScrollableY = Math.max(
         0,
         document.documentElement.scrollHeight - window.innerHeight,
       );
+      lastProgrammaticY = Math.min(targetY, maxScrollableY);
+      window.scrollTo({ top: targetY, left: targetX, behavior: 'instant' });
+      restoreScrollableContainers(containers);
+      return maxScrollableY;
+    };
+
+    const attemptRestore = () => {
+      if (cancelled) return;
+
+      const maxScrollableY = scrollProgrammatically();
       const reachedTarget =
         targetY === 0 || (maxScrollableY >= targetY - 2 && Math.abs(window.scrollY - targetY) <= 4);
 
@@ -261,8 +278,7 @@ export const NavigationScrollManager: React.FC = () => {
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {
         if (!cancelled) {
-          window.scrollTo({ top: targetY, left: targetX, behavior: 'instant' });
-          restoreScrollableContainers(containers);
+          scrollProgrammatically();
         }
       });
       observer.observe(document.documentElement);

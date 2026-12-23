@@ -180,7 +180,7 @@ const StepEditor: React.FC<{
             aria-label={`Upload image for step ${index + 1}`}
           />
           <input
-            value={step.image_url}
+            value={step.image_url || ''}
             onChange={(e) => onChange({ ...step, image_url: e.target.value })}
             placeholder="…or paste an image URL"
             aria-label={`Image URL for step ${index + 1}`}
@@ -264,7 +264,7 @@ export const AdminGuidesPage: React.FC = () => {
     setFormError('');
     const toSave: Guide = {
       ...editing,
-      slug: editing.slug || slugifyGuide(editing.title),
+      slug: slugifyGuide(editing.slug || editing.title),
       tags: tagsText
         .split(',')
         .map((t) => t.trim())
@@ -288,7 +288,14 @@ export const AdminGuidesPage: React.FC = () => {
 
   const handleDelete = async (guide: Guide) => {
     if (!window.confirm(`Delete guide "${guide.title}"? This cannot be undone.`)) return;
-    await deleteGuide(guide.id!);
+    const res = await deleteGuide(guide.id!);
+    if (!res.ok) {
+      const msg = res.error || 'Could not delete the guide.';
+      setFormError(msg);
+      iosToast.error('Delete Failed', msg);
+      return;
+    }
+    setFormError('');
     setNotice(`Guide "${guide.title}" deleted.`);
     iosToast.deleted('Guide Deleted', `"${guide.title}" has been removed.`);
     mutate();
@@ -296,7 +303,14 @@ export const AdminGuidesPage: React.FC = () => {
 
   const togglePublish = async (guide: Guide) => {
     const nextPublished = !guide.is_published;
-    await saveGuide({ ...guide, is_published: nextPublished });
+    const res = await saveGuide({ ...guide, is_published: nextPublished });
+    if (!res.ok) {
+      const msg = res.error || 'Could not update publish status.';
+      setFormError(msg);
+      iosToast.error('Update Failed', msg);
+      return;
+    }
+    setFormError('');
     if (nextPublished) {
       iosToast.published('Guide Published', `"${guide.title}" is now public.`);
     } else {
@@ -355,7 +369,16 @@ export const AdminGuidesPage: React.FC = () => {
             <div className="grid sm:grid-cols-2 gap-3">
               <input
                 value={editing.slug}
-                onChange={(e) => patch({ slug: slugifyGuide(e.target.value) })}
+                onChange={(e) =>
+                  patch({
+                    slug: e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]+/g, '-')
+                      .replace(/--+/g, '-')
+                      .slice(0, 60),
+                  })
+                }
+                onBlur={() => patch({ slug: slugifyGuide(editing.slug) })}
                 placeholder="url-slug"
                 aria-label="URL slug"
                 className={INPUT_CLS}
@@ -587,7 +610,9 @@ export const AdminGuidesPage: React.FC = () => {
                 </label>
                 <button
                   type="button"
-                  onClick={() => patch({ steps: [...editing.steps, { title: '', body: '' }] })}
+                  onClick={() =>
+                    patch({ steps: [...editing.steps, { title: '', body: '', image_url: '', image_alt: '' }] })
+                  }
                   className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -649,6 +674,11 @@ export const AdminGuidesPage: React.FC = () => {
       {notice && (
         <p className="mb-4 px-4 py-3 rounded-xl bg-[#34C759]/12 border border-[#34C759]/25 text-[14px] text-[#1D7F38] font-medium">
           {notice}
+        </p>
+      )}
+      {formError && (
+        <p role="alert" className="mb-4 px-4 py-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[14px] text-[#D70015] font-medium">
+          {formError}
         </p>
       )}
 

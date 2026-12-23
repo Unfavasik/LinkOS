@@ -48,6 +48,8 @@ export const AdminSupportTicketsPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const selected = tickets?.find((t) => t.ticket_id === selectedId) ?? null;
   const openCount = tickets?.filter((t) => t.status === 'open').length ?? 0;
@@ -57,6 +59,7 @@ export const AdminSupportTicketsPage: React.FC = () => {
     if (!selected || !reply.trim()) return;
     const admin = getCachedAdmin();
     setSending(true);
+    setActionError(null);
     try {
       await replyToTicket(selected.ticket_id, {
         by: admin?.display_name || admin?.email || 'Support team',
@@ -65,21 +68,39 @@ export const AdminSupportTicketsPage: React.FC = () => {
       });
       setReply('');
       await mutate();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not send reply. Please try again.');
     } finally {
       setSending(false);
     }
   };
 
   const closeTicket = async () => {
-    if (!selected) return;
-    await setTicketStatus(selected.ticket_id, 'resolved');
-    await mutate();
+    if (!selected || actionBusy) return;
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await setTicketStatus(selected.ticket_id, 'resolved');
+      await mutate();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not mark ticket resolved. Please try again.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const changeStatus = async (status: TicketStatus) => {
-    if (!selected) return;
-    await setTicketStatus(selected.ticket_id, status);
-    await mutate();
+    if (!selected || actionBusy) return;
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await setTicketStatus(selected.ticket_id, status);
+      await mutate();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update ticket status. Please try again.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   /* ----- Detail view ----- */
@@ -91,12 +112,19 @@ export const AdminSupportTicketsPage: React.FC = () => {
           onClick={() => {
             setSelectedId(null);
             setReply('');
+            setActionError(null);
           }}
           className="inline-flex items-center gap-1 text-[14px] font-medium text-[#007AFF] hover:underline mb-4"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           Back to all tickets
         </button>
+
+        {actionError && (
+          <p role="alert" className="mb-4 px-4 py-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[13px] text-[#D70015] font-medium">
+            {actionError}
+          </p>
+        )}
 
         <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
           <div className={`${PANEL} p-5`}>
@@ -119,9 +147,10 @@ export const AdminSupportTicketsPage: React.FC = () => {
               <button
                 key={s}
                 type="button"
+                disabled={actionBusy}
                 aria-pressed={selected.status === s}
                 onClick={() => changeStatus(s)}
-                className={`h-8 px-3 rounded-lg text-[13px] font-medium capitalize transition-colors ${
+                className={`h-8 px-3 rounded-lg text-[13px] font-medium capitalize transition-colors disabled:opacity-50 ${
                   selected.status === s
                     ? 'bg-[#007AFF] text-white'
                     : 'bg-[#F2F2F7] text-[#3C3C43] hover:bg-[#E5E5EA]'
@@ -162,11 +191,23 @@ export const AdminSupportTicketsPage: React.FC = () => {
               </p>
               {selected.replies.map((r, i) => {
                 const { text, attachments } = splitMessageAttachments(r.message, r.attachments);
+                const isUser = r.by_role === 'user';
                 return (
-                  <div key={i} className="rounded-[12px] bg-[#007AFF]/[0.06] border border-[#007AFF]/20 p-4">
+                  <div
+                    key={i}
+                    className={`rounded-[12px] border p-4 ${
+                      isUser
+                        ? 'bg-[#F2F2F7] border-[#E5E5EA]'
+                        : 'bg-[#007AFF]/[0.06] border-[#007AFF]/20'
+                    }`}
+                  >
                     <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                      <span className="font-semibold text-[#007AFF]">{r.by}</span>
-                      <span className="text-[#6B7280] capitalize">({r.by_role})</span>
+                      <span className={`font-semibold ${isUser ? 'text-[#1C1C1E]' : 'text-[#007AFF]'}`}>
+                        {r.by}
+                      </span>
+                      <Badge tone={isUser ? 'slate' : 'blue'}>
+                        {isUser ? 'Customer' : r.by_role}
+                      </Badge>
                       <span className="ml-auto text-[12px] text-[#6B7280]">{fmtDate(r.created_at)}</span>
                     </div>
                     {text && (
@@ -202,14 +243,17 @@ export const AdminSupportTicketsPage: React.FC = () => {
                   <Send className="w-4 h-4" aria-hidden="true" />
                   {sending ? 'Sending...' : 'Send Reply'}
                 </button>
-                <button
-                  type="button"
-                  onClick={closeTicket}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white border border-[#E5E5EA] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                >
-                  <CheckCheck className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
-                  Mark Resolved
-                </button>
+                {selected.status !== 'resolved' && (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={closeTicket}
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white border border-[#E5E5EA] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors disabled:opacity-50"
+                  >
+                    <CheckCheck className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
+                    Mark Resolved
+                  </button>
+                )}
               </div>
             </form>
           )}

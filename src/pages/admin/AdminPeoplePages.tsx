@@ -26,6 +26,7 @@ import {
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { getCachedAdmin } from '../../lib/adminAuth';
 import { can } from '../../lib/adminPermissions';
+import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import {
   computeAccountHeroStatus,
   computeBusinessModerationSummary,
@@ -254,8 +255,11 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
   if (websitesError) throw websitesError;
   if (!account) throw new Error('User account was not found.');
   const websiteIds = (websites ?? []).map((site) => String(site.id));
-  const { data: events, error: eventsError } = websiteIds.length
-    ? await supabase.from('analytics_events').select('profile_id, event_type, created_at').in('profile_id', websiteIds).limit(10000)
+  const analyticsIds = Array.from(
+    new Set([...websiteIds, ...(profile?.id ? [String(profile.id)] : [])]),
+  );
+  const { data: events, error: eventsError } = analyticsIds.length
+    ? await supabase.from('analytics_events').select('profile_id, event_type, created_at').in('profile_id', analyticsIds).limit(10000)
     : { data: [], error: null };
   if (eventsError) throw eventsError;
   const viewEvents = (events ?? []).filter((event) => event.event_type === 'page_view');
@@ -304,8 +308,6 @@ async function fetchWebsites(): Promise<WebsiteRow[]> {
   if (error) throw error;
   return (data ?? []) as WebsiteRow[];
 }
-
-const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
 /* ---------- Users ---------- */
 
@@ -410,7 +412,8 @@ const AdminUserDetail: React.FC<{
   const [busy, setBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const canModerate = can.suspendBusiness(getCachedAdmin()?.role);
+  useSupportModeActive();
+  const canModerate = can.suspendBusiness(getEffectiveRole(getCachedAdmin()?.role));
 
   if (error) {
     return (
@@ -795,7 +798,8 @@ export const AdminUsersPage: React.FC = () => {
   const [planFilter, setPlanFilter] = useState<'all' | 'pro' | 'starter' | 'free' | 'suspended'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [suspendUserTargetId, setSuspendUserTargetId] = useState<string | null>(null);
-  const canModerate = can.suspendBusiness(getCachedAdmin()?.role);
+  useSupportModeActive();
+  const canModerate = can.suspendBusiness(getEffectiveRole(getCachedAdmin()?.role));
 
   const adminEmailSet = useMemo(() => {
     return new Set(
@@ -842,7 +846,11 @@ export const AdminUsersPage: React.FC = () => {
     [accounts, suspendUserTargetId],
   );
 
-  const newThisMonth = (accounts ?? []).filter((p) => p.created_at >= monthStart).length;
+  const newThisMonth = useMemo(() => {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    return (accounts ?? []).filter((p) => p.created_at >= monthStart).length;
+  }, [accounts]);
   const paidUsersCount = (accounts ?? []).filter((p) => normalizeAdminPlanId(p.plan) !== 'free').length;
 
   if (selectedUserId) {
@@ -1133,7 +1141,8 @@ export const AdminBusinessesPage: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [suspendTargetId, setSuspendTargetId] = useState<string | null>(null);
   // Support role gets read-only preview access (no suspend/verify actions).
-  const canModerate = can.suspendBusiness(getCachedAdmin()?.role);
+  useSupportModeActive();
+  const canModerate = can.suspendBusiness(getEffectiveRole(getCachedAdmin()?.role));
 
   const adminEmailSet = useMemo(() => {
     return new Set(

@@ -35,12 +35,23 @@ export const QueuePage: React.FC = () => {
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; service: string; token: number } | null>(null);
+  const [selectedSiteId, setSelectedSiteId] = useState<string>('all');
+  const [actionError, setActionError] = useState<string | null>(null);
   const { entitlements } = usePlanEntitlements(profile);
 
   const targetIds = useMemo(
     () => collectOwnedTargetIds(profile?.id, websites),
     [profile?.id, websites],
   );
+
+  const siteNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    if (profile?.id) map.set(profile.id, profile.business_name || 'Main Page');
+    for (const w of websites) {
+      map.set(w.id, w.name || w.slug || 'Website');
+    }
+    return map;
+  }, [profile?.id, profile?.business_name, websites]);
 
   const loadQueue = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
@@ -63,17 +74,23 @@ export const QueuePage: React.FC = () => {
   useEffect(() => {
     loadQueue(true);
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       loadQueue(true);
     }, 4500);
     return () => clearInterval(timer);
   }, [loadQueue]);
 
-  const waiting = useMemo(
-    () => entries.filter((e) => e.status === 'waiting').sort((a, b) => a.token - b.token),
-    [entries],
+  const scopedEntries = useMemo(
+    () => (selectedSiteId === 'all' ? entries : entries.filter((e) => e.profile_id === selectedSiteId)),
+    [entries, selectedSiteId],
   );
-  const serving = useMemo(() => entries.find((e) => e.status === 'serving'), [entries]);
-  const done = useMemo(() => entries.filter((e) => e.status === 'done'), [entries]);
+
+  const waiting = useMemo(
+    () => scopedEntries.filter((e) => e.status === 'waiting').sort((a, b) => a.token - b.token),
+    [scopedEntries],
+  );
+  const serving = useMemo(() => scopedEntries.find((e) => e.status === 'serving'), [scopedEntries]);
+  const done = useMemo(() => scopedEntries.filter((e) => e.status === 'done'), [scopedEntries]);
   const totalWait = useMemo(() => waiting.reduce((s, e) => s + (e.service_minutes || 25), 0), [waiting]);
 
   const stats: { label: string; value: string | number; icon: React.ElementType; color: IosIconColor }[] = useMemo(
@@ -86,31 +103,49 @@ export const QueuePage: React.FC = () => {
     [waiting.length, serving, done.length, totalWait],
   );
 
-  const canManageQueue =
-    entitlements.canUseBookingAndWhatsappCta ||
-    profile?.template_id === 'salon-pro' ||
-    Boolean(profile?.queue_enabled) ||
-    websites.some((w) => w.template_id === 'salon-pro' || Boolean(w.content?.queue_enabled));
+  const canManageQueue = entitlements.canUseBookingAndWhatsappCta;
+
+  const activeSiteOptions = useMemo(() => {
+    const opts: Array<{ id: string; label: string }> = [];
+    if (profile?.id) opts.push({ id: profile.id, label: profile.business_name || 'Main Page' });
+    for (const w of websites) {
+      if (w.id !== profile?.id) opts.push({ id: w.id, label: w.name || w.slug });
+    }
+    return opts;
+  }, [profile?.id, profile?.business_name, websites]);
 
   const handleServeNext = async () => {
     if (!profile || !canManageQueue) return;
-    if (serving) {
-      await StorageService.updateQueueEntryAsync(serving.profile_id || profile.id, serving.id, 'done');
-    }
+    setActionError(null);
     const next = waiting[0];
-    if (next) {
-      await StorageService.updateQueueEntryAsync(next.profile_id || profile.id, next.id, 'serving');
+    const currentServing = next
+      ? scopedEntries.find((e) => e.status === 'serving' && e.profile_id === next.profile_id)
+      : serving;
+    try {
+      if (currentServing) {
+        await StorageService.updateQueueEntryAsync(currentServing.profile_id || profile.id, currentServing.id, 'done');
+      }
+      if (next) {
+        await StorageService.updateQueueEntryAsync(next.profile_id || profile.id, next.id, 'serving');
+      }
+      const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
+      setEntries(list);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update queue.');
     }
-    const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
-    setEntries(list);
   };
 
   const handleStatus = async (entryId: string, status: QueueEntry['status']) => {
     if (!profile || !canManageQueue) return;
+    setActionError(null);
     const target = entries.find((e) => e.id === entryId);
-    await StorageService.updateQueueEntryAsync(target?.profile_id || profile.id, entryId, status);
-    const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
-    setEntries(list);
+    try {
+      await StorageService.updateQueueEntryAsync(target?.profile_id || profile.id, entryId, status);
+      const list = await StorageService.fetchQueueEntriesForTargets(targetIds);
+      setEntries(list);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update queue entry.');
+    }
   };
 
   if (!profile) {
@@ -156,7 +191,11 @@ export const QueuePage: React.FC = () => {
     );
   }
 
-  const queueOn = profile.queue_enabled || profile.template_id === 'salon-pro' || (profile.services?.length || 0) > 0;
+  const queueOn =
+    Boolean(profile.queue_enabled) ||
+    profile.template_id === 'salon-pro' ||
+    (profile.services?.length || 0) > 0 ||
+    websites.some((w) => Boolean(w.content?.queue_enabled) || w.template_id === 'salon-pro');
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto w-full rounded-2xl bg-[#F2F2F7] space-y-5">
@@ -176,7 +215,22 @@ export const QueuePage: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {activeSiteOptions.length > 1 && (
+              <select
+                aria-label="Filter queue by website"
+                value={selectedSiteId}
+                onChange={(e) => setSelectedSiteId(e.target.value)}
+                className="h-10 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+              >
+                <option value="all">All Sites</option>
+                {activeSiteOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               onClick={() => loadQueue(false)}
@@ -197,6 +251,12 @@ export const QueuePage: React.FC = () => {
           </div>
         </div>
       </ScrollReveal>
+
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-[#FF3B30]/30 bg-[#FFF5F5] px-4 py-2.5 text-[13px] font-medium text-[#C81E1E]">
+          {actionError}
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -226,7 +286,7 @@ export const QueuePage: React.FC = () => {
 
       {/* Queue list */}
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
-        {entries.length === 0 ? (
+        {scopedEntries.length === 0 ? (
           <div className="p-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
             <div className="flex justify-center mb-3">
               <IosIcon icon={ListOrdered} color="blue" size="feature" />
@@ -241,9 +301,10 @@ export const QueuePage: React.FC = () => {
         ) : (
           <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
             <div className="divide-y divide-[#E5E5EA]">
-              {entries.map((e) => {
+              {scopedEntries.map((e) => {
                 const lineIndex =
                   e.status === 'waiting' ? waiting.findIndex((w) => w.id === e.id) + 1 : null;
+                const sourceName = siteNameById.get(e.profile_id);
                 return (
                   <div
                     key={e.id}
@@ -301,6 +362,11 @@ export const QueuePage: React.FC = () => {
                           {lineIndex !== null && (
                             <span className="text-[11px] font-bold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-md tabular-nums">
                               {lineIndex === 1 ? 'Next in Line' : `Turn #${lineIndex}`}
+                            </span>
+                          )}
+                          {sourceName && activeSiteOptions.length > 1 && (
+                            <span className="text-[11px] font-medium text-[#6B7280] bg-[#F2F2F7] px-2 py-0.5 rounded-md truncate max-w-[160px]">
+                              {sourceName}
                             </span>
                           )}
                           {e.status === 'serving' && (

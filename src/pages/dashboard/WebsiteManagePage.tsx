@@ -187,7 +187,11 @@ export const WebsiteManagePage: React.FC = () => {
                   onClick={async () => {
                     setDeletingSite(true);
                     try {
-                      await deleteWebsite(site.id);
+                      const ok = await deleteWebsite(site.id);
+                      if (!ok) {
+                        iosToast.error('Delete Failed', 'Could not delete website.');
+                        return;
+                      }
                       await globalMutate('my-websites');
                       iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
                       navigate('/dashboard/websites');
@@ -267,7 +271,11 @@ export const WebsiteManagePage: React.FC = () => {
     setPublishing(true);
     try {
       const nextStatus = isLive ? 'draft' : 'live';
-      await setWebsiteStatus(site.id, nextStatus);
+      const ok = await setWebsiteStatus(site.id, nextStatus);
+      if (!ok) {
+        iosToast.error('Update Failed', 'Could not change publication status.');
+        return;
+      }
       if (nextStatus === 'live') {
         iosToast.published('Website Published', `"${site.name}" is now live.`);
       } else {
@@ -312,10 +320,15 @@ export const WebsiteManagePage: React.FC = () => {
       const nextSlug = entitlements.canUseCustomDomain
         ? (slug.trim() ? slugify(slug.trim()) : site.slug)
         : site.slug;
-      await updateWebsite(site.id, {
+      const updated = await updateWebsite(site.id, {
         name: name.trim() || site.name,
         slug: nextSlug,
       });
+      if (!updated) {
+        setSettingsError('Could not save website settings. Please try again.');
+        iosToast.error('Save Failed', 'Could not save website settings.');
+        return;
+      }
       setSettingsSaved(true);
       iosToast.saved('Website Settings Saved', 'Your changes have been saved.');
       window.setTimeout(() => setSettingsSaved(false), 2500);
@@ -500,7 +513,14 @@ export const WebsiteManagePage: React.FC = () => {
       </ScrollReveal>
 
       {/* Overview */}
-      {section === 'overview' && <WebsiteOverview siteId={site.id} onOpenAnalytics={() => setSection('analytics')} onOpenSettings={() => setSection('settings')} />}
+      {section === 'overview' && (
+        <WebsiteOverview
+          siteId={site.id}
+          canUseAnalytics={entitlements.canUseAnalytics}
+          onOpenAnalytics={() => setSection('analytics')}
+          onOpenSettings={() => setSection('settings')}
+        />
+      )}
 
       {/* Content → editor */}
       {section === 'content' && (
@@ -750,8 +770,13 @@ export const WebsiteManagePage: React.FC = () => {
               type="button"
               onClick={async () => {
                 if (window.confirm(`Delete "${site.name}"? This cannot be undone.`)) {
-                  await deleteWebsite(site.id);
+                  const ok = await deleteWebsite(site.id);
+                  if (!ok) {
+                    iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
+                    return;
+                  }
                   await globalMutate('my-websites');
+                  iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
                   navigate('/dashboard/websites');
                 }
               }}
@@ -771,10 +796,14 @@ export const WebsiteManagePage: React.FC = () => {
 
 const WebsiteOverview: React.FC<{
   siteId: string;
+  canUseAnalytics: boolean;
   onOpenAnalytics: () => void;
   onOpenSettings: () => void;
-}> = ({ siteId, onOpenAnalytics, onOpenSettings }) => {
-  const { data } = useSWR(['website-analytics', siteId], () => StorageService.getAnalyticsSummary(siteId));
+}> = ({ siteId, canUseAnalytics, onOpenAnalytics, onOpenSettings }) => {
+  const { data } = useSWR(
+    canUseAnalytics ? ['website-analytics', siteId] : null,
+    () => StorageService.getAnalyticsSummary(siteId),
+  );
   const cards: { label: string; value: number; icon: React.ElementType; color: IosIconColor }[] = [
     { label: 'Total Visitors', value: data?.unique_visitors ?? 0, icon: Globe, color: 'teal' },
     { label: 'Website Views', value: data?.total_views ?? 0, icon: Eye, color: 'blue' },

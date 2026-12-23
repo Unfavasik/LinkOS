@@ -117,39 +117,27 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] || null;
     if (!f) return;
-    const isImage = isSupportedImageFile(f);
-    const maxBytes = isImage ? getMaxRawImageBytes() : 5 * 1024 * 1024;
+    if (!isSupportedImageFile(f)) {
+      setFileError('Please upload a supported image file (JPEG, PNG, WebP, GIF, BMP, or AVIF).');
+      e.target.value = '';
+      return;
+    }
+    const maxBytes = getMaxRawImageBytes();
     if (f.size > maxBytes) {
-      setFileError(isImage ? 'Image is too large. Maximum size is 20MB.' : 'File is too large. Maximum size is 5MB.');
+      setFileError('Image is too large. Maximum size is 20MB.');
       e.target.value = '';
       return;
     }
     setFileError('');
     try {
-      if (isImage) {
-        const uploadedUrl = await attachUp.runFile(f, 'Uploading image…', (report) =>
-          StorageService.uploadImage(f, 'products', report),
-        );
-        const baseName = f.name.replace(/\.[^.]+$/, '') || 'attachment';
-        setFile(new File([f], `${baseName}.webp`, { type: 'image/webp' }));
-        setFileUrl(uploadedUrl);
-      } else {
-        await attachUp.runFile(f, 'Processing attachment…', async (report) => {
-          await new Promise<void>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onprogress = (ev) => {
-              if (ev.lengthComputable) report(Math.round((ev.loaded / ev.total) * 90));
-            };
-            reader.onload = () => resolve();
-            reader.onerror = () => reject(new Error('Could not read file'));
-            reader.readAsArrayBuffer(f);
-          });
-        });
-        setFile(f);
-        setFileUrl('');
-      }
+      const uploadedUrl = await attachUp.runFile(f, 'Uploading image…', (report) =>
+        StorageService.uploadImage(f, 'products', report),
+      );
+      const baseName = f.name.replace(/\.[^.]+$/, '') || 'attachment';
+      setFile(new File([f], `${baseName}.webp`, { type: 'image/webp' }));
+      setFileUrl(uploadedUrl);
     } catch (err: any) {
-      setFileError(err?.message || 'Could not process this file. Please try again.');
+      setFileError(err?.message || 'Could not upload this image. Please try again.');
     } finally {
       e.target.value = '';
     }
@@ -307,7 +295,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
 
         {/* Attachment uploader */}
         <div>
-          <input id="sup-attachment" type="file" accept="image/*,.pdf,.doc,.docx,.txt" disabled={attachUp.active} className="sr-only" onChange={handleFile} />
+          <input id="sup-attachment" type="file" accept="image/*" disabled={attachUp.active} className="sr-only" onChange={handleFile} />
           <UploadProgressBar {...attachUp} tone="light" className="mb-2.5" />
           {file ? (
             <div className="flex items-center gap-3 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 px-4 py-3">
@@ -335,8 +323,8 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
             >
               <IosIcon icon={Paperclip} color="blue" size="row" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold text-[#007AFF]">Add Attachment (Optional)</span>
-                <span className="block text-[12px] text-[#6B7280]">Upload images, screenshots or files (Max 5MB)</span>
+                <span className="block text-[14px] font-semibold text-[#007AFF]">Add Screenshot (Optional)</span>
+                <span className="block text-[12px] text-[#6B7280]">Upload images or screenshots (Max 20MB)</span>
               </span>
               <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
             </label>

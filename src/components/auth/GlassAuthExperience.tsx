@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   AtSign,
   Briefcase,
@@ -190,6 +189,16 @@ function safePostAuthPath(value: string | null, fallback: string): string {
   return fallback;
 }
 
+function resolveAuthRedirect(redirectParam: string | null, isAdmin: boolean): string {
+  if (isAdmin) {
+    const isDashboardRedirect =
+      redirectParam === '/dashboard' || Boolean(redirectParam?.startsWith('/dashboard/'));
+    if (!redirectParam || isDashboardRedirect) return '/admin';
+    return safePostAuthPath(redirectParam, '/admin');
+  }
+  return safePostAuthPath(redirectParam, '/dashboard');
+}
+
 /** Authentic 51×31px Apple iOS spring toggle switch */
 const IosSpringSwitch: React.FC<{
   checked: boolean;
@@ -235,7 +244,6 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
   const [agreed, setAgreed] = useState(true);
 
   // Post-signup onboarding preferences
@@ -281,8 +289,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
     setShowConfirmPassword(false);
     const targetPath = nextMode === 'login' ? '/login' : '/signup';
     if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
-      const nextUrl = `${targetPath}${window.location.search || ''}`;
-      window.history.replaceState(null, '', nextUrl);
+      navigate(`${targetPath}${window.location.search || ''}`, { replace: true });
     }
   };
 
@@ -361,7 +368,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
           setStage('verifying');
           const admin = await verifyAdmin(data.user.email || cleanEmail, data.user.id);
-          navigate(safePostAuthPath(searchParams.get('redirect'), admin ? '/admin' : '/dashboard'));
+          navigate(resolveAuthRedirect(searchParams.get('redirect'), Boolean(admin)));
           return;
         }
 
@@ -480,7 +487,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         setSignedUpUserId(data.user.id);
         const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
         if (adminRoute) {
-          navigate(safePostAuthPath(searchParams.get('redirect'), '/admin'));
+          navigate(resolveAuthRedirect(searchParams.get('redirect'), true));
           return;
         }
         setSignupStep(2);
@@ -534,9 +541,17 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             redirectTo: `${appUrl}${safePostAuthPath(searchParams.get('redirect'), '/dashboard')}`,
           },
         });
-        if (!oauthErr) return;
+        if (oauthErr) {
+          setError(oauthErr.message || `Could not sign in with ${provider}. Please try again.`);
+          return;
+        }
+        return;
       } catch (err) {
         console.warn('OAuth error:', err);
+        setError(
+          (err as { message?: string } | null)?.message ||
+            `Could not sign in with ${provider}. Please try again.`,
+        );
       }
     }
   };
@@ -780,11 +795,10 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             <div className="mt-6 flex items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setSignupStep(1)}
+                onClick={() => navigate(safeRedirectTarget || '/dashboard')}
                 className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back
+                Skip for now
               </button>
               <button
                 type="button"
@@ -1138,14 +1152,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
                       </div>
                     </div>
 
-                    {/* Authentic 51×31px iOS Remember Switch & Forgot Password */}
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <IosSpringSwitch
-                        checked={remember}
-                        onChange={() => setRemember((v) => !v)}
-                        label="Remember me"
-                      />
-
+                    {/* Forgot Password */}
+                    <div className="flex items-center justify-end gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={handleForgotPassword}

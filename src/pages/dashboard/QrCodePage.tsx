@@ -27,16 +27,19 @@ export const QrCodePage: React.FC = () => {
     );
   }
 
-  const username = profile.username || 'anant';
-  const fullUrl = `${window.location.origin}/${username}`;
+  const username = (profile.username || '').trim();
+  const hasUsername = username.length > 0;
+  const fullUrl = hasUsername ? `${window.location.origin}/${username}` : '';
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(fullUrl);
+    if (!fullUrl) return;
+    navigator.clipboard?.writeText(fullUrl).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handlePrint = () => {
+    if (!hasUsername) return;
     window.print();
   };
 
@@ -61,6 +64,7 @@ export const QrCodePage: React.FC = () => {
             <Button
               variant="secondary"
               size="md"
+              isDisabled={!hasUsername}
               label={copied ? 'Copied' : 'Copy URL'}
               icon={copied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4" />}
               onClick={handleCopy}
@@ -68,6 +72,7 @@ export const QrCodePage: React.FC = () => {
             <Button
               variant="primary"
               size="md"
+              isDisabled={!hasUsername}
               label="Print Standee"
               icon={<Printer className="w-4 h-4" />}
               onClick={handlePrint}
@@ -81,9 +86,21 @@ export const QrCodePage: React.FC = () => {
         {/* Standee Card Preview */}
         <ScrollReveal direction="left" distance={36} amount={0.1} className="lg:col-span-7 flex justify-center">
           <div className="w-full max-w-sm">
-            <div id="printable-standee-section">
-              <QrCodeCard profile={profile} />
-            </div>
+            {hasUsername ? (
+              <div id="printable-standee-section">
+                <QrCodeCard profile={profile} />
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-dashed border-[#C7C7CC] p-8 text-center">
+                <div className="flex justify-center mb-3">
+                  <IosIcon icon={QrCode} color="teal" size="feature" />
+                </div>
+                <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Set your page address first</h2>
+                <p className="text-[13.5px] text-[#6B7280] mt-1">
+                  Choose a public username in Settings to generate a scannable QR standee for your business.
+                </p>
+              </div>
+            )}
           </div>
         </ScrollReveal>
 
@@ -129,10 +146,10 @@ export const QrCodePage: React.FC = () => {
                 </h2>
               </div>
               <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] font-mono text-[13px] text-[#1C1C1E] break-all select-all">
-                {fullUrl}
+                {hasUsername ? fullUrl : 'Not set yet — configure your page URL in Settings'}
               </div>
               <p className="text-[13px] text-[#6B7280] mt-2 leading-[1.45]">
-                Encodes automatic UTM tags for tracking physical QR scans in your Analytics tab.
+                Links directly to your public Linkos page URL with no extra redirect.
               </p>
               <HairlineAccent
                 figure="hub"

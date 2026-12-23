@@ -123,9 +123,12 @@ export function resolvePlanEntitlements(
 
   const canUsePremiumTemplates =
     hasFeatureMatch(expanded, ['premium template']) || planId === 'starter' || planId === 'pro';
+  const normalizedOwnFeatures = new Set(
+    (entry.features || []).map((f) => f.trim().toLowerCase()),
+  );
   const canRemoveBranding =
     hasFeatureMatch(expanded, ['remove linkos branding', 'remove branding']) &&
-    !hasFeatureMatch(new Set((entry.features || []).map((f) => f.toLowerCase())), ['^linkos branding$']);
+    !normalizedOwnFeatures.has('linkos branding');
   const canUseCustomDomain = hasFeatureMatch(expanded, ['custom domain']);
   const canUseExternalDomain = planId === 'pro';
   const canUseContactLocation = hasFeatureMatch(expanded, ['contact & location', 'contact and location']);

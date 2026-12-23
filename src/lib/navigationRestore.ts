@@ -210,8 +210,9 @@ export function canNavigateBackInApp(params: {
   sameOriginReferrer?: boolean;
 }): boolean {
   const { historyStateIdx, inAppNavCount, sameOriginReferrer = false } = params;
-  if (typeof historyStateIdx === 'number' && historyStateIdx > 0) {
-    return true;
+  if (typeof historyStateIdx === 'number') {
+    if (historyStateIdx > 0) return true;
+    return sameOriginReferrer;
   }
   if (inAppNavCount > 1) {
     return true;

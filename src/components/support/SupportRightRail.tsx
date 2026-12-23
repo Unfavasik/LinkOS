@@ -31,31 +31,30 @@ export const SupportRightRail: React.FC = () => {
           <IosIcon icon={Headset} color="blue" size="feature" />
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Need immediate help?</h2>
-            <p className="text-[13px] text-[#6B7280]">Chat with our support team now.</p>
+            <p className="text-[13px] text-[#6B7280]">Send a message to our support team.</p>
           </div>
 
-          {/* Mobile: button + online stacked at the right */}
+          {/* Mobile: button stacked at the right */}
           <div className="ml-auto md:hidden flex flex-col items-stretch gap-1.5 shrink-0">
-            <button
-              type="button"
-              className="rounded-xl bg-[#007AFF] px-3.5 py-2 text-[14px] font-semibold text-white active:bg-[#0066D6] transition-colors"
+            <Link
+              to="/help/contact"
+              className="rounded-xl bg-[#007AFF] px-3.5 py-2 text-[14px] font-semibold text-white active:bg-[#0066D6] transition-colors text-center"
             >
-              Start Live Chat
-            </button>
-            <span className="text-center text-[12px] font-medium text-[#34C759]">Online</span>
+              Contact Support
+            </Link>
           </div>
         </div>
 
-        {/* Desktop: button + online row below */}
+        {/* Desktop: link row below */}
         <div className="mt-4 hidden md:flex items-center justify-between gap-3">
-          <button
-            type="button"
+          <Link
+            to="/help/contact"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
           >
-            Start Live Chat
+            Contact Support
             <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-          </button>
-          <span className="text-[12px] font-semibold text-[#34C759]">Online</span>
+          </Link>
+          <span className="text-[12px] font-medium text-[#6B7280]">Replies within 24h</span>
         </div>
       </section>
 

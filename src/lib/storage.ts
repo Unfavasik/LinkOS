@@ -432,19 +432,19 @@ export const StorageService = {
 
         if (!error && data) {
           const remote = data as Profile;
-          // The remote row may be missing fields the user already filled in
-          // (e.g. saved locally before Supabase was reachable). Fill empty
-          // fields from the local copy so Edit Profile shows everything we have.
+          // Fill only fields absent from the profiles row (remoteVal === undefined),
+          // never resurrecting intentionally cleared empty strings or nulls from cache.
+          // UI-only fields like show_branding are overlaid from user_profiles below.
           const local = this.findLocalProfile(user);
           const merged: Profile = { ...remote };
           if (local) {
             for (const [key, localVal] of Object.entries(local)) {
+              if (key === 'show_branding') continue;
               const remoteVal = (remote as unknown as Record<string, unknown>)[key];
-              const isEmpty =
-                remoteVal === undefined || remoteVal === null || remoteVal === '';
+              const isMissingColumn = remoteVal === undefined;
               const hasLocal =
                 localVal !== undefined && localVal !== null && localVal !== '';
-              if (isEmpty && hasLocal) {
+              if (isMissingColumn && hasLocal) {
                 (merged as unknown as Record<string, unknown>)[key] = localVal;
               }
             }
@@ -1005,19 +1005,31 @@ export const StorageService = {
   }
   if (!error && data) {
   const mergedSaved: Profile = {
-  ...(data as Profile),
-  account_username: profile.account_username ?? existing?.account_username,
-  show_branding: sanitized.show_branding,
+    ...(data as Profile),
+    account_username: profile.account_username ?? existing?.account_username,
   };
+  const brandingChanged =
+    typeof profile.show_branding === 'boolean' &&
+    profile.show_branding !== existing?.show_branding;
+  // show_branding does not exist on public.profiles; persist it via user_profiles.social_links._show_branding.
+  const userProfileOk = await this.saveUserProfile({
+    ...mergedSaved,
+    show_branding: sanitized.show_branding,
+  });
+  if (userProfileOk && typeof sanitized.show_branding === 'boolean') {
+    mergedSaved.show_branding = sanitized.show_branding;
+  } else if (brandingChanged) {
+    throw new Error('Could not update branding preference. Please try again.');
+  } else if (typeof existing?.show_branding === 'boolean') {
+    mergedSaved.show_branding = existing.show_branding;
+  }
   this.saveProfileLocal(mergedSaved);
-  // Mirror the user-facing fields into public.user_profiles.
-  await this.saveUserProfile(mergedSaved);
   return mergedSaved;
   }
   } catch (err) {
   if (
     err instanceof Error &&
-    /already taken|at least 4 characters|reserved|requires the Starter|requires the Pro|between 4 and|can only contain/i.test(err.message)
+    /already taken|at least 4 characters|reserved|requires the Starter|requires the Pro|between 4 and|can only contain|branding preference/i.test(err.message)
   ) {
     throw err;
   }
@@ -1033,12 +1045,12 @@ export const StorageService = {
   return sanitized;
   },
 
-  // Best-effort sync into public.user_profiles. Failures never block the save.
-  async saveUserProfile(profile: Profile): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) return;
+  // Sync user-facing fields (and _show_branding) into public.user_profiles.
+  async saveUserProfile(profile: Profile): Promise<boolean> {
+    if (!isSupabaseConfigured || !supabase) return false;
     try {
       const row = toUserProfilesRow(profile);
-      // Preserve any _signup_* fallback keys already stored in social_links.
+      // Preserve any _signup_* fallback keys and _show_branding already stored in social_links.
       const { data: currentRow } = await supabase
         .from('user_profiles')
         .select('social_links')
@@ -1050,7 +1062,7 @@ export const StorageService = {
           : null;
       if (existingSocial) {
         const mergedSocial = { ...(row.social_links ?? {}) };
-        for (const key of ['_signup_persona', '_signup_interests', '_signup_referral', '_signup_completed_at']) {
+        for (const key of ['_signup_persona', '_signup_interests', '_signup_referral', '_signup_completed_at', '_show_branding']) {
           if (existingSocial[key] && !mergedSocial[key]) {
             mergedSocial[key] = existingSocial[key];
           }
@@ -1060,9 +1072,14 @@ export const StorageService = {
       const { error } = await supabase
         .from('user_profiles')
         .upsert(row, { onConflict: 'user_id' });
-      if (error) console.warn('[v0] user_profiles upsert failed:', error.message);
+      if (error) {
+        console.warn('[v0] user_profiles upsert failed:', error.message);
+        return false;
+      }
+      return true;
     } catch (err) {
       console.warn('[v0] user_profiles sync error:', err);
+      return false;
     }
   },
 
@@ -1393,12 +1410,22 @@ export const StorageService = {
           .upsert(sanitized)
           .select()
           .single();
-        if (!error && data) {
+        if (error) {
+          if (error.code === '23505') {
+            throw new Error(error.message || 'A product with this identifier already exists.');
+          }
+          if (error.code === 'P0001' && error.message) {
+            throw new Error(error.message);
+          }
+          throw new Error(error.message || 'Could not save product. Please try again.');
+        }
+        if (data) {
           this.saveProductLocal(data as Product);
           return data as Product;
         }
       } catch (err) {
         console.warn('Supabase saveProduct error:', err);
+        throw err instanceof Error ? err : new Error('Could not save product. Please try again.');
       }
       throw new Error('Could not save product. Please try again.');
     }
@@ -1464,11 +1491,22 @@ export const StorageService = {
           .upsert(link)
           .select()
           .single();
-        if (!error && data) {
+        if (error) {
+          if (error.code === '23505') {
+            throw new Error(error.message || 'This link already exists.');
+          }
+          if (error.code === 'P0001' && error.message) {
+            throw new Error(error.message);
+          }
+          throw new Error(error.message || 'Could not save link. Please try again.');
+        }
+        if (data) {
           this.saveLinkLocal(data as LinkItem);
           return data as LinkItem;
         }
-      } catch { /* handled by the fail-closed error below */ }
+      } catch (err) {
+        throw err instanceof Error ? err : new Error('Could not save link. Please try again.');
+      }
       throw new Error('Could not save link. Please try again.');
     }
 
@@ -1711,11 +1749,22 @@ export const StorageService = {
           .upsert(customer)
           .select()
           .single();
-        if (!error && data) {
+        if (error) {
+          if (error.code === '23505') {
+            throw new Error(error.message || 'This customer already exists.');
+          }
+          if (error.code === 'P0001' && error.message) {
+            throw new Error(error.message);
+          }
+          throw new Error(error.message || 'Could not save customer. Please try again.');
+        }
+        if (data) {
           this.saveCustomerLocal(data as Customer);
           return data as Customer;
         }
-      } catch {}
+      } catch (err) {
+        throw err instanceof Error ? err : new Error('Could not save customer. Please try again.');
+      }
       throw new Error('Could not save customer. Please try again.');
     }
 
@@ -1860,8 +1909,12 @@ export const StorageService = {
           .eq('profile_id', profileId)
           .gte('created_at', startOfDay.toISOString())
           .order('token', { ascending: true });
-        if (!ownerRes.error && Array.isArray(ownerRes.data) && ownerRes.data.length > 0) {
+        if (!ownerRes.error && Array.isArray(ownerRes.data)) {
           data = ownerRes.data as QueueEntry[];
+          if (data.length === 0) {
+            this.saveQueueEntriesLocal(profileId, []);
+            return [];
+          }
         }
       }
 
@@ -1894,6 +1947,11 @@ export const StorageService = {
       }
 
       if (error || !Array.isArray(data)) {
+        return [];
+      }
+
+      if (data.length === 0) {
+        this.saveQueueEntriesLocal(profileId, []);
         return [];
       }
 
@@ -2024,95 +2082,142 @@ export const StorageService = {
       updated_at: now,
     };
 
-    // Save locally immediately so the customer gets an instant turn pass
-    const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
-    const all: QueueEntry[] = str ? JSON.parse(str) : [];
-    all.push(entry);
-    volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
-    volatileStorage.setItem(`linkos_my_ticket_${profileId}`, entry.id);
+    const persistLocalEntry = (savedEntry: QueueEntry) => {
+      const str = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
+      const all: QueueEntry[] = str ? JSON.parse(str) : [];
+      all.push(savedEntry);
+      volatileStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(all));
+      volatileStorage.setItem(`linkos_my_ticket_${profileId}`, savedEntry.id);
+    };
 
-    // Also mirror as a Salon Booking Order so it shows up in the owner's Dashboard -> Orders
-    const order: Order = {
-      id: `ord_q_${entry.id}`,
+    const buildMirrorOrder = (savedEntry: QueueEntry): Order => ({
+      id: `ord_q_${savedEntry.id}`,
       profile_id: profileId,
-      customer_name: entry.customer_name,
-      customer_phone: entry.customer_phone,
-      customer_photo: entry.customer_photo,
-      token: entry.token,
-      product_name: `Token #${entry.token} · ${entry.service_name}`,
+      customer_name: savedEntry.customer_name,
+      customer_phone: savedEntry.customer_phone,
+      customer_photo: savedEntry.customer_photo,
+      token: savedEntry.token,
+      product_name: `Token #${savedEntry.token} · ${savedEntry.service_name}`,
       quantity: 1,
       items: [
         {
-          productId: entry.id,
-          name: entry.service_name,
-          price: entry.service_price ?? 0,
+          productId: savedEntry.id,
+          name: savedEntry.service_name,
+          price: savedEntry.service_price ?? 0,
           quantity: 1,
-          photo: entry.customer_photo,
-          token: entry.token,
-          minutes: entry.service_minutes,
+          photo: savedEntry.customer_photo,
+          token: savedEntry.token,
+          minutes: savedEntry.service_minutes,
         },
       ],
-      total_amount: entry.service_price ?? 0,
+      total_amount: savedEntry.service_price ?? 0,
       status: 'pending',
-      created_at: now,
-    };
-
-    this.saveOrderLocal(order);
+      created_at: savedEntry.created_at,
+    });
 
     if (isSupabaseConfigured && supabase && !profileId.startsWith('preview_')) {
-      // 1. Persist live queue entry in Supabase (retry without optional columns if migration not applied yet)
-      try {
-        const fullPayload = {
-          id: entry.id,
-          profile_id: entry.profile_id,
-          token: entry.token,
-          customer_name: entry.customer_name,
-          customer_phone: entry.customer_phone,
-          customer_photo: entry.customer_photo ?? null,
-          service_name: entry.service_name,
-          service_minutes: entry.service_minutes,
-          service_price: entry.service_price ?? null,
-          status: 'waiting',
-          created_at: entry.created_at,
-          updated_at: entry.updated_at,
-        };
-        const { error } = await supabase.from('queue_entries').insert(fullPayload);
-        if (error) {
-          const { customer_photo: _p, service_price: _sp, ...basePayload } = fullPayload;
-          const retry = await supabase.from('queue_entries').insert(basePayload);
-          if (retry.error) throw retry.error;
+      // 1. Persist live queue entry in Supabase first, requesting server-assigned token.
+      // When RLS blocks anon SELECT on the returning row, fall back to a plain insert.
+      const isSelectRlsError = (err: { code?: string; message?: string } | null) =>
+        Boolean(
+          err &&
+            (err.code === '42501' ||
+              err.code === 'PGRST116' ||
+              /row-level security|permission denied|0 rows/i.test(err.message || '')),
+        );
+      const isColumnError = (err: { message?: string } | null) =>
+        Boolean(
+          err && /column .* does not exist|schema cache|Could not find/i.test(err.message || ''),
+        );
+
+      const insertQueueRow = async (payload: Record<string, unknown>) => {
+        const res = await supabase!
+          .from('queue_entries')
+          .insert(payload)
+          .select('token, status, created_at')
+          .single();
+        if (!res.error && res.data) {
+          return { data: res.data as { token?: number; status?: QueueEntryStatus; created_at?: string }, error: null };
         }
-      } catch (err) {
-        throw err instanceof Error ? err : new Error('Could not create queue entry.');
+        if (isSelectRlsError(res.error)) {
+          const plainRes = await supabase!.from('queue_entries').insert(payload);
+          return { data: null, error: plainRes.error };
+        }
+        return { data: null, error: res.error };
+      };
+
+      const fullPayload = {
+        id: entry.id,
+        profile_id: entry.profile_id,
+        token: entry.token,
+        customer_name: entry.customer_name,
+        customer_phone: entry.customer_phone,
+        customer_photo: entry.customer_photo ?? null,
+        service_name: entry.service_name,
+        service_minutes: entry.service_minutes,
+        service_price: entry.service_price ?? null,
+        status: 'waiting',
+        created_at: entry.created_at,
+        updated_at: entry.updated_at,
+      };
+
+      let insertResult = await insertQueueRow(fullPayload);
+      if (insertResult.error && isColumnError(insertResult.error)) {
+        const { customer_photo: _p, service_price: _sp, ...basePayload } = fullPayload;
+        insertResult = await insertQueueRow(basePayload);
+      }
+      if (insertResult.error) {
+        throw new Error(insertResult.error.message || 'Could not create queue entry.');
+      }
+      if (insertResult.data) {
+        if (typeof insertResult.data.token === 'number') entry.token = insertResult.data.token;
+        if (insertResult.data.status) entry.status = insertResult.data.status;
+        if (insertResult.data.created_at) entry.created_at = insertResult.data.created_at;
       }
 
-      // 2. Persist booking order in Supabase (items jsonb always stores photo & token even before migration)
-      try {
-        const fullOrderPayload = {
-          id: order.id,
-          profile_id: order.profile_id,
-          customer_name: order.customer_name,
-          customer_phone: order.customer_phone,
-          customer_photo: order.customer_photo ?? null,
-          token: order.token ?? null,
-          product_name: order.product_name,
-          quantity: order.quantity,
-          items: order.items,
-          total_amount: order.total_amount,
-          status: 'pending',
-          created_at: order.created_at,
-        };
-        const { error } = await supabase.from('orders').insert(fullOrderPayload);
-        if (error) {
+      // Queue entry write succeeded on the server — save it locally now.
+      persistLocalEntry(entry);
+
+      // 2. Persist booking order in Supabase (items jsonb always stores photo & token even before migration).
+      const order = buildMirrorOrder(entry);
+      const fullOrderPayload = {
+        id: order.id,
+        profile_id: order.profile_id,
+        customer_name: order.customer_name,
+        customer_phone: order.customer_phone,
+        customer_photo: order.customer_photo ?? null,
+        token: order.token ?? null,
+        product_name: order.product_name,
+        quantity: order.quantity,
+        items: order.items,
+        total_amount: order.total_amount,
+        status: 'pending',
+        created_at: order.created_at,
+      };
+      const orderRes = await supabase.from('orders').insert(fullOrderPayload);
+      if (orderRes.error) {
+        if (isColumnError(orderRes.error)) {
           const { customer_photo: _op, token: _ot, ...baseOrderPayload } = fullOrderPayload;
           const retry = await supabase.from('orders').insert(baseOrderPayload);
-          if (retry.error) throw retry.error;
+          if (retry.error) {
+            console.error('[LinkOS] Queue order mirror insert failed:', retry.error.message);
+            throw new Error(
+              `Queue token #${entry.token} was created, but the booking order could not be saved: ${retry.error.message || 'Please notify the staff.'}`,
+            );
+          }
+        } else {
+          console.error('[LinkOS] Queue order mirror insert failed:', orderRes.error.message);
+          throw new Error(
+            `Queue token #${entry.token} was created, but the booking order could not be saved: ${orderRes.error.message || 'Please notify the staff.'}`,
+          );
         }
-      } catch (err) {
-        throw err instanceof Error ? err : new Error('Could not create booking order.');
       }
+      this.saveOrderLocal(order);
+      return entry;
     }
 
+    persistLocalEntry(entry);
+    this.saveOrderLocal(buildMirrorOrder(entry));
     return entry;
   },
 
@@ -2134,20 +2239,37 @@ export const StorageService = {
     entryId: string,
     status: QueueEntryStatus,
   ): Promise<QueueEntry | undefined> {
+    const prevAllStr = volatileStorage.getItem(STORAGE_KEYS.QUEUE);
+    const prevTicketId = volatileStorage.getItem(`linkos_my_ticket_${profileId}`);
     const updated = this.updateQueueEntry(profileId, entryId, status);
     const now = new Date().toISOString();
     const mappedOrderStatus: Order['status'] =
       status === 'serving' ? 'confirmed' : status === 'done' ? 'completed' : status === 'skipped' ? 'cancelled' : 'pending';
 
+    const rollback = () => {
+      if (prevAllStr !== null) {
+        volatileStorage.setItem(STORAGE_KEYS.QUEUE, prevAllStr);
+      } else {
+        volatileStorage.removeItem(STORAGE_KEYS.QUEUE);
+      }
+      if (prevTicketId !== null) {
+        volatileStorage.setItem(`linkos_my_ticket_${profileId}`, prevTicketId);
+      }
+    };
+
     if (isSupabaseConfigured && supabase && !profileId.startsWith('preview_')) {
       try {
-        await supabase
+        const { error } = await supabase
           .from('queue_entries')
           .update({ status, updated_at: now })
           .eq('id', entryId)
           .eq('profile_id', profileId);
-      } catch {
-        // ignore
+        if (error) {
+          throw new Error(error.message || 'Could not update queue entry.');
+        }
+      } catch (err) {
+        rollback();
+        throw err instanceof Error ? err : new Error('Could not update queue entry.');
       }
       await this.updateOrderStatus(`ord_q_${entryId}`, mappedOrderStatus).catch(() => {});
     } else {

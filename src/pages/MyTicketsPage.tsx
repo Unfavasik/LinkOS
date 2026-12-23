@@ -14,7 +14,7 @@ import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SupportSidebar } from '../components/support/SupportSidebar';
 import { TrackTicket } from '../components/support/TrackTicket';
 import { fetchUserTickets, type SupportTicket, type TicketStatus } from '../lib/supportTickets';
-import { StorageService } from '../lib/storage';
+import { useActiveUser } from '../lib/storage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../components/common/Skeleton';
 
@@ -33,19 +33,16 @@ const STATUS_STYLE: Record<TicketStatus, { label: string; cls: string }> = {
   closed: { label: 'Closed', cls: 'bg-[#F2F2F7] border-[#E5E5EA] text-[#6B7280]' },
 };
 
-async function fetchMine(): Promise<SupportTicket[]> {
-  const user = StorageService.getActiveUser();
-  if (!user) return [];
-  return fetchUserTickets(user.id);
-}
-
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const MyTicketsPage: React.FC = () => {
-  const { data: tickets, isLoading } = useSWR('my-support-tickets', fetchMine, {
-    refreshInterval: 30_000,
-  });
+  const user = useActiveUser();
+  const { data: tickets, isLoading } = useSWR<SupportTicket[]>(
+    user?.id ? ['my-support-tickets', user.id] : null,
+    () => fetchUserTickets(user!.id),
+    { refreshInterval: 30_000 },
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const openTicketId = searchParams.get('ticket');
 
@@ -53,6 +50,7 @@ export const MyTicketsPage: React.FC = () => {
     () => tickets?.find((t) => t.ticket_id === openTicketId) ?? null,
     [tickets, openTicketId],
   );
+  const ticketNotFound = Boolean(openTicketId && !isLoading && tickets && !openTicket);
 
   const closeTicket = () => setSearchParams({}, { replace: true });
 
@@ -65,7 +63,7 @@ export const MyTicketsPage: React.FC = () => {
         <main className="max-w-6xl mx-auto">
           {openTicket ? (
             <ScrollReveal direction="down" distance={28} amount={0.05} margin="0px 0px 0px 0px">
-              <TrackTicket ticket={openTicket} onBack={closeTicket} />
+              <TrackTicket ticket={openTicket} onBack={closeTicket} backLabel="Back to My Tickets" />
             </ScrollReveal>
           ) : (
             <div className="grid md:grid-cols-[215px_minmax(0,1fr)] gap-6 items-start">
@@ -90,6 +88,24 @@ export const MyTicketsPage: React.FC = () => {
                     All the support requests you&apos;ve submitted. Tap a ticket to view updates and reply.
                   </p>
                 </ScrollReveal>
+
+                {ticketNotFound && (
+                  <div
+                    role="status"
+                    className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF9500]/30 bg-[#FF9500]/10 px-4 py-3 text-[13px] text-[#9A5200]"
+                  >
+                    <span>
+                      Ticket <span className="font-semibold">{openTicketId}</span> was not found in your account.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={closeTicket}
+                      className="font-semibold text-[#007AFF] hover:underline"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
 
                 {isLoading ? (
                   <div className="mt-5 rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">

@@ -4,7 +4,8 @@ import { MessageCircle, Phone, Share2, QrCode as QrIcon, ArrowRight, ChevronRigh
 import { Profile, Product, LinkItem, Review } from '../types';
 import { StorageService, useActiveUser } from '../lib/storage';
 import { useIsAdmin } from '../lib/adminAuth';
-import { resolvePublicSlug } from '../lib/websites';
+import { fetchMyWebsites, resolvePublicSlug } from '../lib/websites';
+import { pickResolvedProducts } from '../lib/publicResolution';
 import { displaySlugUrl, fullSlugUrl, isValidPublicSlug, normalizePublicSlug } from '../lib/siteConfig';
 import { DEMO_REVIEWS } from '../data/demoData';
 import { SeoHead } from '../components/common/SeoHead';
@@ -26,6 +27,7 @@ export const PublicProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isSuspended, setIsSuspended] = useState(false);
   const [isPlanPaused, setIsPlanPaused] = useState(false);
+  const [isPlanPausedOwner, setIsPlanPausedOwner] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
@@ -82,6 +84,7 @@ export const PublicProfilePage: React.FC = () => {
       setLinks([]);
       setIsSuspended(false);
       setIsPlanPaused(false);
+      setIsPlanPausedOwner(false);
       if (!isValidPublicSlug(cleanSlug)) {
         if (isMounted) setLoading(false);
         return;
@@ -103,14 +106,15 @@ export const PublicProfilePage: React.FC = () => {
             StorageService.getProducts(site.id).catch(() => []),
             StorageService.getLinks(site.id).catch(() => []),
           ]);
+          const ownerProds =
+            fetchedProds.length === 0 &&
+            (!Array.isArray(siteProf.products) || siteProf.products.length === 0) &&
+            siteProf.owner_profile_id &&
+            siteProf.owner_profile_id !== site.id
+              ? await StorageService.getProducts(siteProf.owner_profile_id).catch(() => [])
+              : [];
           if (isMounted) {
-            const resolvedProds =
-              fetchedProds.length > 0
-                ? fetchedProds
-                : Array.isArray(siteProf.products)
-                  ? siteProf.products
-                  : [];
-            setProducts(resolvedProds);
+            setProducts(pickResolvedProducts(fetchedProds, siteProf.products, ownerProds));
             setLinks(fetchedLinks);
             StorageService.recordAnalyticsEvent(site.id, 'page_view', {
               referrer: document.referrer || 'direct',
@@ -127,6 +131,19 @@ export const PublicProfilePage: React.FC = () => {
 
         if (resolved.kind === 'plan_paused') {
           setIsPlanPaused(true);
+          const ownerId = (resolved as { owner_id?: string | null; user_id?: string | null }).owner_id
+            ?? (resolved as { user_id?: string | null }).user_id
+            ?? null;
+          if (activeUser?.id && ownerId) {
+            setIsPlanPausedOwner(activeUser.id === ownerId);
+          } else if (activeUser?.id && cleanSlug) {
+            const mine = await fetchMyWebsites().catch(() => []);
+            if (isMounted) {
+              setIsPlanPausedOwner(
+                mine.some((site) => normalizePublicSlug(site.slug) === cleanSlug && Boolean(site.plan_paused)),
+              );
+            }
+          }
           return;
         }
 
@@ -157,7 +174,7 @@ export const PublicProfilePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug]);
+  }, [cleanSlug, activeUser?.id]);
 
   if (loading) {
     return <SkeletonPublicSite />;
@@ -187,10 +204,10 @@ export const PublicProfilePage: React.FC = () => {
           <div className="mt-6 space-y-2.5">
             {activeUser && (
               <Link
-                to={isAdmin ? '/admin' : isPlanPaused ? '/dashboard/websites' : '/dashboard'}
+                to={isAdmin ? '/admin' : isPlanPaused && isPlanPausedOwner ? '/dashboard/websites' : '/dashboard'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
               >
-                <span>{isAdmin ? 'Back to Admin Panel' : isPlanPaused ? 'Reactivate in My Websites' : 'Back to Dashboard'}</span>
+                <span>{isAdmin ? 'Back to Admin Panel' : isPlanPaused && isPlanPausedOwner ? 'Reactivate in My Websites' : 'Back to Dashboard'}</span>
                 <ArrowRight className="w-4 h-4 text-white" />
               </Link>
             )}
@@ -209,11 +226,11 @@ export const PublicProfilePage: React.FC = () => {
                 <ArrowRight className="w-4 h-4 text-white" />
               )}
             </Link>
-            {!isSuspended && !isPlanPaused && !activeUser && <Link
-              to={`/signup?username=${encodeURIComponent(cleanSlug || username)}`}
+            {!isSuspended && !isPlanPaused && !activeUser && isValidPublicSlug(cleanSlug) && <Link
+              to={`/signup?username=${encodeURIComponent(cleanSlug)}`}
               className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-4 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
-              <span className="truncate">Claim {displaySlugUrl(cleanSlug || username)}</span>
+              <span className="truncate">Claim {displaySlugUrl(cleanSlug)}</span>
               <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />
             </Link>}
           </div>

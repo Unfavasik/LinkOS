@@ -27,6 +27,12 @@ const DEFAULT_SYSTEM_SETTINGS: MaintenanceSettings = {
   updated_at: null,
 };
 
+let lastKnownSettings: MaintenanceSettings | null = null;
+const SAFE_ERROR_FALLBACK_SETTINGS: MaintenanceSettings = {
+  ...DEFAULT_SYSTEM_SETTINGS,
+  allow_new_signups: false,
+};
+
 export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   if (!isSupabaseConfigured || !supabase) {
     return { ...DEFAULT_SYSTEM_SETTINGS };
@@ -38,12 +44,15 @@ export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
     .eq('id', 'global')
     .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    return lastKnownSettings ? { ...lastKnownSettings } : { ...SAFE_ERROR_FALLBACK_SETTINGS };
+  }
+  if (!data) {
     return { ...DEFAULT_SYSTEM_SETTINGS };
   }
 
   const row = data as Record<string, unknown>;
-  return {
+  const resolved: MaintenanceSettings = {
     id: String(row.id ?? 'global'),
     maintenance_mode: Boolean(row.maintenance_mode),
     maintenance_message:
@@ -57,6 +66,8 @@ export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
         : DEFAULT_SIGNUPS_CLOSED_MESSAGE,
     updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
   };
+  lastKnownSettings = resolved;
+  return resolved;
 }
 
 const MAINTENANCE_VIDEO = '/assets/maintenance/maintenance-bg.mp4';
@@ -71,17 +82,17 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
   }, []);
 
+  React.useEffect(() => {
+    if (tapCount >= 5) {
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+      setTapCount(0);
+      navigate('/admin');
+    }
+  }, [tapCount, navigate]);
+
   const handleStatusTap = () => {
-    setTapCount((current) => {
-      const next = current + 1;
-      if (next >= 5) {
-        window.clearTimeout(resetTimer.current ?? undefined);
-        navigate('/admin');
-        return 0;
-      }
-      return next;
-    });
-    window.clearTimeout(resetTimer.current ?? undefined);
+    setTapCount((current) => current + 1);
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setTapCount(0), 1400);
   };
 

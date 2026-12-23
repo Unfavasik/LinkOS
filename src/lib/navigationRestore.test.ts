@@ -99,10 +99,10 @@ test('resolveScrollRestorePlan scrolls to top on PUSH to new page, preserves scr
   assert.deepEqual(hashPlan, { action: 'hash', hash: '#whatsapp' });
 });
 
-test('canNavigateBackInApp returns true when history index > 0 or multiple in-app visits occurred, false on direct landing', () => {
+test('canNavigateBackInApp returns false when history index is 0, true when index > 0 or unknown with same-origin referrer', () => {
   assert.equal(canNavigateBackInApp({ historyStateIdx: 0, inAppNavCount: 1 }), false);
   assert.equal(canNavigateBackInApp({ historyStateIdx: 2, inAppNavCount: 1 }), true);
-  assert.equal(canNavigateBackInApp({ historyStateIdx: 0, inAppNavCount: 2 }), true);
+  assert.equal(canNavigateBackInApp({ historyStateIdx: 0, inAppNavCount: 2 }), false);
   assert.equal(
     canNavigateBackInApp({ historyStateIdx: undefined, inAppNavCount: 1, sameOriginReferrer: true }),
     true,

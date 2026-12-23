@@ -216,17 +216,31 @@ export const DashboardLayout: React.FC = () => {
           StorageService.setActiveUser(activeUser);
         }
 
-        if (!activeUser && supabase) {
-          const sessionRes = await withTimeout(
+        if (supabase) {
+          let gotError = false;
+          let timerId: number | null = null;
+          const sessionRes = await Promise.race([
             supabase.auth
               .getSession()
+              .then((res) => {
+                if (res.error) gotError = true;
+                return res;
+              })
               .catch(() => {
-                hadNetworkError = true;
-                return { data: { session: null } };
+                gotError = true;
+                return { data: { session: null }, error: null };
               }),
-            5000,
-            { data: { session: null } },
-          );
+            new Promise<{ data: { session: null }; error: null }>((resolve) => {
+              timerId = window.setTimeout(() => {
+                gotError = true;
+                resolve({ data: { session: null }, error: null });
+              }, 5000);
+            }),
+          ]);
+          if (timerId !== null) window.clearTimeout(timerId);
+          if (gotError) {
+            hadNetworkError = true;
+          }
           if (sessionRes.data.session?.user) {
             const su = sessionRes.data.session.user;
             sessionUser = mergeActiveUserIdentity(StorageService.getActiveUser(), {
@@ -236,6 +250,14 @@ export const DashboardLayout: React.FC = () => {
             });
             activeUser = sessionUser;
             StorageService.setActiveUser(activeUser);
+          } else if (
+            !hadNetworkError &&
+            !persistedStorageUser &&
+            activeUser &&
+            !activeUser.id.startsWith('user_')
+          ) {
+            StorageService.setActiveUser(null);
+            activeUser = null;
           }
         }
 

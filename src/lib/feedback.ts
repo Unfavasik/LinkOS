@@ -333,14 +333,18 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
     try {
       const { data: previous, error: lookupError } = await supabase
         .from('feedback')
-        .select('user_id, admin_response')
+        .select('user_id, admin_response, status')
         .eq('id', id)
         .maybeSingle();
       if (lookupError) throw lookupError;
 
+      const prevStatus = (previous?.status as FeedbackStatus | undefined) || 'new';
+      const nextStatus: FeedbackStatus =
+        prevStatus === 'planned' || prevStatus === 'resolved' ? prevStatus : 'reviewed';
+
       const { error } = await supabase
         .from('feedback')
-        .update({ admin_response: response, status: 'reviewed', updated_at: new Date().toISOString() })
+        .update({ admin_response: response, status: nextStatus, updated_at: new Date().toISOString() })
         .eq('id', id);
       if (error) throw error;
 
@@ -365,10 +369,13 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
   const items = readLocal();
   const idx = items.findIndex((f) => f.id === id);
   if (idx !== -1) {
+    const prevStatus = items[idx].status;
+    const nextStatus: FeedbackStatus =
+      prevStatus === 'planned' || prevStatus === 'resolved' ? prevStatus : 'reviewed';
     items[idx] = {
       ...items[idx],
       admin_response: response,
-      status: 'reviewed',
+      status: nextStatus,
       updated_at: new Date().toISOString(),
     };
     writeLocal(items);
@@ -393,7 +400,8 @@ export async function setFeedbackPublic(id: string, isPublic: boolean): Promise<
   }
 }
 
-let publicBoardRpcMissing = false;
+const PUBLIC_BOARD_RPC_RETRY_MS = 60_000;
+let publicBoardRpcMissingUntil = 0;
 
 /**
  * Sanitized public feedback board feed. Returns ONLY real submissions that an
@@ -402,12 +410,13 @@ let publicBoardRpcMissing = false;
  */
 export async function fetchPublicFeedbackBoard(limit = 100): Promise<PublicFeedbackItem[]> {
   if (isSupabaseConfigured && supabase) {
-    if (publicBoardRpcMissing) return [];
+    if (Date.now() < publicBoardRpcMissingUntil) return [];
     try {
       const { data, error } = await supabase.rpc('get_public_feedback_board', {
         p_limit: Math.max(1, Math.min(limit, 100)),
       });
       if (!error && Array.isArray(data)) {
+        publicBoardRpcMissingUntil = 0;
         return (data as Array<Record<string, unknown>>).map((row) => ({
           id: String(row.id),
           feedback_type: (row.feedback_type as FeedbackType) || 'general',
@@ -424,8 +433,13 @@ export async function fetchPublicFeedbackBoard(limit = 100): Promise<PublicFeedb
           updated_at: String(row.updated_at || row.created_at),
         }));
       }
-      if (error && /could not find the function|does not exist|schema cache|404/i.test(error.message || '')) {
-        publicBoardRpcMissing = true;
+      if (
+        error &&
+        (error.code === '42883' ||
+          error.code === 'PGRST202' ||
+          /could not find the function|does not exist/i.test(error.message || ''))
+      ) {
+        publicBoardRpcMissingUntil = Date.now() + PUBLIC_BOARD_RPC_RETRY_MS;
       }
     } catch {
       // Return empty list cleanly if the RPC is unavailable.

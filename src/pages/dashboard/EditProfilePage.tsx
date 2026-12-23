@@ -41,6 +41,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { getMaxRawImageBytes } from '../../lib/imageConvert';
 import { validateAvatarCandidate } from '../../lib/avatarCropMath';
+import { usePlanEntitlements } from '../../lib/planLimits';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳', label: 'India' },
@@ -104,6 +105,7 @@ const EditProfileForm: React.FC<{
   profile: Profile;
   setProfile: (p: Profile) => void;
 }> = ({ profile, setProfile }) => {
+  const { entitlements } = usePlanEntitlements(profile);
   const goBack = useSmartBack('/dashboard');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const usernameTouchedRef = useRef(false);
@@ -345,9 +347,9 @@ const EditProfileForm: React.FC<{
 
     setError(null);
     setSaving(true);
+    let usernameUpdated = false;
+    let persistedUsername = savedUsername || usernameCheck.clean;
     try {
-      let persistedUsername = savedUsername || usernameCheck.clean;
-
       if (mustUpdateUsername) {
         persistedUsername = await StorageService.updateAccountUsername(
           profile.user_id,
@@ -359,6 +361,7 @@ const EditProfileForm: React.FC<{
             email: email.trim(),
           },
         );
+        usernameUpdated = true;
         setSavedUsername(persistedUsername);
         setUsername(persistedUsername);
         setUsernameSuggestions([]);
@@ -387,6 +390,12 @@ const EditProfileForm: React.FC<{
       const savedProfile = await StorageService.saveProfile(updated);
       setProfile({ ...savedProfile, account_username: persistedUsername });
 
+      const skippedFields: string[] = [];
+      if (!entitlements.canUseSocialLinks) {
+        if (instagram.trim() !== baseline.instagram.trim()) skippedFields.push('Instagram');
+        if (youtube.trim() !== baseline.youtube.trim()) skippedFields.push('YouTube');
+      }
+
       const nextBaseline: ProfileDraft = {
         fullName: fullName.trim(),
         username: persistedUsername,
@@ -396,18 +405,37 @@ const EditProfileForm: React.FC<{
         website: website.trim(),
         userLocation: userLocation.trim(),
         github: github.trim(),
-        instagram: instagram.trim(),
-        youtube: youtube.trim(),
+        instagram: savedProfile.instagram ?? baseline.instagram,
+        youtube: savedProfile.youtube ?? baseline.youtube,
         avatarUrl,
       };
       setBaseline(nextBaseline);
-      usernameTouchedRef.current = false;
+      if (skippedFields.length > 0) {
+        setInstagram(nextBaseline.instagram);
+        setYoutube(nextBaseline.youtube);
+        iosToast.error(
+          'Some fields require Pro',
+          `Other updates were saved, but ${skippedFields.join(', ')} could not be changed on the ${entitlements.planName} plan.`,
+        );
+        setError(
+          `Saved your account details, but ${skippedFields.join(' and ')} require the Pro plan to update.`,
+        );
+        return;
+      }
 
+      usernameTouchedRef.current = false;
       iosToast.saved('Profile saved', 'Your profile updates are now live.');
       // Automatically close Edit Profile and return to the previous page
       goBack('/dashboard');
     } catch (err: any) {
-      setError(err.message || 'Failed to save profile.');
+      const msg = err?.message || 'Failed to save profile.';
+      if (usernameUpdated) {
+        setBaseline((prev) => ({ ...prev, username: persistedUsername }));
+        setError(`Username updated to @${persistedUsername}, but saving other profile fields failed: ${msg}`);
+        iosToast.error('Partial Save', `Username updated to @${persistedUsername}, but profile save failed.`);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSaving(false);
     }

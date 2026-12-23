@@ -17,13 +17,14 @@ import { Profile, Order } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../../components/common/Skeleton';
+import { iosToast } from '../../lib/iosToastStore';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const { data: websites = [], isLoading: websitesLoading } = useSWR('my-websites', fetchMyWebsites);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled'>('all');
   const [siteFilter, setSiteFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [photoPreview, setPhotoPreview] = useState<{ src: string; name: string; item: string } | null>(null);
@@ -62,9 +63,17 @@ export const OrdersPage: React.FC = () => {
   }, [loadOrders]);
 
   const handleUpdateStatus = async (orderId: string, newStatus: Order['status']) => {
-    const updated = orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o));
-    setOrders(updated);
-    await StorageService.updateOrderStatus(orderId, newStatus);
+    const previous = orders;
+    setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+    try {
+      await StorageService.updateOrderStatus(orderId, newStatus);
+    } catch (err) {
+      setOrders(previous);
+      iosToast.error(
+        'Update Failed',
+        err instanceof Error ? err.message : 'Could not update order status.',
+      );
+    }
   };
 
   const filteredOrders = orders.filter((o) => {
@@ -109,13 +118,13 @@ export const OrdersPage: React.FC = () => {
             >
               <RefreshCw className={`w-4 h-4 text-[#007AFF] ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA]">
-              {(['all', 'pending', 'confirmed', 'completed'] as const).map((st) => (
+            <div className="flex items-center gap-1 bg-[#F2F2F7] p-1 rounded-xl border border-[#E5E5EA] overflow-x-auto max-w-full">
+              {(['all', 'pending', 'confirmed', 'completed', 'cancelled'] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold capitalize transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold capitalize whitespace-nowrap transition-colors ${
                     statusFilter === st
                       ? 'bg-white text-[#1C1C1E] shadow-2xs'
                       : 'text-[#6B7280] hover:text-[#1C1C1E]'
@@ -173,6 +182,7 @@ export const OrdersPage: React.FC = () => {
                 const bookingToken = order.token ?? order.items?.[0]?.token;
                 const itemLabel = order.product_name || order.items?.[0]?.name || 'Custom Order';
                 const sourceInfo = resolveOrderSourceInfo(order.profile_id, profile?.id, websites);
+                const cleanPhone = (order.customer_phone || '').replace(/[^0-9]/g, '');
                 return (
                   <div
                     key={order.id}
@@ -210,16 +220,20 @@ export const OrdersPage: React.FC = () => {
                           <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
                             {order.customer_name}
                           </span>
-                          <span className="text-[13px] text-[#6B7280] font-mono">
-                            ({order.customer_phone})
-                          </span>
+                          {order.customer_phone && (
+                            <span className="text-[13px] text-[#6B7280] font-mono">
+                              ({order.customer_phone})
+                            </span>
+                          )}
                           <span
                             className={`text-[12px] font-semibold capitalize ${
                               order.status === 'completed'
                                 ? 'text-[#34C759]'
                                 : order.status === 'confirmed'
                                   ? 'text-[#007AFF]'
-                                  : 'text-[#FF9500]'
+                                  : order.status === 'cancelled'
+                                    ? 'text-[#FF3B30]'
+                                    : 'text-[#FF9500]'
                             }`}
                           >
                             · {order.status}
@@ -260,23 +274,34 @@ export const OrdersPage: React.FC = () => {
                     <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E5EA]">
                       <select
                         value={order.status}
-                        onChange={(e) => handleUpdateStatus(order.id, e.target.value as any)}
+                        onChange={(e) => handleUpdateStatus(order.id, e.target.value as Order['status'])}
                         className="text-[13px] font-medium h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] outline-hidden"
                       >
                         <option value="pending">Pending</option>
                         <option value="confirmed">Confirmed</option>
                         <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
                       </select>
 
-                      <a
-                        href={`https://wa.me/${order.customer_phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(order.customer_name)},%20this%20is%20${encodeURIComponent(profile?.business_name || 'LinkOS')}.%20Regarding%20your%20order%20for%20${encodeURIComponent(itemLabel)}...`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4 text-white" />
-                        <span>WhatsApp</span>
-                      </a>
+                      {cleanPhone ? (
+                        <a
+                          href={`https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(order.customer_name)},%20this%20is%20${encodeURIComponent(profile?.business_name || 'LinkOS')}.%20Regarding%20your%20order%20for%20${encodeURIComponent(itemLabel)}...`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
+                        >
+                          <MessageCircle className="w-4 h-4 text-white" />
+                          <span>WhatsApp</span>
+                        </a>
+                      ) : (
+                        <span
+                          title="No phone number provided"
+                          className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#F2F2F7] text-[#8E8E93] text-[13px] font-semibold cursor-not-allowed"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>No Phone</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 );

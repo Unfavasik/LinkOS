@@ -23,8 +23,8 @@ const NEXT_STEPS = [
 ];
 
 const EXPLORE: Array<{ icon: React.ElementType; color: IosIconColor; title: string; desc: string; to: string }> = [
-  { icon: Lightbulb, color: 'orange', title: 'Request a Feature', desc: 'Share an idea for Linkos', to: '/help/feedback' },
-  { icon: Bug, color: 'red', title: 'Report a Bug', desc: 'Flag something not working', to: '/help/feedback' },
+  { icon: Lightbulb, color: 'orange', title: 'Request a Feature', desc: 'Share an idea for Linkos', to: '/help/feedback?type=feature' },
+  { icon: Bug, color: 'red', title: 'Report a Bug', desc: 'Flag something not working', to: '/help/feedback?type=bug' },
   { icon: BookOpen, color: 'green', title: "Read What's New", desc: 'See recent platform updates', to: '/announcements' },
   { icon: Users, color: 'purple', title: 'Browse Guides', desc: 'Step-by-step setup guides', to: '/resources' },
 ];
@@ -157,8 +157,8 @@ export const FeedbackSuccess: React.FC<{ ticketId: string; onReset: () => void }
       <footer className="mt-8 pt-5 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-center justify-between gap-3">
         <LinkOsLogo size="sm" tone="dark" />
         <nav className="flex items-center gap-5 text-[13px] text-[#6B7280]" aria-label="Footer">
-          <Link to="/legal" className="hover:text-[#1C1C1E]">Terms of Service</Link>
-          <Link to="/legal" className="hover:text-[#1C1C1E]">Privacy Policy</Link>
+          <Link to="/legal?policy=terms" className="hover:text-[#1C1C1E]">Terms of Service</Link>
+          <Link to="/legal?policy=privacy" className="hover:text-[#1C1C1E]">Privacy Policy</Link>
           <Link to="/help" className="hover:text-[#1C1C1E]">Help Center</Link>
         </nav>
       </footer>

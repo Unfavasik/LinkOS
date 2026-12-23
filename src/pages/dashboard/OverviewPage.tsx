@@ -58,7 +58,7 @@ export const OverviewPage: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
-    if (!profile || websites.length === 0) {
+    if (!profile || websites.length === 0 || !entitlements.canUseAnalytics) {
       setLiveStats(null);
       return;
     }
@@ -79,7 +79,7 @@ export const OverviewPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [profile?.id, websites]);
+  }, [profile?.id, websites, entitlements.canUseAnalytics]);
 
   const ownerName = profile?.business_name
     ? profile.business_name.split(' ').slice(0, 2).join(' ')
@@ -439,7 +439,11 @@ export const OverviewPage: React.FC = () => {
                   <IosIcon icon={Crown} color="orange" size="feature" />
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Upgrade to Pro</p>
-                    <p className="text-[12px] text-[#6B7280] leading-[1.4]">Custom domain, analytics &amp; unlimited items.</p>
+                    <p className="text-[12px] text-[#6B7280] leading-[1.4]">
+                      {entitlements.planId === 'starter'
+                        ? 'External domain, booking queue & full customization.'
+                        : 'Custom domain, analytics & unlimited items.'}
+                    </p>
                   </div>
                 </div>
                 <button
@@ -448,10 +452,15 @@ export const OverviewPage: React.FC = () => {
                     planDrawer.open({
                       title: 'Upgrade to Linkos Pro',
                       description:
-                        'Unlock custom domains, live queue & WhatsApp booking, traffic analytics, discounts, customer reviews, and unlimited catalogs.',
+                        entitlements.planId === 'starter'
+                          ? 'Unlock external custom domains, live queue & WhatsApp booking, discounts, customer reviews, social links, and advanced customization.'
+                          : 'Unlock custom domains, live queue & WhatsApp booking, traffic analytics, discounts, customer reviews, and unlimited catalogs.',
                       currentPlan: entitlements.planId,
                       requiredPlan: 'pro',
-                      highlights: ['Custom Domain', 'Live Queue & Booking', 'Analytics', 'Unlimited Catalogs'],
+                      highlights:
+                        entitlements.planId === 'starter'
+                          ? ['External Custom Domain', 'Live Queue & Booking', 'Discounts & Reviews', 'Advanced Customization']
+                          : ['Custom Domain', 'Live Queue & Booking', 'Analytics', 'Unlimited Catalogs'],
                       source: 'overview-upgrade-banner',
                     })
                   }

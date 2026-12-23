@@ -233,11 +233,31 @@ export async function fetchAllTickets(): Promise<SupportTicket[]> {
 }
 
 export async function fetchUserTickets(userId: string): Promise<SupportTicket[]> {
-  const all = await fetchAllTickets();
+  if (!userId) return [];
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) {
+        console.warn('[v0] fetchUserTickets failed:', error.message);
+        return [];
+      }
+      return ((data ?? []) as TicketRow[]).map(rowToTicket);
+    } catch (err) {
+      console.warn('[v0] fetchUserTickets error:', err);
+      return [];
+    }
+  }
   const user = StorageService.getActiveUser();
-  return all.filter(
-    (t) => t.user_id === userId || (user?.email && t.email.toLowerCase() === user.email.toLowerCase()),
-  );
+  return readLocal()
+    .filter(
+      (t) => t.user_id === userId || (user?.email && t.email.toLowerCase() === user.email.toLowerCase()),
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function replyToTicket(
@@ -330,56 +350,58 @@ export async function addUserReply(
   ticketId: string,
   message: string,
 ): Promise<{ ok: boolean; error?: 'locked' }> {
-  const tickets = await fetchAllTickets();
-  const ticket = tickets.find((t) => t.ticket_id === ticketId);
-  if (!ticket) return { ok: false };
-  if (isTicketLocked(ticket.status)) return { ok: false, error: 'locked' };
-
   const user = StorageService.getActiveUser();
-  const entry: TicketReply = {
-    by: user?.business_name || ticket.name || 'You',
-    by_role: 'user',
-    message,
-    created_at: new Date().toISOString(),
-  };
+  const createdAt = new Date().toISOString();
 
   if (isSupabaseConfigured && supabase) {
     try {
-      const { data: existing } = await supabase
+      const { data: existing, error: fetchErr } = await supabase
         .from('support_tickets')
-        .select('id, metadata, status')
+        .select('id, name, metadata, status')
         .eq('metadata->>ticket_id', ticketId)
         .maybeSingle();
-      if (existing) {
-        const row = existing as { id: string; metadata: Record<string, unknown> | null; status: string | null };
-        if (isTicketLocked((row.status as TicketStatus) || 'open')) return { ok: false, error: 'locked' };
-        const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as {
-          ticket_id?: string;
-          replies?: TicketReply[];
-        };
-        const replies = [...(Array.isArray(meta.replies) ? meta.replies : []), entry];
-        const { error } = await supabase
-          .from('support_tickets')
-          .update({
-            metadata: { ...meta, replies },
-            status: 'open',
-            updated_at: entry.created_at,
-          })
-          .eq('id', row.id);
-        if (!error) return { ok: true };
-        console.warn('[v0] support_tickets user reply failed:', error.message);
-      }
+      if (fetchErr) throw fetchErr;
+      if (!existing) return { ok: false };
+      const row = existing as { id: string; name?: string | null; metadata: Record<string, unknown> | null; status: string | null };
+      if (isTicketLocked((row.status as TicketStatus) || 'open')) return { ok: false, error: 'locked' };
+      const entry: TicketReply = {
+        by: user?.business_name || row.name || 'You',
+        by_role: 'user',
+        message,
+        created_at: createdAt,
+      };
+      const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as {
+        ticket_id?: string;
+        replies?: TicketReply[];
+      };
+      const replies = [...(Array.isArray(meta.replies) ? meta.replies : []), entry];
+      const { error } = await supabase
+        .from('support_tickets')
+        .update({
+          metadata: { ...meta, replies },
+          status: 'open',
+          updated_at: entry.created_at,
+        })
+        .eq('id', row.id);
+      if (!error) return { ok: true };
+      console.warn('[v0] support_tickets user reply failed:', error.message);
       throw new Error('Could not save your reply to this support ticket.');
     } catch (err) {
       throw err instanceof Error ? err : new Error('Could not save your reply to this support ticket.');
     }
   }
 
-  if (isSupabaseConfigured) throw new Error('Could not save your reply to this support ticket.');
   // Local fallback
   const local = readLocal();
   const idx = local.findIndex((t) => t.ticket_id === ticketId);
   if (idx === -1) return { ok: false };
+  if (isTicketLocked(local[idx].status)) return { ok: false, error: 'locked' };
+  const entry: TicketReply = {
+    by: user?.business_name || local[idx].name || 'You',
+    by_role: 'user',
+    message,
+    created_at: createdAt,
+  };
   local[idx] = {
     ...local[idx],
     replies: [...local[idx].replies, entry],

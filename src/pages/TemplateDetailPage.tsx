@@ -29,6 +29,9 @@ import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
+import { formatAccountHandle } from '../lib/accountUsername';
+import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../lib/savedTemplates';
+import { iosToast } from '../lib/iosToastStore';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Profile } from '../types';
 import useSWR from 'swr';
@@ -68,7 +71,7 @@ export const TemplateDetailPage: React.FC = () => {
     [baseTemplate, overrides]
   );
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const [savedRows, setSavedRows] = useState<SavedTemplate[]>([]);
   const [device, setDevice] = useState<Device>('mobile');
   const [existingProfile, setExistingProfile] = useState<Profile | null>(null);
   const { entitlements } = usePlanEntitlements(
@@ -79,7 +82,40 @@ export const TemplateDetailPage: React.FC = () => {
     StorageService.getCurrentUserProfile()
       .then((p) => setExistingProfile(p))
       .catch(() => setExistingProfile(null));
+    const user = StorageService.getActiveUser();
+    if (user) {
+      fetchSavedTemplates(user.id)
+        .then(setSavedRows)
+        .catch(() => {});
+    }
   }, []);
+
+  const liked = Boolean(template && savedRows.some((row) => row.template_id === template.id));
+
+  const handleToggleSave = async () => {
+    if (!template) return;
+    const user = StorageService.getActiveUser();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    const userName =
+      existingProfile?.business_name ||
+      formatAccountHandle({
+        accountUsername: existingProfile?.account_username || user.username,
+        pageUsername: existingProfile?.username,
+        fallback: 'Linkos Member',
+      });
+    try {
+      await toggleSavedTemplate(user.id, userName, template.id, template.name);
+      setSavedRows(await fetchSavedTemplates(user.id));
+    } catch (err) {
+      iosToast.error(
+        'Could Not Save Template',
+        err instanceof Error ? err.message : 'Please try again.',
+      );
+    }
+  };
 
   const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
   const existingTemplateSite = template ? findWebsiteByTemplate(myWebsites, template.id) : undefined;
@@ -121,23 +157,22 @@ export const TemplateDetailPage: React.FC = () => {
     return () => window.removeEventListener('message', onMessage);
   }, [handleUseTemplate, navigate]);
 
-  const related = useMemo(() => {
-    if (!template) return [];
+  const { related, relatedIdx } = useMemo(() => {
+    if (!template) return { related: [] as PageTemplate[], relatedIdx: 0 };
     const activeAll = sortTemplatesByAdminOrder(
       TEMPLATES
-        .filter((t) => overrides?.[t.id]?.is_active !== false && t.id !== template.id)
+        .filter((t) => overrides?.[t.id]?.is_active !== false)
         .map((t) => mergeTemplate(t, overrides?.[t.id])),
       overrides,
     );
-    const same = activeAll.filter((t) => t.category === template.category);
-    const rest = activeAll.filter((t) => t.category !== template.category);
-    return [...same, ...rest].slice(0, 6);
+    const same = activeAll.filter((t) => t.id !== template.id && t.category === template.category);
+    const rest = activeAll.filter((t) => t.id !== template.id && t.category !== template.category);
+    const currentIndex = Math.max(0, activeAll.findIndex((t) => t.id === template.id));
+    return {
+      related: [...same, ...rest].slice(0, 6),
+      relatedIdx: currentIndex,
+    };
   }, [template, overrides]);
-
-  const relatedIdx = useMemo(() => {
-    if (!template) return 0;
-    return Math.max(0, related.findIndex((t) => t.id === template.id));
-  }, [related, template]);
 
   if (!template) {
     return (
@@ -239,7 +274,7 @@ export const TemplateDetailPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setLiked((v) => !v)}
+                onClick={() => void handleToggleSave()}
                 aria-label={liked ? 'Remove from favorites' : 'Save to favorites'}
                 aria-pressed={liked}
                 className={`h-12 w-12 inline-flex items-center justify-center rounded-xl border transition-colors ${liked ? 'border-[#FF3B30]/40 bg-[#FF3B30]/10 text-[#FF3B30]' : 'border-[#E5E5EA] bg-[#F2F2F7] text-[#3C3C43] hover:bg-[#E5E5EA]/70'}`}
@@ -383,10 +418,18 @@ export const TemplateDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleUseTemplate()}
-                className="h-11 px-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap"
+                className={`h-11 px-5 inline-flex items-center justify-center gap-2 rounded-xl text-white text-[14px] font-semibold transition-colors whitespace-nowrap ${
+                  existingTemplateSite
+                    ? 'bg-[#1C1C1E] hover:bg-black'
+                    : 'bg-[#007AFF] hover:bg-[#0066D6]'
+                }`}
               >
                 <Rocket className="w-4 h-4 text-white shrink-0" />
-                {isLockedPremium ? 'Unlock Premium Template' : 'Use This Template'}
+                {existingTemplateSite
+                  ? 'Already In Use · Manage / Delete'
+                  : isLockedPremium
+                  ? 'Unlock Premium Template'
+                  : 'Use This Template'}
                 <ArrowRight className="w-4 h-4 text-white shrink-0" />
               </button>
             </div>

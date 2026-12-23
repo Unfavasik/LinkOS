@@ -34,6 +34,7 @@ import { usePlanEntitlements, nextUpgradeTier } from '../../lib/planLimits';
 import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { fetchMyWebsites } from '../../lib/websites';
+import { iosToast } from '../../lib/iosToastStore';
 import useSWR from 'swr';
 
 export const TemplatesPage: React.FC = () => {
@@ -99,8 +100,15 @@ export const TemplatesPage: React.FC = () => {
         pageUsername: profile?.username,
         fallback: 'Linkos Member',
       });
-    await toggleSavedTemplate(user.id, userName, template.id, template.name);
-    setSavedRows(await fetchSavedTemplates(user.id));
+    try {
+      await toggleSavedTemplate(user.id, userName, template.id, template.name);
+      setSavedRows(await fetchSavedTemplates(user.id));
+    } catch (err) {
+      iosToast.error(
+        'Could Not Update Saved',
+        err instanceof Error ? err.message : 'Please try again.',
+      );
+    }
   };
 
   const mergedTemplates = useMemo(
@@ -309,7 +317,12 @@ export const TemplatesPage: React.FC = () => {
                       : 'border-[#E5E5EA] hover:border-[#C7C7CC]'
                   }`}
                 >
-                  {isProTemplate(template) && <ProCornerRibbon size="sm" />}
+                  {isProTemplate(template) && (
+                    <ProCornerRibbon
+                      size="sm"
+                      locked={!entitlements.canUsePremiumTemplates}
+                    />
+                  )}
 
                   <div className="relative">
                     <TemplatePreview
@@ -436,7 +449,7 @@ export const TemplatesPage: React.FC = () => {
                       <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#111827] truncate">
                         {selected.name}
                       </h2>
-                      {selected.is_pro && (
+                      {isProTemplate(selected) && (
                         <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
                           <Crown className="w-3 h-3" />
                           Premium
@@ -481,7 +494,7 @@ export const TemplatesPage: React.FC = () => {
                           <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
                             {selected.name}
                           </h2>
-                          {selected.is_pro && (
+                          {isProTemplate(selected) && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FF9500] text-white text-[11px] font-semibold">
                               <Crown className="w-3 h-3" />
                               Premium

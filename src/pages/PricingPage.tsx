@@ -3,7 +3,7 @@ import { MobileTabBar } from '../components/common/MobileTabBar';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useSWR from 'swr';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
   Check, X, XCircle, Crown, Leaf, Rocket, Globe, CalendarClock, Ban,
@@ -14,6 +14,7 @@ import { StorageService } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans } from '../lib/plans';
 import { normalizePlanTier, type PlanTier } from '../lib/planLimits';
+import { planDrawer } from '../lib/planDrawerStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
@@ -82,8 +83,6 @@ const CellValue = ({ v }: { v: Cell }) =>
 
 export default function PricingPage() {
   const [yearly, setYearly] = useState(false);
-  const [searchParams] = useSearchParams();
-  const [purchased, setPurchased] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [isSignedIn, setIsSignedIn] = useState(() => Boolean(StorageService.getActiveUser()));
   const [currentPlan, setCurrentPlan] = useState<PlanTier | null>(() => {
@@ -91,7 +90,7 @@ export default function PricingPage() {
     return u ? normalizePlanTier(u.plan) : null;
   });
   const [confirmCancelPlan, setConfirmCancelPlan] = useState<{ id: string; name: string } | null>(null);
-  const [updatingPlan, setUpdatingPlan] = useState(false);
+  const updatingPlan = false;
 
   const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('public-plan-catalog', fetchPublicPlans);
 
@@ -136,32 +135,80 @@ export default function PricingPage() {
   }, []);
 
   const comparisonRows = useMemo(() => {
+    const hasKeyword = (items: string[], patterns: string[]) =>
+      items.some((item) => {
+        const clean = item.trim().toLowerCase();
+        return patterns.some((p) => clean.includes(p));
+      });
+    const hasExactNormalized = (items: string[], target: string) =>
+      items.some((item) => item.trim().toLowerCase() === target);
+
     const featuresFor = (plan: typeof plans[number]) => {
-      const features = new Set(plan.features);
-      if (features.has('Everything in Starter')) {
-        plans.find((candidate) => candidate.id === 'starter')?.features.forEach((feature) => features.add(feature));
+      const list = [...plan.features];
+      if (hasKeyword(list, ['everything in starter'])) {
+        const starter = plans.find((candidate) => candidate.id === 'starter');
+        if (starter) list.push(...starter.features);
       }
-      return features;
+      return list;
     };
-    const summarizedFeatures = new Set([
-      'Everything in Starter',
-      '1 website',
-      '1 business page',
-      'Up to 5 products/services',
-      'Unlimited products & services',
-      'Linkos branding',
-      'Remove Linkos branding',
-      'Basic templates',
-      'Premium templates',
-    ]);
-    const features = [...new Set(plans.flatMap((plan) => [...featuresFor(plan)]))]
-      .filter((feature) => !summarizedFeatures.has(feature));
+
+    const isSummarized = (feature: string) => {
+      const clean = feature.trim().toLowerCase();
+      return (
+        clean.includes('everything in starter') ||
+        clean === '1 website' ||
+        clean === '1 business page' ||
+        clean.includes('products/services') ||
+        clean.includes('products & services') ||
+        clean === 'linkos branding' ||
+        clean.includes('remove linkos branding') ||
+        clean.includes('remove branding') ||
+        clean.includes('basic template') ||
+        clean.includes('premium template')
+      );
+    };
+
+    const featureMap = new Map<string, string>();
+    for (const plan of plans) {
+      for (const feat of featuresFor(plan)) {
+        if (isSummarized(feat)) continue;
+        const key = feat.trim().toLowerCase();
+        if (!featureMap.has(key)) featureMap.set(key, feat);
+      }
+    }
+
     return [
       { label: 'Websites', values: plans.map((plan) => limitLabel(plan.website_limit, 'website')) },
       { label: 'Products & catalogs', values: plans.map((plan) => limitLabel(plan.product_limit, 'product')) },
-      { label: 'LinkOS branding', values: plans.map((plan) => featuresFor(plan).has('Remove Linkos branding') ? 'Can be removed' : featuresFor(plan).has('Linkos branding') ? 'Shown on page' : '—') },
-      { label: 'Template library', values: plans.map((plan) => featuresFor(plan).has('Premium templates') ? 'Premium templates' : featuresFor(plan).has('Basic templates') ? 'Basic templates' : '—') },
-      ...features.map((feature) => ({ label: feature, values: plans.map((plan) => featuresFor(plan).has(feature)) })),
+      {
+        label: 'LinkOS branding',
+        values: plans.map((plan) => {
+          const list = featuresFor(plan);
+          if (
+            hasKeyword(list, ['remove linkos branding', 'remove branding']) &&
+            !hasExactNormalized(plan.features, 'linkos branding')
+          ) {
+            return 'Can be removed';
+          }
+          if (hasExactNormalized(list, 'linkos branding')) return 'Shown on page';
+          return '—';
+        }),
+      },
+      {
+        label: 'Template library',
+        values: plans.map((plan) => {
+          const list = featuresFor(plan);
+          if (hasKeyword(list, ['premium template'])) return 'Premium templates';
+          if (hasKeyword(list, ['basic template'])) return 'Basic templates';
+          return '—';
+        }),
+      },
+      ...Array.from(featureMap.entries()).map(([key, label]) => ({
+        label,
+        values: plans.map((plan) =>
+          featuresFor(plan).some((f) => f.trim().toLowerCase() === key),
+        ),
+      })),
     ];
   }, [plans]);
 
@@ -175,7 +222,9 @@ export default function PricingPage() {
 
   const handleConfirmCancelPlan = async () => {
     if (!confirmCancelPlan || updatingPlan) return;
-    setStatusNotice('Plan changes are handled through secure billing. No account plan was changed.');
+    setStatusNotice(
+      'Plan cancellation cannot be completed directly from this page yet. Please manage your subscription in Dashboard Settings or contact support at hello@linkos.app — your plan has not been changed.',
+    );
     setConfirmCancelPlan(null);
   };
 
@@ -316,23 +365,6 @@ export default function PricingPage() {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
         {/* ── Plan cards ── */}
-        {purchased && (
-          <div className="mb-6 rounded-2xl border border-[#34C759]/30 bg-white p-4 flex flex-wrap items-center gap-3" role="status">
-            <IosIcon icon={Check} color="green" size="compact" />
-            <p className="flex-1 min-w-[200px] text-[14px] font-semibold text-[#1C1C1E]">
-              {plans.find((plan) => plan.id === purchased)?.name || purchased} plan activated — your plan benefits are now unlocked.
-            </p>
-            {searchParams.get('template') && (
-              <Link
-                to={`/templates/preview/${searchParams.get('template')}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] px-4 h-9 text-[13px] font-semibold text-white transition-colors"
-              >
-                Use Your Template <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        )}
-
         {statusNotice && (
           <div className="mb-6 rounded-2xl border border-[#E5E5EA] bg-white p-4 flex items-center gap-3" role="status">
             <IosIcon icon={Check} color="gray" size="compact" />
@@ -635,12 +667,33 @@ export default function PricingPage() {
                     </div>
                   </div>
                   <p className="mt-3 text-[14px] text-[#3C3C43] flex-1 leading-[1.45]">{a.text}</p>
-                  <Link
-                    to="/signup"
-                    className="mt-4 inline-flex items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 h-9 text-[14px] font-medium text-[#1C1C1E] transition-colors"
-                  >
-                    Add Now
-                  </Link>
+                  {isSignedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const featureKey =
+                          a.name === 'Custom Domain'
+                            ? 'external_domain'
+                            : a.name === 'Online Booking'
+                              ? 'booking_whatsapp'
+                              : 'remove_branding';
+                        planDrawer.openForFeature(featureKey, {
+                          currentPlan: currentPlan || 'free',
+                          source: 'pricing-addon',
+                        });
+                      }}
+                      className="mt-4 inline-flex items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 h-9 text-[14px] font-medium text-[#1C1C1E] transition-colors cursor-pointer"
+                    >
+                      Manage in Plan
+                    </button>
+                  ) : (
+                    <Link
+                      to="/signup"
+                      className="mt-4 inline-flex items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 h-9 text-[14px] font-medium text-[#1C1C1E] transition-colors"
+                    >
+                      Add Now
+                    </Link>
+                  )}
                 </div>
               </ScrollReveal>
             ))}

@@ -60,7 +60,7 @@ export const SuspendedAccountPage: React.FC<{ profile?: Profile | null }> = ({ p
             Your Account is <span className="text-[#FF3B30]">Suspended</span>
           </h1>
           <p className="mt-2.5 text-center text-[14px] leading-[1.45] text-[#3C3C43] text-pretty">
-            Your Linkos account has been suspended by the admin for a violation of our terms or community guidelines.
+            Your Linkos account is currently paused pending policy review by our team.
           </p>
         </ScrollReveal>
 
@@ -81,13 +81,13 @@ export const SuspendedAccountPage: React.FC<{ profile?: Profile | null }> = ({ p
               <IosIcon icon={FileText} color="gray" size="row" />
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold text-[#1C1C1E]">Reason</p>
-                <p className="text-[13px] text-[#6B7280]">Violation of terms or policy</p>
+                <p className="text-[13px] text-[#6B7280]">Account paused pending policy review</p>
               </div>
             </div>
             <div className="flex items-center gap-3 p-4">
               <IosIcon icon={Calendar} color="orange" size="row" />
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[#1C1C1E]">Suspended On</p>
+                <p className="text-[15px] font-semibold text-[#1C1C1E]">Last Updated</p>
                 <p className="text-[13px] text-[#6B7280] tabular-nums">{formatDate(profile?.updated_at)}</p>
               </div>
             </div>

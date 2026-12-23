@@ -18,7 +18,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { replyToTicket, type SupportTicket, type TicketAttachment } from '../../lib/supportTickets';
+import { isTicketLocked, replyToTicket, type SupportTicket, type TicketAttachment, type TicketStatus } from '../../lib/supportTickets';
 import { StorageService } from '../../lib/storage';
 import { SupportSidebar } from './SupportSidebar';
 import { AttachmentModal, formatSize } from './AttachmentModal';
@@ -66,6 +66,14 @@ const PRIORITY_LABELS: Record<string, { label: string; cls: string }> = {
   urgent: { label: 'Urgent', cls: 'bg-red-50 text-red-600 border-red-200' },
 };
 
+const STATUS_BADGE: Record<TicketStatus, { label: string; cls: string; dot: string }> = {
+  open: { label: 'Open', cls: 'bg-emerald-50 border-emerald-200 text-emerald-600', dot: 'bg-emerald-500' },
+  in_progress: { label: 'In Progress', cls: 'bg-amber-50 border-amber-200 text-amber-700', dot: 'bg-amber-500' },
+  waiting_for_user: { label: 'Awaiting Response', cls: 'bg-purple-50 border-purple-200 text-purple-700', dot: 'bg-purple-500' },
+  resolved: { label: 'Resolved', cls: 'bg-blue-50 border-blue-200 text-blue-600', dot: 'bg-blue-500' },
+  closed: { label: 'Closed', cls: 'bg-slate-100 border-slate-200 text-slate-600', dot: 'bg-slate-400' },
+};
+
 const STATUS_STEPS = [
   { label: 'Open', desc: 'Your request has been received.' },
   { label: 'In Progress', desc: "We're working on your request." },
@@ -99,17 +107,25 @@ const fmt = (iso: string) =>
  * box, status timeline and related articles, matching the support-center
  * design language.
  */
-export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () => void }> = ({ ticket, onBack }) => {
+export const TrackTicket: React.FC<{
+  ticket: SupportTicket | null;
+  onBack: () => void;
+  backLabel?: string;
+}> = ({ ticket, onBack, backLabel = 'Back to Support' }) => {
   const [localTicket, setLocalTicket] = useState<SupportTicket | null>(ticket);
   const [activeTab, setActiveTab] = useState<Tab>('Conversation');
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
   const attachUp = useUploadProgress();
 
   // Keep in sync when a freshly submitted ticket arrives from the page.
-  React.useEffect(() => setLocalTicket(ticket), [ticket]);
+  React.useEffect(() => {
+    setLocalTicket(ticket);
+    setReplyError(null);
+  }, [ticket]);
 
   const thread = useMemo<ThreadMsg[]>(() => {
     if (!localTicket) return [];
@@ -173,13 +189,16 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
   }
 
   const t = localTicket;
+  const locked = isTicketLocked(t.status);
+  const statusBadge = STATUS_BADGE[t.status] || STATUS_BADGE.open;
   const statusIdx = STATUS_INDEX[t.status] ?? 0;
   const priority = PRIORITY_LABELS[t.priority] || PRIORITY_LABELS.normal;
 
   const sendReply = async () => {
     const text = reply.trim();
-    if ((!text && attachments.length === 0) || sending) return;
+    if (locked || (!text && attachments.length === 0) || sending) return;
     setSending(true);
+    setReplyError(null);
     try {
       const user = StorageService.getActiveUser();
       const payload =
@@ -222,6 +241,8 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
       );
       setReply('');
       setAttachments([]);
+    } catch (err) {
+      setReplyError(err instanceof Error ? err.message : 'Could not send your reply. Please try again.');
     } finally {
       setSending(false);
     }
@@ -235,9 +256,9 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
       <div className="min-w-0">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[12px] text-slate-500">
-          <button type="button" onClick={onBack} className="hover:text-blue-600 transition-colors">
+          <Link to="/help/contact" className="hover:text-blue-600 transition-colors">
             Support
-          </button>
+          </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
           <Link to="/help/tickets" className="hover:text-blue-600 transition-colors">
             My Tickets
@@ -260,7 +281,7 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
             className="shrink-0 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12.5px] font-bold text-slate-700 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Back to Support
+            {backLabel}
           </button>
         </div>
 
@@ -276,9 +297,9 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
               <p className="mt-0.5 text-[12px] text-slate-500 truncate">{t.subject}</p>
             </div>
             <div className="sm:text-right shrink-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11.5px] font-bold text-emerald-600">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                Open
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-bold ${statusBadge.cls}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} aria-hidden="true" />
+                {statusBadge.label}
               </span>
               <p className="mt-1.5 text-[11px] text-slate-400">Created on</p>
               <p className="text-[12px] font-semibold text-slate-600">{fmt(t.created_at)}</p>
@@ -374,65 +395,80 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
             ))}
 
             {/* Reply box */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
-              <UploadProgressBar {...attachUp} tone="light" className="mb-3" />
-              {attachments.length > 0 && (
-                <ul className="mb-3 flex flex-wrap gap-2" aria-label="Attached files">
-                  {attachments.map((a, i) => (
-                    <li
-                      key={`${a.name}:${a.size}:${i}`}
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 pl-2.5 pr-1.5 py-1.5"
-                    >
-                      <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                      <span className="max-w-[180px] truncate text-[12px] font-semibold text-slate-700">{a.name}</span>
-                      <span className="text-[11px] text-slate-400 shrink-0">{formatSize(a.size)}</span>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${a.name}`}
-                        onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors shrink-0"
-                      >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  aria-label="Attach a file"
-                  aria-haspopup="dialog"
-                  onClick={() => setAttachOpen(true)}
-                  className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-blue-600 transition-colors shrink-0"
-                >
-                  <Paperclip className="w-4.5 h-4.5" aria-hidden="true" />
-                </button>
-                <label htmlFor="ticket-reply" className="sr-only">
-                  Type your reply
-                </label>
-                <input
-                  id="ticket-reply"
-                  type="text"
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) sendReply();
-                  }}
-                  placeholder="Type your reply..."
-                  className="min-w-0 flex-1 h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                />
-                <button
-                  type="button"
-                  onClick={sendReply}
-                  disabled={sending || (reply.trim() === '' && attachments.length === 0)}
-                  className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 transition inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white disabled:opacity-60 shrink-0"
-                >
-                  <Send className="w-4 h-4" aria-hidden="true" />
-                  Send Reply
-                </button>
+            {locked ? (
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3.5 text-center text-[13px] text-slate-600">
+                This ticket is <span className="font-semibold capitalize">{t.status}</span> and no longer accepts new replies. Need more help?{' '}
+                <Link to="/help/contact" className="font-semibold text-blue-600 hover:underline">
+                  Open a new ticket
+                </Link>
+                .
               </div>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm">
+                <UploadProgressBar {...attachUp} tone="light" className="mb-3" />
+                {replyError && (
+                  <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-600">
+                    {replyError}
+                  </p>
+                )}
+                {attachments.length > 0 && (
+                  <ul className="mb-3 flex flex-wrap gap-2" aria-label="Attached files">
+                    {attachments.map((a, i) => (
+                      <li
+                        key={`${a.name}:${a.size}:${i}`}
+                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 pl-2.5 pr-1.5 py-1.5"
+                      >
+                        <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                        <span className="max-w-[180px] truncate text-[12px] font-semibold text-slate-700">{a.name}</span>
+                        <span className="text-[11px] text-slate-400 shrink-0">{formatSize(a.size)}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${a.name}`}
+                          onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))}
+                          className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    aria-label="Attach a file"
+                    aria-haspopup="dialog"
+                    onClick={() => setAttachOpen(true)}
+                    className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-blue-600 transition-colors shrink-0"
+                  >
+                    <Paperclip className="w-4.5 h-4.5" aria-hidden="true" />
+                  </button>
+                  <label htmlFor="ticket-reply" className="sr-only">
+                    Type your reply
+                  </label>
+                  <input
+                    id="ticket-reply"
+                    type="text"
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) sendReply();
+                    }}
+                    placeholder="Type your reply..."
+                    className="min-w-0 flex-1 h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={sendReply}
+                    disabled={sending || (reply.trim() === '' && attachments.length === 0)}
+                    className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 transition inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white disabled:opacity-60 shrink-0"
+                  >
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    Send Reply
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -549,14 +585,14 @@ export const TrackTicket: React.FC<{ ticket: SupportTicket | null; onBack: () =>
             <MessageCircle className="w-5 h-5 text-white" aria-hidden="true" />
           </span>
           <p className="mt-3 text-[14px] font-bold text-slate-900">Need more help?</p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">Chat with our team for faster support.</p>
-          <button
-            type="button"
+          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">Send a message to our support team.</p>
+          <Link
+            to="/help/contact"
             className="mt-3.5 w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-[12px] font-bold text-blue-600 hover:bg-blue-50 transition-colors"
           >
-            Start Live Chat
+            Contact Support
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          </Link>
         </section>
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm" aria-label="Related articles">

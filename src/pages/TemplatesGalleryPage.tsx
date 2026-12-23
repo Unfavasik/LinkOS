@@ -36,6 +36,9 @@ import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge,
 import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { StorageService } from '../lib/storage';
+import { formatAccountHandle } from '../lib/accountUsername';
+import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../lib/savedTemplates';
+import { iosToast } from '../lib/iosToastStore';
 import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
@@ -87,12 +90,20 @@ export const TemplatesGalleryPage: React.FC = () => {
   const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [savedRows, setSavedRows] = useState<SavedTemplate[]>([]);
   React.useEffect(() => {
     StorageService.getCurrentUserProfile()
       .then(setUserProfile)
       .catch(() => {})
       .finally(() => setProfileLoaded(true));
+    const user = StorageService.getActiveUser();
+    if (user) {
+      fetchSavedTemplates(user.id)
+        .then(setSavedRows)
+        .catch(() => {});
+    }
   }, []);
+  const savedIds = useMemo(() => new Set(savedRows.map((row) => row.template_id)), [savedRows]);
   const [paywall, setPaywall] = useState<{ name: string; id: string } | null>(null);
   const { data: overrides } = useTemplateOverrides();
   const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
@@ -100,6 +111,30 @@ export const TemplatesGalleryPage: React.FC = () => {
   const { entitlements } = usePlanEntitlements(
     userProfile?.plan || StorageService.getActiveUser()?.plan
   );
+
+  const handleToggleSave = async (t: PageTemplate) => {
+    const user = StorageService.getActiveUser();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    const userName =
+      userProfile?.business_name ||
+      formatAccountHandle({
+        accountUsername: userProfile?.account_username || user.username,
+        pageUsername: userProfile?.username,
+        fallback: 'Linkos Member',
+      });
+    try {
+      await toggleSavedTemplate(user.id, userName, t.id, t.name);
+      setSavedRows(await fetchSavedTemplates(user.id));
+    } catch (err) {
+      iosToast.error(
+        'Could Not Save Template',
+        err instanceof Error ? err.message : 'Please try again.',
+      );
+    }
+  };
 
   const handleUse = async (t: PageTemplate) => {
     if (!(await hasAuthenticatedTemplateUser())) {
@@ -368,6 +403,8 @@ export const TemplatesGalleryPage: React.FC = () => {
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
                     inUse={usedTemplateIds.has(template.id)}
+                    liked={savedIds.has(template.id)}
+                    onToggleSave={() => void handleToggleSave(template)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -417,6 +454,8 @@ export const TemplatesGalleryPage: React.FC = () => {
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
                     inUse={usedTemplateIds.has(template.id)}
+                    liked={savedIds.has(template.id)}
+                    onToggleSave={() => void handleToggleSave(template)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -446,6 +485,8 @@ export const TemplatesGalleryPage: React.FC = () => {
                     template={template}
                     badge={templatePromoBadge(template) || undefined}
                     inUse={usedTemplateIds.has(template.id)}
+                    liked={savedIds.has(template.id)}
+                    onToggleSave={() => void handleToggleSave(template)}
                     onUse={() => handleUse(template)}
                   />
                 </ScrollReveal>
@@ -502,8 +543,14 @@ export const TemplatesGalleryPage: React.FC = () => {
   );
 };
 
-const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; inUse?: boolean; onUse: () => void }> = ({ template, badge, inUse, onUse }) => {
-  const [liked, setLiked] = useState(false);
+const TemplateCard: React.FC<{
+  template: PageTemplate;
+  badge?: string;
+  inUse?: boolean;
+  liked: boolean;
+  onToggleSave: () => void;
+  onUse: () => void;
+}> = ({ template, badge, inUse, liked, onToggleSave, onUse }) => {
   const cover = template.cover_url || coverFor(template.id, template.category);
   const CategoryIcon = CATEGORY_ICONS[template.category] || LayoutGrid;
 
@@ -539,7 +586,7 @@ const TemplateCard: React.FC<{ template: PageTemplate; badge?: string; inUse?: b
         </Link>
         <button
           type="button"
-          onClick={() => setLiked((v) => !v)}
+          onClick={onToggleSave}
           aria-label={liked ? 'Remove from favorites' : 'Save to favorites'}
           aria-pressed={liked}
           className={`absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors shadow-xs ${

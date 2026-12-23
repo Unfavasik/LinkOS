@@ -66,7 +66,7 @@ import { TemplatesPage } from './pages/dashboard/TemplatesPage';
 import { SettingsPage } from './pages/dashboard/SettingsPage';
 import { EditProfilePage } from './pages/dashboard/EditProfilePage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
-import { StorageService } from './lib/storage';
+import { StorageService, useActiveUser } from './lib/storage';
 import { extractMetadataUsername } from './lib/accountUsername';
 import {
   mergeActiveUserIdentity,
@@ -74,7 +74,8 @@ import {
   shouldClearActiveUserOnAuthEvent,
 } from './lib/authSession';
 import { supabaseAuthStorage } from './lib/volatileStorage';
-import { verifyAdmin } from './lib/adminAuth';
+import { getCachedAdmin, verifyAdmin } from './lib/adminAuth';
+import { RESOURCE_ARTICLES } from './data/resources';
 import useSWR from 'swr';
 import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
 import { dispatchPullToRefresh } from './lib/pullToRefresh';
@@ -172,7 +173,11 @@ const LEGACY_HELP_SLUGS: Record<string, string> = {
 
 function HelpSlugRedirect() {
   const { slug } = useParams();
-  return <Navigate to={`/resources/guides/${LEGACY_HELP_SLUGS[slug ?? ''] ?? ''}`.replace(/\/$/, '')} replace />;
+  const mapped = LEGACY_HELP_SLUGS[slug ?? ''];
+  if (mapped && RESOURCE_ARTICLES.some((article) => article.slug === mapped)) {
+    return <Navigate to={`/resources/${mapped}`} replace />;
+  }
+  return <Navigate to={`/resources/guides/${mapped ?? ''}`.replace(/\/$/, '')} replace />;
 }
 
 const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -205,38 +210,72 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
-const MAINTENANCE_EXEMPT_PATHS = ['/admin', '/login', '/signup', '/reset-password'];
+const MAINTENANCE_EXEMPT_PATHS = ['/admin', '/login', '/signup', '/reset-password', '/delete-account'];
 
 const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
+  const activeUser = useActiveUser();
+  const activeUserKey = activeUser ? `${activeUser.id}:${activeUser.email}` : '';
   const { data: settings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
     revalidateOnFocus: true,
     refreshInterval: 60_000,
   });
-  const [isAdmin, setIsAdmin] = React.useState(false);
+  const [adminState, setAdminState] = React.useState<{
+    userKey: string;
+    isAdmin: boolean;
+    checking: boolean;
+  }>(() => ({
+    userKey: activeUserKey,
+    isAdmin: false,
+    checking: Boolean(activeUser),
+  }));
 
   React.useEffect(() => {
-    if (!settings?.maintenance_mode || pathname.startsWith('/admin')) return;
+    if (!activeUser) {
+      setAdminState({ userKey: '', isAdmin: false, checking: false });
+      return;
+    }
+    if (!settings?.maintenance_mode || pathname.startsWith('/admin')) {
+      return;
+    }
     let alive = true;
+    const cached = getCachedAdmin();
+    const cachedMatches =
+      Boolean(cached?.email && activeUser.email) &&
+      cached!.email.toLowerCase() === activeUser.email.toLowerCase();
+    setAdminState((prev) => ({
+      userKey: activeUserKey,
+      isAdmin: prev.userKey === activeUserKey ? prev.isAdmin : cachedMatches,
+      checking: true,
+    }));
     const checkAdmin = async () => {
       if (!supabase) {
-        if (alive) setIsAdmin(false);
+        if (alive) setAdminState({ userKey: activeUserKey, isAdmin: false, checking: false });
         return;
       }
       const { data } = await supabase.auth.getSession();
       const user = data.session?.user;
       const admin = user ? await verifyAdmin(user.email, user.id) : null;
-      if (alive) setIsAdmin(Boolean(admin));
+      if (alive) setAdminState({ userKey: activeUserKey, isAdmin: Boolean(admin), checking: false });
     };
     void checkAdmin();
     return () => {
       alive = false;
     };
-  }, [pathname, settings?.maintenance_mode]);
+  }, [pathname, settings?.maintenance_mode, activeUserKey, activeUser?.email]);
 
   const isExempt = MAINTENANCE_EXEMPT_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
+
+  const cached = getCachedAdmin();
+  const cachedMatchesUser =
+    Boolean(cached?.email && activeUser?.email) &&
+    cached!.email.toLowerCase() === activeUser!.email.toLowerCase();
+  const isAdmin =
+    Boolean(activeUser) &&
+    ((adminState.userKey === activeUserKey && adminState.isAdmin) ||
+      ((adminState.userKey !== activeUserKey || adminState.checking) && cachedMatchesUser));
 
   if (!settings?.maintenance_mode || isExempt || isAdmin) return <>{children}</>;
   return <MaintenancePage message={settings?.maintenance_message} />;

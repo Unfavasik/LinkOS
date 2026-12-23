@@ -15,6 +15,7 @@ import { Profile, Customer } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../../components/common/Skeleton';
+import { iosToast } from '../../lib/iosToastStore';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -23,6 +24,8 @@ export const CustomersPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [savingCustomer, setSavingCustomer] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [newCustomer, setNewCustomer] = useState({
     name: '',
     phone: '',
@@ -68,7 +71,7 @@ export const CustomersPage: React.FC = () => {
 
   const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
+    if (!profile || savingCustomer) return;
 
     const payload: Customer = {
       id: `cust_${Date.now()}`,
@@ -83,17 +86,31 @@ export const CustomersPage: React.FC = () => {
       created_at: new Date().toISOString(),
     };
 
-    await StorageService.saveCustomer(payload);
-    setIsAddModalOpen(false);
-    setNewCustomer({ name: '', phone: '', email: '', notes: '' });
-    loadCustomers();
+    setSavingCustomer(true);
+    setSaveError(null);
+    try {
+      await StorageService.saveCustomer(payload);
+      setIsAddModalOpen(false);
+      setNewCustomer({ name: '', phone: '', email: '', notes: '' });
+      iosToast.saved('Contact Added', `${payload.name} saved to your directory.`);
+      loadCustomers();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save contact. Please try again.';
+      setSaveError(msg);
+      iosToast.error('Save Failed', msg);
+    } finally {
+      setSavingCustomer(false);
+    }
   };
 
+  const q = searchQuery.trim().toLowerCase();
   const filteredCustomers = customers.filter(
     (c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.phone.includes(searchQuery) ||
-      (c.email && c.email.toLowerCase().includes(searchQuery.toLowerCase()))
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      (c.phone || '').includes(searchQuery.trim()) ||
+      (c.email && c.email.toLowerCase().includes(q)) ||
+      (c.notes && c.notes.toLowerCase().includes(q)),
   );
 
   return (
@@ -115,7 +132,10 @@ export const CustomersPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => {
+              setSaveError(null);
+              setIsAddModalOpen(true);
+            }}
             className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors shrink-0"
           >
             <Plus className="w-4 h-4 text-white" />
@@ -145,7 +165,9 @@ export const CustomersPage: React.FC = () => {
           <SkeletonListRows rows={5} withAvatar />
         ) : filteredCustomers.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
-            {filteredCustomers.map((c) => (
+            {filteredCustomers.map((c) => {
+              const cleanPhone = (c.phone || '').replace(/[^0-9]/g, '');
+              return (
               <div
                 key={c.id}
                 className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F2F2F7]/50 transition-colors"
@@ -159,10 +181,10 @@ export const CustomersPage: React.FC = () => {
                       {c.name}
                     </div>
                     <div className="text-[13px] text-[#6B7280] flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className="font-mono">{c.phone}</span>
+                      {c.phone && <span className="font-mono">{c.phone}</span>}
                       {c.email && (
                         <>
-                          <span className="text-[#C7C7CC]">·</span>
+                          {c.phone && <span className="text-[#C7C7CC]">·</span>}
                           <span>{c.email}</span>
                         </>
                       )}
@@ -185,18 +207,29 @@ export const CustomersPage: React.FC = () => {
                     )}
                   </div>
 
-                  <a
-                    href={`https://wa.me/${c.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(c.name)},%20reaching%20out%20from%20${encodeURIComponent(profile?.business_name || 'LinkOS')}!`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4 text-white" />
-                    <span>WhatsApp</span>
-                  </a>
+                  {cleanPhone ? (
+                    <a
+                      href={`https://wa.me/${cleanPhone}?text=Hi%20${encodeURIComponent(c.name)},%20reaching%20out%20from%20${encodeURIComponent(profile?.business_name || 'LinkOS')}!`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4 text-white" />
+                      <span>WhatsApp</span>
+                    </a>
+                  ) : (
+                    <span
+                      title="No phone number provided"
+                      className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#F2F2F7] text-[#8E8E93] text-[13px] font-semibold cursor-not-allowed"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>No Phone</span>
+                    </span>
+                  )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="text-center py-16 px-4">
@@ -289,19 +322,25 @@ export const CustomersPage: React.FC = () => {
                 />
               </div>
 
+              {saveError && (
+                <p className="text-[13px] font-medium text-[#FF3B30]">{saveError}</p>
+              )}
+
               <div className="pt-3.5 border-t border-[#E5E5EA] flex justify-end gap-2">
                 <button
                   type="button"
+                  disabled={savingCustomer}
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 h-10 rounded-xl border border-[#E5E5EA] text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7]"
+                  className="px-4 h-10 rounded-xl border border-[#E5E5EA] text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7] disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+                  disabled={savingCustomer}
+                  className="px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors disabled:opacity-60"
                 >
-                  Save Contact
+                  {savingCustomer ? 'Saving...' : 'Save Contact'}
                 </button>
               </div>
             </form>

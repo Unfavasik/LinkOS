@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   MailCheck,
   ShieldCheck,
@@ -28,9 +29,71 @@ export const ResetPasswordPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [succeeded, setSucceeded] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState<'checking' | 'valid' | 'invalid'>('checking');
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (redirectTimerRef.current !== null) {
+      window.clearTimeout(redirectTimerRef.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    let fallbackTimer: number | null = null;
+
+    if (!isSupabaseConfigured || !supabase) {
+      setSessionStatus('invalid');
+      return;
+    }
+
+    const client = supabase;
+    const hasRecoveryHint =
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('access_token=') ||
+        window.location.hash.includes('type=recovery') ||
+        window.location.search.includes('code=') ||
+        window.location.search.includes('type=recovery'));
+
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      if (!alive) return;
+      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+        setSessionStatus('valid');
+        if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      }
+    });
+
+    void client.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return;
+        if (data.session) {
+          setSessionStatus('valid');
+          return;
+        }
+        if (!hasRecoveryHint) {
+          setSessionStatus('invalid');
+          return;
+        }
+        fallbackTimer = window.setTimeout(() => {
+          if (alive) setSessionStatus('invalid');
+        }, 2500);
+      })
+      .catch(() => {
+        if (alive) setSessionStatus('invalid');
+      });
+
+    return () => {
+      alive = false;
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (succeeded) return;
     setError(null);
     setInfo(null);
     if (password.length < 8) {
@@ -50,13 +113,15 @@ export const ResetPasswordPage: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
+        setSessionStatus('invalid');
         throw new Error('This reset link is expired or invalid. Please request a new one.');
       }
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
       await supabase.auth.signOut();
+      setSucceeded(true);
       setInfo('Your password was updated. You can now sign in with your new password.');
-      window.setTimeout(() => navigate('/login'), 1200);
+      redirectTimerRef.current = window.setTimeout(() => navigate('/login'), 1200);
     } catch (err: unknown) {
       setError(
         (err as { message?: string } | null)?.message ||
@@ -141,6 +206,29 @@ export const ResetPasswordPage: React.FC = () => {
               </div>
             )}
 
+            {sessionStatus === 'checking' ? (
+              <div className="py-8 flex flex-col items-center gap-3 text-center" role="status" aria-live="polite">
+                <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" aria-hidden="true" />
+                <p className="text-[14px] text-[#6E6E73]">Verifying your reset link...</p>
+              </div>
+            ) : sessionStatus === 'invalid' ? (
+              <div className="space-y-4 text-center">
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-[14px] border border-[#FF3B30]/25 bg-[#FF3B30]/10 px-3.5 py-3 text-left text-[13px] leading-[1.45] text-[#C91A12]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
+                  <span>Reset link expired or invalid. Please request a new password reset link from the login page.</span>
+                </div>
+                <Link
+                  to="/login"
+                  className="ios-glass-cta flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
+                >
+                  <span>Back to Login</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="reset-password" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
@@ -152,6 +240,7 @@ export const ResetPasswordPage: React.FC = () => {
                     id="reset-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    disabled={loading || succeeded}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="At least 8 characters"
@@ -179,6 +268,7 @@ export const ResetPasswordPage: React.FC = () => {
                     id="reset-password-confirm"
                     type={showConfirm ? 'text' : 'password'}
                     required
+                    disabled={loading || succeeded}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="Re-enter your new password"
@@ -203,13 +293,14 @@ export const ResetPasswordPage: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || succeeded}
                 className="ios-glass-cta flex w-full items-center justify-center gap-2 text-[15px] font-semibold"
               >
-                <span>{loading ? 'Updating password...' : 'Update Password'}</span>
+                <span>{succeeded ? 'Redirecting to Login...' : loading ? 'Updating password...' : 'Update Password'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
+            )}
 
             <p className="mt-5 text-center text-[14px] text-[#6E6E73]">
               <Link to="/login" className="font-semibold text-[#007AFF] hover:opacity-75 transition-opacity">

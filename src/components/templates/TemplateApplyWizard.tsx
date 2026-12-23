@@ -182,7 +182,7 @@ const SALON_DEMO_SOCIAL: SocialDraft[] = [
 const CLOTHING_DEMO_GALLERY = [
   '/images/collage/clothing.webp',
   '/images/cards/retail.webp',
-  '/images/templates/studio.webp',
+  '/images/cards/portfolio.png',
 ];
 
 const CLOTHING_DEMO_PRODUCTS: ProductDraft[] = [
@@ -757,11 +757,9 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         custom_texts: tplOverride?.services?.custom_texts || existingProfile?.custom_texts,
         template_id: template.id,
         show_branding: entitlements.canRemoveBranding ? showLinkosBranding : true,
-        queue_enabled: isSalon
-          ? true
-          : entitlements.canUseBookingAndWhatsappCta
-            ? (template.queue_type ? true : existingProfile?.queue_enabled)
-            : false,
+        queue_enabled: entitlements.canUseBookingAndWhatsappCta
+          ? (isSalon || template.queue_type ? true : existingProfile?.queue_enabled)
+          : false,
         services: isSalon
           ? (() => {
               const valid = productDrafts.filter((p) => p.name.trim().length >= 2);

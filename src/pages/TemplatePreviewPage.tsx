@@ -6,7 +6,6 @@ import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge 
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { StorageService } from '../lib/storage';
 import { TemplateSite } from '../components/profile/TemplateSite';
-import { TemplateApplyWizard } from '../components/templates/TemplateApplyWizard';
 import { buildTemplatePreviewData } from '../lib/templateDemoData';
 import { Profile } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
@@ -28,7 +27,6 @@ export const TemplatePreviewPage: React.FC = () => {
     [baseTemplate, overrides]
   );
   const override = baseTemplate ? overrides?.[baseTemplate.id] : undefined;
-  const [wizardOpen, setWizardOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [existingProfile, setExistingProfile] = useState<Profile | null>(null);
   const { entitlements } = usePlanEntitlements(
@@ -141,15 +139,6 @@ export const TemplatePreviewPage: React.FC = () => {
         />
       </div>
 
-      {/* Apply wizard — collects the user's own details and publishes their own URL */}
-      {wizardOpen && (
-        <TemplateApplyWizard
-          template={template}
-          existingProfile={existingProfile}
-          onClose={() => setWizardOpen(false)}
-          onPublished={() => navigate('/dashboard')}
-        />
-      )}
       {paywallOpen && template && (
         <ProPaywallModal
           templateName={template.name}

@@ -26,6 +26,7 @@ interface HelpCategory {
   title: string;
   desc: string;
   meta: string;
+  to: string;
   keywords: string[];
   icon: React.FC<{ className?: string }>;
   color: IosIconColor;
@@ -35,7 +36,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Getting Started',
     desc: 'Learn the basics and set up your account.',
-    meta: '12 articles',
+    meta: 'Read guide',
+    to: '/resources/how-to-create-your-first-business-page',
     keywords: ['create page', 'setup', 'onboarding', 'start', 'business page'],
     icon: BookOpen,
     color: 'blue',
@@ -43,7 +45,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Templates',
     desc: 'Find, use and customize professional templates.',
-    meta: '18 articles',
+    meta: 'Browse templates',
+    to: '/templates',
     keywords: ['templates', 'design', 'theme', 'layout', 'customize'],
     icon: LayoutGrid,
     color: 'purple',
@@ -51,7 +54,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Account & Settings',
     desc: 'Manage your profile, preferences and security.',
-    meta: '15 articles',
+    meta: 'Open settings',
+    to: '/dashboard/settings',
     keywords: ['account', 'username', 'profile', 'password', 'security'],
     icon: Settings,
     color: 'gray',
@@ -59,7 +63,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Billing & Payments',
     desc: 'Plans, invoices, refunds and upgrades.',
-    meta: '10 articles',
+    meta: 'View plans',
+    to: '/pricing',
     keywords: ['billing', 'payments', 'plan', 'pro', 'invoice', 'refund'],
     icon: CreditCard,
     color: 'green',
@@ -67,7 +72,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Domains & SEO',
     desc: 'Connect domain, custom SEO and improve visibility.',
-    meta: '14 articles',
+    meta: 'Browse guides',
+    to: '/resources/guides',
     keywords: ['custom domain', 'domain', 'dns', 'cname', 'ssl', 'seo'],
     icon: Globe,
     color: 'teal',
@@ -75,7 +81,8 @@ const CATEGORIES: HelpCategory[] = [
   {
     title: 'Troubleshooting',
     desc: 'Fix common issues quickly.',
-    meta: '20 articles',
+    meta: 'Contact support',
+    to: '/help/contact',
     keywords: ['fix', 'error', 'issue', 'bug', 'support'],
     icon: Wrench,
     color: 'orange',
@@ -90,21 +97,21 @@ const POPULAR_ARTICLES: { title: string; desc: string; icon: React.ElementType; 
     desc: 'Step-by-step guide to get you online.',
     icon: BookOpen,
     color: 'blue',
-    to: '/resources/guides/how-to-create-your-first-business-page',
+    to: '/resources/how-to-create-your-first-business-page',
   },
   {
     title: 'Best templates for restaurants & cafés',
     desc: 'Curated templates for food businesses.',
     icon: LayoutGrid,
     color: 'purple',
-    to: '/resources/guides/best-templates-for-restaurants-and-cafes',
+    to: '/resources/best-templates-for-restaurants-and-cafes',
   },
   {
     title: '10 ways to get more customers online',
     desc: 'Practical, low-cost growth tips.',
     icon: FileText,
     color: 'green',
-    to: '/resources/guides/10-ways-to-get-more-customers-online',
+    to: '/resources/10-ways-to-get-more-customers-online',
   },
 ];
 
@@ -242,7 +249,7 @@ export const HelpCenterPage: React.FC = () => {
                   return (
                     <ScrollReveal key={cat.title} direction={dir} distance={34} delay={(idx % 3) * 0.05} amount={0.12} className="h-full">
                       <Link
-                        to="/resources/guides"
+                        to={cat.to}
                         className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-4 flex flex-col min-h-[156px] hover:border-[#007AFF]/40 transition-colors"
                       >
                         <IosIcon icon={cat.icon} color={cat.color} size="feature" />

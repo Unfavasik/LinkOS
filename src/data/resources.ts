@@ -93,7 +93,7 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
     tileColor: 'text-sky-600',
     metaColor: 'text-sky-600',
     chips: ['All'],
-    href: '/about',
+    href: '/help',
   },
 ];
 

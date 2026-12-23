@@ -107,7 +107,7 @@ export async function getMyAccountDeletionRequest(): Promise<AccountDeletionRequ
     }
 
     if (!isMissingBackendObjectError(error)) {
-      return readLocalRequest(actor.userId);
+      throw new Error(error?.message || 'Could not load your account deletion request status.');
     }
   }
 
@@ -195,6 +195,14 @@ export function getDeletionCountdown(scheduledPurgeAt: string): {
   isDue: boolean;
 } {
   const target = new Date(scheduledPurgeAt);
+  if (Number.isNaN(target.getTime())) {
+    return {
+      daysRemaining: 0,
+      hoursRemaining: 0,
+      formattedDate: 'pending confirmation',
+      isDue: false,
+    };
+  }
   const diffMs = target.getTime() - Date.now();
   const formattedDate = target.toLocaleDateString(undefined, {
     year: 'numeric',

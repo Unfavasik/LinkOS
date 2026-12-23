@@ -68,6 +68,17 @@ export const ProductsPage: React.FC = () => {
     if (searchParams.get('action') === 'new' && !loading) {
       if (!atProductLimit) {
         handleOpenCreate();
+      } else {
+        const msg = `Your ${entitlements.planName} plan allows up to ${entitlements.productLimit} products or services. Upgrade to Starter or Pro for unlimited catalog items.`;
+        iosToast.error('Product Limit Reached', msg);
+        planDrawer.open({
+          title: 'Product limit reached',
+          description: msg,
+          currentPlan: entitlements.planId,
+          requiredPlan: 'starter',
+          highlights: ['Unlimited Products & Services', 'Discounts & Offer Pricing (Pro)', 'Instant Catalog Sync'],
+          source: 'products-action-new-limit',
+        });
       }
       setSearchParams({});
     }
@@ -96,6 +107,7 @@ export const ProductsPage: React.FC = () => {
   const handleOpenEdit = (p: Product) => {
     setEditingProduct(p);
     setUploadError('');
+    setSaveError('');
     setFormData({
       name: p.name,
       description: p.description || '',
@@ -116,22 +128,35 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
+    if (!window.confirm('Are you sure you want to delete this product?')) return;
+    try {
       await StorageService.deleteProduct(id);
       iosToast.deleted('Item Deleted', 'Product removed from your catalog.');
       loadProducts();
+    } catch (err) {
+      iosToast.error(
+        'Delete Failed',
+        err instanceof Error ? err.message : 'Could not delete product. Please try again.',
+      );
     }
   };
 
   const handleToggleAvailability = async (p: Product) => {
     const updated: Product = { ...p, available: !p.available };
-    await StorageService.saveProduct(updated);
-    if (updated.available) {
-      iosToast.madePublic('Item Visible', `"${p.name}" is now available on your page.`);
-    } else {
-      iosToast.hidden('Item Hidden', `"${p.name}" is hidden from customers.`);
+    try {
+      await StorageService.saveProduct(updated);
+      if (updated.available) {
+        iosToast.madePublic('Item Visible', `"${p.name}" is now available on your page.`);
+      } else {
+        iosToast.hidden('Item Hidden', `"${p.name}" is hidden from customers.`);
+      }
+      loadProducts();
+    } catch (err) {
+      iosToast.error(
+        'Update Failed',
+        err instanceof Error ? err.message : 'Could not update item visibility.',
+      );
     }
-    loadProducts();
   };
 
   const up = useUploadProgress();

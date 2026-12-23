@@ -178,10 +178,8 @@ export const RecentFeedbackPage: React.FC = () => {
         }
         if (data.session?.user) {
           await hydrateViewer(data.session.user);
-        } else if (!cached) {
+        } else {
           await hydrateViewer(null);
-        } else if (active) {
-          setViewerLoading(false);
         }
       } catch {
         if (active) {

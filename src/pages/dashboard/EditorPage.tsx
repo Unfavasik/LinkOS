@@ -284,8 +284,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         setWebsiteSuspended(null);
         const catalogId = ownerProfile?.id ?? site.id;
         const contentSnapshot = site.content as (Profile & { products?: Product[] }) | null;
-        const snapshotProducts = Array.isArray(contentSnapshot?.products)
-          ? contentSnapshot.products.map((p) => ({
+        const hasSavedProductsArray = Array.isArray(contentSnapshot?.products);
+        const snapshotProducts = hasSavedProductsArray
+          ? contentSnapshot!.products!.map((p) => ({
               ...p,
               profile_id: p.profile_id || catalogId,
             }))
@@ -294,7 +295,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         setWebsiteSlug(site.slug);
         setInitialWebsiteSlug(site.slug);
         setWebsiteStatus(site.status);
-        if (snapshotProducts.length > 0) {
+        if (hasSavedProductsArray) {
           setProducts(snapshotProducts);
         } else {
           StorageService.getProducts(catalogId).then(setProducts).catch(() => {});
@@ -506,9 +507,15 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   onClick={async () => {
                     setDeletingSuspended(true);
                     try {
-                      await deleteWebsite(websiteSuspended.id);
+                      const ok = await deleteWebsite(websiteSuspended.id);
+                      if (!ok) {
+                        triggerToast('Delete Failed', 'Could not delete website. Please try again.', 'error');
+                        return;
+                      }
                       await globalMutate('my-websites');
                       navigate('/dashboard/websites');
+                    } catch {
+                      triggerToast('Delete Failed', 'Could not delete website. Please try again.', 'error');
                     } finally {
                       setDeletingSuspended(false);
                     }
@@ -608,7 +615,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         slug: nextSlug || undefined,
         status: websiteStatus === 'live' ? 'draft' : 'live',
       });
-      if (updated?.slug) {
+      if (!updated) {
+        triggerToast('Publish Failed', 'Could not update website status. Please try again.', 'error');
+        return;
+      }
+      if (updated.slug) {
         setWebsiteSlug(updated.slug);
         setInitialWebsiteSlug(updated.slug);
         setHandleStatus('same');
@@ -616,7 +627,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       setWebsiteStatus(websiteStatus === 'live' ? 'draft' : 'live');
       triggerToast(
         websiteStatus === 'live' ? 'Unpublished' : 'Website Published!',
-        websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at ${displaySlugUrl(updated?.slug || websiteSlug)}`,
+        websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at ${displaySlugUrl(updated.slug || websiteSlug)}`,
       );
     } catch (err: any) {
       if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
@@ -743,6 +754,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       apply(url);
     } catch (err: any) {
       console.error('[v0] Image upload failed:', err);
+      triggerToast(
+        'Upload Failed',
+        err instanceof Error && err.message ? err.message : 'Could not upload image. Please try another file.',
+        'error',
+      );
     }
   };
 

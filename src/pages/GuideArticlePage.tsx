@@ -1,7 +1,7 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import React from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
-import { ChevronRight, CheckCircle2, PlayCircle, Clock, Image as ImageIcon } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Clock, Image as ImageIcon } from 'lucide-react';
 import useSWR from 'swr';
 import { getGuideBySlug, type Guide } from '../lib/guides';
 import { MobileTabBar } from '../components/common/MobileTabBar';
@@ -110,7 +110,7 @@ export const GuideArticlePage: React.FC = () => {
             </ScrollReveal>
           )}
 
-          {guide.video_url ? (
+          {guide.video_url && (
             <ScrollReveal direction="down" distance={32} amount={0.14}>
               <section className="mt-6" aria-labelledby="guide-video-heading">
                 <h2 id="guide-video-heading" className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
@@ -125,18 +125,6 @@ export const GuideArticlePage: React.FC = () => {
                 />
               </section>
             </ScrollReveal>
-          ) : (
-            guide.video && (
-              <ScrollReveal direction="down" distance={28} amount={0.14}>
-                <button
-                  type="button"
-                  className="mt-6 w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] transition-colors flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
-                >
-                  <PlayCircle className="w-5 h-5 text-white" aria-hidden="true" />
-                  {guide.video}
-                </button>
-              </ScrollReveal>
-            )
           )}
 
           <hr className="mt-8 border-[#E5E5EA]" />

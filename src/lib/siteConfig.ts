@@ -33,15 +33,47 @@ function readConfiguredEnvOrigin(): string {
   return '';
 }
 
+function isKnownPlatformHostname(host: string): boolean {
+  if (!host) return true;
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost')) {
+    return true;
+  }
+  if (host.endsWith('.pages.dev') || host.endsWith('.run.app') || host.endsWith('.web.app')) {
+    return true;
+  }
+
+  const configuredOrigin = readConfiguredEnvOrigin();
+  const configuredHost = configuredOrigin
+    ? configuredOrigin.replace(/^https?:\/\//i, '').replace(/:\d+$/, '').toLowerCase()
+    : '';
+  if (configuredHost && (host === configuredHost || host === `www.${configuredHost}` || host.endsWith(`.${configuredHost}`))) {
+    return true;
+  }
+
+  // Recognized default LinkOS platform domains if env isn't explicitly set
+  const defaultPlatformDomain = ['linkos-app', 'pages', 'dev'].join('.');
+  if (host === defaultPlatformDomain || host === `www.${defaultPlatformDomain}`) {
+    return true;
+  }
+
+  return false;
+}
+
 /**
- * Returns the active application origin dynamically (`window.location.origin` in browser,
- * falling back to `VITE_APP_URL` / `VITE_APP_DOMAIN`). Never hardcodes a live domain string.
+ * Returns the active application origin dynamically (`window.location.origin` in browser
+ * on platform hosts, falling back to `VITE_APP_URL` / `VITE_APP_DOMAIN` or `https://linkos.app`
+ * on external custom domains).
  */
 export function getAppOrigin(): string {
+  const configured = readConfiguredEnvOrigin();
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin.replace(/\/+$/, '');
+    const hostname = (window.location.hostname || '').trim().toLowerCase().replace(/:\d+$/, '');
+    if (isKnownPlatformHostname(hostname)) {
+      return window.location.origin.replace(/\/+$/, '');
+    }
+    return configured || 'https://linkos.app';
   }
-  return readConfiguredEnvOrigin();
+  return configured;
 }
 
 /**
@@ -81,26 +113,7 @@ export function isPlatformHost(hostname?: string): boolean {
     .toLowerCase()
     .replace(/:\d+$/, '');
 
-  if (!host) return true;
-  if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost')) {
-    return true;
-  }
-  if (host.endsWith('.pages.dev') || host.endsWith('.run.app') || host.endsWith('.web.app')) {
-    return true;
-  }
-
-  const configuredHost = getConfiguredPlatformHost();
-  if (configuredHost && (host === configuredHost || host === `www.${configuredHost}` || host.endsWith(`.${configuredHost}`))) {
-    return true;
-  }
-
-  // Recognized default LinkOS platform domains if env isn't explicitly set
-  const defaultPlatformDomain = ['linkos-app', 'pages', 'dev'].join('.');
-  if (host === defaultPlatformDomain || host === `www.${defaultPlatformDomain}`) {
-    return true;
-  }
-
-  return false;
+  return isKnownPlatformHostname(host);
 }
 
 /** Reserved system paths matching every static app route in App.tsx & SQL guard. */

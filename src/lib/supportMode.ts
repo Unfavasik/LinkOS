@@ -6,10 +6,19 @@
  * ticket queues without full-power tools in the way). The flag is per-browser
  * and never changes the admin's real role.
  */
+import { useSyncExternalStore } from 'react';
 import { volatileStorage } from './volatileStorage';
 import { normalizeRole, type AdminRole } from './adminPermissions';
 
 const KEY = 'linkos_admin_support_mode_v1';
+const listeners = new Set<() => void>();
+
+export function subscribeSupportMode(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 export function isSupportModeActive(): boolean {
   try {
@@ -19,6 +28,10 @@ export function isSupportModeActive(): boolean {
   }
 }
 
+export function useSupportModeActive(): boolean {
+  return useSyncExternalStore(subscribeSupportMode, isSupportModeActive, () => false);
+}
+
 export function setSupportMode(on: boolean): void {
   try {
     if (on) volatileStorage.setItem(KEY, 'on');
@@ -26,6 +39,7 @@ export function setSupportMode(on: boolean): void {
   } catch {
     /* storage unavailable — mode just won't persist */
   }
+  listeners.forEach((listener) => listener());
 }
 
 /** The role the panel should behave as, accounting for Support Mode. */

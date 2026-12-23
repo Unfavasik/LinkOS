@@ -73,14 +73,14 @@ export const SupportSidebar: React.FC<{ variant: 'form' | 'track' }> = ({ varian
             draggable={false}
           />
           <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Need more help?</p>
-          <p className="mt-1 text-[14px] leading-[1.45] text-[#6B7280]">Chat with our support team.</p>
-          <button
-            type="button"
+          <p className="mt-1 text-[14px] leading-[1.45] text-[#6B7280]">Send a message to our support team.</p>
+          <Link
+            to="/help/contact"
             className="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#007AFF] px-3 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
           >
-            Start Live Chat
+            Contact Support
             <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-          </button>
+          </Link>
         </div>
       </aside>
     );

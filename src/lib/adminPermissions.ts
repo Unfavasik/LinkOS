@@ -53,8 +53,8 @@ const SECTION_ACCESS: Record<AdminSection, AdminRole[]> = {
 export function normalizeRole(role: string | null | undefined): AdminRole {
   const r = (role || '').toLowerCase().replace(/[\s_-]/g, '');
   if (r === 'owner' || r === 'superadmin' || r === 'super') return 'owner';
-  if (r === 'support') return 'support';
-  return 'admin';
+  if (r === 'admin') return 'admin';
+  return 'support';
 }
 
 export function canAccessSection(role: string | null | undefined, section: AdminSection): boolean {

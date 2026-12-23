@@ -20,6 +20,26 @@ export interface SupabaseSessionLike {
   } | null;
 }
 
+function readExpectedSupabaseProjectRef(): string | null {
+  const viteEnv =
+    typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env
+      ? ((import.meta as { env?: Record<string, string | undefined> }).env as Record<string, string | undefined>)
+      : {};
+  const nodeEnv =
+    typeof process !== 'undefined' && process.env
+      ? (process.env as Record<string, string | undefined>)
+      : {};
+  const rawUrl = (viteEnv.VITE_SUPABASE_URL || nodeEnv.VITE_SUPABASE_URL || '').trim();
+  if (!rawUrl) return null;
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    const match = host.match(/^([a-z0-9-]+)\.supabase\.(?:co|in|net)$/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Synchronously reads a persisted Supabase auth session from browser storage
  * so page reloads, public<->dashboard transitions, and slow mobile networks
@@ -30,12 +50,17 @@ export function readPersistedSupabaseSessionUser(
 ): PersistedAuthUser | null {
   if (!storage) return null;
 
+  const expectedRef = readExpectedSupabaseProjectRef();
+  const expectedKey = expectedRef ? `sb-${expectedRef}-auth-token` : null;
+
   try {
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
       if (!key || !isSupabaseAuthStorageKey(key)) continue;
       // Skip PKCE code-verifier keys
       if (key.includes('code-verifier')) continue;
+      // Ignore stale tokens from other Supabase projects when project URL is configured.
+      if (expectedKey && key !== expectedKey) continue;
 
       const raw = storage.getItem(key);
       if (!raw) continue;
@@ -49,6 +74,13 @@ export function readPersistedSupabaseSessionUser(
 
       const candidate = extractSessionCandidate(parsed);
       if (!candidate?.user?.id) continue;
+      if (
+        typeof candidate.expires_at === 'number' &&
+        Number.isFinite(candidate.expires_at) &&
+        candidate.expires_at * 1000 <= Date.now()
+      ) {
+        return null;
+      }
 
       const meta = candidate.user.user_metadata ?? undefined;
       const username = extractMetadataUsername(meta) || undefined;
