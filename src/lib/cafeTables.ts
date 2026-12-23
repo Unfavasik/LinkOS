@@ -23,7 +23,10 @@ export async function fetchMyCafeTables(profileId: string): Promise<CafeTableRow
   return (data ?? []) as CafeTableRow[];
 }
 
-export async function fetchPublicCafeTables(profileId: string): Promise<CafeTableRow[]> {
+export async function fetchPublicCafeTables(
+  profileId: string,
+  fallbackOwnerProfileId?: string,
+): Promise<CafeTableRow[]> {
   if (!isSupabaseConfigured || !supabase || !profileId || profileId.startsWith('preview_')) {
     return [];
   }
@@ -33,8 +36,57 @@ export async function fetchPublicCafeTables(profileId: string): Promise<CafeTabl
     .eq('profile_id', profileId)
     .eq('is_active', true)
     .order('table_number', { ascending: true });
-  if (error) return [];
-  return (data ?? []) as CafeTableRow[];
+  if (!error && data && data.length > 0) {
+    return data as CafeTableRow[];
+  }
+  if (fallbackOwnerProfileId && fallbackOwnerProfileId !== profileId) {
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('cafe_tables')
+      .select('id, owner_id, profile_id, table_number, label, is_active, created_at, updated_at')
+      .eq('profile_id', fallbackOwnerProfileId)
+      .eq('is_active', true)
+      .order('table_number', { ascending: true });
+    if (!fallbackError && fallbackData) {
+      return fallbackData as CafeTableRow[];
+    }
+  }
+  return [];
+}
+
+export async function syncCafeTableCount(input: {
+  ownerId: string;
+  profileId: string;
+  targetCount: number;
+  existing: CafeTableRow[];
+}): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Backend connection required to update tables.');
+  }
+  const clamped = Math.max(0, Math.min(50, Math.floor(input.targetCount)));
+  const sorted = [...input.existing].sort((a, b) => a.table_number - b.table_number);
+  const byNumber = new Map(sorted.map((t) => [t.table_number, t]));
+
+  // Activate/create tables 1..clamped
+  for (let n = 1; n <= clamped; n++) {
+    const found = byNumber.get(n);
+    if (!found) {
+      await addCafeTable({
+        ownerId: input.ownerId,
+        profileId: input.profileId,
+        tableNumber: n,
+        label: `Table ${n}`,
+      });
+    } else if (!found.is_active) {
+      await updateCafeTable(found.id, { is_active: true });
+    }
+  }
+
+  // Deactivate any tables above clamped so the public menu shows exact count
+  for (const t of sorted) {
+    if (t.table_number > clamped && t.is_active) {
+      await updateCafeTable(t.id, { is_active: false });
+    }
+  }
 }
 
 export async function addCafeTable(input: {

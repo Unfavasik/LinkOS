@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   ExternalLink,
@@ -180,17 +181,32 @@ export const InlineEditablePreview: React.FC<InlineEditablePreviewProps> = ({
   };
 
   const quickFields: InlineEditTarget[] = [
-    { kind: 'profile', field: 'business_name', label: 'Business Name', permission: 'allow_text_edit' },
-    { kind: 'profile', field: 'bio', label: 'Tagline / Bio', multiline: true, permission: 'allow_text_edit' },
-    { kind: 'profile', field: 'description', label: 'Description', multiline: true, permission: 'allow_text_edit' },
-    { kind: 'custom_text', field: 'cta_label', label: 'CTA Label', permission: 'allow_cta_edit' },
-    { kind: 'custom_text', field: 'services_heading', label: 'Section Heading', permission: 'allow_text_edit' },
+    { kind: 'profile', field: 'business_name', label: 'Brand', permission: 'allow_text_edit' },
+    { kind: 'profile', field: 'bio', label: 'Bio', multiline: true, permission: 'allow_text_edit' },
+    { kind: 'custom_text', field: 'tagline', label: 'Tagline', permission: 'allow_text_edit' },
+    { kind: 'custom_text', field: 'cta_label', label: 'CTA Button', permission: 'allow_cta_edit' },
+    { kind: 'custom_text', field: 'services_heading', label: 'Heading', permission: 'allow_text_edit' },
+    { kind: 'profile', field: 'phone', label: 'Phone', permission: 'allow_contact_edit' },
   ];
+
+  const activeProduct = useMemo(() => {
+    if (activeTarget?.kind !== 'product') return null;
+    return products.find((p) => p.id === activeTarget.productId) || null;
+  }, [activeTarget, products]);
+
+  useEffect(() => {
+    if (!activeTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveTarget(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeTarget]);
 
   return (
     <div className="rounded-3xl border border-[#E5E5EA] bg-white p-3.5 shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
       {/* Preview Top Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E5E5EA]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2.5 border-b border-[#E5E5EA]">
         <div className="flex items-center gap-2 min-w-0">
           <IosIcon icon={Smartphone} color="blue" size="compact" />
           <div className="min-w-0">
@@ -198,7 +214,7 @@ export const InlineEditablePreview: React.FC<InlineEditablePreviewProps> = ({
               {isAdminMode ? 'Live Template Preview' : 'Live Website Preview'}
             </p>
             <p className="text-[11px] text-[#6B7280] truncate">
-              {tapToEdit ? 'Tap any text below to edit live' : 'Interactive browse mode'}
+              {tapToEdit ? 'Tap any element or pick a chip below' : 'Interactive browse mode'}
             </p>
           </div>
         </div>
@@ -259,135 +275,192 @@ export const InlineEditablePreview: React.FC<InlineEditablePreviewProps> = ({
         </div>
       </div>
 
-      {/* Tap-to-Edit Hint Strip */}
-      {tapToEdit && !activeTarget && (
-        <div className="mb-3 px-3 py-2 rounded-xl bg-[#007AFF]/8 border border-[#007AFF]/20 flex items-center gap-2 text-[12px] font-medium text-[#0055B3]">
-          <Pencil className="w-3.5 h-3.5 shrink-0" />
-          <span>Preview-te jekono text-e tap kore direct edit koro.</span>
+      {/* Always-Ready Quick-Jump Chips (Lovable-style fast inspector switcher) */}
+      {tapToEdit && (
+        <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {quickFields.map((qf) => {
+            const selected =
+              activeTarget &&
+              qf.kind === activeTarget.kind &&
+              ((qf.kind === 'profile' && activeTarget.kind === 'profile' && qf.field === activeTarget.field) ||
+                (qf.kind === 'custom_text' && activeTarget.kind === 'custom_text' && qf.field === activeTarget.field));
+            return (
+              <button
+                key={qf.label}
+                type="button"
+                onClick={() => setActiveTarget(qf)}
+                className={`shrink-0 h-7 px-2.5 rounded-lg text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  selected
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-[#F2F2F7] text-[#3C3C43] border border-[#E5E5EA] hover:bg-[#E5E5EA]'
+                }`}
+              >
+                {qf.label}
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Inline Text Editor Popover Bar */}
-      {activeTarget && (
-        <div className="mb-3 rounded-2xl border border-[#007AFF]/35 bg-[#F8FBFF] p-3 space-y-2.5 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-[#007AFF] shrink-0" />
-              <span className="text-[12px] font-bold text-[#1C1C1E] truncate">
-                Editing: {activeTarget.label}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTarget(null)}
-              aria-label="Close inline editor"
-              className="w-6 h-6 rounded-full bg-white border border-[#E5E5EA] flex items-center justify-center text-[#6B7280] hover:text-[#1C1C1E] cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {isTargetLocked ? (
-            <div className="flex items-center gap-2 rounded-xl bg-[#FF9500]/10 border border-[#FF9500]/30 px-3 py-2 text-[12px] font-medium text-[#9A5B00]">
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>This section is locked by the template admin.</span>
-            </div>
-          ) : activeTarget.multiline ? (
-            <textarea
-              rows={2}
-              autoFocus
-              value={activeValue}
-              onChange={(e) => handleTargetChange(e.target.value)}
-              placeholder={`Enter ${activeTarget.label.toLowerCase()}...`}
-              className="w-full rounded-xl border border-[#007AFF]/35 bg-white px-3 py-2 text-[13.5px] text-[#1C1C1E] outline-none focus:ring-2 focus:ring-[#007AFF]/25 resize-none"
-            />
-          ) : (
-            <input
-              type="text"
-              autoFocus
-              value={activeValue}
-              onChange={(e) => handleTargetChange(e.target.value)}
-              placeholder={`Enter ${activeTarget.label.toLowerCase()}...`}
-              className="w-full h-9 rounded-xl border border-[#007AFF]/35 bg-white px-3 text-[13.5px] text-[#1C1C1E] outline-none focus:ring-2 focus:ring-[#007AFF]/25"
-            />
-          )}
-
-          {/* Quick Field Switcher Pills */}
-          <div className="flex items-center gap-1 flex-wrap pt-0.5">
-            {quickFields.map((qf) => {
-              const selected =
-                qf.kind === activeTarget.kind &&
-                ((qf.kind === 'profile' && activeTarget.kind === 'profile' && qf.field === activeTarget.field) ||
-                  (qf.kind === 'custom_text' && activeTarget.kind === 'custom_text' && qf.field === activeTarget.field));
-              return (
-                <button
-                  key={qf.label}
-                  type="button"
-                  onClick={() => setActiveTarget(qf)}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-[#007AFF] text-white'
-                      : 'bg-white border border-[#E5E5EA] text-[#6B7280] hover:text-[#1C1C1E]'
-                  }`}
-                >
-                  {qf.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setActiveTarget(null)}
-              className="ml-auto inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#34C759] text-white text-[11px] font-semibold cursor-pointer"
-            >
-              <Check className="w-3 h-3" />
-              Done
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Device Frame */}
-      <div
-        className={`mx-auto w-full transition-all duration-200 ${
-          viewport === 'mobile'
-            ? 'max-w-[360px] rounded-[2.25rem] border-[6px] border-[#1C1C1E] bg-[#1C1C1E] shadow-xl overflow-hidden'
-            : 'max-w-full rounded-2xl border border-[#E5E5EA] bg-white shadow-sm overflow-hidden'
-        }`}
-      >
-        {viewport === 'mobile' && (
-          <div className="h-5 bg-[#1C1C1E] flex items-center justify-center">
-            <span className="w-16 h-2.5 rounded-full bg-black/80" />
-          </div>
-        )}
+      {/* Relative Viewport + Floating Contextual Inspector (no layout jump) */}
+      <div className="relative">
         <div
-          onClickCapture={handlePreviewClickCapture}
-          className={`overflow-y-auto overflow-x-hidden ${
-            viewport === 'mobile' ? 'h-[600px] rounded-b-[1.75rem]' : 'h-[640px]'
-          } ${
-            tapToEdit
-              ? '[&_h1]:cursor-text [&_h2]:cursor-text [&_h3]:cursor-text [&_p]:cursor-text [&_blockquote]:cursor-text [&_h1:hover]:outline-dashed [&_h1:hover]:outline-2 [&_h1:hover]:outline-[#007AFF]/70 [&_h2:hover]:outline-dashed [&_h2:hover]:outline-1 [&_h2:hover]:outline-[#007AFF]/60 [&_p:hover]:outline-dashed [&_p:hover]:outline-1 [&_p:hover]:outline-[#007AFF]/50'
-              : ''
+          className={`mx-auto w-full transition-[max-width,border-radius] duration-200 ${
+            viewport === 'mobile'
+              ? 'max-w-[360px] rounded-[2.25rem] border-[6px] border-[#1C1C1E] bg-[#1C1C1E] shadow-xl overflow-hidden'
+              : 'max-w-full rounded-2xl border border-[#E5E5EA] bg-white shadow-sm overflow-hidden'
           }`}
-          style={{ ...previewVars, background: 'var(--lk-bg)', color: 'var(--lk-text)' }}
         >
-          <TemplateSite
-            profile={profile}
-            products={products}
-            links={[]}
-            reviews={DEMO_REVIEWS}
-            onSelectProduct={(prod) => {
-              if (tapToEdit) {
-                setActiveTarget({
-                  kind: 'product',
-                  productId: prod.id,
-                  subField: 'name',
-                  label: `Item Name (${prod.name})`,
-                });
-              }
-            }}
-            onShare={() => {}}
-          />
+          {viewport === 'mobile' && (
+            <div className="h-5 bg-[#1C1C1E] flex items-center justify-center">
+              <span className="w-16 h-2.5 rounded-full bg-black/80" />
+            </div>
+          )}
+          <div
+            onClickCapture={handlePreviewClickCapture}
+            className={`lk-smooth-scroll overflow-y-auto overflow-x-hidden ${
+              viewport === 'mobile' ? 'h-[600px] rounded-b-[1.75rem]' : 'h-[640px]'
+            } ${
+              tapToEdit
+                ? '[&_h1]:cursor-pointer [&_h2]:cursor-pointer [&_h3]:cursor-pointer [&_p]:cursor-pointer [&_a]:cursor-pointer [&_button]:cursor-pointer [&_h1:hover]:outline [&_h1:hover]:outline-2 [&_h1:hover]:outline-offset-2 [&_h1:hover]:outline-[#007AFF] [&_h2:hover]:outline [&_h2:hover]:outline-[1.5px] [&_h2:hover]:outline-offset-2 [&_h2:hover]:outline-[#007AFF]/80 [&_h3:hover]:outline [&_h3:hover]:outline-[1.5px] [&_h3:hover]:outline-offset-2 [&_h3:hover]:outline-[#007AFF]/70 [&_p:hover]:outline [&_p:hover]:outline-1 [&_p:hover]:outline-offset-2 [&_p:hover]:outline-[#007AFF]/60 [&_a:hover]:outline [&_a:hover]:outline-1 [&_a:hover]:outline-[#007AFF]/60'
+                : ''
+            }`}
+            style={{ ...previewVars, background: 'var(--lk-bg)', color: 'var(--lk-text)' }}
+          >
+            <TemplateSite
+              profile={profile}
+              products={products}
+              links={[]}
+              reviews={DEMO_REVIEWS}
+              onSelectProduct={(prod) => {
+                if (tapToEdit) {
+                  setActiveTarget({
+                    kind: 'product',
+                    productId: prod.id,
+                    subField: 'name',
+                    label: `Item (${prod.name})`,
+                  });
+                }
+              }}
+              onShare={() => {}}
+            />
+          </div>
         </div>
+
+        {/* Floating Contextual Inspector */}
+        <AnimatePresence>
+          {activeTarget && (
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-3 rounded-2xl border border-[#007AFF]/35 bg-white/95 backdrop-blur-xl p-3.5 space-y-2.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#007AFF]/10 text-[#007AFF] text-[11px] font-semibold">
+                    {activeTarget.kind === 'product'
+                      ? 'Catalog'
+                      : activeTarget.kind === 'custom_text'
+                        ? 'Label'
+                        : 'Text'}
+                  </span>
+                  <span className="text-[12.5px] font-semibold text-[#1C1C1E] truncate">
+                    {activeTarget.label}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTarget(null)}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#34C759] hover:bg-[#2db14e] text-white text-[11.5px] font-semibold cursor-pointer"
+                  >
+                    <Check className="w-3 h-3" />
+                    Done
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTarget(null)}
+                    aria-label="Close inline editor"
+                    className="w-7 h-7 rounded-lg bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-center text-[#6B7280] hover:text-[#1C1C1E] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {isTargetLocked ? (
+                <div className="flex items-center gap-2 rounded-xl bg-[#FF9500]/10 border border-[#FF9500]/30 px-3 py-2 text-[12px] font-medium text-[#9A5B00]">
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Locked by template admin.</span>
+                </div>
+              ) : (
+                <>
+                  {activeTarget.multiline ? (
+                    <textarea
+                      rows={2}
+                      autoFocus
+                      value={activeValue}
+                      onChange={(e) => handleTargetChange(e.target.value)}
+                      placeholder={`Enter ${activeTarget.label.toLowerCase()}...`}
+                      className="w-full rounded-xl border border-[#E5E5EA] focus:border-[#007AFF] bg-[#F9F9FB] focus:bg-white px-3 py-2 text-[13.5px] text-[#1C1C1E] outline-none focus:ring-2 focus:ring-[#007AFF]/20 resize-none transition-colors"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      autoFocus
+                      value={activeValue}
+                      onChange={(e) => handleTargetChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') setActiveTarget(null);
+                      }}
+                      placeholder={`Enter ${activeTarget.label.toLowerCase()}...`}
+                      className="w-full h-9 rounded-xl border border-[#E5E5EA] focus:border-[#007AFF] bg-[#F9F9FB] focus:bg-white px-3 text-[13.5px] text-[#1C1C1E] outline-none focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+                    />
+                  )}
+
+                  {/* Extra Price & Availability Controls when editing a Catalog / Menu Item */}
+                  {activeProduct && (
+                    <div className="flex items-center gap-2 pt-1 border-t border-[#E5E5EA]">
+                      <div className="flex items-center gap-1.5 flex-1">
+                        <span className="text-[11.5px] font-semibold text-[#6B7280] shrink-0">
+                          Price:
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={activeProduct.price}
+                          onChange={(e) =>
+                            onUpdateProduct(activeProduct.id, {
+                              price: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-24 h-8 rounded-lg border border-[#E5E5EA] bg-[#F9F9FB] px-2 text-[12.5px] font-semibold tabular-nums outline-none focus:border-[#007AFF]"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateProduct(activeProduct.id, {
+                            available: activeProduct.available === false,
+                          })
+                        }
+                        className={`h-8 px-2.5 rounded-lg text-[11.5px] font-semibold border cursor-pointer transition-colors ${
+                          activeProduct.available !== false
+                            ? 'bg-[#34C759]/12 border-[#34C759]/30 text-[#15803D]'
+                            : 'bg-[#F2F2F7] border-[#E5E5EA] text-[#6B7280]'
+                        }`}
+                      >
+                        {activeProduct.available !== false ? 'In Stock' : 'Hidden'}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {!tapToEdit && (

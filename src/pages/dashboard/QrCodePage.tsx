@@ -13,6 +13,8 @@ import {
   ExternalLink,
   UtensilsCrossed,
   Plus,
+  Minus,
+  Globe,
   Trash2,
   Pencil,
   Loader2,
@@ -32,9 +34,11 @@ import {
   fetchMyCafeTables,
   getNextAvailableTableNumber,
   renderTableQrPosterDataUrl,
+  syncCafeTableCount,
   updateCafeTable,
   type CafeTableRow,
 } from '../../lib/cafeTables';
+import { fetchMyWebsites } from '../../lib/websites';
 
 interface TableQrTileProps {
   table: CafeTableRow;
@@ -269,6 +273,7 @@ export const QrCodePage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [customLabel, setCustomLabel] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectedTargetId, setSelectedTargetId] = useState<string>('auto');
 
   const profileId = profile?.id || '';
   const ownerId = profile?.user_id || '';
@@ -280,6 +285,12 @@ export const QrCodePage: React.FC = () => {
     revalidateOnFocus: false,
   });
 
+  const { data: myWebsites = [] } = useSWR(
+    ownerId ? ['qr-my-websites', ownerId] : null,
+    () => fetchMyWebsites(),
+    { revalidateOnFocus: false },
+  );
+
   if (!profile) {
     return (
       <div className="p-8 text-center text-[14px] text-[#6B7280]">
@@ -288,10 +299,23 @@ export const QrCodePage: React.FC = () => {
     );
   }
 
-  const username = (profile.username || '').trim();
+  const cafeFirstWebsite = myWebsites.find((w) => w.template_id === 'roast-craft-cafe') || myWebsites[0] || null;
+  const resolvedSite =
+    selectedTargetId === 'profile'
+      ? null
+      : selectedTargetId === 'auto'
+        ? cafeFirstWebsite
+        : myWebsites.find((w) => w.id === selectedTargetId) || null;
+
+  const username = (resolvedSite?.slug || profile.username || '').trim();
   const hasUsername = username.length > 0;
-  const fullUrl = hasUsername ? `${window.location.origin}/${username}` : '';
-  const businessName = profile.business_name || username;
+  const fullUrl = hasUsername
+    ? resolvedSite
+      ? `${window.location.origin}/site/${resolvedSite.slug}`
+      : `${window.location.origin}/${username}`
+    : '';
+  const businessName = resolvedSite?.name || profile.business_name || username;
+  const activeTablesCount = tables.filter((t) => t.is_active).length;
 
   const handleCopy = () => {
     if (!fullUrl) return;
@@ -322,22 +346,15 @@ export const QrCodePage: React.FC = () => {
     }
   };
 
-  const handleQuickSetup = async (count: number) => {
+  const handleSetTableCount = async (targetCount: number) => {
     if (!ownerId || !profileId) return;
     setBusy(true);
     try {
-      const existingNums = new Set(tables.map((t) => t.table_number));
-      const toCreate: number[] = [];
-      for (let n = 1; n <= count; n++) {
-        if (!existingNums.has(n)) toCreate.push(n);
-      }
-      for (const n of toCreate) {
-        await addCafeTable({ ownerId, profileId, tableNumber: n, label: `Table ${n}` });
-      }
+      await syncCafeTableCount({ ownerId, profileId, targetCount, existing: tables });
       await mutateTables();
-      iosToast.saved('Tables Created', `Added ${toCreate.length} table QR code(s).`);
+      iosToast.saved('Tables Updated', `Active tables set to ${Math.max(0, targetCount)}.`);
     } catch (err) {
-      iosToast.error('Setup Failed', err instanceof Error ? err.message : 'Please try again.');
+      iosToast.error('Update Failed', err instanceof Error ? err.message : 'Please try again.');
     } finally {
       setBusy(false);
     }
@@ -501,37 +518,88 @@ export const QrCodePage: React.FC = () => {
       {hasUsername && (
         <section className="space-y-4">
           <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] space-y-4 print:hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <IosIcon icon={UtensilsCrossed} color="orange" size="feature" />
                 <div>
                   <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
-                    Your Café Tables ({tables.length})
+                    Your Café Tables ({activeTablesCount} active / {tables.length} total)
                   </h2>
                   <p className="text-[13px] text-[#6B7280]">
-                    Saved directly to your account — changes instantly sync to your public menu &amp; table picker.
+                    Only active tables appear on your public menu — adjust table count or hide individual tables anytime.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                {tables.length === 0 && (
-                  <>
-                    {[4, 6, 8].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleQuickSetup(n)}
-                        className="h-9 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[12.5px] font-semibold text-[#1C1C1E] cursor-pointer disabled:opacity-50"
-                      >
-                        Quick Setup: {n} Tables
-                      </button>
-                    ))}
-                  </>
-                )}
+                {/* Exact Table Count Stepper */}
+                <div className="inline-flex items-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] p-1 gap-1">
+                  <button
+                    type="button"
+                    disabled={busy || activeTablesCount <= 0}
+                    onClick={() => handleSetTableCount(Math.max(0, activeTablesCount - 1))}
+                    aria-label="Decrease active tables"
+                    className="w-7 h-7 rounded-lg bg-white border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F9F9FB] disabled:opacity-40 cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-2.5 text-[12.5px] font-semibold text-[#1C1C1E] tabular-nums">
+                    {activeTablesCount} {activeTablesCount === 1 ? 'Table' : 'Tables'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSetTableCount(activeTablesCount + 1)}
+                    aria-label="Increase active tables"
+                    className="w-7 h-7 rounded-lg bg-white border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F9F9FB] disabled:opacity-40 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {[2, 4, 6, 8].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSetTableCount(n)}
+                    className={`h-9 px-3 rounded-xl border text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors ${
+                      activeTablesCount === n
+                        ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]'
+                        : 'border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E]'
+                    }`}
+                  >
+                    {n} Tables
+                  </button>
+                ))}
               </div>
             </div>
+
+            {myWebsites.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#E5E5EA]">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3C3C43] shrink-0">
+                  <Globe className="w-3.5 h-3.5 text-[#007AFF]" />
+                  QR Destination Website:
+                </span>
+                <select
+                  value={resolvedSite ? resolvedSite.id : 'profile'}
+                  onChange={(e) => setSelectedTargetId(e.target.value)}
+                  aria-label="Select QR destination website"
+                  className="h-9 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+                >
+                  {myWebsites.map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.name || site.slug} (/site/{site.slug})
+                    </option>
+                  ))}
+                  {profile.username && (
+                    <option value="profile">
+                      Main Profile (/{profile.username})
+                    </option>
+                  )}
+                </select>
+              </div>
+            )}
 
             {/* Add Custom or Next Table Bar */}
             <form

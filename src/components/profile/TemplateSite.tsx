@@ -989,7 +989,7 @@ export const TemplateSite: React.FC<TemplateSiteProps> = (props) => {
 
   return (
     <div
-      className={`${scopeClass} ${mode === 'dark' ? 'lk-dark' : ''}`}
+      className={`${scopeClass} lk-template-shell lk-smooth-scroll ${mode === 'dark' ? 'lk-dark' : ''}`}
       style={customVars}
     >
       {customCss && <style>{customCss}</style>}

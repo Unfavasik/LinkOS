@@ -1660,6 +1660,51 @@ button, input, textarea, select {
   }
 }
 
+/* Global Template UI/UX Polish (Astryx + Unslop + Hairline + Smooth Scroll) */
+.lk-smooth-scroll {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
 
+.lk-template-shell {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
 
+.lk-template-shell h1,
+.lk-template-shell h2,
+.lk-template-shell h3 {
+  text-wrap: balance;
+}
 
+.lk-template-shell p {
+  text-wrap: pretty;
+}
+
+.lk-template-shell a,
+.lk-template-shell button {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lk-template-shell a:focus-visible,
+.lk-template-shell button:focus-visible {
+  outline: 2px solid var(--lk-accent, #007AFF);
+  outline-offset: 2px;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-smooth-scroll {
+    scroll-behavior: auto;
+  }
+}

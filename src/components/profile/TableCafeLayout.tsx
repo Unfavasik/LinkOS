@@ -214,7 +214,8 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
 
   useEffect(() => {
     let alive = true;
-    void fetchPublicCafeTables(profile.id).then((rows) => {
+    const ownerProfileId = (profile as Profile & { owner_profile_id?: string }).owner_profile_id;
+    void fetchPublicCafeTables(profile.id, ownerProfileId).then((rows) => {
       if (!alive) return;
       setOwnerTables(rows);
       if (rows.length > 0) {
@@ -231,14 +232,17 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
     return () => {
       alive = false;
     };
-  }, [profile.id]);
+  }, [profile.id, (profile as Profile & { owner_profile_id?: string }).owner_profile_id]);
 
+  const isPreviewProfile = profile.id.startsWith('preview_');
   const availableTableOptions = useMemo(
     () =>
       ownerTables.length > 0
         ? ownerTables.map((t) => ({ number: t.table_number, label: t.label }))
-        : Array.from({ length: 6 }, (_, i) => ({ number: i + 1, label: `Table ${i + 1}` })),
-    [ownerTables],
+        : isPreviewProfile
+          ? Array.from({ length: 4 }, (_, i) => ({ number: i + 1, label: `Table ${i + 1}` }))
+          : [{ number: 1, label: 'Counter Pickup' }],
+    [ownerTables, isPreviewProfile],
   );
 
   const businessName = profile.business_name?.trim() || 'Roast & Hearth Café';
