@@ -40,7 +40,7 @@ as $$
       and (
         p_url ~* '^https?://[^[:space:]\\]+$'
         or p_url ~* '^mailto:[^[:space:]\\]+$'
-        or p_url ~* '^tel:[+0-9().\\-\\s]+$'
+        or p_url ~* '^tel:[+0-9().[:space:]-]+$'
         or (p_url ~ '^/[^/\\]' or p_url = '/')
       )
     );
@@ -67,9 +67,66 @@ $$;
 
 revoke all on function public.linkos_is_safe_http_url(text) from public;
 revoke all on function public.linkos_is_safe_href_url(text) from public;
-revoke all on function public.linkos_is_safe_attachment_url(text) from public;
+revoke all on function public.linkos_is_safe_attachment_url(text) from public, anon, authenticated;
 grant execute on function public.linkos_is_safe_http_url(text) to anon, authenticated;
 grant execute on function public.linkos_is_safe_href_url(text) to anon, authenticated;
+
+-- Prerequisite helpers from unapplied repo migrations (20261211180000 / 20261211210000)
+create or replace function public.is_linkos_reserved_handle(p_handle text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select pg_catalog.lower(pg_catalog.btrim(coalesce(p_handle, ''))) = any (array[
+    'dashboard', 'login', 'signup', 'onboarding', 'reset-password', 'delete-account',
+    'api', 'admin', 'auth', 'settings', 'templates', 'pricing', 'site', 'studio',
+    'features', 'about', 'contact', 'support', 'help', 'legal', 'privacy', 'terms',
+    'feedback', 'resources', 'announcements', 'assets', 'images', 'websites',
+    'products', 'orders', 'customers', 'analytics', 'qr', 'profile', 'queue',
+    'notifications', 'robots.txt', 'sitemap.xml', 'favicon.ico', 'www', 'app',
+    'mail', 'linkos', 'root'
+  ]);
+$$;
+
+create or replace function public.linkos_plan_can_remove_branding(p_plan text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    public.linkos_plan_allows_feature(p_plan, 'remove linkos branding')
+    or public.linkos_plan_allows_feature(p_plan, 'remove branding');
+$$;
+
+create or replace function public.is_valid_linkos_customer_photo(p_photo text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select
+    p_photo is null
+    or pg_catalog.btrim(p_photo) = ''
+    or (
+      pg_catalog.char_length(p_photo) <= 350000
+      and p_photo !~ E'[\\x00-\\x1F\\x7F]'
+      and (
+        p_photo ~* '^https?://[^[:space:]\\]+$'
+        or p_photo ~ '^/[^/\\]'
+        or p_photo = '/'
+        or p_photo ~* '^data:image/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$'
+      )
+    );
+$$;
+
+revoke all on function public.is_linkos_reserved_handle(text) from public;
+revoke all on function public.linkos_plan_can_remove_branding(text) from public;
+revoke all on function public.is_valid_linkos_customer_photo(text) from public, anon, authenticated;
+grant execute on function public.is_linkos_reserved_handle(text) to anon, authenticated;
+grant execute on function public.linkos_plan_can_remove_branding(text) to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- F-05: Admin RBAC Helpers & Invite Redemption Require Verified Email
@@ -556,7 +613,6 @@ begin
 
   new.customer_phone := pg_catalog.left(pg_catalog.btrim(coalesce(new.customer_phone, '')), 30);
   new.product_name := pg_catalog.left(pg_catalog.btrim(coalesce(new.product_name, 'Order')), 160);
-  new.quantity := greatest(1, least(coalesce(new.quantity, 1), 999));
 
   if new.total_amount is not null then
     if new.total_amount = 'NaN'::numeric
@@ -568,6 +624,16 @@ begin
     end if;
   else
     new.total_amount := 0;
+  end if;
+
+  if new.total is not null then
+    if new.total = 'NaN'::numeric
+       or new.total = 'Infinity'::numeric
+       or new.total = '-Infinity'::numeric
+       or new.total < 0
+       or new.total > 100000000 then
+      raise exception 'Invalid order total.' using errcode = 'P0001';
+    end if;
   end if;
 
   -- Recalculate order total server-side from catalog rows when items reference products
@@ -624,6 +690,9 @@ begin
     if v_matched_any then
       new.items := v_rebuilt_items;
       new.total_amount := pg_catalog.round(v_calc_total, 2);
+      if new.total is not null then
+        new.total := new.total_amount;
+      end if;
     end if;
   end if;
 
@@ -850,9 +919,8 @@ begin
     end if;
   end if;
 
-  if not public.linkos_plan_can_remove_branding(v_plan) then
-    new.show_branding := true;
-  end if;
+  -- Note: public.profiles has no show_branding column on live DB; website branding
+  -- is enforced in enforce_website_plan_limits() and public.public_websites view.
 
   -- Non-destructive feature gates (preserves saved Pro data across expiry)
   if not public.linkos_public_feature(v_plan, 'gallery') then
