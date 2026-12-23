@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
@@ -62,9 +62,14 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
   const navigate = useNavigate();
 
   const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!open) return;
@@ -304,6 +309,15 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   >
                     <IosIcon icon={Package} color="orange" size="compact" />
                     <span className="flex-1">Products & Catalog</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
+                  </Link>
+                  <Link
+                    to="/dashboard/settings"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
+                  >
+                    <IosIcon icon={Settings} color="gray" size="compact" />
+                    <span className="flex-1">Account Settings</span>
                     <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
                   </Link>
                 </>

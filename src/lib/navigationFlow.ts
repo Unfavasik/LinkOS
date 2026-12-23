@@ -128,6 +128,9 @@ export function isNavPathActive(
   if (cleanTo === '/dashboard/templates' && search.includes('view=saved')) {
     return false;
   }
+  if (cleanTo === '/dashboard/websites' && pathname.startsWith('/dashboard/websites/new')) {
+    return false;
+  }
   return true;
 }
 
@@ -142,6 +145,16 @@ export function getPublicResourceLinks(role: NavViewerRole): {
       (item) => !item.requiresAuth || isAuthenticated,
     ),
   };
+}
+
+export function isRouteInPublicDockTab(
+  pathname: string,
+  search: string,
+  tab: MobileDockTab,
+): boolean {
+  if (!tab.to) return false;
+  if (tab.id === 'home') return pathname === '/';
+  return isNavPathActive(pathname, search, { to: tab.to, exact: tab.id === 'home' });
 }
 
 export function resolveDashboardSectionTitle(pathname: string, search = ''): string {

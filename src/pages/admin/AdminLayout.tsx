@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -31,7 +31,6 @@ import {
   MessageSquareHeart,
   GraduationCap,
   Home,
-  Smartphone,
   Layers,
 } from 'lucide-react';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -172,6 +171,22 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    setDrawerOpen(false);
+    setNotifOpen(false);
+    setProfileOpen(false);
+    setSearchOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [drawerOpen]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -179,6 +194,9 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
         setSearchOpen(true);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -315,13 +333,14 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 <p className="text-[12px] text-[#6B7280]">Manage, Grow, Scale</p>
               </div>
             </div>
-            <a
-              href="/"
+            <Link
+              to="/"
+              onClick={() => setDrawerOpen(false)}
               className="mt-3 flex items-center justify-center gap-1.5 w-full h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[14px] font-semibold text-white transition-colors"
             >
               View Site
               <ExternalLink className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -416,16 +435,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
             >
               <IosIcon icon={Home} color="blue" size="compact" />
               <span className="hidden md:inline">Home</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              title="Open User Dashboard"
-              className="inline-flex items-center gap-2 px-2.5 h-9 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
-            >
-              <IosIcon icon={Smartphone} color="teal" size="compact" />
-              <span className="hidden md:inline">Dashboard</span>
             </button>
 
             <button

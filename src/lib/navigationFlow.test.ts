@@ -103,4 +103,14 @@ test('isNavPathActive and resolveDashboardSectionTitle distinguish templates vs 
   );
   assert.equal(resolveDashboardSectionTitle('/dashboard/templates', '?view=saved'), 'Saved Templates');
   assert.equal(resolveDashboardSectionTitle('/dashboard/websites/new'), 'New Website');
+  assert.equal(isNavPathActive('/dashboard/websites', '', { to: '/dashboard/websites' }), true);
+  assert.equal(isNavPathActive('/dashboard/websites/new', '', { to: '/dashboard/websites' }), false);
+  assert.equal(
+    isNavPathActive('/dashboard/websites/new', '', { to: '/dashboard/websites/new' }),
+    true,
+  );
+  assert.equal(
+    isNavPathActive('/dashboard/websites/abc-123', '', { to: '/dashboard/websites' }),
+    true,
+  );
 });

@@ -1,10 +1,14 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Home, LayoutGrid, Plus, Tag, LayoutDashboard, UserRound, ShieldCheck } from 'lucide-react';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
-import { getPublicMobileDockTabs, resolveNavRole } from '../../lib/navigationFlow';
+import {
+  getPublicMobileDockTabs,
+  isRouteInPublicDockTab,
+  resolveNavRole,
+} from '../../lib/navigationFlow';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
@@ -18,7 +22,8 @@ const TAB_ICONS: Record<string, React.ElementType> = {
   login: UserRound,
 };
 
-export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
+export const MobileTabBar: React.FC<{ active?: string }> = ({ active = '' }) => {
+  const location = useLocation();
   const loggedIn = Boolean(useActiveUser());
   const admin = useIsAdmin();
   const role = resolveNavRole(loggedIn, admin);
@@ -33,7 +38,9 @@ export const MobileTabBar: React.FC<{ active: string }> = ({ active }) => {
         <div className="grid grid-cols-5 items-center gap-0.5">
           {tabs.map((tab) => {
             const Icon = TAB_ICONS[tab.id] || Home;
-            const isActive = tab.label === active || tab.matchKeys.includes(active);
+            const isActive =
+              isRouteInPublicDockTab(location.pathname, location.search, tab) ||
+              (active !== '' && (tab.label === active || tab.matchKeys.includes(active)));
             const to = tab.to || '/';
 
             if (tab.isPrimaryAction) {

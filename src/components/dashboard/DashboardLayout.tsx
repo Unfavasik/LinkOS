@@ -25,7 +25,6 @@ import {
   UserCog,
   Loader2,
   Home,
-  ShieldCheck,
   Megaphone,
   ChevronRight,
   Lock,
@@ -158,11 +157,16 @@ export const DashboardLayout: React.FC = () => {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   useEffect(() => {
@@ -395,20 +399,6 @@ export const DashboardLayout: React.FC = () => {
 
   const renderNavGroups = (onItemClick?: () => void) => (
     <div className="space-y-4">
-      {isAdmin && (
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5">
-          <Link
-            to="/admin"
-            onClick={onItemClick}
-            className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-semibold text-[#C96900] bg-[#FF9500]/10 hover:bg-[#FF9500]/15 transition-colors"
-          >
-            <IosIcon icon={ShieldCheck} color="orange" size="row" />
-            <span className="flex-1 truncate">Admin Panel</span>
-            <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
-
       {navGroups.map((group) => (
         <div key={group.title}>
           <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
@@ -815,7 +805,7 @@ export const DashboardLayout: React.FC = () => {
         </AnimatePresence>
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 pb-24 lg:pb-0 overflow-x-clip">
+        <main className={`flex-1 min-w-0 overflow-x-clip ${isEditorRoute ? 'pb-6 lg:pb-0' : 'pb-24 lg:pb-0'}`}>
           {isEditorRoute ? (
             <Outlet context={{ profile, setProfile }} />
           ) : (
@@ -843,10 +833,12 @@ export const DashboardLayout: React.FC = () => {
               const Icon = DOCK_ICONS[tab.id] || LayoutDashboard;
 
               if (tab.isPrimaryAction && tab.to) {
+                const isCreateActive = !mobileMenuOpen && isActive({ path: tab.to });
                 return (
                   <Link
                     key={tab.id}
                     to={tab.to}
+                    aria-current={isCreateActive ? 'page' : undefined}
                     aria-label={tab.label}
                     className="relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                   >
@@ -854,7 +846,9 @@ export const DashboardLayout: React.FC = () => {
                       whileTap={{ scale: 0.88 }}
                       whileHover={{ scale: 1.05 }}
                       transition={SPRING_TAB}
-                      className="ios-dock-create-btn inline-flex items-center justify-center w-12 h-11 rounded-[18px] text-white"
+                      className={`ios-dock-create-btn inline-flex items-center justify-center w-12 h-11 rounded-[18px] text-white ${
+                        isCreateActive ? 'ring-2 ring-[#007AFF]/40 ring-offset-2 ring-offset-white/80' : ''
+                      }`}
                     >
                       <Icon className="w-[22px] h-[22px] text-white" strokeWidth={2.6} />
                     </motion.span>

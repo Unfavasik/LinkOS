@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -53,8 +53,16 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
+  const [resourcesPinned, setResourcesPinned] = useState(false);
   const [hoveredResource, setHoveredResource] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const resourcesRef = useRef<HTMLDivElement>(null);
+
+  const closeResources = () => {
+    setResourcesOpen(false);
+    setResourcesPinned(false);
+    setHoveredResource(null);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -64,17 +72,26 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
   }, []);
 
   useEffect(() => {
-    setResourcesOpen(false);
+    closeResources();
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!resourcesOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setResourcesOpen(false);
+      if (e.key === 'Escape') closeResources();
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (resourcesRef.current && !resourcesRef.current.contains(e.target as Node)) {
+        closeResources();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
   }, [resourcesOpen]);
 
   const isActive = (item: { to: string; exact?: boolean }) =>
@@ -134,7 +151,9 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
           <nav
             className="hidden md:flex items-center gap-1 text-[14px]"
             aria-label="Main"
-            onMouseLeave={() => setHoveredNav(null)}
+            onMouseLeave={() => {
+              if (!resourcesPinned) setHoveredNav(null);
+            }}
           >
             {PUBLIC_PRIMARY_LINKS.map((l) => {
               const active = isActive(l);
@@ -143,10 +162,13 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                 <Link
                   key={l.id}
                   to={l.to}
-                  onMouseEnter={() => setHoveredNav(l.to)}
+                  onMouseEnter={() => {
+                    setHoveredNav(l.to);
+                    if (!resourcesPinned) closeResources();
+                  }}
                   onFocus={() => setHoveredNav(l.to)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative px-3.5 py-2 rounded-xl tracking-normal transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative isolate px-3.5 py-2 rounded-xl tracking-normal transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'text-[#007AFF] font-semibold'
                       : 'text-[#3C3C43] font-medium hover:text-[#111827]'
@@ -157,7 +179,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                       layoutId="public-nav-hover-pill"
                       transition={SPRING_SLIDE}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-white/75 border border-white/90 -z-10"
+                      className="absolute inset-0 rounded-xl bg-white/80 border border-white/95 -z-10"
                     />
                   )}
                   <span className="relative z-10">{l.label}</span>
@@ -173,26 +195,43 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
               );
             })}
 
-            {/* Resources spring popover dropdown — grouped into Explore & Support */}
+            {/* Resources spring popover dropdown — hover previews, click pins cleanly */}
             <div
+              ref={resourcesRef}
               className="relative"
               onMouseEnter={() => {
                 setHoveredNav('resources');
                 setResourcesOpen(true);
               }}
               onMouseLeave={() => {
-                setResourcesOpen(false);
-                setHoveredResource(null);
+                if (!resourcesPinned) {
+                  setResourcesOpen(false);
+                  setHoveredResource(null);
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  closeResources();
+                  setHoveredNav(null);
+                }
               }}
             >
               <button
                 type="button"
-                onClick={() => setResourcesOpen((prev) => !prev)}
+                onClick={() => {
+                  if (resourcesOpen && resourcesPinned) {
+                    closeResources();
+                  } else {
+                    setResourcesOpen(true);
+                    setResourcesPinned(true);
+                    setHoveredNav('resources');
+                  }
+                }}
                 onFocus={() => setHoveredNav('resources')}
                 aria-expanded={resourcesOpen}
                 aria-haspopup="true"
-                className={`relative flex items-center gap-1 px-3.5 py-2 rounded-xl text-[14px] tracking-normal transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isResourceActive
+                className={`relative isolate flex items-center gap-1 px-3.5 py-2 rounded-xl text-[14px] tracking-normal transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isResourceActive || resourcesOpen
                     ? 'text-[#007AFF] font-semibold'
                     : 'text-[#3C3C43] font-medium hover:text-[#111827]'
                 }`}
@@ -202,7 +241,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                     layoutId="public-nav-hover-pill"
                     transition={SPRING_SLIDE}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-xl bg-white/75 border border-white/90 -z-10"
+                    className="absolute inset-0 rounded-xl bg-white/80 border border-white/95 -z-10"
                   />
                 )}
                 <span className="relative z-10">Resources</span>
@@ -236,7 +275,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                     }}
                     exit={{ opacity: 0, y: 6, scale: 0.97, filter: 'blur(4px)' }}
                     transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-                    className="absolute right-0 top-full pt-2.5 z-50"
+                    className="absolute left-1/2 -translate-x-1/2 top-full pt-2.5 z-50"
                   >
                     <div
                       onMouseLeave={() => setHoveredResource(null)}
