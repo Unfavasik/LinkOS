@@ -37,6 +37,7 @@ export interface AccountMenuPopoverProps {
   fallbackEmail?: string;
   fallbackUsername?: string;
   pausedWebsiteCount?: number;
+  showLabel?: boolean;
   onShare?: () => void;
   onRequestLogout?: () => void;
 }
@@ -56,11 +57,14 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   fallbackEmail,
   fallbackUsername,
   pausedWebsiteCount = 0,
+  showLabel = false,
   onShare,
   onRequestLogout,
 }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -69,7 +73,18 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
 
   useEffect(() => {
     setOpen(false);
+    setConfirmLogout(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!open) setConfirmLogout(false);
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -96,6 +111,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
     profile?.username?.trim() ||
     fallbackUsername?.trim() ||
     (role === 'admin' ? 'Admin' : 'My Account');
+  const shortLabel = displayName.split(/\s+/)[0].slice(0, 14) || displayName;
   const username = profile?.username?.trim() || fallbackUsername?.trim() || '';
   const email = profile?.email?.trim() || fallbackEmail?.trim() || '';
   const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
@@ -104,7 +120,8 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
     if (!username) return;
     navigator.clipboard.writeText(fullSlugUrl(username));
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
   };
 
   const handlePlanAction = () => {
@@ -125,15 +142,21 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
       });
       return;
     }
-    navigate(surface === 'dashboard' ? '/dashboard/settings' : '/pricing');
+    navigate('/dashboard/settings');
   };
 
   const handleLogoutClick = () => {
-    setOpen(false);
     if (onRequestLogout) {
+      setOpen(false);
       onRequestLogout();
       return;
     }
+    setConfirmLogout(true);
+  };
+
+  const handleConfirmSignOut = () => {
+    setConfirmLogout(false);
+    setOpen(false);
     StorageService.logout();
     navigate('/');
   };
@@ -147,10 +170,12 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
         aria-haspopup="menu"
         aria-label="Open account menu"
         data-testid={`account-menu-trigger-${surface}`}
-        className={`group relative inline-flex items-center gap-1.5 rounded-full p-0.5 pr-2 border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+        className={`group relative inline-flex items-center gap-2 rounded-full p-0.5 ${
+          showLabel ? 'pr-3' : 'pr-2'
+        } border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
           open
             ? 'bg-white border-[#007AFF]/40 shadow-sm'
-            : 'bg-white/80 border-white/95 hover:bg-white'
+            : 'bg-white/85 border-white/95 hover:bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
         }`}
       >
         <span className="relative w-8 h-8 rounded-full overflow-hidden bg-[#007AFF]/10 shrink-0 ring-1 ring-black/[0.06]">
@@ -168,6 +193,26 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
             />
           )}
         </span>
+        {showLabel && (
+          <span className="hidden md:flex flex-col items-start leading-tight max-w-[116px]">
+            <span className="text-[13px] font-semibold text-[#1C1C1E] truncate w-full text-left">
+              {shortLabel}
+            </span>
+            <span
+              className={`text-[10.5px] font-medium truncate ${
+                role === 'admin'
+                  ? 'text-[#B45309]'
+                  : badge.needsAttention
+                    ? badge.tone === 'red'
+                      ? 'text-[#C8231B]'
+                      : 'text-[#B45309]'
+                    : 'text-[#6B7280]'
+              }`}
+            >
+              {role === 'admin' ? 'Admin' : badge.label}
+            </span>
+          </span>
+        )}
         <ChevronDown
           className={`w-3.5 h-3.5 text-[#6B7280] transition-transform duration-200 ${
             open ? 'rotate-180 text-[#007AFF]' : 'group-hover:text-[#1C1C1E]'
@@ -218,14 +263,15 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               </div>
             </div>
 
-            {/* Quick Live URL copy bar on dashboard */}
-            {surface === 'dashboard' && username && (
+            {/* Quick Live URL copy bar for signed-in members */}
+            {role === 'member' && username && (
               <div className="mt-2 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F2F2F7]/90 border border-black/[0.04]">
                 <span className="font-mono text-[11.5px] font-medium text-[#3C3C43] truncate">
                   {displaySlugUrl(username)}
                 </span>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={handleCopy}
                   className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#007AFF] shadow-2xs shrink-0 cursor-pointer"
                 >
@@ -241,6 +287,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                 <>
                   <Link
                     to="/admin"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -250,6 +297,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/admin/users"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -259,6 +307,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/admin/plans"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -271,15 +320,17 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                 <>
                   <Link
                     to="/dashboard"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-semibold text-[#007AFF] bg-[#007AFF]/[0.06] hover:bg-[#007AFF]/10 transition-colors"
                   >
                     <IosIcon icon={LayoutDashboard} color="blue" size="compact" />
-                    <span className="flex-1">Dashboard Overview</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
+                    <span className="flex-1">Go to Dashboard</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#007AFF]/70" />
                   </Link>
                   <Link
                     to="/dashboard/websites"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -295,6 +346,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/dashboard/websites/new"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -304,6 +356,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/dashboard/products"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -313,6 +366,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/dashboard/settings"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -326,6 +380,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   {onShare && (
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         setOpen(false);
                         onShare();
@@ -339,6 +394,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   )}
                   <Link
                     to="/dashboard/profile"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -348,6 +404,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/dashboard/settings"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -357,6 +414,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                   </Link>
                   <Link
                     to="/"
+                    role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
                   >
@@ -373,6 +431,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               <div className="mt-2 pt-2 border-t border-black/[0.06]">
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={handlePlanAction}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-semibold transition-colors text-left cursor-pointer ${
                     badge.needsAttention
@@ -393,16 +452,42 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               </div>
             )}
 
-            {/* Sign Out */}
+            {/* Sign Out (consistent confirmation across all surfaces) */}
             <div className="mt-1.5 pt-1.5 border-t border-black/[0.06]">
-              <button
-                type="button"
-                onClick={handleLogoutClick}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
-              >
-                <IosIcon icon={LogOut} color="red" size="compact" />
-                <span className="flex-1">Sign Out</span>
-              </button>
+              {confirmLogout ? (
+                <div className="rounded-xl bg-[#FFF5F5] border border-[#FF3B30]/20 p-2.5 space-y-2">
+                  <p className="text-[12.5px] font-semibold text-[#1C1C1E] px-0.5">
+                    Sign out of Linkos?
+                  </p>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmLogout(false)}
+                      className="flex-1 h-8 rounded-lg bg-white border border-black/[0.08] text-[12px] font-semibold text-[#1C1C1E] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleConfirmSignOut}
+                      className="flex-1 h-8 rounded-lg bg-[#FF3B30] hover:bg-[#e0332a] text-[12px] font-semibold text-white cursor-pointer"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleLogoutClick}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
+                >
+                  <IosIcon icon={LogOut} color="red" size="compact" />
+                  <span className="flex-1">Sign Out</span>
+                </button>
+              )}
             </div>
           </motion.div>
         )}

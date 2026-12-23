@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   LayoutDashboard,
   Globe,
@@ -19,7 +19,6 @@ import {
   LogOut,
   Sparkles,
   HelpCircle,
-  X,
   CreditCard,
   Bell,
   UserCog,
@@ -36,6 +35,8 @@ import useSWR, { useSWRConfig } from 'swr';
 import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { AccountMenuPopover } from '../common/AccountMenuPopover';
+import { MenuDrawer } from '../common/MenuDrawer';
+import { navProfileKey } from '../../hooks/useNavProfile';
 import { StorageService } from '../../lib/storage';
 import { extractMetadataUsername } from '../../lib/accountUsername';
 import {
@@ -67,7 +68,6 @@ import {
 import { planDrawer } from '../../lib/planDrawerStore';
 import ScrollAnimation from '../ui/scroll-animation';
 
-const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const SPRING_TAB = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.6 };
 
 interface NavItem {
@@ -156,18 +156,9 @@ export const DashboardLayout: React.FC = () => {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileMenuOpen]);
+    if (!profile?.user_id) return;
+    void globalMutate(navProfileKey(profile.user_id), profile, false);
+  }, [profile, globalMutate]);
 
   useEffect(() => {
     let isMounted = true;
@@ -647,14 +638,16 @@ export const DashboardLayout: React.FC = () => {
               )}
             </button>
 
-            <AccountMenuPopover
-              role={role}
-              surface="dashboard"
-              profile={profile}
-              pausedWebsiteCount={pausedWebsiteCount}
-              onShare={() => setIsShareOpen(true)}
-              onRequestLogout={() => setConfirmLogout(true)}
-            />
+            <div className="hidden lg:block">
+              <AccountMenuPopover
+                role={role}
+                surface="dashboard"
+                profile={profile}
+                pausedWebsiteCount={pausedWebsiteCount}
+                onShare={() => setIsShareOpen(true)}
+                onRequestLogout={() => setConfirmLogout(true)}
+              />
+            </div>
           </div>
         </div>
       </header>
@@ -671,13 +664,13 @@ export const DashboardLayout: React.FC = () => {
               <Home className="w-3.5 h-3.5" />
               <span>Public Site</span>
             </Link>
-            <Link
-              to="/dashboard"
-              className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white text-[13px] font-semibold text-[#007AFF] shadow-2xs transition-colors"
+            <span
+              aria-current="true"
+              className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white text-[13px] font-semibold text-[#007AFF] shadow-2xs select-none"
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
               <span>Dashboard</span>
-            </Link>
+            </span>
           </div>
 
           <nav aria-label="Dashboard navigation">
@@ -709,122 +702,18 @@ export const DashboardLayout: React.FC = () => {
           </div>
         </aside>
 
-        {/* Mobile Slide-out Drawer — Triggered cleanly by Bottom Dock "Menu" tab */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <div
-              className="fixed inset-0 z-[100] lg:hidden"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Dashboard navigation menu"
-            >
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                onClick={() => setMobileMenuOpen(false)}
-                className="absolute inset-0 bg-[#0B1B36]/32 backdrop-blur-sm"
-              />
-
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.8 }}
-                className="ios-glass-panel absolute right-0 top-0 h-full w-full max-w-sm border-l overflow-y-auto"
-              >
-                <div className="flex flex-col min-h-full px-4 pt-5 pb-10">
-                  <div className="flex items-center justify-between px-1 mb-4">
-                    <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} aria-label="Linkos dashboard">
-                      <LinkOsLogo size="md" tone="dark" />
-                    </Link>
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.92 }}
-                      onClick={() => setMobileMenuOpen(false)}
-                      aria-label="Close menu"
-                      className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors"
-                    >
-                      <X className="w-5 h-5" />
-                    </motion.button>
-                  </div>
-
-                  {/* Surface Switcher */}
-                  <div className="mb-4 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80">
-                    <Link
-                      to="/"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60 transition-colors"
-                    >
-                      <Home className="w-3.5 h-3.5" />
-                      <span>Public Site</span>
-                    </Link>
-                    <Link
-                      to="/dashboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white text-[13px] font-semibold text-[#007AFF] shadow-2xs transition-colors"
-                    >
-                      <LayoutDashboard className="w-3.5 h-3.5" />
-                      <span>Dashboard</span>
-                    </Link>
-                  </div>
-
-                  {/* Quick Copy Link Bar */}
-                  {username && (
-                    <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-white/85 border border-white/95 px-3.5 py-2.5">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-[#6B7280]">Your live page</p>
-                        <p className="font-mono text-[13px] font-semibold text-[#1C1C1E] truncate">
-                          {displaySlugUrl(username)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCopyLink}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 px-3 py-1.5 text-[12px] font-semibold text-[#007AFF] shrink-0"
-                      >
-                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copied ? 'Copied' : 'Copy'}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  <nav aria-label="Dashboard navigation">
-                    {renderNavGroups(() => setMobileMenuOpen(false))}
-                  </nav>
-
-                  {announcementCard && <div className="mt-4">{announcementCard}</div>}
-
-                  <div className="mt-4">{planCard(() => setMobileMenuOpen(false))}</div>
-
-                  <div className="mt-4 rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
-                    <Link
-                      to="/help"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                    >
-                      <IosIcon icon={HelpCircle} color="teal" size="row" />
-                      <span className="flex-1">Help &amp; Support</span>
-                      <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        setConfirmLogout(true);
-                      }}
-                      className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/8 transition-colors text-left"
-                    >
-                      <IosIcon icon={LogOut} color="red" size="row" />
-                      <span className="flex-1">Sign Out</span>
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+        {/* Unified Slide-out Menu Drawer — Triggered cleanly by Bottom Dock "Menu" tab */}
+        <MenuDrawer
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          initialTab="workspace"
+          pausedWebsiteCount={pausedWebsiteCount}
+          onShare={() => setIsShareOpen(true)}
+          onRequestLogout={() => {
+            setMobileMenuOpen(false);
+            setConfirmLogout(true);
+          }}
+        />
 
         {/* Main Content Area */}
         <main className={`flex-1 min-w-0 overflow-x-clip ${isEditorRoute ? 'pb-6 lg:pb-0' : 'pb-24 lg:pb-0'}`}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -12,6 +12,15 @@ import {
   PlusCircle,
   Globe,
   Package,
+  ShoppingBag,
+  Users,
+  BarChart3,
+  QrCode as QrIcon,
+  Ticket,
+  LayoutTemplate,
+  Bookmark,
+  Bell,
+  UserCog,
   Layers,
   LayoutDashboard,
   Info,
@@ -26,13 +35,18 @@ import {
   Scale,
   LogOut,
   Settings,
-  Users,
   CreditCard,
+  Copy,
+  Check,
+  Share2,
+  Lock,
 } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService, useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
+import { useNavProfile } from '../../hooks/useNavProfile';
+import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import {
   PUBLIC_PRIMARY_LINKS,
   buildNavPlanBadge,
@@ -42,14 +56,22 @@ import {
   resolveNavSurface,
 } from '../../lib/navigationFlow';
 import { planDrawer } from '../../lib/planDrawerStore';
-import { planDisplayName } from '../../lib/planLimits';
-import type { Profile } from '../../types';
+import {
+  planDisplayName,
+  usePlanEntitlements,
+  type PlanFeatureKey,
+  type PlanTier,
+} from '../../lib/planLimits';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-interface MenuDrawerProps {
+export interface MenuDrawerProps {
   open: boolean;
   onClose: () => void;
+  initialTab?: 'public' | 'workspace';
+  pausedWebsiteCount?: number;
+  onShare?: () => void;
+  onRequestLogout?: () => void;
 }
 
 interface MenuItem {
@@ -58,7 +80,19 @@ interface MenuItem {
   color: IosIconColor;
   to: string;
   exact?: boolean;
+  query?: string;
+  badgeText?: string;
+  locked?: boolean;
+  lockedFeatureKey?: PlanFeatureKey;
 }
+
+const BADGE_STYLES = {
+  red: 'bg-[#FF3B30]/12 text-[#C8231B] border-[#FF3B30]/20',
+  amber: 'bg-[#FF9500]/14 text-[#B45309] border-[#FF9500]/25',
+  green: 'bg-[#34C759]/14 text-[#15803D] border-[#34C759]/25',
+  blue: 'bg-[#007AFF]/12 text-[#007AFF] border-[#007AFF]/20',
+  neutral: 'bg-black/[0.05] text-[#6B7280] border-black/[0.08]',
+} as const;
 
 const PRIMARY_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
   home: { icon: Home, color: 'blue' },
@@ -77,22 +111,44 @@ const RESOURCE_META: Record<string, { icon: React.ElementType; color: IosIconCol
   feedback: { icon: MessageSquareHeart, color: 'orange' },
 };
 
-const MEMBER_WORKSPACE_ITEMS: MenuItem[] = [
-  { label: 'My Websites', icon: Globe, color: 'teal', to: '/dashboard/websites' },
-  { label: 'Create New Website', icon: PlusCircle, color: 'green', to: '/dashboard/websites/new' },
-  { label: 'Products & Catalog', icon: Package, color: 'orange', to: '/dashboard/products' },
-  { label: 'Account Settings', icon: Settings, color: 'gray', to: '/dashboard/settings' },
-];
-
 const ADMIN_WORKSPACE_ITEMS: MenuItem[] = [
   { label: 'Admin Control Center', icon: ShieldCheck, color: 'orange', to: '/admin', exact: true },
   { label: 'Users & Accounts', icon: Users, color: 'blue', to: '/admin/users' },
   { label: 'Plans & Subscriptions', icon: CreditCard, color: 'green', to: '/admin/plans' },
+  { label: 'Support Tickets', icon: LifeBuoy, color: 'indigo', to: '/admin/support' },
+  { label: 'Feedback', icon: MessageSquareHeart, color: 'orange', to: '/admin/feedback' },
 ];
 
-const ItemRow: React.FC<{ item: MenuItem; onClose: () => void }> = ({ item, onClose }) => {
+const ItemRow: React.FC<{
+  item: MenuItem;
+  currentPlanId: PlanTier;
+  onClose: () => void;
+}> = ({ item, currentPlanId, onClose }) => {
   const location = useLocation();
-  const active = isNavPathActive(location.pathname, location.search, item);
+  const active = !item.locked && isNavPathActive(location.pathname, location.search, item);
+
+  if (item.locked && item.lockedFeatureKey) {
+    const featureKey = item.lockedFeatureKey;
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          planDrawer.openForFeature(featureKey, {
+            currentPlan: currentPlanId,
+            source: 'menu-drawer',
+          });
+        }}
+        className="group flex items-center gap-3 w-full px-3.5 py-2.5 transition-colors hover:bg-white/75 text-left cursor-pointer active:scale-[0.99]"
+      >
+        <IosIcon icon={item.icon} color={item.color} size="row" />
+        <span className="text-[15px] tracking-normal flex-1 truncate text-[#1C1C1E] font-medium">
+          {item.label}
+        </span>
+        <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Upgrade plan required" />
+      </button>
+    );
+  }
 
   return (
     <Link
@@ -111,14 +167,20 @@ const ItemRow: React.FC<{ item: MenuItem; onClose: () => void }> = ({ item, onCl
       >
         {item.label}
       </span>
-      <ChevronRight
-        className={`w-4 h-4 transition-all shrink-0 ${
-          active
-            ? 'text-[#007AFF]'
-            : 'text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5'
-        }`}
-        aria-hidden="true"
-      />
+      {item.badgeText ? (
+        <span className="rounded-full bg-[#FF9500]/15 border border-[#FF9500]/25 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] tabular-nums shrink-0">
+          {item.badgeText}
+        </span>
+      ) : (
+        <ChevronRight
+          className={`w-4 h-4 transition-all shrink-0 ${
+            active
+              ? 'text-[#007AFF]'
+              : 'text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5'
+          }`}
+          aria-hidden="true"
+        />
+      )}
     </Link>
   );
 };
@@ -126,43 +188,63 @@ const ItemRow: React.FC<{ item: MenuItem; onClose: () => void }> = ({ item, onCl
 const SectionGroup: React.FC<{
   label: string;
   items: MenuItem[];
+  currentPlanId: PlanTier;
   onClose: () => void;
   delay: number;
-}> = ({ label, items, onClose, delay }) => (
+}> = ({ label, items, currentPlanId, onClose, delay }) => (
   <motion.div
-    initial={{ opacity: 0, x: 16 }}
+    initial={{ opacity: 0, x: 14 }}
     animate={{ opacity: 1, x: 0 }}
-    transition={{ duration: 0.24, delay, ease: SMOOTH_EASE }}
+    transition={{ duration: 0.22, delay, ease: SMOOTH_EASE }}
   >
     <p className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
       {label}
     </p>
     <div className="rounded-2xl bg-white/80 border border-white/90 overflow-hidden divide-y divide-black/[0.06]">
       {items.map((item) => (
-        <ItemRow key={item.to + item.label} item={item} onClose={onClose} />
+        <ItemRow
+          key={item.to + item.label}
+          item={item}
+          currentPlanId={currentPlanId}
+          onClose={onClose}
+        />
       ))}
     </div>
   </motion.div>
 );
 
-export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
+export const MenuDrawer: React.FC<MenuDrawerProps> = ({
+  open,
+  onClose,
+  initialTab,
+  pausedWebsiteCount = 0,
+  onShare,
+  onRequestLogout,
+}) => {
   const location = useLocation();
   const admin = useIsAdmin();
   const activeUser = useActiveUser();
   const navigate = useNavigate();
   const role = resolveNavRole(Boolean(activeUser), admin);
   const surface = resolveNavSurface(location.pathname);
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  const profile = useNavProfile(activeUser);
+  const { entitlements } = usePlanEntitlements(profile);
+  const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
 
-  const [profile, setProfile] = useState<Profile | null>(() =>
-    activeUser ? StorageService.findLocalProfile(activeUser) : null,
-  );
+  const defaultTab: 'public' | 'workspace' =
+    initialTab ?? (surface === 'public' ? 'public' : 'workspace');
+
+  const [activeTab, setActiveTab] = useState<'public' | 'workspace'>(defaultTab);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) {
       setConfirmLogout(false);
       return;
     }
+    setActiveTab(initialTab ?? (surface === 'public' ? 'public' : 'workspace'));
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
@@ -173,28 +255,33 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, initialTab, surface]);
 
   useEffect(() => {
-    if (!open || !activeUser) return;
-    let alive = true;
-    const cached = StorageService.findLocalProfile(activeUser);
-    if (cached) setProfile(cached);
-    StorageService.getCurrentUserProfile()
-      .then((p) => {
-        if (alive && p) setProfile(p);
-      })
-      .catch(() => undefined);
     return () => {
-      alive = false;
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
-  }, [open, activeUser?.id]);
+  }, []);
 
-  const { lifecycle, badge } = buildNavPlanBadge(profile);
   const resourceGroups = getPublicResourceLinks(role);
+  const username = profile?.username?.trim() || activeUser?.username?.trim() || '';
+  const email = profile?.email?.trim() || activeUser?.email?.trim() || '';
+  const displayName =
+    profile?.business_name?.trim() ||
+    username ||
+    (role === 'admin' ? 'Administrator' : 'My Account');
+  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+
+  const handleCopyLink = () => {
+    if (!username) return;
+    navigator.clipboard.writeText(fullSlugUrl(username));
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
+  };
 
   const exploreItems: MenuItem[] = [
-    ...PUBLIC_PRIMARY_LINKS.filter((l) => role === 'guest' || l.id !== 'home').map((l) => ({
+    ...PUBLIC_PRIMARY_LINKS.map((l) => ({
       label: l.label,
       icon: PRIMARY_META[l.id]?.icon || Home,
       color: PRIMARY_META[l.id]?.color || 'blue',
@@ -219,6 +306,55 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
       exact: r.exact,
     })),
     { label: 'Terms & Policies', icon: Scale, color: 'gray', to: '/legal' },
+  ];
+
+  const memberBuildItems: MenuItem[] = [
+    { label: 'Overview', icon: LayoutDashboard, color: 'blue', to: '/dashboard', exact: true },
+    {
+      label: 'My Websites',
+      icon: Globe,
+      color: 'teal',
+      to: '/dashboard/websites',
+      badgeText: pausedWebsiteCount > 0 ? `${pausedWebsiteCount} paused` : undefined,
+    },
+    { label: 'New Website', icon: PlusCircle, color: 'green', to: '/dashboard/websites/new' },
+    { label: 'Templates', icon: LayoutTemplate, color: 'purple', to: '/dashboard/templates' },
+    {
+      label: 'Saved Templates',
+      icon: Bookmark,
+      color: 'indigo',
+      to: '/dashboard/templates?view=saved',
+      query: 'view=saved',
+    },
+  ];
+
+  const memberStoreItems: MenuItem[] = [
+    { label: 'Products', icon: Package, color: 'blue', to: '/dashboard/products' },
+    { label: 'Orders', icon: ShoppingBag, color: 'green', to: '/dashboard/orders' },
+    {
+      label: 'Live Queue',
+      icon: Ticket,
+      color: 'green',
+      to: '/dashboard/queue',
+      locked: !entitlements.canUseBookingAndWhatsappCta,
+      lockedFeatureKey: 'booking_whatsapp',
+    },
+    { label: 'Customers', icon: Users, color: 'teal', to: '/dashboard/customers' },
+  ];
+
+  const memberGrowthItems: MenuItem[] = [
+    {
+      label: 'Analytics',
+      icon: BarChart3,
+      color: 'orange',
+      to: '/dashboard/analytics',
+      locked: !entitlements.canUseAnalytics,
+      lockedFeatureKey: 'basic_analytics',
+    },
+    { label: 'QR & Share', icon: QrIcon, color: 'teal', to: '/dashboard/qr' },
+    { label: 'Edit Profile', icon: UserCog, color: 'indigo', to: '/dashboard/profile' },
+    { label: 'Settings', icon: Settings, color: 'gray', to: '/dashboard/settings' },
+    { label: 'Notifications', icon: Bell, color: 'orange', to: '/dashboard/notifications' },
   ];
 
   const handlePlanCardClick = () => {
@@ -246,15 +382,23 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
     navigate('/pricing');
   };
 
-  const handleSignOut = () => {
+  const handleSignOutClick = () => {
+    if (onRequestLogout) {
+      onClose();
+      onRequestLogout();
+      return;
+    }
+    setConfirmLogout(true);
+  };
+
+  const handleSignOutConfirm = () => {
     setConfirmLogout(false);
     onClose();
     StorageService.logout();
     navigate('/');
   };
 
-  const isPublicSurface = surface === 'public';
-  const isWorkspaceSurface = surface === 'dashboard' || surface === 'admin';
+  const showPublicTab = role === 'guest' || activeTab === 'public';
 
   return (
     <AnimatePresence>
@@ -284,7 +428,11 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
             <div className="flex flex-col min-h-full px-4 pt-5 pb-8">
               {/* Header */}
               <div className="flex items-center justify-between px-1 mb-4">
-                <Link to="/" onClick={onClose} aria-label="Linkos home">
+                <Link
+                  to={role === 'member' && surface === 'dashboard' ? '/dashboard' : '/'}
+                  onClick={onClose}
+                  aria-label="Linkos home"
+                >
                   <LinkOsLogo size="md" tone="dark" />
                 </Link>
                 <motion.button
@@ -292,105 +440,219 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
                   whileTap={{ scale: 0.92 }}
                   onClick={onClose}
                   aria-label="Close menu"
-                  className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors"
+                  className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </motion.button>
               </div>
 
-              {/* Signed-In User Identity Card + Surface Switcher */}
-              {role !== 'guest' && (
-                <div className="mb-4 space-y-2.5">
-                  <div className="flex items-center gap-3 rounded-2xl bg-white/85 border border-white/95 px-3.5 py-3">
-                    <img
-                      src={profile?.avatar_url?.trim() || '/images/default-avatar.png'}
-                      alt={profile?.business_name || 'Account avatar'}
-                      className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14.5px] font-semibold text-[#1C1C1E] truncate leading-tight">
-                        {profile?.business_name?.trim() ||
-                          profile?.username ||
-                          activeUser?.username ||
-                          (role === 'admin' ? 'Administrator' : 'My Account')}
-                      </p>
-                      <p className="text-[12px] text-[#6B7280] truncate mt-0.5">
-                        {role === 'admin' ? 'Admin Control Access' : badge.label}
-                      </p>
-                    </div>
+              {/* Guest: Primary Auth Card at Top */}
+              {role === 'guest' && (
+                <div className="mb-4 rounded-2xl bg-white/85 border border-white/95 p-3.5 space-y-2.5">
+                  <div>
+                    <p className="text-[14.5px] font-semibold text-[#1C1C1E] leading-tight">
+                      Welcome to Linkos
+                    </p>
+                    <p className="text-[12.5px] text-[#6B7280] mt-0.5 leading-snug">
+                      Build your business page, showcase products, and accept orders in minutes.
+                    </p>
                   </div>
-
-                  {/* Surface Switcher reflects actual route surface */}
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80">
+                  <div className="space-y-2 pt-0.5">
                     <Link
-                      to="/"
+                      to="/signup"
                       onClick={onClose}
-                      aria-current={isPublicSurface ? 'true' : undefined}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors ${
-                        isPublicSurface
-                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
-                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
-                      }`}
+                      className="inspira-shimmer-btn flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors"
                     >
-                      <Home className="w-3.5 h-3.5" />
-                      <span>Public Site</span>
+                      Create Your Free Page
+                      <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
                     </Link>
                     <Link
-                      to={role === 'admin' ? '/admin' : '/dashboard'}
+                      to="/login"
                       onClick={onClose}
-                      aria-current={isWorkspaceSurface ? 'true' : undefined}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors ${
-                        isWorkspaceSurface
-                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
-                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
-                      }`}
+                      className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] text-[14px] font-semibold transition-colors"
                     >
-                      {role === 'admin' ? (
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                      ) : (
-                        <LayoutDashboard className="w-3.5 h-3.5" />
-                      )}
-                      <span>{role === 'admin' ? 'Admin Panel' : 'Dashboard'}</span>
+                      <LogIn className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                      Log In
                     </Link>
                   </div>
                 </div>
               )}
 
+              {/* Signed-In: Clickable Identity Card + Quick Copy Bar + Tabbed Switcher */}
+              {role !== 'guest' && (
+                <div className="mb-4 space-y-2.5">
+                  <Link
+                    to={role === 'admin' ? '/admin' : '/dashboard/profile'}
+                    onClick={onClose}
+                    className="group flex items-center gap-3 rounded-2xl bg-white/85 border border-white/95 hover:bg-white px-3.5 py-3 transition-colors"
+                  >
+                    <img
+                      src={avatarSrc}
+                      alt={displayName}
+                      className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="text-[14.5px] font-semibold text-[#1C1C1E] truncate leading-tight">
+                          {displayName}
+                        </p>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap shrink-0 ${
+                            role === 'admin'
+                              ? 'bg-[#FF9500]/14 text-[#B45309] border-[#FF9500]/25'
+                              : BADGE_STYLES[badge.tone]
+                          }`}
+                        >
+                          {role === 'admin' ? 'Admin' : badge.label}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#6B7280] truncate mt-0.5">
+                        {username ? `@${username}` : email || 'View profile'}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] shrink-0"
+                      aria-hidden="true"
+                    />
+                  </Link>
+
+                  {role === 'member' && username && (
+                    <div className="flex items-center gap-1.5 rounded-2xl bg-white/85 border border-white/95 pl-3.5 pr-2 py-2">
+                      <span className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" aria-hidden="true" />
+                      <p className="font-mono text-[12.5px] font-semibold text-[#1C1C1E] truncate flex-1">
+                        {displaySlugUrl(username)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleCopyLink}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 hover:bg-[#007AFF]/16 px-2.5 py-1.5 text-[12px] font-semibold text-[#007AFF] shrink-0 cursor-pointer transition-colors"
+                      >
+                        {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copied ? 'Copied' : 'Copy'}</span>
+                      </button>
+                      {onShare && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onShare();
+                          }}
+                          aria-label="Share live page"
+                          className="w-8 h-8 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-[#3C3C43] shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* True Tabbed Switcher: swaps visible menu group without navigating away */}
+                  <div
+                    role="tablist"
+                    aria-label="Menu section switcher"
+                    className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === 'public'}
+                      onClick={() => setActiveTab('public')}
+                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                        activeTab === 'public'
+                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
+                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
+                      }`}
+                    >
+                      <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Public Site</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === 'workspace'}
+                      onClick={() => setActiveTab('workspace')}
+                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                        activeTab === 'workspace'
+                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
+                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
+                      }`}
+                    >
+                      {role === 'admin' ? (
+                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <LayoutDashboard className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>{role === 'admin' ? 'Admin Panel' : 'Dashboard'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Active Tab Panel Content */}
               <div className="space-y-4">
-                <nav aria-label="Explore and Learn">
-                  <SectionGroup label="Explore & Learn" items={exploreItems} onClose={onClose} delay={0.04} />
-                </nav>
+                {showPublicTab ? (
+                  <>
+                    <nav aria-label="Explore and Learn">
+                      <SectionGroup
+                        label="Explore & Learn"
+                        items={exploreItems}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.03}
+                      />
+                    </nav>
 
-                {role === 'member' && (
-                  <nav aria-label="Your Workspace">
+                    <nav aria-label="Support and Policies">
+                      <SectionGroup
+                        label="Support"
+                        items={supportItems}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.07}
+                      />
+                    </nav>
+                  </>
+                ) : role === 'admin' ? (
+                  <nav aria-label="Admin navigation">
                     <SectionGroup
-                      label="Your Workspace"
-                      items={MEMBER_WORKSPACE_ITEMS}
-                      onClose={onClose}
-                      delay={0.08}
-                    />
-                  </nav>
-                )}
-
-                {role === 'admin' && (
-                  <nav aria-label="Admin">
-                    <SectionGroup
-                      label="Admin"
+                      label="Admin Control"
                       items={ADMIN_WORKSPACE_ITEMS}
+                      currentPlanId={entitlements.planId}
                       onClose={onClose}
-                      delay={0.08}
+                      delay={0.03}
                     />
                   </nav>
+                ) : (
+                  <>
+                    <nav aria-label="Build">
+                      <SectionGroup
+                        label="Build"
+                        items={memberBuildItems}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.02}
+                      />
+                    </nav>
+                    <nav aria-label="Store and Customers">
+                      <SectionGroup
+                        label="Store & Customers"
+                        items={memberStoreItems}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.05}
+                      />
+                    </nav>
+                    <nav aria-label="Growth and Account">
+                      <SectionGroup
+                        label="Growth & Account"
+                        items={memberGrowthItems}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.08}
+                      />
+                    </nav>
+                  </>
                 )}
-
-                <nav aria-label="Support and Policies">
-                  <SectionGroup
-                    label="Support"
-                    items={supportItems}
-                    onClose={onClose}
-                    delay={0.12}
-                  />
-                </nav>
 
                 {/* Lifecycle-Aware Plan Card (Hidden for Admin) */}
                 {role !== 'admin' && (
@@ -435,60 +697,42 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({ open, onClose }) => {
                   </button>
                 )}
 
-                {/* Guest Actions (no duplicate signup row) OR Inline Confirmed Sign Out */}
-                {role === 'guest' ? (
-                  <div className="space-y-2 pt-1">
-                    <Link
-                      to="/signup"
-                      onClick={onClose}
-                      className="inspira-shimmer-btn flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold tracking-normal transition-colors"
-                    >
-                      Create Your Free Page
-                      <ArrowRight className="w-4 h-4 text-white" />
-                    </Link>
-                    <Link
-                      to="/login"
-                      onClick={onClose}
-                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-white/85 border border-white/95 hover:bg-white text-[#1C1C1E] text-[14.5px] font-semibold transition-colors"
-                    >
-                      <LogIn className="w-4 h-4 text-[#007AFF]" />
-                      Log In
-                    </Link>
-                  </div>
-                ) : confirmLogout ? (
-                  <div className="rounded-2xl bg-white/90 border border-[#FF3B30]/25 p-3 space-y-2.5">
-                    <p className="text-[13.5px] font-semibold text-[#1C1C1E] px-1">
-                      Sign out of Linkos?
-                    </p>
-                    <div className="flex gap-2">
+                {/* Signed-In Sign Out Action (delegates to host modal when provided, else inline confirm) */}
+                {role !== 'guest' &&
+                  (confirmLogout ? (
+                    <div className="rounded-2xl bg-white/90 border border-[#FF3B30]/25 p-3 space-y-2.5">
+                      <p className="text-[13.5px] font-semibold text-[#1C1C1E] px-1">
+                        Sign out of Linkos?
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmLogout(false)}
+                          className="flex-1 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSignOutConfirm}
+                          className="flex-1 h-9 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[13px] font-semibold text-white cursor-pointer"
+                        >
+                          Sign Out
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-white/80 border border-white/90 p-1.5">
                       <button
                         type="button"
-                        onClick={() => setConfirmLogout(false)}
-                        className="flex-1 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] cursor-pointer"
+                        onClick={handleSignOutClick}
+                        className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
                       >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        className="flex-1 h-9 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[13px] font-semibold text-white cursor-pointer"
-                      >
-                        Sign Out
+                        <IosIcon icon={LogOut} color="red" size="row" />
+                        <span className="flex-1">Sign Out</span>
                       </button>
                     </div>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl bg-white/80 border border-white/90 p-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmLogout(true)}
-                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
-                    >
-                      <IosIcon icon={LogOut} color="red" size="row" />
-                      <span className="flex-1">Sign Out</span>
-                    </button>
-                  </div>
-                )}
+                  ))}
               </div>
             </div>
           </motion.div>

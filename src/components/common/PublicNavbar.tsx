@@ -18,8 +18,10 @@ import { MenuDrawer } from './MenuDrawer';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
+import { useNavProfile } from '../../hooks/useNavProfile';
 import {
   PUBLIC_PRIMARY_LINKS,
+  buildNavPlanBadge,
   getPublicResourceLinks,
   isNavPathActive,
   resolveNavRole,
@@ -40,13 +42,15 @@ const RESOURCE_META: Record<string, { icon: React.ElementType; color: IosIconCol
 
 /**
  * Shared public-site navbar with unified role-aware navigation logic,
- * grouped Resources spring popover, interactive Account menu, and scroll-aware glass elevation.
+ * grouped Resources spring popover, single Account menu trigger, and scroll-aware glass elevation.
  */
 export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCentered = false }) => {
   const location = useLocation();
   const activeUser = useActiveUser();
   const isAdmin = useIsAdmin();
   const role = resolveNavRole(Boolean(activeUser), isAdmin);
+  const profile = useNavProfile(activeUser);
+  const { badge: planBadge } = buildNavPlanBadge(profile);
   const resourceGroups = getPublicResourceLinks(role);
   const allResources = [...resourceGroups.learn, ...resourceGroups.support];
 
@@ -98,6 +102,55 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
     isNavPathActive(location.pathname, location.search, item);
 
   const isResourceActive = allResources.some((r) => isActive(r));
+  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+  const avatarAlt = profile?.business_name?.trim() || profile?.username || activeUser?.username || 'Account menu';
+
+  const mobileMenuTrigger =
+    role === 'guest' ? (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.92 }}
+        onClick={() => setMenuOpen(true)}
+        aria-label="Open menu"
+        aria-expanded={menuOpen}
+        className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 bg-white/70 hover:bg-white/95 flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer"
+      >
+        <svg
+          className="w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </motion.button>
+    ) : (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.92 }}
+        onClick={() => setMenuOpen(true)}
+        aria-label="Open account and navigation menu"
+        aria-expanded={menuOpen}
+        className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 bg-white/85 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer"
+      >
+        <img
+          src={avatarSrc}
+          alt={avatarAlt}
+          className="w-full h-full rounded-full object-cover ring-1 ring-black/[0.06]"
+        />
+        {role === 'member' && planBadge.needsAttention && (
+          <span
+            aria-hidden="true"
+            className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white ${
+              planBadge.tone === 'red' ? 'bg-[#FF3B30]' : 'bg-[#FF9500]'
+            }`}
+          />
+        )}
+      </motion.button>
+    );
 
   return (
     <>
@@ -115,25 +168,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
 
             <div className="flex items-center gap-2">
               <AuthNavButtons />
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setMenuOpen(true)}
-                aria-label="Open menu"
-                className="w-10 h-10 rounded-xl border border-white/85 bg-white/65 hover:bg-white/90 flex items-center justify-center text-[#1C1C1E] transition-colors"
-              >
-                <svg
-                  className="w-5 h-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
-              </motion.button>
+              {mobileMenuTrigger}
             </div>
           </div>
         )}
@@ -299,8 +334,8 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                                   key={r.id}
                                   to={r.to}
                                   onMouseEnter={() => setHoveredResource(r.to)}
-                                  onClick={() => setResourcesOpen(false)}
-                                  className={`group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-[14px] tracking-normal transition-colors ${
+                                  onClick={closeResources}
+                                  className={`group relative isolate flex items-center gap-3 rounded-xl px-2.5 py-2 text-[14px] tracking-normal transition-colors ${
                                     active ? 'text-[#007AFF]' : 'text-[#1C1C1E]'
                                   }`}
                                 >
@@ -352,25 +387,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
 
           <div className="flex items-center gap-2 shrink-0">
             <AuthNavButtons />
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-              className="md:hidden w-10 h-10 rounded-xl border border-white/85 bg-white/65 hover:bg-white/90 flex items-center justify-center text-[#1C1C1E] transition-colors"
-            >
-              <svg
-                className="w-5 h-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            </motion.button>
+            {mobileMenuTrigger}
           </div>
         </div>
       </header>
