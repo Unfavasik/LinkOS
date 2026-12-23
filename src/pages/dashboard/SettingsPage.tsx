@@ -72,6 +72,7 @@ export const SettingsPage: React.FC = () => {
   const [domainSaving, setDomainSaving] = useState(false);
   const [domainError, setDomainError] = useState<string | null>(null);
   const [domainNotice, setDomainNotice] = useState<string | null>(null);
+  const [confirmDisconnectDomain, setConfirmDisconnectDomain] = useState(false);
   const [deletionReq, setDeletionReq] = useState<AccountDeletionRequest | null>(null);
   const [brandingSaving, setBrandingSaving] = useState(false);
   const [brandingSaved, setBrandingSaved] = useState(false);
@@ -86,6 +87,7 @@ export const SettingsPage: React.FC = () => {
   }, [myWebsites, selectedWebsiteId]);
 
   useEffect(() => {
+    setConfirmDisconnectDomain(false);
     let alive = true;
     async function loadDomain() {
       if (!isSupabaseConfigured || !supabase || !selectedWebsiteId || !entitlements.canUseExternalDomain) {
@@ -308,6 +310,38 @@ export const SettingsPage: React.FC = () => {
       const msg = err instanceof Error ? err.message : 'Could not connect custom domain.';
       setDomainError(msg);
       iosToast.error('Domain Error', msg);
+    } finally {
+      setDomainSaving(false);
+    }
+  };
+
+  const handleDisconnectDomain = async () => {
+    if (!existingDomainRow) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setDomainError('Custom domains require a live backend connection.');
+      return;
+    }
+    setDomainSaving(true);
+    setDomainError(null);
+    setDomainNotice(null);
+    try {
+      const removedDomain = existingDomainRow.domain;
+      const res = await supabase
+        .from('website_domains')
+        .delete()
+        .eq('id', existingDomainRow.id);
+      if (res.error) {
+        throw new Error(res.error.message || 'Could not disconnect custom domain.');
+      }
+      setExistingDomainRow(null);
+      setCustomDomain('');
+      setConfirmDisconnectDomain(false);
+      setDomainNotice(`${removedDomain} has been disconnected from this website.`);
+      iosToast.saved('Domain Disconnected', removedDomain);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not disconnect custom domain.';
+      setDomainError(msg);
+      iosToast.error('Disconnect Error', msg);
     } finally {
       setDomainSaving(false);
     }
@@ -712,30 +746,64 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                size="md"
-                isDisabled={domainSaving}
-                label={
-                  !entitlements.canUseExternalDomain
-                    ? 'Unlock Custom Domain'
-                    : domainSaving
-                    ? 'Saving...'
-                    : existingDomainRow
-                    ? 'Update Custom Domain'
-                    : 'Connect Custom Domain'
-                }
-                icon={
-                  domainSaving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : entitlements.canUseExternalDomain ? (
-                    <Globe className="w-4 h-4" />
-                  ) : (
-                    <Lock className="w-4 h-4" />
-                  )
-                }
-                onClick={handleConnectDomain}
-              />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  variant="primary"
+                  size="md"
+                  isDisabled={domainSaving}
+                  label={
+                    !entitlements.canUseExternalDomain
+                      ? 'Unlock Custom Domain'
+                      : domainSaving
+                      ? 'Saving...'
+                      : existingDomainRow
+                      ? 'Update Custom Domain'
+                      : 'Connect Custom Domain'
+                  }
+                  icon={
+                    domainSaving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : entitlements.canUseExternalDomain ? (
+                      <Globe className="w-4 h-4" />
+                    ) : (
+                      <Lock className="w-4 h-4" />
+                    )
+                  }
+                  onClick={handleConnectDomain}
+                />
+
+                {existingDomainRow && !confirmDisconnectDomain && (
+                  <Button
+                    variant="destructive"
+                    size="md"
+                    isDisabled={domainSaving}
+                    label="Disconnect"
+                    icon={<Trash2 className="w-4 h-4" />}
+                    onClick={() => setConfirmDisconnectDomain(true)}
+                  />
+                )}
+
+                {existingDomainRow && confirmDisconnectDomain && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={domainSaving}
+                      onClick={() => setConfirmDisconnectDomain(false)}
+                      className="h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[13px] font-semibold text-[#1C1C1E] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      Cancel
+                    </button>
+                    <Button
+                      variant="destructive"
+                      size="md"
+                      isDisabled={domainSaving}
+                      label={domainSaving ? 'Removing...' : 'Confirm Disconnect'}
+                      icon={domainSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                      onClick={handleDisconnectDomain}
+                    />
+                  </div>
+                )}
+              </div>
 
               {domainError && (
                 <p className="text-[13px] font-medium text-[#FF3B30]">{domainError}</p>

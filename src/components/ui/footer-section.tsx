@@ -9,6 +9,7 @@ import {
   YoutubeIcon,
 } from 'lucide-react';
 import { LinkOsLogo } from '../common/LinkOsLogo';
+import { toSafeExternalUrl } from '../../lib/safeUrl';
 
 interface FooterLink {
   title: string;
@@ -22,6 +23,24 @@ interface FooterSection {
   links: FooterLink[];
 }
 
+const viteEnv =
+  typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env
+    ? ((import.meta as { env?: Record<string, string | undefined> }).env as Record<string, string | undefined>)
+    : {};
+
+const configuredSocialLinks: FooterLink[] = [
+  { title: 'Facebook', raw: viteEnv.VITE_SOCIAL_FACEBOOK_URL, icon: FacebookIcon },
+  { title: 'Instagram', raw: viteEnv.VITE_SOCIAL_INSTAGRAM_URL, icon: InstagramIcon },
+  { title: 'YouTube', raw: viteEnv.VITE_SOCIAL_YOUTUBE_URL, icon: YoutubeIcon },
+  { title: 'LinkedIn', raw: viteEnv.VITE_SOCIAL_LINKEDIN_URL, icon: LinkedinIcon },
+]
+  .map((item) => {
+    const safeHref = item.raw ? toSafeExternalUrl(item.raw) : null;
+    if (!safeHref) return null;
+    return { title: item.title, href: safeHref, external: true, icon: item.icon } as FooterLink;
+  })
+  .filter((item): item is FooterLink => item !== null);
+
 const footerLinks: FooterSection[] = [
   {
     label: 'Product',
@@ -33,30 +52,30 @@ const footerLinks: FooterSection[] = [
     ],
   },
   {
+    label: 'Resources',
+    links: [
+      { title: 'All Resources', href: '/resources' },
+      { title: 'Guides', href: '/resources/guides' },
+      { title: 'Business Tips', href: '/resources/business-tips' },
+      { title: 'Announcements', href: '/announcements' },
+    ],
+  },
+  {
+    label: 'Support',
+    links: [
+      { title: 'Help Center', href: '/help' },
+      { title: 'Contact Support', href: '/help/contact' },
+      { title: 'Support Tickets', href: '/help/tickets' },
+      { title: 'Share Feedback', href: '/help/feedback' },
+    ],
+  },
+  {
     label: 'Company',
     links: [
       { title: 'About Us', href: '/about' },
-      { title: 'Announcements', href: '/announcements' },
       { title: 'Privacy Policy', href: '/legal?policy=privacy' },
       { title: 'Terms of Service', href: '/legal?policy=terms' },
-    ],
-  },
-  {
-    label: 'Resources',
-    links: [
-      { title: 'Guides', href: '/resources/guides' },
-      { title: 'Business Tips', href: '/resources/business-tips' },
-      { title: 'Help Center', href: '/help' },
-      { title: 'Contact Support', href: '/help/contact' },
-    ],
-  },
-  {
-    label: 'Social Links',
-    links: [
-      { title: 'Facebook', href: 'https://facebook.com', external: true, icon: FacebookIcon },
-      { title: 'Instagram', href: 'https://instagram.com', external: true, icon: InstagramIcon },
-      { title: 'YouTube', href: 'https://youtube.com', external: true, icon: YoutubeIcon },
-      { title: 'LinkedIn', href: 'https://linkedin.com', external: true, icon: LinkedinIcon },
+      { title: 'Delete Account', href: '/delete-account' },
     ],
   },
 ];
@@ -82,6 +101,22 @@ export function Footer({ className = '' }: FooterProps) {
             <p className="text-[14px] leading-[1.55] text-[#6B7280] max-w-xs">
               Fast, mobile-first storefronts, live menus, WhatsApp ordering, and counter QR standees for local businesses.
             </p>
+            {configuredSocialLinks.length > 0 && (
+              <div className="flex items-center gap-2 pt-1" aria-label="Official social links">
+                {configuredSocialLinks.map((social) => (
+                  <a
+                    key={social.title}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.title}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/75 border border-white/90 text-[#6B7280] hover:text-[#111827] hover:bg-white transition-colors duration-200"
+                  >
+                    {social.icon && <social.icon className="size-4 shrink-0" />}
+                  </a>
+                ))}
+              </div>
+            )}
             <p className="text-[13px] text-[#6B7280] pt-2">
               © {new Date().getFullYear()} Linkos. All rights reserved.
             </p>
