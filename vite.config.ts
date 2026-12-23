@@ -32,6 +32,19 @@ export default defineConfig(({mode}) => {
   // Load the full env (including non-VITE_ server vars) for the dev middleware only.
   const env = loadEnv(mode, __dirname, '');
   assertNoClientLeakedSecrets(env);
+  const supabaseProxyTarget = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const localProxyConfig =
+    env.VITE_LOCAL_SUPABASE_PROXY === 'true' && /^https?:\/\//i.test(supabaseProxyTarget)
+      ? {
+          '/__supabase': {
+            target: supabaseProxyTarget,
+            changeOrigin: true,
+            secure: true,
+            ws: true,
+            rewrite: (p: string) => p.replace(/^\/__supabase/, ''),
+          },
+        }
+      : undefined;
   return {
     plugins: [react(), tailwindcss()],
     // Only browser-safe public variables may enter the client bundle.
@@ -56,6 +69,13 @@ export default defineConfig(({mode}) => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true as const,
+      ...(localProxyConfig ? { proxy: localProxyConfig } : {}),
+    },
+    preview: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true as const,
+      ...(localProxyConfig ? { proxy: localProxyConfig } : {}),
     },
   };
 });

@@ -16,6 +16,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         storage: supabaseAuthStorage,
+        ...(clientEnv.supabaseStorageKey ? { storageKey: clientEnv.supabaseStorageKey } : {}),
       },
     })
   : null;

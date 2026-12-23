@@ -10,6 +10,7 @@
 export interface ClientEnvConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
+  supabaseStorageKey?: string;
   appUrl: string;
   isSupabaseConfigured: boolean;
   missingPublicVars: string[];
@@ -30,22 +31,38 @@ function resolveAppUrl(): string {
   return '';
 }
 
+function extractSupabaseProjectRef(url: string): string | null {
+  const match = url.match(/^https?:\/\/([a-z0-9-]+)\.supabase\.(?:co|in)/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
 export function loadClientEnv(): ClientEnvConfig {
   // Support both standard Vite public variables and Vercel Supabase integration names.
   // Never fall back to hardcoded production credentials.
-  const supabaseUrl = readPublicEnv('VITE_SUPABASE_URL') || readPublicEnv('SUPABASE_URL');
+  const rawSupabaseUrl = readPublicEnv('VITE_SUPABASE_URL') || readPublicEnv('SUPABASE_URL');
   const supabaseAnonKey =
     readPublicEnv('VITE_SUPABASE_ANON_KEY') || readPublicEnv('SUPABASE_PUBLISHABLE_KEY');
   const appUrl = resolveAppUrl();
 
+  const useLocalProxy =
+    readPublicEnv('VITE_LOCAL_SUPABASE_PROXY') === 'true' &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const projectRef = rawSupabaseUrl ? extractSupabaseProjectRef(rawSupabaseUrl) : null;
+  const supabaseUrl = useLocalProxy
+    ? `${window.location.origin.replace(/\/+$/, '')}/__supabase`
+    : rawSupabaseUrl;
+  const supabaseStorageKey = useLocalProxy && projectRef ? `sb-${projectRef}-auth-token` : undefined;
+
   const missingPublicVars: string[] = [];
-  if (!supabaseUrl) missingPublicVars.push('VITE_SUPABASE_URL');
+  if (!rawSupabaseUrl) missingPublicVars.push('VITE_SUPABASE_URL');
   if (!supabaseAnonKey) missingPublicVars.push('VITE_SUPABASE_ANON_KEY');
 
   const isSupabaseConfigured = Boolean(
-    supabaseUrl &&
+    rawSupabaseUrl &&
       supabaseAnonKey &&
-      /^https?:\/\//i.test(supabaseUrl) &&
+      /^https?:\/\//i.test(rawSupabaseUrl) &&
       supabaseAnonKey.length > 10
   );
 
@@ -62,6 +79,7 @@ export function loadClientEnv(): ClientEnvConfig {
   return {
     supabaseUrl,
     supabaseAnonKey,
+    supabaseStorageKey,
     appUrl,
     isSupabaseConfigured,
     missingPublicVars,
