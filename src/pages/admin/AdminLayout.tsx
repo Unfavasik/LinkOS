@@ -32,6 +32,8 @@ import {
   GraduationCap,
   Home,
   Layers,
+  Globe,
+  Trash2,
 } from 'lucide-react';
 import { Switch } from '@astryxdesign/core/Switch';
 import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
@@ -61,6 +63,7 @@ const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
       { label: 'Users', icon: Users, color: 'teal', to: '/admin/users', chevron: true, section: 'users' },
       { label: 'Businesses', icon: Store, color: 'blue', to: '/admin/businesses', chevron: true, section: 'businesses' },
       { label: 'Pages', icon: FileText, color: 'blue', to: '/admin/pages', section: 'pages' },
+      { label: 'Custom Domains', icon: Globe, color: 'teal', to: '/admin/domains', section: 'pages' },
     ],
   },
   {
@@ -90,6 +93,7 @@ const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
     title: 'System & Access',
     items: [
       { label: 'Analytics', icon: BarChart3, color: 'orange', to: '/admin/analytics', section: 'analytics' },
+      { label: 'Deletion Requests', icon: Trash2, color: 'red', to: '/admin/deletions', section: 'settings' },
       { label: 'Settings', icon: Settings, color: 'gray', to: '/admin/settings', section: 'settings' },
       { label: 'Manage Admins', icon: ShieldCheck, color: 'red', to: '/admin/manage-admins', section: 'manage-admins' },
     ],

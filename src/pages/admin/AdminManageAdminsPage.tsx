@@ -44,6 +44,7 @@ export const AdminManageAdminsPage: React.FC = () => {
   const [role, setRole] = useState<string>('admin');
   const [inviting, setInviting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -146,10 +147,10 @@ export const AdminManageAdminsPage: React.FC = () => {
       setError('The owner account cannot be removed.');
       return;
     }
-    if (!window.confirm(`Remove admin access for ${admin.email}?`)) return;
     setError('');
     const { error: delErr } = await supabase!.from('admins').delete().eq('id', admin.id);
     if (delErr) setError(delErr.message);
+    setConfirmRemoveId(null);
     load();
   };
 
@@ -339,16 +340,34 @@ export const AdminManageAdminsPage: React.FC = () => {
                         {admin.is_active ? 'Active' : 'Inactive'}
                       </button>
                     )}
-                    {admin.role !== 'owner' && (
-                      <button
-                        type="button"
-                        onClick={() => removeAdmin(admin)}
-                        aria-label={`Remove admin ${admin.email}`}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
+                    {admin.role !== 'owner' &&
+                      (confirmRemoveId === admin.id ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRemoveId(null)}
+                            className="h-8 px-2.5 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] text-[12px] font-semibold text-[#1C1C1E] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeAdmin(admin)}
+                            className="h-8 px-2.5 rounded-lg bg-[#FF3B30] hover:bg-[#e0332a] text-[12px] font-semibold text-white cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveId(admin.id)}
+                          aria-label={`Remove admin ${admin.email}`}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      ))}
                   </li>
                 ))}
               </ul>

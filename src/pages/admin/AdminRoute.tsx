@@ -67,8 +67,7 @@ export const AdminRoute: React.FC = () => {
               };
               StorageService.setActiveUser(user);
             }
-          } catch (e) {
-            console.log('[v0] AdminRoute session check error:', e);
+          } catch {
             if (alive) {
               setErrorMessage('Could not verify your session due to a network error.');
               setStatus('error');

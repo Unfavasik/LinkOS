@@ -261,8 +261,7 @@ export const AdminSettingsPage: React.FC = () => {
       } else {
         iosToast.published('Platform Live', 'Maintenance mode turned off.');
       }
-    } catch (updateError) {
-      console.log('[v0] maintenance mode update failed:', updateError);
+    } catch {
       iosToast.error('Update Failed', 'Could not toggle maintenance mode.');
     } finally {
       setMaintenanceBusy(false);

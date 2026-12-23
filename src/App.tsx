@@ -37,6 +37,8 @@ import { AdminGuidesPage } from './pages/admin/AdminGuidesPage';
 import { AdminAboutTeamPage } from './pages/admin/AdminAboutTeamPage';
 import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage';
 import { AdminFeedbackPage } from './pages/admin/AdminFeedbackPage';
+import { AdminDomainsPage } from './pages/admin/AdminDomainsPage';
+import { AdminDeletionsPage } from './pages/admin/AdminDeletionsPage';
 import { AdminSectionGuard as Guard } from './pages/admin/AdminSectionGuard';
 import { TemplateDetailPage } from './pages/TemplateDetailPage';
 import { TemplatePreviewPage } from './pages/TemplatePreviewPage';
@@ -338,6 +340,7 @@ export default function App() {
             <Route path="users" element={<Guard section="users"><AdminUsersPage /></Guard>} />
             <Route path="businesses" element={<Guard section="businesses"><AdminBusinessesPage /></Guard>} />
             <Route path="pages" element={<Guard section="pages"><AdminPagesPage /></Guard>} />
+            <Route path="domains" element={<Guard section="pages"><AdminDomainsPage /></Guard>} />
             <Route path="templates" element={<Guard section="templates"><AdminTemplatesPage /></Guard>} />
             <Route path="templates/pro" element={<Guard section="templates"><AdminTemplatesPage proOnly /></Guard>} />
             <Route path="templates/:templateId/edit" element={<Guard section="templates"><EditorPage templateMode /></Guard>} />
@@ -353,6 +356,7 @@ export default function App() {
             <Route path="guides" element={<Guard section="announcements"><AdminGuidesPage /></Guard>} />
             <Route path="team" element={<Guard section="team"><AdminAboutTeamPage /></Guard>} />
             <Route path="analytics" element={<Guard section="analytics"><AdminAnalyticsPage /></Guard>} />
+            <Route path="deletions" element={<Guard section="settings"><AdminDeletionsPage /></Guard>} />
             <Route path="settings" element={<Guard section="settings"><AdminSettingsPage /></Guard>} />
             <Route path="manage-admins" element={<Guard section="manage-admins"><AdminManageAdminsPage /></Guard>} />
           </Route>
