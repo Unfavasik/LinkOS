@@ -27,6 +27,7 @@ import type { LinkItem, Order, Product, Profile, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { fetchPublicCafeTables, type CafeTableRow } from '../../lib/cafeTables';
 import { SiteFooter } from './TemplateSite';
 
 interface TableCafeLayoutProps {
@@ -191,6 +192,7 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
 }) => {
   const { entitlements } = usePlanEntitlements(profile.plan);
 
+  const [ownerTables, setOwnerTables] = useState<CafeTableRow[]>([]);
   const [selectedTable, setSelectedTable] = useState<string>(() => readTableFromUrl() || '');
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -210,11 +212,40 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
   const [submitError, setSubmitError] = useState('');
   const [confirmed, setConfirmed] = useState<ConfirmedOrder | null>(null);
 
+  useEffect(() => {
+    let alive = true;
+    void fetchPublicCafeTables(profile.id).then((rows) => {
+      if (!alive) return;
+      setOwnerTables(rows);
+      if (rows.length > 0) {
+        const fromUrl = readTableFromUrl();
+        const urlNumMatch = fromUrl.match(/(\d+)$/);
+        if (urlNumMatch) {
+          const matched = rows.find((r) => String(r.table_number) === urlNumMatch[1]);
+          if (matched) setSelectedTable(matched.label);
+        } else if (!fromUrl) {
+          setSelectedTable((prev) => prev || rows[0].label);
+        }
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [profile.id]);
+
+  const availableTableOptions = useMemo(
+    () =>
+      ownerTables.length > 0
+        ? ownerTables.map((t) => ({ number: t.table_number, label: t.label }))
+        : Array.from({ length: 6 }, (_, i) => ({ number: i + 1, label: `Table ${i + 1}` })),
+    [ownerTables],
+  );
+
   const businessName = profile.business_name?.trim() || 'Roast & Hearth Café';
   const coverImage = profile.cover_url?.trim() || '/images/roast-cafe/hero.webp';
   const currency = products[0]?.currency || 'INR';
   const locationText = [profile.city, profile.state].filter(Boolean).join(', ') || 'Indiranagar, Bengaluru';
-  const tableLabel = selectedTable || 'Table 1';
+  const tableLabel = selectedTable || availableTableOptions[0]?.label || 'Table 1';
   const hasExplicitUrlTable = Boolean(readTableFromUrl());
 
   // Build menu from real merchant products when configured, else curated starter menu.
@@ -1057,24 +1088,24 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-4 gap-2">
-                {Array.from({ length: 12 }, (_, i) => `Table ${i + 1}`).map((t) => {
-                  const active = tableLabel === t;
+              <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                {availableTableOptions.map((t) => {
+                  const active = tableLabel === t.label;
                   return (
                     <button
-                      key={t}
+                      key={t.number}
                       type="button"
                       onClick={() => {
-                        setSelectedTable(t);
+                        setSelectedTable(t.label);
                         setTablePickerOpen(false);
                       }}
-                      className={`h-11 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-11 px-2 py-1.5 rounded-xl text-[12.5px] font-semibold transition-colors cursor-pointer truncate ${
                         active
                           ? 'bg-[#C26D3A] text-white'
                           : 'bg-[#F2E9DE] text-[#1F1612] hover:bg-[#E7DAC9]'
                       }`}
                     >
-                      {t.replace('Table ', 'T-')}
+                      {t.label}
                     </button>
                   );
                 })}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import useSWR from 'swr';
 import QRCode from 'qrcode';
 import {
   Printer,
@@ -11,6 +12,12 @@ import {
   Download,
   ExternalLink,
   UtensilsCrossed,
+  Plus,
+  Trash2,
+  Pencil,
+  Loader2,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Profile } from '../../types';
@@ -18,23 +25,50 @@ import { QrCodeCard } from '../../components/common/QrCodeCard';
 import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { iosToast } from '../../lib/iosToastStore';
+import {
+  addCafeTable,
+  deleteCafeTable,
+  fetchMyCafeTables,
+  getNextAvailableTableNumber,
+  renderTableQrPosterDataUrl,
+  updateCafeTable,
+  type CafeTableRow,
+} from '../../lib/cafeTables';
 
 interface TableQrTileProps {
-  tableNumber: number;
+  table: CafeTableRow;
   baseUrl: string;
   businessName: string;
   username: string;
+  busy: boolean;
+  onRename: (table: CafeTableRow, nextLabel: string) => Promise<void>;
+  onToggleActive: (table: CafeTableRow) => Promise<void>;
+  onDelete: (table: CafeTableRow) => Promise<void>;
 }
 
 const TableQrTile: React.FC<TableQrTileProps> = ({
-  tableNumber,
+  table,
   baseUrl,
   businessName,
   username,
+  busy,
+  onRename,
+  onToggleActive,
+  onDelete,
 }) => {
-  const [dataUrl, setDataUrl] = useState<string>('');
+  const [qrUrl, setQrUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
-  const tableUrl = `${baseUrl}?table=${tableNumber}`;
+  const [editing, setEditing] = useState(false);
+  const [draftLabel, setDraftLabel] = useState(table.label);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const tableUrl = `${baseUrl}?table=${table.table_number}`;
+
+  useEffect(() => {
+    setDraftLabel(table.label);
+  }, [table.label]);
 
   useEffect(() => {
     QRCode.toDataURL(tableUrl, {
@@ -43,18 +77,30 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
       color: { dark: '#1F1612', light: '#FFFFFF' },
       errorCorrectionLevel: 'H',
     })
-      .then(setDataUrl)
-      .catch(() => setDataUrl(''));
+      .then(setQrUrl)
+      .catch(() => setQrUrl(''));
   }, [tableUrl]);
 
-  const handleDownload = () => {
-    if (!dataUrl) return;
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `${username}-table-${tableNumber}-qr.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const handleDownloadPoster = async () => {
+    setDownloading(true);
+    try {
+      const poster = await renderTableQrPosterDataUrl({
+        url: tableUrl,
+        businessName,
+        tableLabel: table.label,
+      });
+      const a = document.createElement('a');
+      a.href = poster;
+      a.download = `${username}-table-${table.table_number}-standee.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      iosToast.saved('QR Downloaded', `${table.label} print-ready card saved.`);
+    } catch {
+      iosToast.error('Download Failed', 'Could not generate table QR PNG.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const handleCopy = () => {
@@ -63,34 +109,85 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleSaveLabel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = draftLabel.trim();
+    if (!clean || clean === table.label) {
+      setEditing(false);
+      setDraftLabel(table.label);
+      return;
+    }
+    await onRename(table, clean);
+    setEditing(false);
+  };
+
   return (
-    <div className="bg-white rounded-2xl border border-[#E5E5EA] p-4 flex flex-col items-center text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)] break-inside-avoid">
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#C26D3A]/12 text-[#8F471F] text-[11px] font-bold uppercase tracking-[0.06em]">
-        <UtensilsCrossed className="w-3 h-3" aria-hidden="true" />
-        Table {tableNumber}
-      </span>
+    <div
+      className={`bg-white rounded-2xl border p-4 flex flex-col items-center text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)] break-inside-avoid transition-opacity ${
+        table.is_active ? 'border-[#E5E5EA]' : 'border-dashed border-[#C7C7CC] opacity-70 print:hidden'
+      }`}
+    >
+      {editing ? (
+        <form onSubmit={handleSaveLabel} className="w-full flex items-center gap-1 mb-1">
+          <input
+            type="text"
+            autoFocus
+            value={draftLabel}
+            onChange={(e) => setDraftLabel(e.target.value)}
+            maxLength={40}
+            aria-label="Edit table name"
+            className="flex-1 min-w-0 h-7 px-2 rounded-lg border border-[#007AFF] text-[12px] font-semibold outline-none"
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-7 px-2 rounded-lg bg-[#007AFF] text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Save
+          </button>
+        </form>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#C26D3A]/12 text-[#8F471F] text-[11px] font-bold uppercase tracking-[0.06em]">
+            <UtensilsCrossed className="w-3 h-3" aria-hidden="true" />
+            {table.label}
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label={`Rename ${table.label}`}
+            className="p-1 rounded-md text-[#8E8E93] hover:text-[#007AFF] hover:bg-[#F2F2F7] cursor-pointer print:hidden"
+          >
+            <Pencil className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+
       <p className="text-[13px] font-semibold text-[#1C1C1E] mt-1.5 truncate max-w-full">
         {businessName}
       </p>
+
       <div className="my-3 p-2 bg-[#FAF5EF] rounded-xl border border-[#E5E5EA]">
-        {dataUrl ? (
+        {qrUrl ? (
           <img
-            src={dataUrl}
-            alt={`QR code for Table ${tableNumber}`}
+            src={qrUrl}
+            alt={`QR code for ${table.label}`}
             className="w-32 h-32 mx-auto"
           />
         ) : (
           <div className="w-32 h-32 rounded-lg bg-[#F2F2F7] animate-pulse" />
         )}
       </div>
+
       <p className="text-[11px] font-medium text-[#6B7280] mb-3">
-        Scan to open menu &amp; order
+        {table.is_active ? 'Scan to open menu & order' : 'Hidden from menu picker'}
       </p>
+
       <div className="flex items-center gap-1.5 w-full print:hidden">
         <button
           type="button"
           onClick={handleCopy}
-          aria-label={`Copy Table ${tableNumber} URL`}
+          aria-label={`Copy ${table.label} URL`}
           className="flex-1 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[11.5px] font-semibold text-[#1C1C1E] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
         >
           {copied ? <Check className="w-3 h-3 text-[#34C759]" /> : <Copy className="w-3 h-3" />}
@@ -98,22 +195,70 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
         </button>
         <button
           type="button"
-          onClick={handleDownload}
-          disabled={!dataUrl}
-          aria-label={`Download Table ${tableNumber} QR`}
+          onClick={handleDownloadPoster}
+          disabled={!qrUrl || downloading}
+          title="Download printable Table Tent PNG"
+          aria-label={`Download printable QR for ${table.label}`}
           className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
         >
-          <Download className="w-3.5 h-3.5" />
+          {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
         </button>
         <a
           href={tableUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open Table ${tableNumber} menu`}
+          title="Test table menu link"
+          aria-label={`Open ${table.label} menu`}
           className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#007AFF] inline-flex items-center justify-center"
         >
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
+      </div>
+
+      <div className="flex items-center justify-between gap-1.5 w-full mt-2 pt-2 border-t border-[#E5E5EA]/70 print:hidden">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onToggleActive(table)}
+          className="text-[11.5px] font-medium text-[#6B7280] hover:text-[#1C1C1E] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+        >
+          {table.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+          {table.is_active ? 'Active' : 'Paused'}
+        </button>
+
+        {confirmDelete ? (
+          <span className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="text-[11px] font-semibold text-[#6B7280] hover:text-[#1C1C1E] px-1.5 cursor-pointer"
+            >
+              No
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                await onDelete(table);
+                setConfirmDelete(false);
+              }}
+              className="text-[11px] font-semibold text-white bg-[#FF3B30] hover:bg-[#e0332a] px-2 py-0.5 rounded-md cursor-pointer"
+            >
+              Remove
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmDelete(true)}
+            aria-label={`Remove ${table.label}`}
+            className="text-[11.5px] font-medium text-[#FF3B30] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 className="w-3 h-3" />
+            Remove
+          </button>
+        )}
       </div>
     </div>
   );
@@ -122,7 +267,18 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
 export const QrCodePage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const [copied, setCopied] = useState(false);
-  const [tableCount, setTableCount] = useState<number>(6);
+  const [customLabel, setCustomLabel] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const profileId = profile?.id || '';
+  const ownerId = profile?.user_id || '';
+  const {
+    data: tables = [],
+    isLoading: tablesLoading,
+    mutate: mutateTables,
+  } = useSWR(profileId ? ['cafe-tables', profileId] : null, () => fetchMyCafeTables(profileId), {
+    revalidateOnFocus: false,
+  });
 
   if (!profile) {
     return (
@@ -135,6 +291,7 @@ export const QrCodePage: React.FC = () => {
   const username = (profile.username || '').trim();
   const hasUsername = username.length > 0;
   const fullUrl = hasUsername ? `${window.location.origin}/${username}` : '';
+  const businessName = profile.business_name || username;
 
   const handleCopy = () => {
     if (!fullUrl) return;
@@ -148,6 +305,82 @@ export const QrCodePage: React.FC = () => {
     window.print();
   };
 
+  const handleAddTable = async (labelOverride?: string) => {
+    if (!ownerId || !profileId) return;
+    setBusy(true);
+    try {
+      const nextNum = getNextAvailableTableNumber(tables);
+      const label = (labelOverride ?? customLabel).trim() || `Table ${nextNum}`;
+      await addCafeTable({ ownerId, profileId, tableNumber: nextNum, label });
+      setCustomLabel('');
+      await mutateTables();
+      iosToast.saved('Table Added', `${label} QR code is ready to print.`);
+    } catch (err) {
+      iosToast.error('Could Not Add Table', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickSetup = async (count: number) => {
+    if (!ownerId || !profileId) return;
+    setBusy(true);
+    try {
+      const existingNums = new Set(tables.map((t) => t.table_number));
+      const toCreate: number[] = [];
+      for (let n = 1; n <= count; n++) {
+        if (!existingNums.has(n)) toCreate.push(n);
+      }
+      for (const n of toCreate) {
+        await addCafeTable({ ownerId, profileId, tableNumber: n, label: `Table ${n}` });
+      }
+      await mutateTables();
+      iosToast.saved('Tables Created', `Added ${toCreate.length} table QR code(s).`);
+    } catch (err) {
+      iosToast.error('Setup Failed', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRename = async (table: CafeTableRow, nextLabel: string) => {
+    setBusy(true);
+    try {
+      await updateCafeTable(table.id, { label: nextLabel });
+      await mutateTables();
+      iosToast.saved('Table Renamed', `Updated to "${nextLabel}".`);
+    } catch (err) {
+      iosToast.error('Rename Failed', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleActive = async (table: CafeTableRow) => {
+    setBusy(true);
+    try {
+      await updateCafeTable(table.id, { is_active: !table.is_active });
+      await mutateTables();
+    } catch (err) {
+      iosToast.error('Update Failed', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async (table: CafeTableRow) => {
+    setBusy(true);
+    try {
+      await deleteCafeTable(table.id);
+      await mutateTables();
+      iosToast.deleted('Table Removed', `${table.label} deleted.`);
+    } catch (err) {
+      iosToast.error('Remove Failed', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -157,10 +390,10 @@ export const QrCodePage: React.FC = () => {
             <IosIcon icon={QrCode} color="teal" size="feature" />
             <div>
               <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
-                QR Code &amp; Table Standees
+                QR Code &amp; Table Manager
               </h1>
               <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
-                Generate counter standees and per-table QR codes for instant café menu ordering.
+                Add, rename, or remove tables anytime — download or print scannable Table Tent QR codes.
               </p>
             </div>
           </div>
@@ -178,7 +411,7 @@ export const QrCodePage: React.FC = () => {
               variant="primary"
               size="md"
               isDisabled={!hasUsername}
-              label="Print QR Codes"
+              label="Print All Tables"
               icon={<Printer className="w-4 h-4" />}
               onClick={handlePrint}
             />
@@ -188,7 +421,6 @@ export const QrCodePage: React.FC = () => {
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:hidden">
-        {/* Standee Card Preview */}
         <ScrollReveal direction="left" distance={36} amount={0.1} className="lg:col-span-7 flex justify-center">
           <div className="w-full max-w-sm">
             {hasUsername ? (
@@ -209,33 +441,32 @@ export const QrCodePage: React.FC = () => {
           </div>
         </ScrollReveal>
 
-        {/* Placement Guide & Direct Link */}
         <div className="lg:col-span-5 space-y-4">
           <ScrollReveal direction="right" distance={34} amount={0.12}>
             <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
               <div className="flex items-center gap-3 mb-3.5">
                 <IosIcon icon={Sparkles} color="orange" size="row" />
                 <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                  Table &amp; Counter Best Practices
+                  How Table QR Ordering Works
                 </h2>
               </div>
               <ol className="space-y-3 text-[14px] text-[#3C3C43] leading-[1.45]">
                 <li className="flex items-start gap-2.5">
                   <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">01.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Per-Table QR Tents:</strong> Print a unique QR for each café table so orders automatically include the exact table number.
+                    <strong className="font-semibold text-[#1C1C1E]">Add or Remove Tables:</strong> Every table is saved to your account — add a rooftop seat or remove a closed table anytime.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">02.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Live Dashboard Orders:</strong> Every scan-and-order lands straight in Dashboard → Orders with a Table badge.
+                    <strong className="font-semibold text-[#1C1C1E]">Download &amp; Print:</strong> Tap the download icon on any card for a print-ready Table Tent PNG, or press Print All Tables.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">03.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Packaging &amp; Counter:</strong> Place the main QR on takeaway bags or billing counters for repeat orders.
+                    <strong className="font-semibold text-[#1C1C1E]">Instant Orders:</strong> Scanning a table QR opens the menu with that exact table selected and sends orders straight to Dashboard → Orders.
                   </span>
                 </li>
               </ol>
@@ -253,14 +484,11 @@ export const QrCodePage: React.FC = () => {
               <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] font-mono text-[13px] text-[#1C1C1E] break-all select-all">
                 {hasUsername ? fullUrl : 'Not set yet — configure your page URL in Settings'}
               </div>
-              <p className="text-[13px] text-[#6B7280] mt-2 leading-[1.45]">
-                Append <span className="font-mono font-semibold text-[#1C1C1E]">?table=1</span> (or generate below) to pre-select a café table automatically.
-              </p>
               <HairlineAccent
                 figure="hub"
                 surface="muted"
                 showReadout
-                caption="Counter QR routing"
+                caption="Counter & table QR routing"
                 label="Interactive QR routing hub"
                 className="mt-4 rounded-xl border border-[#E5E5EA] p-3"
               />
@@ -269,63 +497,101 @@ export const QrCodePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Café & Restaurant Per-Table QR Generator */}
+      {/* Persistent Owner Table QR Manager */}
       {hasUsername && (
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-[#E5E5EA] print:hidden">
-            <div className="flex items-center gap-3">
-              <IosIcon icon={UtensilsCrossed} color="orange" size="feature" />
-              <div>
-                <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
-                  Café Table QR Codes
-                </h2>
-                <p className="text-[13px] text-[#6B7280]">
-                  Each QR opens your menu with the table number auto-selected — orders go straight to Dashboard → Orders.
-                </p>
+          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] space-y-4 print:hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <IosIcon icon={UtensilsCrossed} color="orange" size="feature" />
+                <div>
+                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                    Your Café Tables ({tables.length})
+                  </h2>
+                  <p className="text-[13px] text-[#6B7280]">
+                    Saved directly to your account — changes instantly sync to your public menu &amp; table picker.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {tables.length === 0 && (
+                  <>
+                    {[4, 6, 8].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleQuickSetup(n)}
+                        className="h-9 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[12.5px] font-semibold text-[#1C1C1E] cursor-pointer disabled:opacity-50"
+                      >
+                        Quick Setup: {n} Tables
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
-              {[4, 6, 8, 12].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setTableCount(preset)}
-                  className={`h-9 px-3 rounded-xl text-[13px] font-semibold border transition-colors cursor-pointer ${
-                    tableCount === preset
-                      ? 'bg-[#2A1B14] text-white border-[#2A1B14]'
-                      : 'bg-[#F2F2F7] text-[#1C1C1E] border-[#E5E5EA] hover:bg-[#E5E5EA]'
-                  }`}
-                >
-                  {preset} Tables
-                </button>
-              ))}
+            {/* Add Custom or Next Table Bar */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleAddTable();
+              }}
+              className="flex flex-col sm:flex-row gap-2.5"
+            >
               <input
-                type="number"
-                min={1}
-                max={20}
-                value={tableCount}
-                onChange={(e) => {
-                  const v = Math.max(1, Math.min(20, Number(e.target.value) || 1));
-                  setTableCount(v);
-                }}
-                aria-label="Number of tables"
-                className="w-16 h-9 px-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-semibold text-center tabular-nums outline-none focus:border-[#007AFF]"
+                type="text"
+                value={customLabel}
+                onChange={(e) => setCustomLabel(e.target.value)}
+                maxLength={40}
+                placeholder={`Optional name (e.g. Window Seat, Rooftop 1) — defaults to Table ${getNextAvailableTableNumber(tables)}`}
+                aria-label="New table label"
+                className="flex-1 h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] focus:bg-white focus:border-[#007AFF] text-[13.5px] outline-none transition-colors"
               />
-            </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                Add Table
+              </button>
+            </form>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {Array.from({ length: tableCount }, (_, i) => (
-              <TableQrTile
-                key={i + 1}
-                tableNumber={i + 1}
-                baseUrl={fullUrl}
-                businessName={profile.business_name || username}
-                username={username}
-              />
-            ))}
-          </div>
+          {tablesLoading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-64 rounded-2xl bg-white border border-[#E5E5EA] animate-pulse" />
+              ))}
+            </div>
+          ) : tables.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-dashed border-[#C7C7CC] p-10 text-center space-y-2 print:hidden">
+              <UtensilsCrossed className="w-7 h-7 text-[#C26D3A] mx-auto opacity-80" />
+              <p className="text-[15px] font-semibold text-[#1C1C1E]">No tables added yet</p>
+              <p className="text-[13.5px] text-[#6B7280] max-w-md mx-auto">
+                Click <strong>Add Table</strong> or use <strong>Quick Setup: 6 Tables</strong> above to generate persistent QR standees you can download and print for each table.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {tables.map((table) => (
+                <TableQrTile
+                  key={table.id}
+                  table={table}
+                  baseUrl={fullUrl}
+                  businessName={businessName}
+                  username={username}
+                  busy={busy}
+                  onRename={handleRename}
+                  onToggleActive={handleToggleActive}
+                  onDelete={handleDelete}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
     </div>
