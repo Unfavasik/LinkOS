@@ -5,7 +5,6 @@ import {
   getNetworkToastSpec,
   NETWORK_OFFLINE_TOAST_ID,
   NETWORK_RESTORED_TOAST_ID,
-  NETWORK_SLOW_TOAST_ID,
 } from './networkStatus';
 
 test('classifyNetworkQuality returns offline whenever online is false', () => {
@@ -40,11 +39,7 @@ test('getNetworkToastSpec maps transitions to offline, slow, and back-online not
   assert.equal(offline.tone, 'error');
 
   const slow = getNetworkToastSpec('slow', 'online');
-  assert.ok(slow);
-  assert.equal(slow.id, NETWORK_SLOW_TOAST_ID);
-  assert.equal(slow.persistent, false);
-  assert.equal(slow.tone, 'warning');
-  assert.match(slow.description, /signal|another spot|slow/i);
+  assert.equal(slow, null);
 
   const restored = getNetworkToastSpec('online', 'offline');
   assert.ok(restored);

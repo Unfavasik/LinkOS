@@ -87,15 +87,7 @@ export function getNetworkToastSpec(
   }
 
   if (next === 'slow') {
-    return {
-      id: NETWORK_SLOW_TOAST_ID,
-      title: 'Slow internet connection',
-      description: 'Your network is slow. Try moving to another spot with stronger signal.',
-      tone: 'warning',
-      icon: 'wifi-low',
-      persistent: false,
-      durationMs: 6500,
-    };
+    return null;
   }
 
   if (next === 'online' && prev === 'offline') {
