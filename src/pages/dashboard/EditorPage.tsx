@@ -51,6 +51,8 @@ import {
   AlertCircle,
   Loader2,
   ShieldAlert,
+  ShieldCheck,
+  RefreshCw,
   LifeBuoy,
 } from 'lucide-react';
 import { LinkOsLogo } from '../../components/common/LinkOsLogo';
@@ -65,8 +67,13 @@ import {
   templatePromoBadge,
   withPromoBadge,
   isProTemplate,
+  DEFAULT_TEMPLATE_PERMISSIONS,
+  resolveTemplatePermissions,
+  syncTemplateToWebsites,
+  useTemplateOverrides,
   type TemplateOverride,
   type TemplateServices,
+  type TemplateEditPermissions,
 } from '../../lib/templateService';
 import {
   fetchWebsite,
@@ -85,7 +92,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock, PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { planDrawer } from '../../lib/planDrawerStore';
-import { TemplateSite } from '../../components/profile/TemplateSite';
+import { InlineEditablePreview } from '../../components/editor/InlineEditablePreview';
 import { THEME_PALETTES, FONT_STACKS, getContrastText } from '../../lib/theme';
 import { useSmartBack } from '../../hooks/useSmartBack';
 
@@ -207,7 +214,19 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     rawTags: [] as string[],
     sort_order: undefined as number | undefined,
   });
+  const [tplPermissions, setTplPermissions] = useState<TemplateEditPermissions>({
+    ...DEFAULT_TEMPLATE_PERMISSIONS,
+  });
+  const [tplSyncOptions, setTplSyncOptions] = useState({
+    autoSync: true,
+    syncDesign: true,
+    syncHeadings: true,
+    syncMedia: false,
+  });
+  const [syncingWebsites, setSyncingWebsites] = useState(false);
   const [tplMissing, setTplMissing] = useState(false);
+  const { data: templateOverrides } = useTemplateOverrides();
+  const [savedSnapshot, setSavedSnapshot] = useState<{ profile: Profile; products: Product[] } | null>(null);
 
   // Website-mode state: editing a user-owned website from the websites table
   const [websiteSlug, setWebsiteSlug] = useState('');
@@ -291,14 +310,23 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               profile_id: p.profile_id || catalogId,
             }))
           : [];
-        setFormData({ ...site.content, id: catalogId } as Profile);
+        const initialProf = { ...site.content, id: catalogId } as Profile;
+        setFormData(initialProf);
         setWebsiteSlug(site.slug);
         setInitialWebsiteSlug(site.slug);
         setWebsiteStatus(site.status);
         if (hasSavedProductsArray) {
           setProducts(snapshotProducts);
+          setSavedSnapshot({ profile: structuredClone(initialProf), products: structuredClone(snapshotProducts) });
         } else {
-          StorageService.getProducts(catalogId).then(setProducts).catch(() => {});
+          StorageService.getProducts(catalogId)
+            .then((prods) => {
+              setProducts(prods);
+              setSavedSnapshot({ profile: structuredClone(initialProf), products: structuredClone(prods) });
+            })
+            .catch(() => {
+              setSavedSnapshot({ profile: structuredClone(initialProf), products: [] });
+            });
         }
       })();
       return () => {
@@ -325,7 +353,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         const effectiveCategory = (o?.category as string) || base.category;
         const effectiveTags = Array.isArray(o?.tags) ? o.tags : base.tags;
         const effectiveIsPro = o ? isProTemplate(o) : isProTemplate(base);
-        setFormData({
+        const loadedProfile: Profile = {
           id: `tpl_${base.id}`,
           user_id: 'admin',
           business_name: o?.name || base.name,
@@ -366,8 +394,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           plan: 'pro',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        });
-        setProducts(Array.isArray(svc?.items) ? svc!.items : []);
+        };
+        const loadedProducts = Array.isArray(svc?.items) ? svc!.items : [];
+        setFormData(loadedProfile);
+        setProducts(loadedProducts);
+        setSavedSnapshot({ profile: structuredClone(loadedProfile), products: structuredClone(loadedProducts) });
         setTplMeta({
           category: effectiveCategory,
           popularity: o?.popularity ?? base.popularity,
@@ -377,15 +408,28 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           rawTags: effectiveTags,
           sort_order: typeof svc?.sort_order === 'number' ? svc.sort_order : undefined,
         });
+        setTplPermissions(resolveTemplatePermissions(o));
+        setTplSyncOptions((prev) => ({
+          ...prev,
+          autoSync: svc?.auto_sync_websites !== false,
+        }));
       })();
       return () => {
         cancelled = true;
       };
     }
     if (outletCtx?.profile) {
-      setFormData({ ...outletCtx.profile });
+      const initialProf = { ...outletCtx.profile };
+      setFormData(initialProf);
       setInitialProfileUsername(outletCtx.profile.username || '');
-      StorageService.getProducts(outletCtx.profile.id).then(setProducts).catch(() => {});
+      StorageService.getProducts(outletCtx.profile.id)
+        .then((prods) => {
+          setProducts(prods);
+          setSavedSnapshot({ profile: structuredClone(initialProf), products: structuredClone(prods) });
+        })
+        .catch(() => {
+          setSavedSnapshot({ profile: structuredClone(initialProf), products: [] });
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateMode, templateId, outletCtx?.profile?.id]);
@@ -663,12 +707,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         setWebsiteSlug(res.slug);
         setInitialWebsiteSlug(res.slug);
         setHandleStatus('same');
+        setSavedSnapshot({ profile: structuredClone(formData), products: structuredClone(products) });
         triggerToast('Saved Successfully!', 'Your changes are saved. Publish to make them live.');
         return;
       }
       if (templateMode && templateId) {
-        // Save back to the template library in Supabase — no user profile is touched.
-        // Published pages keep their own copied values; previews & new pages pick these up instantly.
         const svc: TemplateServices = {
           tags: serviceTags,
           items: products,
@@ -687,6 +730,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           theme_mode: formData.theme_mode,
           text_colors: formData.text_colors,
           custom_texts: formData.custom_texts,
+          permissions: tplPermissions,
+          auto_sync_websites: tplSyncOptions.autoSync,
           ...(typeof tplMeta.sort_order === 'number' ? { sort_order: tplMeta.sort_order } : {}),
         };
         const nextTags = withPromoBadge(tplMeta.rawTags, tplMeta.badge || null);
@@ -707,16 +752,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           is_active: tplMeta.is_active,
         });
         if (res.error) {
-          console.error('[v0] Failed to save template:', res.error);
           triggerToast('Failed to Save', typeof res.error === 'string' ? res.error : 'Please check your connection and try again.', 'error');
           return;
         }
         setTplMeta((m) => ({ ...m, rawTags: nextTags }));
+        setSavedSnapshot({ profile: structuredClone(formData), products: structuredClone(products) });
+
+        let syncedCount: number | null = null;
+        if (tplSyncOptions.autoSync) {
+          const syncRes = await syncTemplateToWebsites(templateId, {
+            syncDesign: tplSyncOptions.syncDesign,
+            syncHeadings: tplSyncOptions.syncHeadings,
+            syncMedia: tplSyncOptions.syncMedia,
+          });
+          if (!syncRes.error) syncedCount = syncRes.updatedCount;
+        }
+
         await Promise.all([
           globalMutate('template-overrides'),
           globalMutate('admin-templates'),
         ]);
-        triggerToast('Template Saved & Published!', 'All user previews and template cards now show your updated version.');
+        triggerToast(
+          'Template Saved & Published!',
+          syncedCount !== null
+            ? `Updated template & synced improvements to ${syncedCount} live website${syncedCount === 1 ? '' : 's'}.`
+            : 'All user previews and template cards now show your updated version.',
+        );
         return;
       }
       // Persist the layout defaults when the owner never touched the tags,
@@ -726,6 +787,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       setInitialProfileUsername(updated.username || '');
       setHandleStatus('same');
       outletCtx?.setProfile(updated);
+      setSavedSnapshot({ profile: structuredClone(updated), products: structuredClone(products) });
       triggerToast('Saved Successfully!', 'Your changes are now live and updated.');
     } catch (err: any) {
       console.error('[v0] Failed to save profile:', err);
@@ -740,6 +802,35 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSyncTemplateNow = async () => {
+    if (!templateMode || !templateId) return;
+    setSyncingWebsites(true);
+    try {
+      const res = await syncTemplateToWebsites(templateId, {
+        syncDesign: tplSyncOptions.syncDesign,
+        syncHeadings: tplSyncOptions.syncHeadings,
+        syncMedia: tplSyncOptions.syncMedia,
+      });
+      if (res.error) {
+        triggerToast('Sync Failed', res.error, 'error');
+        return;
+      }
+      triggerToast(
+        'Websites Improved!',
+        `Applied this template's updates to ${res.updatedCount} existing website${res.updatedCount === 1 ? '' : 's'}.`,
+      );
+    } finally {
+      setSyncingWebsites(false);
+    }
+  };
+
+  const handleResetUnsaved = () => {
+    if (!savedSnapshot) return;
+    setFormData(structuredClone(savedSnapshot.profile));
+    setProducts(structuredClone(savedSnapshot.products));
+    triggerToast('Changes Reverted', 'Restored to the last saved version.');
   };
 
   const copyUrl = () => {
@@ -1084,61 +1175,40 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     fontFamily: FONT_STACKS[formData.font_family] || FONT_STACKS.inter,
   } as React.CSSProperties;
 
-  const renderLiveDevicePreview = () => (
-    <div className="rounded-3xl border border-[#E5E5EA] bg-white p-3.5 shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
-      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E5E5EA]">
-        <div className="flex items-center gap-2 min-w-0">
-          <IosIcon icon={Smartphone} color="blue" size="compact" />
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[#1C1C1E] truncate">Live Template Preview</p>
-            <p className="text-[11px] text-[#6B7280] truncate">Updates in real time as you edit</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => set('theme_mode', formData.theme_mode === 'dark' ? 'light' : 'dark')}
-            title="Toggle Light / Dark Mode"
-            className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] transition-colors"
-          >
-            {formData.theme_mode === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FF9500]" /> : <Moon className="w-3.5 h-3.5 text-[#5856D6]" />}
-          </button>
-          <a
-            href={`/templates/preview/${templateId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open full preview"
-            className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#007AFF] transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </div>
+  const activePermissions: TemplateEditPermissions = templateMode
+    ? tplPermissions
+    : resolveTemplatePermissions(
+        formData.template_id ? templateOverrides?.[formData.template_id] : undefined,
+      );
 
-      {/* Phone bezel frame */}
-      <div className="mx-auto w-full max-w-[360px] rounded-[2.25rem] border-[6px] border-[#1C1C1E] bg-[#1C1C1E] shadow-xl overflow-hidden">
-        <div className="h-5 bg-[#1C1C1E] flex items-center justify-center">
-          <span className="w-16 h-2.5 rounded-full bg-black/80" />
-        </div>
-        <div
-          className="h-[620px] overflow-y-auto overflow-x-hidden rounded-b-[1.75rem]"
-          style={{ ...previewVars, background: 'var(--lk-bg)', color: 'var(--lk-text)' }}
-        >
-          <TemplateSite
-            profile={previewProfile}
-            products={products}
-            links={[]}
-            reviews={DEMO_REVIEWS}
-            onSelectProduct={() => {}}
-            onShare={() => {}}
-          />
-        </div>
-      </div>
-    </div>
+  const isDirty = Boolean(
+    savedSnapshot && JSON.stringify({ profile: formData, products }) !== JSON.stringify(savedSnapshot),
+  );
+
+  const fullPreviewHref = templateMode
+    ? `/templates/preview/${templateId}`
+    : websiteMode
+      ? `/${websiteSlug}`
+      : `/${formData.username}`;
+
+  const renderLiveDevicePreview = () => (
+    <InlineEditablePreview
+      profile={previewProfile}
+      products={products}
+      previewVars={previewVars}
+      isAdminMode={templateMode}
+      permissions={activePermissions}
+      fullPreviewHref={fullPreviewHref}
+      onUpdateProfile={(patch) =>
+        setFormData((prev) => (prev ? { ...prev, ...patch } : null))
+      }
+      onUpdateCustomText={(key, value) => setCustomText(key, value)}
+      onUpdateProduct={(productId, patch) => handleProductChange(productId, patch)}
+    />
   );
 
   return (
-    <div className={`mx-auto pb-12 ${templateMode ? 'max-w-6xl' : 'max-w-lg'}`}>
+    <div className="mx-auto pb-28 max-w-6xl">
       <UploadProgressBar
         {...up}
         tone="light"
@@ -1200,12 +1270,12 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white shadow-xs transition-colors disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
-              {saving ? 'Saving…' : 'Save Template'}
+              {saving ? 'Saving…' : tplSyncOptions.autoSync ? 'Save & Sync Template' : 'Save Template'}
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1219,7 +1289,9 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </div>
           <div className="flex items-center gap-2">
             <a
-              href={`/${formData.username}`}
+              href={fullPreviewHref}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5EA] bg-white px-3 py-1.5 text-[14px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
             >
               <IosIcon icon={Eye} color="blue" size="compact" /> Preview
@@ -1231,10 +1303,10 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         </div>
       )}
 
-      <div className={templateMode ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-6 xl:items-start' : ''}>
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6 xl:items-start">
         <div className="min-w-0">
           {/* ── Segmented Tabs ── */}
-          <div className={`mt-3 grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-3 xl:grid-cols-2 mt-0' : 'grid-cols-3'}`}>
+          <div className={`grid gap-1 rounded-2xl bg-[#E5E5EA]/80 p-1 ${templateMode ? 'grid-cols-3 xl:grid-cols-2' : 'grid-cols-4 xl:grid-cols-3'}`}>
             {(templateMode
               ? [
                   { id: 'content' as const, label: 'Texts & Media', icon: Type, hideOnXl: false },
@@ -1245,9 +1317,10 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                   { id: 'content' as const, label: 'content', icon: null, hideOnXl: false },
                   { id: 'design' as const, label: 'design', icon: null, hideOnXl: false },
                   { id: 'settings' as const, label: 'settings', icon: null, hideOnXl: false },
+                  { id: 'preview' as const, label: 'Preview', icon: Smartphone, hideOnXl: true },
                 ]
             ).map((t) => {
-              const locked = t.id === 'design' && !canUseAdvancedCustomization;
+              const locked = t.id === 'design' && (!canUseAdvancedCustomization || (!templateMode && !activePermissions.allow_design_edit));
               const Icon = t.icon;
               return (
                 <button
@@ -1262,7 +1335,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
                   {t.label}
-                  {locked && <Lock className="w-3.5 h-3.5 text-[#8E8E93]" aria-label="Pro feature" />}
+                  {locked && <Lock className="w-3.5 h-3.5 text-[#8E8E93]" aria-label="Locked" />}
                 </button>
               );
             })}
@@ -1274,8 +1347,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             </div>
           )}
 
-          {/* ══════════ MOBILE/TABLET LIVE PREVIEW TAB (templateMode) ══════════ */}
-          {templateMode && activeTab === 'preview' && (
+          {/* ══════════ MOBILE/TABLET LIVE PREVIEW TAB ══════════ */}
+          {activeTab === 'preview' && (
             <div className="mt-4 xl:hidden">
               {renderLiveDevicePreview()}
             </div>
@@ -1410,6 +1483,141 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <Toggle on={tplMeta.is_active} label="Template active" onChange={() => setTplMeta((m) => ({ ...m, is_active: !m.is_active }))} />
               </div>
             </SectionCard>
+          )}
+
+          {/* Admin: User Edit Permissions */}
+          {templateMode && (
+            <SectionCard title="User Edit Permissions (What Users Can Edit)">
+              <p className="text-[12px] text-[#6B7280] -mt-1 mb-3">
+                Control which sections merchants/owners can edit when using this template. Locked fields stay protected in both form inputs and tap-to-edit preview.
+              </p>
+              <div className="divide-y divide-[#E5E5EA]">
+                {(
+                  [
+                    { key: 'allow_text_edit', label: 'Edit Headings & Texts', desc: 'Business name, bio, section titles & descriptions' },
+                    { key: 'allow_media_edit', label: 'Edit Photos & Cover Media', desc: 'Cover image, logo/avatar & gallery photos' },
+                    { key: 'allow_design_edit', label: 'Edit Colors, Fonts & Layout', desc: 'Appearance mode, palette, accent & typography' },
+                    { key: 'allow_products_edit', label: 'Edit Catalog & Prices', desc: 'Products, services, menu items & pricing' },
+                    { key: 'allow_contact_edit', label: 'Edit Contact & Socials', desc: 'Phone, WhatsApp, email, address & social links' },
+                    { key: 'allow_cta_edit', label: 'Edit Buttons & Actions', desc: 'Custom CTA buttons, quick actions & booking links' },
+                  ] as const
+                ).map((perm) => (
+                  <div key={perm.key} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium text-[#1C1C1E] flex items-center gap-1.5">
+                        {tplPermissions[perm.key] ? (
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#34C759] shrink-0" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5 text-[#FF9500] shrink-0" />
+                        )}
+                        {perm.label}
+                      </p>
+                      <p className="text-[12px] text-[#6B7280]">{perm.desc}</p>
+                    </div>
+                    <Toggle
+                      on={tplPermissions[perm.key]}
+                      label={perm.label}
+                      onChange={() =>
+                        setTplPermissions((prev) => ({ ...prev, [perm.key]: !prev[perm.key] }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          )}
+
+          {/* Admin: Improve All Websites Using This Template */}
+          {templateMode && (
+            <SectionCard title="Improve All Websites Using This Template">
+              <p className="text-[12px] text-[#6B7280] -mt-1 mb-3">
+                Push template design, layout, and heading improvements to every existing website built on{' '}
+                <span className="font-semibold text-[#1C1C1E]">{templateId}</span> without overwriting merchant names, contacts, or products.
+              </p>
+              <div className="divide-y divide-[#E5E5EA]">
+                <div className="py-2.5 first:pt-0 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[#1C1C1E]">Sync Design &amp; Layout</p>
+                    <p className="text-[12px] text-[#6B7280]">Theme, palette, colors, fonts &amp; button styles</p>
+                  </div>
+                  <Toggle
+                    on={tplSyncOptions.syncDesign}
+                    label="Sync Design & Layout"
+                    onChange={() => setTplSyncOptions((s) => ({ ...s, syncDesign: !s.syncDesign }))}
+                  />
+                </div>
+                <div className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[#1C1C1E]">Sync Section Headings</p>
+                    <p className="text-[12px] text-[#6B7280]">Custom section labels &amp; CTA button titles</p>
+                  </div>
+                  <Toggle
+                    on={tplSyncOptions.syncHeadings}
+                    label="Sync Section Headings"
+                    onChange={() => setTplSyncOptions((s) => ({ ...s, syncHeadings: !s.syncHeadings }))}
+                  />
+                </div>
+                <div className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[#1C1C1E]">Sync Cover Media</p>
+                    <p className="text-[12px] text-[#6B7280]">Replace default cover/avatar across websites</p>
+                  </div>
+                  <Toggle
+                    on={tplSyncOptions.syncMedia}
+                    label="Sync Cover Media"
+                    onChange={() => setTplSyncOptions((s) => ({ ...s, syncMedia: !s.syncMedia }))}
+                  />
+                </div>
+                <div className="py-2.5 last:pb-0 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[#1C1C1E]">Auto-sync on Save</p>
+                    <p className="text-[12px] text-[#6B7280]">Automatically update all websites whenever you save</p>
+                  </div>
+                  <Toggle
+                    on={tplSyncOptions.autoSync}
+                    label="Auto-sync on Save"
+                    onChange={() => setTplSyncOptions((s) => ({ ...s, autoSync: !s.autoSync }))}
+                  />
+                </div>
+              </div>
+              <div className="mt-3 pt-3 border-t border-[#E5E5EA] flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[12px] text-[#6B7280]">
+                  Safe sync: keeps owner business name, phone, email, catalog &amp; orders intact.
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSyncTemplateNow}
+                  disabled={syncingWebsites || saving}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#1C1C1E] hover:bg-black text-[13px] font-semibold text-white transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncingWebsites ? 'animate-spin' : ''}`} />
+                  {syncingWebsites ? 'Syncing…' : 'Sync to All Websites Now'}
+                </button>
+              </div>
+            </SectionCard>
+          )}
+
+          {/* Owner: Template Permission Notice if Admin locked any editing capabilities */}
+          {!templateMode && Object.values(activePermissions).some((v) => !v) && (
+            <div className="rounded-2xl border border-[#FF9500]/30 bg-[#FF9500]/8 px-3.5 py-2.5 flex items-start gap-2.5 text-[12px] text-[#92400E]">
+              <Lock className="w-4 h-4 text-[#FF9500] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-semibold text-[#78350F]">Some template sections are locked by admin</p>
+                <p className="mt-0.5 text-[#92400E]">
+                  Locked:{' '}
+                  {[
+                    !activePermissions.allow_text_edit && 'Texts',
+                    !activePermissions.allow_media_edit && 'Media',
+                    !activePermissions.allow_design_edit && 'Design',
+                    !activePermissions.allow_products_edit && 'Catalog',
+                    !activePermissions.allow_contact_edit && 'Contacts',
+                    !activePermissions.allow_cta_edit && 'Buttons',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              </div>
+            </div>
           )}
 
           {/* Cover Image */}
@@ -2642,7 +2850,21 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {/* ══════════ DESIGN TAB ══════════ */}
       {activeTab === 'design' && (
         <div className="mt-4 space-y-4">
-          {!canUseAdvancedCustomization ? (
+          {!templateMode && !activePermissions.allow_design_edit ? (
+            <SectionCard title="Design Locked by Template Admin">
+              <div className="flex items-start gap-3 py-2">
+                <IosIcon icon={Lock} color="orange" size="row" />
+                <div>
+                  <p className="text-[14px] font-semibold text-[#1C1C1E]">
+                    Colors, fonts &amp; layout are managed by the template
+                  </p>
+                  <p className="text-[13px] text-[#6B7280] mt-1">
+                    The template administrator locked design customization for this template so brand styling stays consistent.
+                  </p>
+                </div>
+              </div>
+            </SectionCard>
+          ) : !canUseAdvancedCustomization ? (
             <PlanFeatureLock
               title="Unlock Advanced Design Customization"
               description="Custom light/dark appearance, theme palettes, brand accent colors, button shapes, and typography are included on the Pro plan."
@@ -3016,12 +3238,67 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       )}
         </div>
 
-        {/* ── Sticky Side-by-Side Live Preview on Desktop (Admin Template Mode) ── */}
-        {templateMode && (
-          <aside className="hidden xl:block sticky top-[138px]">
-            {renderLiveDevicePreview()}
-          </aside>
-        )}
+        {/* ── Sticky Side-by-Side Live Preview on Desktop (Owner & Admin) ── */}
+        <aside className={`hidden xl:block sticky ${templateMode ? 'top-[138px]' : 'top-6'}`}>
+          {renderLiveDevicePreview()}
+        </aside>
+      </div>
+
+      {/* ── Sticky Bottom Action Bar ── */}
+      <div
+        className={`fixed inset-x-0 z-30 px-3 sm:px-6 pointer-events-none ${
+          templateMode ? 'bottom-4' : 'bottom-20 lg:bottom-4'
+        }`}
+      >
+        <div className="mx-auto max-w-4xl pointer-events-auto rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isDirty ? 'bg-[#FF9500]' : 'bg-[#34C759]'
+              }`}
+            />
+            <span className="text-[12px] sm:text-[13px] font-semibold text-[#1C1C1E] truncate">
+              {isDirty ? 'Unsaved changes' : 'All changes saved'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {isDirty && (
+              <button
+                type="button"
+                onClick={handleResetUnsaved}
+                disabled={saving}
+                className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[12px] sm:text-[13px] font-semibold text-[#1C1C1E] transition-colors disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === 'preview' ? 'content' : 'preview')}
+              className="xl:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[12px] sm:text-[13px] font-semibold text-[#1C1C1E] transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-[#007AFF]" />
+              {activeTab === 'preview' ? 'Back to Edit' : 'Live Preview'}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || handleBlocked}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[12px] sm:text-[13px] font-semibold text-white shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {saving
+                ? 'Saving…'
+                : templateMode
+                  ? tplSyncOptions.autoSync
+                    ? 'Save & Sync Template'
+                    : 'Save Template'
+                  : 'Save Changes'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

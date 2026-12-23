@@ -7,6 +7,39 @@ import { buildTemplatePreviewData } from './templateDemoData';
 export const PROMO_BADGES = ['Bestseller', 'New', 'Hot', 'Popular', 'Trending'] as const;
 export type PromoBadge = (typeof PROMO_BADGES)[number];
 
+export interface TemplateEditPermissions {
+  allow_text_edit: boolean;
+  allow_media_edit: boolean;
+  allow_design_edit: boolean;
+  allow_products_edit: boolean;
+  allow_contact_edit: boolean;
+  allow_cta_edit: boolean;
+}
+
+export const DEFAULT_TEMPLATE_PERMISSIONS: TemplateEditPermissions = {
+  allow_text_edit: true,
+  allow_media_edit: true,
+  allow_design_edit: true,
+  allow_products_edit: true,
+  allow_contact_edit: true,
+  allow_cta_edit: true,
+};
+
+export function resolveTemplatePermissions(
+  override?: Pick<TemplateOverride, 'services'> | null,
+): TemplateEditPermissions {
+  const raw = override?.services?.permissions;
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_TEMPLATE_PERMISSIONS };
+  return {
+    allow_text_edit: raw.allow_text_edit !== false,
+    allow_media_edit: raw.allow_media_edit !== false,
+    allow_design_edit: raw.allow_design_edit !== false,
+    allow_products_edit: raw.allow_products_edit !== false,
+    allow_contact_edit: raw.allow_contact_edit !== false,
+    allow_cta_edit: raw.allow_cta_edit !== false,
+  };
+}
+
 /** Default services/tags/extras stored on a template row (jsonb `services` column). */
 export interface TemplateServices {
   tags: string[];
@@ -27,6 +60,8 @@ export interface TemplateServices {
   text_colors?: ProfileTextColors;
   custom_texts?: ProfileCustomTexts;
   sort_order?: number;
+  permissions?: TemplateEditPermissions;
+  auto_sync_websites?: boolean;
 }
 
 /**
@@ -306,5 +341,33 @@ export async function syncBaseTemplatesToSupabase(existingIds: string[]): Promis
     return false;
   }
   return true;
+}
+
+/**
+ * Propagate admin template improvements (design, layout, headings, and optional
+ * cover media) to all user websites built from `templateId` without overwriting
+ * merchant-owned business names, contacts, or products.
+ */
+export async function syncTemplateToWebsites(
+  templateId: string,
+  options: {
+    syncDesign?: boolean;
+    syncHeadings?: boolean;
+    syncMedia?: boolean;
+  } = {},
+): Promise<{ updatedCount: number; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { updatedCount: 0, error: 'Service is temporarily unavailable.' };
+  }
+  const { data, error } = await supabase.rpc('admin_sync_template_to_websites', {
+    p_template_id: templateId,
+    p_sync_design: options.syncDesign ?? true,
+    p_sync_headings: options.syncHeadings ?? true,
+    p_sync_media: options.syncMedia ?? false,
+  });
+  if (error) {
+    return { updatedCount: 0, error: error.message };
+  }
+  return { updatedCount: typeof data === 'number' ? data : Number(data) || 0 };
 }
 
