@@ -17,7 +17,7 @@ export interface ClientEnvConfig {
 }
 
 function readPublicEnv(key: string): string {
-  const env = import.meta.env as Record<string, unknown>;
+  const env = (import.meta.env ?? {}) as Record<string, unknown>;
   const raw = env[key];
   return typeof raw === 'string' ? raw.trim() : '';
 }
@@ -69,7 +69,7 @@ export function loadClientEnv(): ClientEnvConfig {
   // Safe startup diagnostic: report missing variable names only, never values.
   // Local/demo mode remains functional via StorageService fallback.
   if (missingPublicVars.length > 0 && typeof console !== 'undefined') {
-    const modeLabel = import.meta.env.PROD ? 'production' : 'development';
+    const modeLabel = import.meta.env?.PROD ? 'production' : 'development';
     console.warn(
       `[LinkOS] Missing browser configuration (${modeLabel}): ${missingPublicVars.join(', ')}. ` +
         'Authentication and server-backed features remain unavailable until configured.'

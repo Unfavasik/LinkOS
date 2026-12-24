@@ -3,7 +3,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 
 export interface CafeTableRow {
   id: string;
-  owner_id: string;
+  owner_id?: string;
   profile_id: string;
   table_number: number;
   label: string;
@@ -32,7 +32,7 @@ export async function fetchPublicCafeTables(
   }
   const { data, error } = await supabase
     .from('cafe_tables')
-    .select('id, owner_id, profile_id, table_number, label, is_active, created_at, updated_at')
+    .select('id, profile_id, table_number, label, is_active, created_at, updated_at')
     .eq('profile_id', profileId)
     .eq('is_active', true)
     .order('table_number', { ascending: true });
@@ -42,7 +42,7 @@ export async function fetchPublicCafeTables(
   if (fallbackOwnerProfileId && fallbackOwnerProfileId !== profileId) {
     const { data: fallbackData, error: fallbackError } = await supabase
       .from('cafe_tables')
-      .select('id, owner_id, profile_id, table_number, label, is_active, created_at, updated_at')
+      .select('id, profile_id, table_number, label, is_active, created_at, updated_at')
       .eq('profile_id', fallbackOwnerProfileId)
       .eq('is_active', true)
       .order('table_number', { ascending: true });
@@ -149,6 +149,25 @@ export function getNextAvailableTableNumber(existing: CafeTableRow[]): number {
     if (!used.has(n)) return n;
   }
   return existing.length + 1;
+}
+
+export function resolveCafeTableLabel(
+  rows: Array<Pick<CafeTableRow, 'table_number' | 'label'>>,
+  fromUrl: string,
+  options?: { isPreview?: boolean },
+): string {
+  if (rows.length > 0) {
+    const urlNumMatch = fromUrl.match(/(\d+)$/);
+    if (urlNumMatch) {
+      const matched = rows.find((r) => String(r.table_number) === urlNumMatch[1]);
+      return matched ? matched.label : rows[0].label;
+    }
+    return rows[0].label;
+  }
+  if (options?.isPreview) {
+    return fromUrl || 'Table 1';
+  }
+  return 'Counter Pickup';
 }
 
 /**

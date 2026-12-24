@@ -162,7 +162,7 @@ const BASE_TEMPLATES: PageTemplate[] = [
     popularity: 98,
     is_pro: true,
     cover_url: '/images/cards/retail.webp',
-    preview_url: '/images/cards/jewel.png',
+    preview_url: '/images/cards/jewel.webp',
   },
   {
     id: 'ios-estate-glass',
@@ -177,8 +177,8 @@ const BASE_TEMPLATES: PageTemplate[] = [
     layout: 'ios-estate',
     popularity: 97,
     is_pro: true,
-    cover_url: '/images/cards/estate.png',
-    preview_url: '/images/cards/estate.png',
+    cover_url: '/images/cards/estate.webp',
+    preview_url: '/images/cards/estate.webp',
   },
   {
     id: 'ios-studio-glass',
@@ -193,8 +193,8 @@ const BASE_TEMPLATES: PageTemplate[] = [
     layout: 'ios-studio',
     popularity: 96,
     is_pro: true,
-    cover_url: '/images/cards/office.png',
-    preview_url: '/images/cards/portfolio.png',
+    cover_url: '/images/cards/office.webp',
+    preview_url: '/images/cards/portfolio.webp',
   },
   {
     id: 'ios-fitness-glass',

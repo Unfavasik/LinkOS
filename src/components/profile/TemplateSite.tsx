@@ -2,7 +2,6 @@ import React from 'react';
 import {
   MessageCircle,
   Phone,
-  Navigation,
   MapPin,
   Clock,
   Star,
@@ -10,9 +9,7 @@ import {
   Share2,
   Sparkles,
   Check,
-  Link2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { Profile, Product, LinkItem, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { toSafeMapsUrl } from '../../lib/safeUrl';
@@ -21,29 +18,73 @@ import { ProductCard } from './ProductCard';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
-import { QueueWidget } from './QueueWidget';
-import { LinkosBrand } from '../common/LinkOsLogo';
 import { ScrollReveal } from '../landing/ScrollMotion';
-import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 import {
-  TerminalLayout, EditorialLayout, StorybookLayout, AuroraLayout, SwissLayout,
-  VelvetLayout, BonfireLayout, DarkroomLayout, GraphiteLayout, BentoLayout,
-  BlueprintLayout, BrutalLayout, NotebookLayout, StickerLayout, LinenLayout,
-  CandyLayout, MonoLayout, DuskLayout, ForestLayout, MarketLayout,
-  CafeProLayout, GarageProLayout, GodiProLayout,
-} from './DesignLanguageLayouts';
-import { SalonProLayout } from './SalonProLayout';
-import { ClothingRailLayout } from './ClothingRailLayout';
-import { PhotoStudioLayout } from './PhotoStudioLayout';
-import { TableCafeLayout } from './TableCafeLayout';
-import {
-  IosClinicGlassLayout,
-  IosBoutiqueGlassLayout,
-  IosEstateGlassLayout,
-  IosStudioGlassLayout,
-  IosFitnessGlassLayout,
-} from './IosGlassTemplates';
-import { WebsiteInquiryForm } from './WebsiteInquiryForm';
+  ActionRow,
+  QueueSection,
+  SiteFooter,
+  ShareCard,
+} from './TemplatePrimitives';
+
+const lazyLayout = <P extends object>(
+  loader: () => Promise<Record<string, React.ComponentType<P>>>,
+  exportName: string,
+) =>
+  React.lazy(() =>
+    loader().then((mod) => ({ default: mod[exportName] })),
+  );
+
+const loadDesignLanguageLayouts = () =>
+  import('./DesignLanguageLayouts') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>;
+const loadIosGlassTemplates = () =>
+  import('./IosGlassTemplates') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>;
+
+const TerminalLayout = lazyLayout(loadDesignLanguageLayouts, 'TerminalLayout');
+const EditorialLayout = lazyLayout(loadDesignLanguageLayouts, 'EditorialLayout');
+const StorybookLayout = lazyLayout(loadDesignLanguageLayouts, 'StorybookLayout');
+const AuroraLayout = lazyLayout(loadDesignLanguageLayouts, 'AuroraLayout');
+const SwissLayout = lazyLayout(loadDesignLanguageLayouts, 'SwissLayout');
+const VelvetLayout = lazyLayout(loadDesignLanguageLayouts, 'VelvetLayout');
+const BonfireLayout = lazyLayout(loadDesignLanguageLayouts, 'BonfireLayout');
+const DarkroomLayout = lazyLayout(loadDesignLanguageLayouts, 'DarkroomLayout');
+const GraphiteLayout = lazyLayout(loadDesignLanguageLayouts, 'GraphiteLayout');
+const BentoLayout = lazyLayout(loadDesignLanguageLayouts, 'BentoLayout');
+const BlueprintLayout = lazyLayout(loadDesignLanguageLayouts, 'BlueprintLayout');
+const BrutalLayout = lazyLayout(loadDesignLanguageLayouts, 'BrutalLayout');
+const NotebookLayout = lazyLayout(loadDesignLanguageLayouts, 'NotebookLayout');
+const StickerLayout = lazyLayout(loadDesignLanguageLayouts, 'StickerLayout');
+const LinenLayout = lazyLayout(loadDesignLanguageLayouts, 'LinenLayout');
+const CandyLayout = lazyLayout(loadDesignLanguageLayouts, 'CandyLayout');
+const MonoLayout = lazyLayout(loadDesignLanguageLayouts, 'MonoLayout');
+const DuskLayout = lazyLayout(loadDesignLanguageLayouts, 'DuskLayout');
+const ForestLayout = lazyLayout(loadDesignLanguageLayouts, 'ForestLayout');
+const MarketLayout = lazyLayout(loadDesignLanguageLayouts, 'MarketLayout');
+const CafeProLayout = lazyLayout(loadDesignLanguageLayouts, 'CafeProLayout');
+const GarageProLayout = lazyLayout(loadDesignLanguageLayouts, 'GarageProLayout');
+const GodiProLayout = lazyLayout(loadDesignLanguageLayouts, 'GodiProLayout');
+
+const SalonProLayout = lazyLayout(
+  () => import('./SalonProLayout') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>,
+  'SalonProLayout',
+);
+const ClothingRailLayout = lazyLayout(
+  () => import('./ClothingRailLayout') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>,
+  'ClothingRailLayout',
+);
+const PhotoStudioLayout = lazyLayout(
+  () => import('./PhotoStudioLayout') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>,
+  'PhotoStudioLayout',
+);
+const TableCafeLayout = lazyLayout(
+  () => import('./TableCafeLayout') as Promise<Record<string, React.ComponentType<TemplateSiteProps>>>,
+  'TableCafeLayout',
+);
+
+const IosClinicGlassLayout = lazyLayout(loadIosGlassTemplates, 'IosClinicGlassLayout');
+const IosBoutiqueGlassLayout = lazyLayout(loadIosGlassTemplates, 'IosBoutiqueGlassLayout');
+const IosEstateGlassLayout = lazyLayout(loadIosGlassTemplates, 'IosEstateGlassLayout');
+const IosStudioGlassLayout = lazyLayout(loadIosGlassTemplates, 'IosStudioGlassLayout');
+const IosFitnessGlassLayout = lazyLayout(loadIosGlassTemplates, 'IosFitnessGlassLayout');
 
 interface TemplateSiteProps {
   profile: Profile;
@@ -71,59 +112,6 @@ function track(profile: Profile, event: Parameters<typeof StorageService.recordA
   StorageService.recordAnalyticsEvent(profile.id, event, { source }).catch(() => {});
 }
 
-export function ActionRow({ profile, shape }: { profile: Profile; shape: Profile['button_style'] }) {
-  const { entitlements } = usePlanEntitlements(profile.plan);
-  const radius = shape === 'pill' ? '9999px' : shape === 'sharp' ? '6px' : '14px';
-  const showWhatsApp = Boolean(profile.whatsapp && entitlements.canUseBookingAndWhatsappCta);
-  const showCall = Boolean(profile.phone);
-  const showDirections = entitlements.canUseContactLocation;
-  const visibleCount = [showWhatsApp, showCall, showDirections].filter(Boolean).length;
-  if (visibleCount === 0) return null;
-  const gridClass = visibleCount === 1 ? 'grid-cols-1' : visibleCount === 2 ? 'grid-cols-2' : 'grid-cols-3';
-
-  return (
-    <div className={`grid ${gridClass} gap-2.5`}>
-      {showWhatsApp && (
-        <a
-          href={whatsappHref(profile)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track(profile, 'whatsapp_click', 'action_row')}
-          className="flex items-center justify-center gap-2 py-3 bg-[#25D366] text-white text-xs font-bold shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
-          style={{ borderRadius: radius }}
-        >
-          <MessageCircle className="w-4 h-4 fill-current" />
-          WhatsApp
-        </a>
-      )}
-      {showCall && (
-        <a
-          href={telHref(profile)}
-          onClick={() => track(profile, 'call_click', 'action_row')}
-          className="flex items-center justify-center gap-2 py-3 bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)] text-xs font-bold shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
-          style={{ borderRadius: radius }}
-        >
-          <Phone className="w-4 h-4" />
-          Call
-        </a>
-      )}
-      {showDirections && (
-        <a
-          href={mapsHref(profile)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track(profile, 'directions_click', 'action_row')}
-          className="flex items-center justify-center gap-2 py-3 bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] text-[var(--lk-text,#27272A)] text-xs font-bold hover:opacity-85 active:scale-[0.98] transition-all"
-          style={{ borderRadius: radius }}
-        >
-          <Navigation className="w-4 h-4" />
-          Directions
-        </a>
-      )}
-    </div>
-  );
-}
-
 function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
     <div className="flex items-center justify-between mb-3">
@@ -132,17 +120,6 @@ function SectionTitle({ children, count }: { children: React.ReactNode; count?: 
         {children}
       </h2>
       {count !== undefined && <span className="text-[11px] text-[var(--lk-sub,#A1A1AA)] font-medium">{count} items</span>}
-    </div>
-  );
-}
-
-export function QueueSection({ profile }: { profile: Profile }) {
-  const { entitlements } = usePlanEntitlements(profile.plan);
-  if (!entitlements.canUseBookingAndWhatsappCta || !profile.queue_enabled || !profile.services?.length) return null;
-  const template = getTemplateById(profile.template_id);
-  return (
-    <div className="max-w-md mx-auto w-full px-4 py-2">
-      <QueueWidget profile={profile} queueLabel={template?.queue_label} />
     </div>
   );
 }
@@ -160,103 +137,6 @@ function ProductGrid({ profile, products, onSelectProduct }: Pick<TemplateSitePr
         <ProductCard key={`${product.id}-${idx}`} product={product} profile={profile} onSelectProduct={onSelectProduct} />
       ))}
     </div>
-  );
-}
-
-export function OwnerBadge({ profile }: { profile: Profile }) {
-  return (
-    <div className="flex flex-col items-center gap-0.5">
-      <p className="text-[11px] font-semibold" style={{ color: 'var(--lk-text, currentColor)' }}>
-        Owner: {profile.business_name}
-      </p>
-      {profile.email && (
-        <a
-          href={`mailto:${profile.email}`}
-          className="text-[11px] opacity-70 hover:opacity-100 hover:underline transition-opacity"
-        >
-          {profile.email}
-        </a>
-      )}
-    </div>
-  );
-}
-
-export function SiteFooter({ profile }: { profile?: Profile }) {
-  const { entitlements } = usePlanEntitlements(profile?.plan);
-  const showLinkosBranding = shouldShowLinkosBranding(profile, entitlements);
-  if (!profile && !showLinkosBranding) return null;
-
-  const isEmbeddedPreview =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('embed') === '1';
-
-  const navigateEmbed = (path: string) => {
-    window.parent?.postMessage(
-      { type: 'linkos:navigate', path },
-      window.location.origin,
-    );
-  };
-
-  return (
-    <>
-      {profile && <WebsiteInquiryForm profile={profile} />}
-      <footer className="mt-auto pt-8 pb-10 text-center border-t border-[var(--lk-border,rgba(128,128,128,0.16))]">
-        {profile && (
-          <div className={`${showLinkosBranding ? 'mb-3.5' : ''} flex flex-col items-center gap-0.5 px-4`}>
-            <p className="text-[11px] font-semibold text-[var(--lk-text,currentColor)] opacity-85">
-              Owner: {profile.business_name}
-            </p>
-            {profile.email && (
-              <a
-                href={`mailto:${profile.email}`}
-                className="text-[11px] opacity-65 hover:opacity-100 hover:underline transition-opacity"
-              >
-                {profile.email}
-              </a>
-            )}
-          </div>
-        )}
-        {showLinkosBranding && (
-          <div className="max-w-md mx-auto w-full px-4 flex items-center justify-between gap-3">
-            {isEmbeddedPreview ? (
-              <button
-                type="button"
-                onClick={() => navigateEmbed('/')}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
-              >
-                <span>Powered by</span>
-                <LinkosBrand tone="current" className="h-[1.15em]" />
-              </button>
-            ) : (
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--lk-text,currentColor)] opacity-80 hover:opacity-100 transition-opacity"
-              >
-                <span>Powered by</span>
-                <LinkosBrand tone="current" className="h-[1.15em]" />
-              </Link>
-            )}
-
-            {isEmbeddedPreview ? (
-              <button
-                type="button"
-                onClick={() => navigateEmbed('/templates')}
-                className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity cursor-pointer whitespace-nowrap"
-              >
-                Create your own page →
-              </button>
-            ) : (
-              <Link
-                to="/templates"
-                className="text-xs font-semibold text-[#007AFF] hover:underline transition-opacity whitespace-nowrap"
-              >
-                Create your own page →
-              </Link>
-            )}
-          </div>
-        )}
-      </footer>
-    </>
   );
 }
 
@@ -346,29 +226,6 @@ function TemplateStickyNav({
         ))}
       </div>
     </header>
-  );
-}
-
-export function ShareCard({ profile, onShare }: { profile: Profile; onShare: () => void }) {
-  return (
-    <div className="p-3.5 rounded-xl bg-[var(--lk-bg,#FAFAFA)] border border-[var(--lk-border,#E4E4E7)] flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-[var(--lk-accent,#18181B)] text-[var(--lk-accent-text,#fff)] flex items-center justify-center">
-          <Share2 className="w-4 h-4" />
-        </div>
-        <div className="text-left">
-          <h4 className="text-xs font-bold text-[var(--lk-text,#18181B)]">Scan or Share Page</h4>
-          <p className="text-[11px] text-[var(--lk-sub,#71717A)]">Instant digital card & standee</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onShare}
-        className="px-3 py-1.5 rounded-lg bg-[var(--lk-surface,#fff)] border border-[var(--lk-border,#E4E4E7)] text-xs font-medium text-[var(--lk-text,#27272A)] hover:opacity-80 shadow-2xs transition-all"
-      >
-        Share QR
-      </button>
-    </div>
   );
 }
 
@@ -993,7 +850,15 @@ export const TemplateSite: React.FC<TemplateSiteProps> = (props) => {
       style={customVars}
     >
       {customCss && <style>{customCss}</style>}
-      <TemplateSiteLayout {...props} />
+      <React.Suspense
+        fallback={
+          <div className="min-h-[320px] flex items-center justify-center">
+            <div className="w-6 h-6 rounded-full border-2 border-zinc-300 border-t-zinc-700 animate-spin" aria-label="Loading template" />
+          </div>
+        }
+      >
+        <TemplateSiteLayout {...props} />
+      </React.Suspense>
     </div>
   );
 };

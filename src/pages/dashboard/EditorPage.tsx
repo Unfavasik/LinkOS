@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
 import { iosToast } from '../../lib/iosToastStore';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
   MoreVertical,
@@ -15,7 +14,6 @@ import {
   ChevronDown,
   Pencil,
   Plus,
-  MoreHorizontal,
   MessageCircle,
   Phone,
   Mail,
@@ -25,18 +23,15 @@ import {
   Facebook,
   Youtube,
   Globe,
-  Calendar,
   Star,
   Save,
   FileText,
   ChevronLeft,
   ChevronRight,
-  Search,
   Sun,
   Moon,
   Trash2,
   Wrench,
-  LayoutGrid,
   PlusCircle,
   GripVertical,
   Package,
@@ -241,9 +236,6 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const [publishing, setPublishing] = useState(false);
 
   // inline "add" forms
-  const [showAddProduct, setShowAddProduct] = useState(false);
-  const [newProdName, setNewProdName] = useState('');
-  const [newProdPrice, setNewProdPrice] = useState('');
   const [showAddService, setShowAddService] = useState(false);
   const [newSvcName, setNewSvcName] = useState('');
   const [newSvcPrice, setNewSvcPrice] = useState('');
@@ -558,7 +550,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                       }
                       await globalMutate('my-websites');
                       navigate('/dashboard/websites');
-                    } catch {
+                    } catch (err) {
+                      console.error('[LinkOS:EditorPage.deleteSuspendedWebsite]', err);
                       triggerToast('Delete Failed', 'Could not delete website. Please try again.', 'error');
                     } finally {
                       setDeletingSuspended(false);
@@ -669,12 +662,23 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         setHandleStatus('same');
       }
       setWebsiteStatus(websiteStatus === 'live' ? 'draft' : 'live');
+      void globalMutate('my-websites');
+      void globalMutate(['website', websiteId]);
       triggerToast(
         websiteStatus === 'live' ? 'Unpublished' : 'Website Published!',
         websiteStatus === 'live' ? 'Your website is now a draft.' : `Your website is live at ${displaySlugUrl(updated.slug || websiteSlug)}`,
       );
     } catch (err: any) {
-      if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
+      if (err instanceof PlanLimitError) {
+        triggerToast('Live Website Limit', err.message, 'error');
+        planDrawer.open({
+          title: 'Live Website Limit Reached',
+          description: err.message,
+          currentPlan: (formData?.plan as 'free' | 'starter' | 'pro' | undefined) || 'free',
+          requiredPlan: err.requiredPlan === 'pro' ? 'pro' : 'starter',
+          source: 'editor-publish',
+        });
+      } else if (err instanceof Error && /already taken|at least 4 characters/i.test(err.message)) {
         setHandleStatus('taken');
         triggerToast('Address Taken', err.message, 'error');
       } else {
@@ -708,6 +712,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         setInitialWebsiteSlug(res.slug);
         setHandleStatus('same');
         setSavedSnapshot({ profile: structuredClone(formData), products: structuredClone(products) });
+        void globalMutate('my-websites');
+        void globalMutate(['website', websiteId]);
         triggerToast('Saved Successfully!', 'Your changes are saved. Publish to make them live.');
         return;
       }
@@ -849,46 +855,6 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
         'Upload Failed',
         err instanceof Error && err.message ? err.message : 'Could not upload image. Please try another file.',
         'error',
-      );
-    }
-  };
-
-  const addProduct = async () => {
-    if (!newProdName.trim() || !formData) return;
-    if (atProductLimit) {
-      triggerToast(
-        'Product Limit Reached',
-        `Your ${entitlements.planName} plan allows up to ${productLimit} products/services.`,
-        'error'
-      );
-      return;
-    }
-    const p: Product = {
-      id: `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      profile_id: formData.id,
-      name: newProdName.trim(),
-      description: '',
-      price: Number(newProdPrice.replace(/[^0-9.]/g, '')) || 0,
-      currency: '₹',
-      image_url: '',
-      category: 'Menu',
-      available: true,
-      featured: false,
-      sort_order: products.length + 1,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    try {
-      const saved = templateMode || websiteMode ? p : await StorageService.saveProduct(p);
-      setProducts((prev) => [...prev, saved]);
-      setNewProdName('');
-      setNewProdPrice('');
-      setShowAddProduct(false);
-    } catch (err) {
-      triggerToast(
-        'Product Limit Reached',
-        err instanceof PlanLimitError ? err.message : 'Could not add product.',
-        'error'
       );
     }
   };

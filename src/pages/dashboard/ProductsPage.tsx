@@ -20,6 +20,8 @@ import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { iosToast } from '../../lib/iosToastStore';
+import { reportError } from '../../lib/reportError';
+import { ConfirmDialog } from '../../components/ui/Modal';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -28,6 +30,7 @@ export const ProductsPage: React.FC = () => {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [uploadError, setUploadError] = useState('');
@@ -52,15 +55,25 @@ export const ProductsPage: React.FC = () => {
   });
 
   const loadProducts = async () => {
-    if (profile?.id) {
+    if (!profile?.id) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
       const prods = await StorageService.getProducts(profile.id);
       setProducts(prods);
+    } catch (err) {
+      const msg = reportError('ProductsPage.loadProducts', err);
+      setError(msg || 'Could not load products. Please try again.');
+    } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadProducts();
+    void loadProducts();
   }, [profile?.id]);
 
   // Handle URL ?action=new to automatically open create modal
@@ -127,17 +140,28 @@ export const ProductsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
+  const [deleteProductId, setDeleteProductId] = useState<string | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
+
+  const handleDelete = (id: string) => {
+    setDeleteProductId(id);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!deleteProductId) return;
+    setDeletingProduct(true);
     try {
-      await StorageService.deleteProduct(id);
+      await StorageService.deleteProduct(deleteProductId);
       iosToast.deleted('Item Deleted', 'Product removed from your catalog.');
+      setDeleteProductId(null);
       loadProducts();
     } catch (err) {
       iosToast.error(
         'Delete Failed',
         err instanceof Error ? err.message : 'Could not delete product. Please try again.',
       );
+    } finally {
+      setDeletingProduct(false);
     }
   };
 
@@ -338,6 +362,18 @@ export const ProductsPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
         {loading ? (
           <SkeletonListRows rows={5} withThumbnail />
+        ) : error ? (
+          <div role="alert" className="p-8 text-center">
+            <p className="text-[15px] font-semibold text-[#111827]">Could not load products</p>
+            <p className="mt-1 text-[13px] text-[#6B7280]">{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadProducts()}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
         ) : filteredProducts.length > 0 ? (
           <div className="divide-y divide-[#E5E5EA]">
             {filteredProducts.map((product) => (
@@ -463,8 +499,17 @@ export const ProductsPage: React.FC = () => {
 
       {/* CREATE / EDIT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]">
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingProduct ? 'Edit Catalog Item' : 'Add Catalog Item'}
+            className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA] mb-4">
               <div className="flex items-center gap-2.5">
                 <IosIcon icon={Package} color="blue" size="row" />
@@ -475,7 +520,8 @@ export const ProductsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg"
+                aria-label="Close modal"
+                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -483,10 +529,11 @@ export const ProductsPage: React.FC = () => {
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
               <div>
-                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                <label htmlFor="product-name-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Product / Service Name
                 </label>
                 <input
+                  id="product-name-input"
                   type="text"
                   required
                   value={formData.name}
@@ -498,10 +545,11 @@ export const ProductsPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-price-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Price (INR ₹)
                   </label>
                   <input
+                    id="product-price-input"
                     type="number"
                     required
                     value={formData.price}
@@ -511,7 +559,7 @@ export const ProductsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="flex items-center justify-between gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-offer-price-input" className="flex items-center justify-between gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
                     <span>Offer Price (₹)</span>
                     {!entitlements.canUseDiscounts && (
                       <button
@@ -530,6 +578,7 @@ export const ProductsPage: React.FC = () => {
                   </label>
                   {entitlements.canUseDiscounts ? (
                     <input
+                      id="product-offer-price-input"
                       type="number"
                       value={formData.offer_price}
                       onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })}
@@ -553,10 +602,11 @@ export const ProductsPage: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-category-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                     Category Tag
                   </label>
                   <input
+                    id="product-category-input"
                     type="text"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -567,10 +617,11 @@ export const ProductsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                <label htmlFor="product-description-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
                   Description
                 </label>
                 <textarea
+                  id="product-description-input"
                   rows={2}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -655,6 +706,15 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(deleteProductId)}
+        onClose={() => !deletingProduct && setDeleteProductId(null)}
+        onConfirm={confirmDeleteProduct}
+        title="Delete Product"
+        description="Are you sure you want to delete this product? This action cannot be undone."
+        confirmLabel="Delete"
+        isBusy={deletingProduct}
+      />
     </div>
   );
 };

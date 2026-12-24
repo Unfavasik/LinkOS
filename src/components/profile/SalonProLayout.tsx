@@ -28,7 +28,7 @@ import { usePlanEntitlements } from '../../lib/planLimits';
 import { toSafeMapsUrl } from '../../lib/safeUrl';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
-import { SiteFooter } from './TemplateSite';
+import { SiteFooter } from './TemplatePrimitives';
 import { ScrollReveal } from '../landing/ScrollMotion';
 
 interface SalonProLayoutProps {
@@ -1031,7 +1031,7 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
                     style={{ color: headingColor }}
-                    className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-sm outline-none transition-colors ${subtleBg} ${borderColor}`}
+                    className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 transition-colors ${subtleBg} ${borderColor}`}
                   />
                 </div>
               </div>
@@ -1052,7 +1052,7 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="+91 98765 43210"
                     style={{ color: headingColor }}
-                    className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-sm outline-none transition-colors ${subtleBg} ${borderColor}`}
+                    className={`w-full pl-10 pr-3.5 py-3 rounded-xl border text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 transition-colors ${subtleBg} ${borderColor}`}
                   />
                 </div>
               </div>

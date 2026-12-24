@@ -7,7 +7,6 @@ import {
   Heart,
   Eye,
   ArrowRight,
-  Star,
   Flame,
   Crown,
   Play,
@@ -27,10 +26,6 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@astryxdesign/core/SegmentedControl';
 import { TEMPLATES, PageTemplate, TemplateCategory } from '../data/templates';
 import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../lib/templateService';
 import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
@@ -179,7 +174,7 @@ export const TemplatesGalleryPage: React.FC = () => {
   );
 
   const visiblePills = showAllCategories ? CATEGORY_PILLS : CATEGORY_PILLS.slice(0, 6);
-  const collage = ['/images/cafe/cover.webp', '/images/cards/office.png', '/images/cards/portfolio.png'];
+  const collage = ['/images/cafe/cover.webp', '/images/cards/office.webp', '/images/cards/portfolio.webp'];
   const resetFilters = () => {
     setSearch('');
     setCategory('All');

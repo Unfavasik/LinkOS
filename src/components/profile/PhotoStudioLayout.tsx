@@ -16,9 +16,9 @@ import {
 } from 'lucide-react';
 import type { LinkItem, Product, Profile, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
-import { toSafeMapsUrl } from '../../lib/safeUrl';
+import { toSafeHref, toSafeMapsUrl } from '../../lib/safeUrl';
 import { usePlanEntitlements } from '../../lib/planLimits';
-import { SiteFooter } from './TemplateSite';
+import { SiteFooter } from './TemplatePrimitives';
 import { WebsiteInquiryForm } from './WebsiteInquiryForm';
 
 interface PhotoStudioLayoutProps {
@@ -740,17 +740,21 @@ export const PhotoStudioLayout: React.FC<PhotoStudioLayoutProps> = ({
 
               {links.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {links.slice(0, 4).map((l) => (
-                    <a
-                      key={l.id}
-                      href={l.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#1B1814]/14 text-[13px] font-medium text-[#1B1814] hover:bg-[#1B1814]/5 transition-colors"
-                    >
-                      {l.title}
-                    </a>
-                  ))}
+                  {links.slice(0, 4).map((l) => {
+                    const safeHref = toSafeHref(l.url);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        key={l.id}
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#1B1814]/14 text-[13px] font-medium text-[#1B1814] hover:bg-[#1B1814]/5 transition-colors"
+                      >
+                        {l.title}
+                      </a>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   MoreVertical,
@@ -50,7 +50,6 @@ const ACTIVITY: { icon: React.ElementType; color: IosIconColor; title: string; s
 export const PageDetailPage: React.FC = () => {
   const { pageId } = useParams<{ pageId: string }>();
   const { profile } = useOutletContext<{ profile: Profile | null; setProfile: (p: Profile | null) => void }>();
-  const navigate = useNavigate();
   const goBack = useSmartBack('/dashboard');
   const [copied, setCopied] = useState(false);
   const [range, setRange] = useState('Last 7 Days');

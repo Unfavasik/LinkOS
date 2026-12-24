@@ -42,6 +42,12 @@ import { appUrl, supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { sanitizeAccountUsernameInput, validateAccountUsername } from '../../lib/accountUsername';
 import { useAccountUsernameAvailability } from '../../hooks/useAccountUsernameAvailability';
 import { verifyAdmin } from '../../lib/adminAuth';
+import {
+  readPersistedSupabaseSessionUser,
+  resolveAuthRedirect,
+  safePostAuthPath,
+} from '../../lib/authSession';
+import { supabaseAuthStorage } from '../../lib/volatileStorage';
 import { fetchMaintenanceSettings } from '../../lib/maintenance';
 import { getSignupsClosedMessage, isNewSignupAllowed } from '../../lib/aboutTeam';
 import { getAuthRedirectBanner } from '../../lib/feedbackBoard';
@@ -184,21 +190,6 @@ function friendlyLoginError(err: unknown): string {
   return 'Failed to sign in. Please check your email and password.';
 }
 
-function safePostAuthPath(value: string | null, fallback: string): string {
-  if (value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
-  return fallback;
-}
-
-function resolveAuthRedirect(redirectParam: string | null, isAdmin: boolean): string {
-  if (isAdmin) {
-    const isDashboardRedirect =
-      redirectParam === '/dashboard' || Boolean(redirectParam?.startsWith('/dashboard/'));
-    if (!redirectParam || isDashboardRedirect) return '/admin';
-    return safePostAuthPath(redirectParam, '/admin');
-  }
-  return safePostAuthPath(redirectParam, '/dashboard');
-}
-
 /** Authentic 51×31px Apple iOS spring toggle switch */
 const IosSpringSwitch: React.FC<{
   checked: boolean;
@@ -278,6 +269,27 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const redirectParam = searchParams.get('redirect');
   const safeRedirectTarget = safePostAuthPath(redirectParam, '');
   const redirectBanner = getAuthRedirectBanner(redirectParam);
+
+  useEffect(() => {
+    if (signupStep !== 1 || loading) return;
+    const active =
+      StorageService.getActiveUser() || readPersistedSupabaseSessionUser(supabaseAuthStorage);
+    if (!active?.id) return;
+    let cancelled = false;
+    void verifyAdmin(active.email, active.id)
+      .then((adminRoute) => {
+        if (cancelled) return;
+        navigate(resolveAuthRedirect(redirectParam, Boolean(adminRoute)), { replace: true });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          navigate(resolveAuthRedirect(redirectParam, false), { replace: true });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signupStep, loading, navigate, redirectParam]);
 
   const switchMode = (nextMode: AuthMode) => {
     if (nextMode === mode && signupStep === 1) return;
@@ -795,7 +807,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
             <div className="mt-6 flex items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => navigate(safeRedirectTarget || '/dashboard')}
+                onClick={() => navigate(safeRedirectTarget || '/dashboard/websites/new')}
                 className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#007AFF] transition-opacity hover:opacity-75"
               >
                 Skip for now

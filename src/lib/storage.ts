@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { mutate as mutateSWR } from 'swr';
 import { PlanTier, Profile, Product, LinkItem, AnalyticsEvent, AnalyticsSummary, Customer, Order, EventType, QueueEntry, QueueEntryStatus } from '../types';
 import { DEMO_PROFILE, DEMO_PRODUCTS, DEMO_LINKS, DEMO_ANALYTICS_EVENTS, DEMO_CUSTOMERS, DEMO_ORDERS } from '../data/demoData';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
@@ -366,6 +367,7 @@ export const StorageService = {
 
   logout() {
     this.setActiveUser(null);
+    void mutateSWR(() => true, undefined, { revalidate: false });
     if (isSupabaseConfigured && supabase) {
       supabase.auth.signOut().catch(() => {});
     }
@@ -392,20 +394,20 @@ export const StorageService = {
     const cleanUsername = username.toLowerCase().trim();
 
     if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('public_profiles')
-          .select('*')
-          .ilike('username', cleanUsername)
-          .maybeSingle();
+      const { data, error } = await supabase
+        .from('public_profiles')
+        .select('*')
+        .ilike('username', cleanUsername)
+        .maybeSingle();
 
-        if (!error && data) return data as Profile;
-      } catch (err) {
-        console.warn('Supabase fetch failed, falling back to local store:', err);
+      if (error) {
+        if (error.code === 'PGRST116') return null;
+        if (error instanceof Error) throw error;
+        throw new Error((error as { message?: string }).message || 'Failed to load profile');
       }
       // Never render a locally cached public profile in production when the
       // database is configured; the database is the source of truth.
-      return null;
+      return (data as Profile) || null;
     }
 
     try {
@@ -1358,17 +1360,16 @@ export const StorageService = {
   // --- PRODUCTS ---
   async getProducts(profileId: string): Promise<Product[]> {
     if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('products')
-          .select('*')
-          .eq('profile_id', profileId)
-          .order('sort_order', { ascending: true });
-        if (!error && data) return data as Product[];
-      } catch (err) {
-        console.warn('Supabase getProducts error:', err);
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('profile_id', profileId)
+        .order('sort_order', { ascending: true });
+      if (error) {
+        if (error instanceof Error) throw error;
+        throw new Error((error as { message?: string }).message || 'Failed to load products');
       }
-      return [];
+      return (data || []) as Product[];
     }
 
     const productsStr = volatileStorage.getItem(STORAGE_KEYS.PRODUCTS);
@@ -1793,15 +1794,16 @@ export const StorageService = {
     if (ids.length === 0) return [];
 
     if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('orders')
-          .select('*')
-          .in('profile_id', ids)
-          .order('created_at', { ascending: false });
-        if (!error && data) return dedupeSortOrdersDesc(data as Order[]);
-      } catch {}
-      return [];
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .in('profile_id', ids)
+        .order('created_at', { ascending: false });
+      if (error) {
+        if (error instanceof Error) throw error;
+        throw new Error((error as { message?: string }).message || 'Failed to load orders');
+      }
+      return dedupeSortOrdersDesc((data || []) as Order[]);
     }
 
     const str = volatileStorage.getItem(STORAGE_KEYS.ORDERS);

@@ -87,7 +87,8 @@ const WebsiteCard: React.FC<{
         `"${site.name}" is now live under your ${planDisplayName(currentPlan)} plan.`,
       );
       onChanged();
-    } catch {
+    } catch (err) {
+      console.error('[LinkOS:MyWebsitesPage.handleMakeActive]', err);
       iosToast.error('Could Not Switch Site', 'Please try again.');
     } finally {
       setSwapping(false);
@@ -104,7 +105,8 @@ const WebsiteCard: React.FC<{
       }
       iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
       onChanged();
-    } catch {
+    } catch (err) {
+      console.error('[LinkOS:MyWebsitesPage.handleConfirmDelete]', err);
       iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
     } finally {
       setDeleting(false);

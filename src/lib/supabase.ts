@@ -13,6 +13,7 @@ export const isSupabaseConfigured = clientEnv.isSupabaseConfigured;
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
+        flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
         storage: supabaseAuthStorage,

@@ -43,6 +43,7 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
+import { reportError } from '../../lib/reportError';
 
 /* ---------- types ---------- */
 
@@ -87,6 +88,10 @@ async function fetchStats(): Promise<AdminStats> {
       supabase.from('websites').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('total_amount'),
     ]);
+    const queryError = profilesRes.error || accountsRes.error || websitesRes.error || ordersRes.error;
+    if (queryError) {
+      throw queryError;
+    }
     const totalBusinesses = profilesRes.count ?? 0;
     const totalUsers = accountsRes.count ?? 0;
     const totalPages = websitesRes.count ?? 0;
@@ -107,22 +112,27 @@ async function fetchStats(): Promise<AdminStats> {
       planCounts,
       live: true,
     };
-  } catch {
-    return DEMO_STATS;
+  } catch (err) {
+    reportError('AdminDashboardPage.fetchStats', err);
+    throw err;
   }
 }
 
 async function fetchBusinesses(): Promise<BusinessRow[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('id, business_name, email, plan, is_published, is_suspended, created_at, avatar_url, logo_url')
       .order('created_at', { ascending: false })
       .limit(5);
+    if (error) {
+      throw error;
+    }
     return (data as BusinessRow[]) ?? [];
-  } catch {
-    return [];
+  } catch (err) {
+    reportError('AdminDashboardPage.fetchBusinesses', err);
+    throw err;
   }
 }
 
@@ -143,7 +153,9 @@ async function fetchSupportStats(): Promise<SupportStats> {
       .select('status, email, created_at', { count: 'exact' })
       .order('created_at', { ascending: false })
       .limit(500);
-    if (error) return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: false };
+    if (error) {
+      throw error;
+    }
     const rows = (data as { status: string | null; email: string | null; created_at: string }[]) ?? [];
     if (!count) return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: true };
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -154,8 +166,9 @@ async function fetchSupportStats(): Promise<SupportStats> {
       withContact: rows.filter((r) => Boolean(r.email)).length,
       live: true,
     };
-  } catch {
-    return { totalInquiries: 0, newThisWeek: 0, withContact: 0, live: false };
+  } catch (err) {
+    reportError('AdminDashboardPage.fetchSupportStats', err);
+    throw err;
   }
 }
 
@@ -290,16 +303,35 @@ const ChartTooltip: React.FC<any> = ({ active, payload, label }) => {
 export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
   useSupportModeActive();
-  const { data: stats } = useSWR<AdminStats>('admin-stats', fetchStats, { refreshInterval: 60_000 });
-  const { data: businesses } = useSWR<BusinessRow[]>('admin-businesses', fetchBusinesses, { refreshInterval: 60_000 });
+  const {
+    data: stats,
+    error: statsError,
+    mutate: mutateStats,
+  } = useSWR<AdminStats>('admin-stats', fetchStats, { refreshInterval: 60_000 });
+  const {
+    data: businesses,
+    error: businessesError,
+    mutate: mutateBusinesses,
+  } = useSWR<BusinessRow[]>('admin-businesses', fetchBusinesses, { refreshInterval: 60_000 });
   const role = getEffectiveRole(getCachedAdmin()?.role);
-  const { data: supportStats } = useSWR<SupportStats>(
+  const {
+    data: supportStats,
+    error: supportError,
+    mutate: mutateSupport,
+  } = useSWR<SupportStats>(
     role === 'support' ? 'admin-support-stats' : null,
     fetchSupportStats,
     { refreshInterval: 60_000 }
   );
   const [range, setRange] = useState<'7d' | '30d' | '90d'>('7d');
   const chartData = VIEWS_BY_RANGE[range];
+
+  const dashboardError = statsError || businessesError || supportError;
+  const retryDashboard = () => {
+    void mutateStats();
+    void mutateBusinesses();
+    if (role === 'support') void mutateSupport();
+  };
 
   const s = stats ?? DEMO_STATS;
   const sup = supportStats ?? DEMO_SUPPORT_STATS;
@@ -391,7 +423,32 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </ScrollReveal>
 
-      {/* Stat cards */}
+      {dashboardError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF3B30]/35 bg-[#FFF5F5] px-4 py-3 text-[13px] text-[#B42318]"
+        >
+          <div>
+            <span className="font-semibold">Live dashboard data failed to load.</span>{' '}
+            <span>
+              {dashboardError instanceof Error && dashboardError.message
+                ? dashboardError.message
+                : 'Please check your connection and try again.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={retryDashboard}
+            className="rounded-xl bg-[#FF3B30] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#e0332a] transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!dashboardError && (
+        <>
+          {/* Stat cards */}
       {role === 'support' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <ScrollReveal direction="down" distance={26} delay={0} amount={0.1} margin="0px 0px 0px 0px">
@@ -798,6 +855,8 @@ export const AdminDashboardPage: React.FC = () => {
         <p className="text-center text-[12px] text-[#6B7280]">
           Showing sample metrics — live data appears when business records exist.
         </p>
+      )}
+        </>
       )}
     </div>
   );

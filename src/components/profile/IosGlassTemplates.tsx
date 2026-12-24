@@ -45,7 +45,7 @@ import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { toSafeHref, toSafeMapsUrl } from '../../lib/safeUrl';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
-import { SiteFooter } from './TemplateSite';
+import { SiteFooter } from './TemplatePrimitives';
 
 export interface IosGlassLayoutProps {
   profile: Profile;
@@ -1923,7 +1923,7 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   <GlassImg
                     src={profile.cover_url}
                     alt={profile.business_name}
-                    fallback="/images/cards/estate.png"
+                    fallback="/images/cards/estate.webp"
                     className="h-full w-full object-cover"
                   />
                   <div className="ios-glass-photo-scrim absolute inset-0" />
@@ -2043,7 +2043,7 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
                         <GlassImg
                           src={item.image_url}
                           alt={item.name}
-                          fallback="/images/cards/estate.png"
+                          fallback="/images/cards/estate.webp"
                           className="h-full w-full object-cover"
                         />
                       </button>
@@ -2308,7 +2308,7 @@ export const IosEstateGlassLayout: React.FC<IosGlassLayoutProps> = ({
               links={links}
               reviews={reviews}
               onShare={onShare}
-              fallbackImg="/images/cards/estate.png"
+              fallbackImg="/images/cards/estate.webp"
               reviewsHeading="Homeowner Testimonials"
               hoursHeading="Experience Center & Hours"
               galleryHeading="Architectural Showcase"
@@ -2354,25 +2354,25 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
   const caseStudies = useMemo(() => {
     const gallery = profile.gallery?.length
       ? profile.gallery
-      : ['/images/cards/office.png', '/images/cards/techmart.png', '/images/cards/portfolio.png'];
+      : ['/images/cards/office.webp', '/images/cards/techmart.webp', '/images/cards/portfolio.webp'];
     return [
       {
         num: '01',
         title: 'FinFlow Mobile Banking Redesign',
         outcome: '+148% onboarding completion in 60 days',
-        image: gallery[0] || '/images/cards/office.png',
+        image: gallery[0] || '/images/cards/office.webp',
       },
       {
         num: '02',
         title: 'Kova Commerce Design System',
         outcome: '3.2x faster feature shipping across 4 teams',
-        image: gallery[1] || '/images/cards/techmart.png',
+        image: gallery[1] || '/images/cards/techmart.webp',
       },
       {
         num: '03',
         title: 'Northstar AI Analytics Platform',
         outcome: '42,000+ active monthly teams launched',
-        image: gallery[2] || '/images/cards/portfolio.png',
+        image: gallery[2] || '/images/cards/portfolio.webp',
       },
     ];
   }, [profile.gallery]);
@@ -2439,7 +2439,7 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
                   <GlassImg
                     src={profile.cover_url}
                     alt={profile.business_name}
-                    fallback="/images/cards/office.png"
+                    fallback="/images/cards/office.webp"
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-[#0A1830]/72" />
@@ -2595,7 +2595,7 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
                       <GlassImg
                         src={study.image}
                         alt={study.title}
-                        fallback="/images/cards/office.png"
+                        fallback="/images/cards/office.webp"
                         className="h-28 w-full shrink-0 rounded-[14px] object-cover sm:h-20 sm:w-28"
                       />
                       <div className="min-w-0 flex-1">
@@ -2753,7 +2753,7 @@ export const IosStudioGlassLayout: React.FC<IosGlassLayoutProps> = ({
               links={links}
               reviews={reviews}
               onShare={onShare}
-              fallbackImg="/images/cards/office.png"
+              fallbackImg="/images/cards/office.webp"
               reviewsHeading="Founder Reviews"
               hoursHeading="Studio Hours & Contact"
               galleryHeading="Studio Workspace & Shots"

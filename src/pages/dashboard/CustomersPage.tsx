@@ -16,6 +16,7 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../../components/common/Skeleton';
 import { iosToast } from '../../lib/iosToastStore';
+import { reportError } from '../../lib/reportError';
 
 export const CustomersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -51,6 +52,8 @@ export const CustomersPage: React.FC = () => {
         StorageService.getOrdersForTargets(targetIds),
       ]);
       setCustomers(mergeCustomersWithOrders(c, o));
+    } catch (err) {
+      reportError('CustomersPage.loadCustomers', err);
     } finally {
       setLoading(false);
     }
@@ -249,8 +252,17 @@ export const CustomersPage: React.FC = () => {
 
       {/* Add Contact Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]">
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsAddModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add Customer Contact"
+            className="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA] mb-4">
               <div className="flex items-center gap-2.5">
                 <IosIcon icon={Users} color="teal" size="row" />
@@ -261,7 +273,8 @@ export const CustomersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg"
+                aria-label="Close modal"
+                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <X className="w-5 h-5" />
               </button>

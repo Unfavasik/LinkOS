@@ -155,7 +155,7 @@ export const IOS_CLINIC_PRODUCTS: Product[] = [
   {
     id: 'ios_clinic_2', profile_id: 'preview_ios-clinic-glass', name: 'Ultrasonic Dental Cleaning & Polish',
     description: 'Painless scaling, stain removal, and enamel health scan', price: 1499, offer_price: 1199, currency: '₹',
-    image_url: '/images/cards/spa.png', category: 'Dental',
+    image_url: '/images/cards/spa.webp', category: 'Dental',
     available: true, featured: false, sort_order: 2,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -169,7 +169,7 @@ export const IOS_CLINIC_PRODUCTS: Product[] = [
   {
     id: 'ios_clinic_4', profile_id: 'preview_ios-clinic-glass', name: 'Pediatric Wellness & Vaccination',
     description: 'Gentle child growth review & immunization schedule consult', price: 750, currency: '₹',
-    image_url: '/images/cards/spa.png', category: 'Consultation',
+    image_url: '/images/cards/spa.webp', category: 'Consultation',
     available: true, featured: false, sort_order: 4,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -191,7 +191,7 @@ export const IOS_BOUTIQUE_PRODUCTS: Product[] = [
   {
     id: 'ios_boutique_2', profile_id: 'preview_ios-boutique-glass', name: 'Vermeil Signet Pendant',
     description: '18k gold vermeil over recycled sterling silver, waterproof finish', price: 2890, currency: '₹',
-    image_url: '/images/cards/jewel.png', category: 'Jewelry',
+    image_url: '/images/cards/jewel.webp', category: 'Jewelry',
     available: true, featured: false, sort_order: 2,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -205,7 +205,7 @@ export const IOS_BOUTIQUE_PRODUCTS: Product[] = [
   {
     id: 'ios_boutique_4', profile_id: 'preview_ios-boutique-glass', name: 'Silk Evening Slip Dress',
     description: 'Bias-cut mulberry silk in champagne ivory, tailored drape', price: 4800, currency: '₹',
-    image_url: '/images/cards/wedding.png', category: 'Apparel',
+    image_url: '/images/cards/wedding.webp', category: 'Apparel',
     available: true, featured: false, sort_order: 4,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -220,21 +220,21 @@ export const IOS_ESTATE_PRODUCTS: Product[] = [
   {
     id: 'ios_estate_1', profile_id: 'preview_ios-estate-glass', name: 'Skyline Terrace 4BHK Penthouse',
     description: '3,450 sq.ft · Private plunge deck · Panoramic lake view · Ready to move', price: 24500000, currency: '₹',
-    image_url: '/images/cards/estate.png', category: 'Villas',
+    image_url: '/images/cards/estate.webp', category: 'Villas',
     available: true, featured: true, sort_order: 1,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_estate_2', profile_id: 'preview_ios-estate-glass', name: 'The Glass Pavilion 3BHK Suite',
     description: '2,180 sq.ft · Floor-to-ceiling glazing · Smart home automation', price: 13800000, currency: '₹',
-    image_url: '/images/cards/office.png', category: 'Apartments',
+    image_url: '/images/cards/office.webp', category: 'Apartments',
     available: true, featured: false, sort_order: 2,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_estate_3', profile_id: 'preview_ios-estate-glass', name: 'Parkview Grade-A Commercial Loft',
     description: '1,900 sq.ft · Corner frontage · 4 reserved EV bays · High yield', price: 16500000, currency: '₹',
-    image_url: '/images/cards/estate.png', category: 'Commercial',
+    image_url: '/images/cards/estate.webp', category: 'Commercial',
     available: true, featured: false, sort_order: 3,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -249,28 +249,28 @@ export const IOS_STUDIO_PRODUCTS: Product[] = [
   {
     id: 'ios_studio_1', profile_id: 'preview_ios-studio-glass', name: 'Flagship Brand & Web Experience',
     description: 'Custom design system, high-converting marketing site & CMS in 3 weeks', price: 75000, offer_price: 64000, currency: '₹',
-    image_url: '/images/cards/office.png', category: 'Web & Brand',
+    image_url: '/images/cards/office.webp', category: 'Web & Brand',
     available: true, featured: true, sort_order: 1,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_studio_2', profile_id: 'preview_ios-studio-glass', name: 'iOS & Web Product MVP Sprint',
     description: 'End-to-end UX prototypes, React/TypeScript build & cloud deployment', price: 145000, currency: '₹',
-    image_url: '/images/cards/techmart.png', category: 'Product',
+    image_url: '/images/cards/techmart.webp', category: 'Product',
     available: true, featured: false, sort_order: 2,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_studio_3', profile_id: 'preview_ios-studio-glass', name: 'Design System & UI Audit',
     description: 'Component architecture, accessibility pass & conversion teardown', price: 38000, currency: '₹',
-    image_url: '/images/cards/portfolio.png', category: 'Design',
+    image_url: '/images/cards/portfolio.webp', category: 'Design',
     available: true, featured: false, sort_order: 3,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_studio_4', profile_id: 'preview_ios-studio-glass', name: 'Monthly Growth & Engineering Retainer',
     description: 'Dedicated senior designer + engineer shipping weekly iterations', price: 95000, currency: '₹',
-    image_url: '/images/cards/office.png', category: 'Retainer',
+    image_url: '/images/cards/office.webp', category: 'Retainer',
     available: true, featured: false, sort_order: 4,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -292,14 +292,14 @@ export const IOS_FITNESS_PRODUCTS: Product[] = [
   {
     id: 'ios_fitness_2', profile_id: 'preview_ios-fitness-glass', name: '1-on-1 Personal Coaching (12 Sessions)',
     description: 'Custom hypertrophy/fat-loss program, nutrition guide & InBody scans', price: 11999, currency: '₹',
-    image_url: '/images/cards/sprint.png', category: 'Coaching',
+    image_url: '/images/cards/sprint.webp', category: 'Coaching',
     available: true, featured: false, sort_order: 2,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'ios_fitness_3', profile_id: 'preview_ios-fitness-glass', name: 'Yoga & Mobility Unlimited',
     description: 'Daily Vinyasa, Pilates core & guided breathwork recovery sessions', price: 2499, currency: '₹',
-    image_url: '/images/cards/yoga.png', category: 'Wellness',
+    image_url: '/images/cards/yoga.webp', category: 'Wellness',
     available: true, featured: false, sort_order: 3,
     created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z',
   },
@@ -527,7 +527,7 @@ export function buildTemplatePreviewData(
           { days: 'Mon – Sat', hours: '8:30 AM – 8:30 PM' },
           { days: 'Sunday', hours: '9:30 AM – 2:00 PM' },
         ],
-        gallery: ['/images/cards/clinic.webp', '/images/cards/spa.png'],
+        gallery: ['/images/cards/clinic.webp', '/images/cards/spa.webp'],
         service_tags: ['Board-Certified Doctors', 'Same-Day Lab Reports', 'Painless Dental Suite', 'Digital Prescriptions', 'Pediatric Friendly', 'Cashless & UPI'],
       };
     }
@@ -537,8 +537,8 @@ export function buildTemplatePreviewData(
         ...base,
         business_name: 'Lumière Glass Boutique',
         category: 'Curated Fashion & Fine Jewelry',
-        logo_url: '/images/cards/jewel.png',
-        avatar_url: '/images/cards/jewel.png',
+        logo_url: '/images/cards/jewel.webp',
+        avatar_url: '/images/cards/jewel.webp',
         cover_url: '/images/cards/retail.webp',
         bio: 'Small-batch linen tailoring, waterproof gold vermeil jewelry, and structured leather goods with express local courier delivery.',
         description: 'Seasonal wardrobe essentials & handcrafted fine accessories.',
@@ -554,7 +554,7 @@ export function buildTemplatePreviewData(
           { days: 'Tue – Sun', hours: '11:00 AM – 9:00 PM' },
           { days: 'Monday', hours: 'Online Concierge Only' },
         ],
-        gallery: ['/images/cards/retail.webp', '/images/collage/clothing.webp', '/images/cards/jewel.png', '/images/cards/wedding.png'],
+        gallery: ['/images/cards/retail.webp', '/images/collage/clothing.webp', '/images/cards/jewel.webp', '/images/cards/wedding.webp'],
         service_tags: ['Same-Day Local Dispatch', 'Complimentary Gift Wrap', 'Easy 7-Day Exchanges', 'Personal WhatsApp Styling'],
       };
     }
@@ -564,9 +564,9 @@ export function buildTemplatePreviewData(
         ...base,
         business_name: 'Horizon Glass Residences',
         category: 'Luxury Real Estate Advisory',
-        logo_url: '/images/cards/estate.png',
-        avatar_url: '/images/cards/estate.png',
-        cover_url: '/images/cards/estate.png',
+        logo_url: '/images/cards/estate.webp',
+        avatar_url: '/images/cards/estate.webp',
+        cover_url: '/images/cards/estate.webp',
         bio: 'Private advisory for RERA-verified penthouses, sunlit villas, and Grade-A commercial spaces with transparent bank-loan coordination.',
         description: 'Architectural homes & verified commercial investments.',
         stats: { rating: 4.9, customers: '380+', years: '11+' },
@@ -580,7 +580,7 @@ export function buildTemplatePreviewData(
         business_hours: [
           { days: 'Mon – Sun', hours: '10:00 AM – 7:30 PM' },
         ],
-        gallery: ['/images/cards/estate.png', '/images/cards/office.png'],
+        gallery: ['/images/cards/estate.webp', '/images/cards/office.webp'],
         service_tags: ['100% RERA Verified', 'Direct Builder Pricing', 'Home Loan Assistance', 'Private Chauffeur Tours'],
       };
     }
@@ -590,9 +590,9 @@ export function buildTemplatePreviewData(
         ...base,
         business_name: 'Apex Glass Digital Studio',
         category: 'Product Design & Engineering',
-        logo_url: '/images/cards/portfolio.png',
-        avatar_url: '/images/cards/portfolio.png',
-        cover_url: '/images/cards/office.png',
+        logo_url: '/images/cards/portfolio.webp',
+        avatar_url: '/images/cards/portfolio.webp',
+        cover_url: '/images/cards/office.webp',
         bio: 'Senior design and engineering partners crafting flagship web apps, Apple-grade interfaces, and high-converting digital brands.',
         description: 'Design systems, web platforms & mobile products built to convert.',
         stats: { rating: 4.9, customers: '64+', years: '7+' },
@@ -607,7 +607,7 @@ export function buildTemplatePreviewData(
           { days: 'Mon – Fri', hours: '10:00 AM – 7:00 PM' },
           { days: 'Sat – Sun', hours: 'Async Slack & WhatsApp' },
         ],
-        gallery: ['/images/cards/office.png', '/images/cards/techmart.png', '/images/cards/portfolio.png'],
+        gallery: ['/images/cards/office.webp', '/images/cards/techmart.webp', '/images/cards/portfolio.webp'],
         service_tags: ['Fixed-Scope Sprints', 'Senior Designers Only', 'Production TypeScript', 'Conversion Focused'],
       };
     }
@@ -634,7 +634,7 @@ export function buildTemplatePreviewData(
           { days: 'Mon – Sat', hours: '5:30 AM – 10:30 PM' },
           { days: 'Sunday', hours: '7:00 AM – 8:00 PM' },
         ],
-        gallery: ['/images/cards/gym.webp', '/images/cards/yoga.png', '/images/cards/sprint.png', '/images/collage/gym.webp'],
+        gallery: ['/images/cards/gym.webp', '/images/cards/yoga.webp', '/images/cards/sprint.webp', '/images/collage/gym.webp'],
         service_tags: ['Certified Coaches', 'InBody 3D Scans', 'Infrared Sauna', 'Free 3-Day Trial Pass'],
       };
     }
@@ -662,7 +662,7 @@ export function buildTemplatePreviewData(
           { days: 'Mon – Sat', hours: '10:30 AM – 9:30 PM' },
           { days: 'Sunday', hours: '11:30 AM – 8:30 PM' },
         ],
-        gallery: ['/images/collage/clothing.webp', '/images/cards/retail.webp', '/images/cards/wedding.png', '/images/cards/jewel.png'],
+        gallery: ['/images/collage/clothing.webp', '/images/cards/retail.webp', '/images/cards/wedding.webp', '/images/cards/jewel.webp'],
         service_tags: ['100% Breathable Natural Fabrics', 'Express Same-Day Local Dispatch', '7-Day Easy Size Exchange', 'Custom Tailoring on Request', 'Cash on Delivery & UPI', 'Complimentary Gift Wrap'],
       };
     }

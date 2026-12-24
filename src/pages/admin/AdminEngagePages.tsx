@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
-import { QRCodeCanvas } from 'qrcode.react';
+import QRCode from 'qrcode';
 import {
   Star,
   QrCode,
@@ -248,6 +248,26 @@ async function fetchQrBiz(): Promise<QrBiz[]> {
   return (data ?? []) as QrBiz[];
 }
 
+const QrCanvas: React.FC<{ value: string; size?: number; 'aria-label'?: string }> = ({
+  value,
+  size = 128,
+  'aria-label': ariaLabel,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !value) return;
+    void QRCode.toCanvas(canvas, value, {
+      width: size,
+      margin: 0,
+      color: { dark: '#1C1C1E', light: '#FFFFFF' },
+    });
+  }, [value, size]);
+
+  return <canvas ref={canvasRef} width={size} height={size} aria-label={ariaLabel} />;
+};
+
 export const AdminQrCodesPage: React.FC = () => {
   const { data: bizList, error } = useSWR('admin-qr-biz', fetchQrBiz);
 
@@ -301,7 +321,7 @@ export const AdminQrCodesPage: React.FC = () => {
                   {b.username ? (
                     <>
                       <div className="p-2.5 bg-white border border-[#E5E5EA] rounded-xl">
-                        <QRCodeCanvas value={url} size={128} includeMargin={false} aria-label={`QR code for ${b.business_name}`} />
+                        <QrCanvas value={url} size={128} aria-label={`QR code for ${b.business_name}`} />
                       </div>
                       <div className="mt-3 flex items-center gap-2">
                         <button

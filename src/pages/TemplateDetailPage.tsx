@@ -10,7 +10,6 @@ import {
   Tablet,
   Monitor,
   ArrowRight,
-  Star,
   ShieldCheck,
   Wand2,
   Palette,
@@ -19,7 +18,6 @@ import {
   RefreshCw,
   Maximize2,
   Rocket,
-  Crown,
 } from 'lucide-react';
 import { TEMPLATES, getTemplateById, PageTemplate } from '../data/templates';
 import { coverFor } from '../data/templateCovers';

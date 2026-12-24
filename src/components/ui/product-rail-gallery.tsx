@@ -1075,7 +1075,7 @@ export const ClothingRailHero = React.forwardRef<HTMLElement, ClothingRailHeroPr
                     onClick={() => handleSelectGarment(idx)}
                     aria-label={`${item.name}${item.tag ? ` (${item.tag})` : ""}`}
                     aria-pressed={isSelected}
-                    className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
+                    className="group relative block h-full w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                     style={{
                       transform: isBack && isSelected ? "scaleX(-1)" : undefined,
                     }}

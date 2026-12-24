@@ -66,7 +66,7 @@ export function templateContentSnapshot(
 ): Profile {
   const p = profile ?? null;
   return {
-    id: '',
+    id: p?.id ?? '',
     user_id: p?.id ?? '',
     business_name: name || p?.business_name || '',
     username: '',
@@ -284,7 +284,12 @@ async function fetchLiveWebsiteBySlugFromView(clean: string): Promise<WebsiteRec
     .ilike('slug', clean)
     .eq('status', 'live')
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) {
+    if (error.code === 'PGRST116') return null;
+    if (error instanceof Error) throw error;
+    throw new Error((error as { message?: string }).message || 'Failed to load website');
+  }
+  if (!data) return null;
   return toRecord(data);
 }
 
@@ -300,8 +305,20 @@ export async function fetchLiveWebsiteBySlug(slug: string): Promise<WebsiteRecor
       const resolved = parseResolvedPublicSlugPayload(data, clean);
       return resolved?.kind === 'website' ? resolved.website : null;
     }
-  } catch {
-    // Fallback to direct view lookup if RPC is not deployed yet
+    const isMissingRpc =
+      error.code === 'PGRST202' ||
+      error.code === '42883' ||
+      (typeof error.message === 'string' && error.message.includes('Could not find the function'));
+    if (!isMissingRpc) {
+      if (error instanceof Error) throw error;
+      throw new Error((error as { message?: string }).message || 'Failed to load website');
+    }
+  } catch (err) {
+    // Only fall back when RPC is not deployed yet; rethrow network/Supabase errors
+    const code = (err as { code?: string } | null)?.code;
+    const msg = err instanceof Error ? err.message : '';
+    const isMissingRpc = code === 'PGRST202' || code === '42883' || msg.includes('Could not find the function');
+    if (!isMissingRpc) throw err;
   }
   return fetchLiveWebsiteBySlugFromView(clean);
 }
@@ -326,15 +343,19 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
   if (!isValidPublicSlug(clean)) return null;
 
   if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
-        p_slug: clean,
-      });
-      if (!error) {
-        return parseResolvedPublicSlugPayload(data, clean);
-      }
-    } catch {
-      // Fallback to direct view lookups if RPC is not deployed yet
+    const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
+      p_slug: clean,
+    });
+    if (!error) {
+      return parseResolvedPublicSlugPayload(data, clean);
+    }
+    const isMissingRpc =
+      error.code === 'PGRST202' ||
+      error.code === '42883' ||
+      (typeof error.message === 'string' && error.message.includes('Could not find the function'));
+    if (!isMissingRpc) {
+      if (error instanceof Error) throw error;
+      throw new Error((error as { message?: string }).message || 'Failed to resolve public slug');
     }
   }
 

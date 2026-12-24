@@ -20,6 +20,7 @@ import {
   sanitizeProfileForPlan,
   usePlanEntitlements,
 } from '../lib/planLimits';
+import { reportError } from '../lib/reportError';
 
 export const PublicProfilePage: React.FC = () => {
   const { username = 'anant' } = useParams<{ username: string }>();
@@ -32,6 +33,8 @@ export const PublicProfilePage: React.FC = () => {
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const activeUser = useActiveUser();
@@ -98,7 +101,7 @@ export const PublicProfilePage: React.FC = () => {
           const siteProf = {
             ...site.content,
             id: site.id,
-            owner_profile_id: site.content?.id || site.id,
+            owner_profile_id: site.content?.id || site.content?.user_id || site.id,
             username: site.slug,
           } as Profile & { products?: Product[] };
           setProfile(siteProf);
@@ -163,21 +166,60 @@ export const PublicProfilePage: React.FC = () => {
           }).catch(() => {});
         }
       } catch (err) {
-        console.error('Error loading public profile:', err);
+        const msg = reportError('PublicProfilePage.loadData', err);
+        if (isMounted) setFetchError(msg || 'Could not load this page. Please check your connection and try again.');
       } finally {
         if (isMounted) setLoading(false);
       }
     }
 
+    setFetchError(null);
+    setLoading(true);
     loadData();
 
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug, activeUser?.id]);
+  }, [cleanSlug, activeUser?.id, reloadNonce]);
 
   if (loading) {
     return <SkeletonPublicSite />;
+  }
+
+  if (fetchError && !effectiveProfile) {
+    return (
+      <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col items-center justify-center p-5">
+        <div role="alert" className="w-full max-w-md rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+          <div className="flex justify-center">
+            <IosIcon icon={QrIcon} color="gray" size="feature" />
+          </div>
+          <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#FF3B30]">
+            Connection Error
+          </p>
+          <h1 className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
+            Unable to load page
+          </h1>
+          <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words">
+            {fetchError}
+          </p>
+          <div className="mt-6 flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-5 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              Try Again
+            </button>
+            <Link
+              to="/"
+              className="flex h-11 items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] px-5 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            >
+              Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!effectiveProfile) {

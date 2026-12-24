@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Pencil, ExternalLink, Loader2 } from 'lucide-react';
+import { X, Pencil, ExternalLink } from 'lucide-react';
 import { fetchWebsite, type WebsiteRecord } from '../../lib/websites';
 import { pickResolvedProducts } from '../../lib/publicResolution';
 import { StorageService } from '../../lib/storage';

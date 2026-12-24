@@ -78,6 +78,7 @@ interface TemplateApplyWizardProps {
 }
 
 interface ProductDraft {
+  id?: string;
   name: string;
   price: string;
   offerPrice: string;
@@ -182,7 +183,7 @@ const SALON_DEMO_SOCIAL: SocialDraft[] = [
 const CLOTHING_DEMO_GALLERY = [
   '/images/collage/clothing.webp',
   '/images/cards/retail.webp',
-  '/images/cards/portfolio.png',
+  '/images/cards/portfolio.webp',
 ];
 
 const CLOTHING_DEMO_PRODUCTS: ProductDraft[] = [
@@ -440,6 +441,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
       if (cancelled || items.length === 0) return;
       setProductDrafts(
         items.map((p) => ({
+          id: p.id,
           name: p.name,
           price: String(p.price ?? ''),
           offerPrice: p.discount_pct && p.price ? String(Math.round(p.price * (1 - p.discount_pct / 100))) : '',
@@ -692,10 +694,13 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     setPublishError(null);
     try {
       const now = new Date().toISOString();
+      const resolvedExistingProfile =
+        existingProfile || (await StorageService.getCurrentUserProfile().catch(() => null));
+      const activeUser = StorageService.getActiveUser();
       const profile: Profile = {
-        ...(existingProfile || {
-          id: `profile_${Date.now()}`,
-          user_id: `user_${Date.now()}`,
+        ...(resolvedExistingProfile || {
+          id: '',
+          user_id: activeUser?.id || '',
           logo_url: '',
           plan: 'free' as const,
           created_at: now,
@@ -838,12 +843,22 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
       const saved = await StorageService.saveProfile(profile);
 
+      const existingProducts = await StorageService.getProducts(saved.id).catch(() => []);
+      const keptIds = new Set(
+        validDrafts.map((d) => d.id).filter((id): id is string => Boolean(id)),
+      );
+      for (const oldProd of existingProducts) {
+        if (!keptIds.has(oldProd.id)) {
+          await StorageService.deleteProduct(oldProd.id);
+        }
+      }
+
       for (let i = 0; i < validDrafts.length; i++) {
         const draft = validDrafts[i];
         const price = Number(draft.price) || 0;
         const offer = Number(draft.offerPrice) || 0;
         const product: Product = {
-          id: `prod_${Date.now()}_${i}`,
+          id: draft.id || `prod_${Date.now()}_${i}`,
           profile_id: saved.id,
           name: draft.name.trim(),
           description: draft.description.trim(),
@@ -970,6 +985,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         onClick={onClose}
       >
         <div
+          role="dialog"
+          aria-modal="true"
           className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] relative"
           onClick={(e) => e.stopPropagation()}
         >
@@ -1090,6 +1107,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         onClick={onClose}
       >
         <div
+          role="dialog"
+          aria-modal="true"
           className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-lg p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] relative"
           onClick={(e) => e.stopPropagation()}
         >
@@ -1131,7 +1150,11 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
       websiteMode && createdSite ? `/${createdSite.slug}` : `/${publishedProfile.username}`;
     return createPortal(
       <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
-        <div className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
+        >
           <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-4 sm:hidden" />
           <div className="w-14 h-14 rounded-full bg-[#34C759]/12 border border-[#34C759]/25 flex items-center justify-center mx-auto">
             <Check className="w-7 h-7 text-[#34C759]" strokeWidth={2.5} />
@@ -1218,6 +1241,8 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
         className="fixed bottom-4 left-1/2 z-[140] w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-[#E5E5EA] bg-white/95 backdrop-blur-xl p-3 shadow-xl"
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-2xl h-[94dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >

@@ -94,7 +94,7 @@ const EditorCollage = () => (
     <div className="absolute -right-10 top-16 z-10 w-44 rounded-xl border border-[#E5E5EA] bg-white p-3">
       <p className="text-[11px] font-semibold text-[#1C1C1E]">Change Image</p>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
-        {['/images/cards/office.png', '/images/cards/portfolio.png', '/images/cafe/cover.webp'].map((src, i) => (
+        {['/images/cards/office.webp', '/images/cards/portfolio.webp', '/images/cafe/cover.webp'].map((src, i) => (
           <img key={i} src={src} alt="" className="h-9 w-full rounded-md object-cover" />
         ))}
       </div>

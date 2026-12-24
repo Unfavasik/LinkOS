@@ -19,12 +19,14 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../../components/common/Skeleton';
 import { iosToast } from '../../lib/iosToastStore';
+import { reportError } from '../../lib/reportError';
 
 export const OrdersPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
   const { data: websites = [], isLoading: websitesLoading } = useSWR('my-websites', fetchMyWebsites);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled'>('all');
   const [siteFilter, setSiteFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,9 +44,13 @@ export const OrdersPage: React.FC = () => {
       return;
     }
     setLoading(true);
+    setError(null);
     try {
       const o = await StorageService.getOrdersForTargets(targetIds);
       setOrders(o);
+    } catch (err) {
+      const msg = reportError('OrdersPage.loadOrders', err);
+      setError(msg || 'Could not load orders. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -176,6 +182,19 @@ export const OrdersPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
           {loading ? (
             <SkeletonListRows rows={5} />
+          ) : error ? (
+            <div role="alert" className="p-8 text-center">
+              <p className="text-[15px] font-semibold text-[#111827]">Could not load orders</p>
+              <p className="mt-1 text-[13px] text-[#6B7280]">{error}</p>
+              <button
+                type="button"
+                onClick={() => void loadOrders()}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Retry
+              </button>
+            </div>
           ) : filteredOrders.length > 0 ? (
             <div className="divide-y divide-[#E5E5EA]">
               {filteredOrders.map((order) => {
@@ -341,6 +360,9 @@ export const OrdersPage: React.FC = () => {
           onClick={() => setPhotoPreview(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Customer photo preview"
             className="bg-white rounded-2xl overflow-hidden max-w-sm w-full shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -352,7 +374,8 @@ export const OrdersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPhotoPreview(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280]"
+                aria-label="Close photo preview"
+                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <X className="w-4 h-4" />
               </button>

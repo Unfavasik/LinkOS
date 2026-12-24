@@ -154,16 +154,19 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
   };
 
   const handleToggleAccountSuspension = async () => {
-    if (!supabase || !business.id) return;
+    if (!supabase || !business.user_id) return;
     setBusyAction('account');
     setErrorMsg(null);
     setStatusNote(null);
     try {
       const nextSuspended = !accountSuspended;
+      const profileFilterCol = business.id ? 'id' : 'user_id';
+      const profileFilterVal = business.id || business.user_id;
+
       const { error: profileError } = await supabase
         .from('profiles')
         .update({ is_suspended: nextSuspended })
-        .eq('id', business.id);
+        .eq(profileFilterCol, profileFilterVal);
       if (profileError) throw profileError;
 
       if (websites.length > 0) {
@@ -171,7 +174,13 @@ export const AdminSuspendDrawer: React.FC<AdminSuspendDrawerProps> = ({
           .from('websites')
           .update({ is_suspended: nextSuspended })
           .eq('owner_id', business.user_id);
-        if (sitesError) throw sitesError;
+        if (sitesError) {
+          await supabase
+            .from('profiles')
+            .update({ is_suspended: !nextSuspended })
+            .eq(profileFilterCol, profileFilterVal);
+          throw sitesError;
+        }
       }
 
       await onUpdated();

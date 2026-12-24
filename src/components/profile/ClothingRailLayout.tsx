@@ -39,7 +39,7 @@ import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { IosIcon } from '../common/IosIcon';
 import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
-import { ShareCard, SiteFooter } from './TemplateSite';
+import { ShareCard, SiteFooter } from './TemplatePrimitives';
 
 export interface ClothingRailLayoutProps {
   profile: Profile;
@@ -64,8 +64,8 @@ interface OrderConfirmation {
 const DEFAULT_LOOKBOOK = [
   '/images/collage/clothing.webp',
   '/images/cards/retail.webp',
-  '/images/cards/wedding.png',
-  '/images/cards/jewel.png',
+  '/images/cards/wedding.webp',
+  '/images/cards/jewel.webp',
 ];
 
 const DEFAULT_PERKS = [

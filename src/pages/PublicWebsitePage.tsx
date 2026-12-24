@@ -19,6 +19,7 @@ import { ShareModal } from '../components/profile/ShareModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon } from '../components/common/IosIcon';
 import { getProfileThemeVars, DARK_MODE_VARS } from '../lib/theme';
+import { reportError } from '../lib/reportError';
 import { DEMO_REVIEWS } from '../data/demoData';
 import {
   sanitizeProductForPlan,
@@ -37,6 +38,8 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [reviews] = useState<Review[]>(DEMO_REVIEWS);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [isSuspended, setIsSuspended] = useState(false);
   const [isPlanPaused, setIsPlanPaused] = useState(false);
   const [isPlanPausedOwner, setIsPlanPausedOwner] = useState(false);
@@ -86,84 +89,120 @@ export const PublicWebsitePage: React.FC<{ customDomain?: string }> = ({ customD
     let isMounted = true;
     (async () => {
       setLoading(true);
+      setFetchError(null);
       setProfile(null);
       setProducts([]);
       setLinks([]);
       setIsSuspended(false);
       setIsPlanPaused(false);
       setIsPlanPausedOwner(false);
-      if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
-        if (isMounted) setLoading(false);
-        return;
-      }
-      const resolution = normalizedDomain
-        ? await resolvePublicCustomDomain(normalizedDomain)
-        : await resolvePublicSlug(cleanSlug);
-      if (!isMounted) return;
-      if (resolution?.kind === 'suspended') {
-        setIsSuspended(true);
-        setLoading(false);
-        return;
-      }
-      if (resolution?.kind === 'plan_paused') {
-        setIsPlanPaused(true);
-        const ownerId = (resolution as { owner_id?: string | null; user_id?: string | null }).owner_id
-          ?? (resolution as { user_id?: string | null }).user_id
-          ?? null;
-        if (activeUser?.id && ownerId) {
-          setIsPlanPausedOwner(activeUser.id === ownerId);
-        } else if (activeUser?.id && cleanSlug) {
-          const mine = await fetchMyWebsites().catch(() => []);
-          if (isMounted) {
-            setIsPlanPausedOwner(
-              mine.some((site) => normalizePublicSlug(site.slug) === cleanSlug && Boolean(site.plan_paused)),
-            );
+      try {
+        if (!normalizedDomain && !isValidPublicSlug(cleanSlug)) {
+          return;
+        }
+        const resolution = normalizedDomain
+          ? await resolvePublicCustomDomain(normalizedDomain)
+          : await resolvePublicSlug(cleanSlug);
+        if (!isMounted) return;
+        if (resolution?.kind === 'suspended') {
+          setIsSuspended(true);
+          return;
+        }
+        if (resolution?.kind === 'plan_paused') {
+          setIsPlanPaused(true);
+          const ownerId = (resolution as { owner_id?: string | null; user_id?: string | null }).owner_id
+            ?? (resolution as { user_id?: string | null }).user_id
+            ?? null;
+          if (activeUser?.id && ownerId) {
+            setIsPlanPausedOwner(activeUser.id === ownerId);
+          } else if (activeUser?.id && cleanSlug) {
+            const mine = await fetchMyWebsites().catch(() => []);
+            if (isMounted) {
+              setIsPlanPausedOwner(
+                mine.some((site) => normalizePublicSlug(site.slug) === cleanSlug && Boolean(site.plan_paused)),
+              );
+            }
           }
+          return;
         }
-        if (isMounted) setLoading(false);
-        return;
-      }
-      const site = resolution?.kind === 'website' ? resolution.website : null;
-      if (site) {
-        const prof = {
-          ...site.content,
-          id: site.id,
-          owner_profile_id: site.content?.id || site.id,
-          username: site.slug,
-        } as Profile & {
-          products?: Product[];
-        };
-        setProfile(prof);
-        const [fetchedProds, fetchedLinks] = await Promise.all([
-          StorageService.getProducts(site.id).catch(() => []),
-          StorageService.getLinks(site.id).catch(() => []),
-        ]);
-        const ownerProds =
-          fetchedProds.length === 0 &&
-          (!Array.isArray(prof.products) || prof.products.length === 0) &&
-          prof.owner_profile_id &&
-          prof.owner_profile_id !== site.id
-            ? await StorageService.getProducts(prof.owner_profile_id).catch(() => [])
-            : [];
+        const site = resolution?.kind === 'website' ? resolution.website : null;
+        if (site) {
+          const prof = {
+            ...site.content,
+            id: site.id,
+            owner_profile_id: site.content?.id || site.content?.user_id || site.id,
+            username: site.slug,
+          } as Profile & {
+            products?: Product[];
+          };
+          setProfile(prof);
+          const [fetchedProds, fetchedLinks] = await Promise.all([
+            StorageService.getProducts(site.id).catch(() => []),
+            StorageService.getLinks(site.id).catch(() => []),
+          ]);
+          const ownerProds =
+            fetchedProds.length === 0 &&
+            (!Array.isArray(prof.products) || prof.products.length === 0) &&
+            prof.owner_profile_id &&
+            prof.owner_profile_id !== site.id
+              ? await StorageService.getProducts(prof.owner_profile_id).catch(() => [])
+              : [];
+          if (isMounted) {
+            setProducts(pickResolvedProducts(fetchedProds, prof.products, ownerProds));
+            setLinks(fetchedLinks);
+          }
+          StorageService.recordAnalyticsEvent(site.id, 'page_view', {
+            referrer: document.referrer || 'direct',
+            path: window.location.pathname,
+            ...(normalizedDomain ? { custom_domain: normalizedDomain } : {}),
+          }).catch(() => {});
+        }
+      } catch (err) {
+        const msg = reportError('PublicWebsitePage.loadSite', err);
         if (isMounted) {
-          setProducts(pickResolvedProducts(fetchedProds, prof.products, ownerProds));
-          setLinks(fetchedLinks);
+          setFetchError(msg || 'Could not load this page. Please check your connection and try again.');
         }
-        StorageService.recordAnalyticsEvent(site.id, 'page_view', {
-          referrer: document.referrer || 'direct',
-          path: window.location.pathname,
-          ...(normalizedDomain ? { custom_domain: normalizedDomain } : {}),
-        }).catch(() => {});
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      if (isMounted) setLoading(false);
     })();
     return () => {
       isMounted = false;
     };
-  }, [cleanSlug, normalizedDomain, activeUser?.id]);
+  }, [cleanSlug, normalizedDomain, activeUser?.id, reloadNonce]);
 
   if (loading) {
     return <SkeletonPublicSite />;
+  }
+
+  if (fetchError) {
+    return (
+      <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col items-center justify-center p-5">
+        <div role="alert" className="w-full max-w-md rounded-2xl border border-[#E5E5EA] bg-white p-6 text-center">
+          <div className="flex justify-center">
+            <IosIcon icon={Globe} color="orange" size="feature" />
+          </div>
+          <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+            Connection Error
+          </p>
+          <h1 className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827]">
+            Unable to Load Page
+          </h1>
+          <p className="mt-2 text-[14px] leading-[1.45] text-[#3C3C43] break-words [overflow-wrap:anywhere]">
+            {fetchError}
+          </p>
+          <div className="mt-6 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] px-4 text-[15px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+            >
+              <span>Retry</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!effectiveProfile) {

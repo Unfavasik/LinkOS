@@ -170,3 +170,27 @@ export function shouldRedirectDashboardToLogin(params: {
   if (params.hadNetworkError) return false;
   return true;
 }
+
+const AUTH_ROUTE_PREFIXES = ['/login', '/signup', '/reset-password'];
+
+export function safePostAuthPath(value: string | null, fallback: string): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+    return fallback;
+  }
+  const pathname = value.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (AUTH_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return fallback;
+  }
+  return value;
+}
+
+export function resolveAuthRedirect(redirectParam: string | null, isAdmin: boolean): string {
+  if (isAdmin) {
+    const isDashboardRedirect =
+      redirectParam === '/dashboard' || Boolean(redirectParam?.startsWith('/dashboard/'));
+    if (!redirectParam || isDashboardRedirect) return '/admin';
+    return safePostAuthPath(redirectParam, '/admin');
+  }
+  return safePostAuthPath(redirectParam, '/dashboard');
+}
+

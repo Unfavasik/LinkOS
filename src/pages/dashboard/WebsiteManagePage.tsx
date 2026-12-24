@@ -14,6 +14,7 @@ import { isSiteEffectivelySuspended } from '../../lib/suspension';
 import { getTemplateById } from '../../data/templates';
 import { StorageService } from '../../lib/storage';
 import { WebsitePreviewModal } from '../../components/dashboard/WebsitePreviewModal';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { PlanLimitError, planDisplayName, usePlanEntitlements } from '../../lib/planLimits';
@@ -57,6 +58,7 @@ export const WebsiteManagePage: React.FC = () => {
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingSite, setDeletingSite] = useState(false);
 
@@ -332,7 +334,7 @@ export const WebsiteManagePage: React.FC = () => {
       setSettingsSaved(true);
       iosToast.saved('Website Settings Saved', 'Your changes have been saved.');
       window.setTimeout(() => setSettingsSaved(false), 2500);
-      mutate();
+      await Promise.all([mutate(), globalMutate('my-websites')]);
     } catch (err) {
       if (err instanceof PlanLimitError) {
         setSettingsError(err.message);
@@ -768,19 +770,8 @@ export const WebsiteManagePage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={async () => {
-                if (window.confirm(`Delete "${site.name}"? This cannot be undone.`)) {
-                  const ok = await deleteWebsite(site.id);
-                  if (!ok) {
-                    iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
-                    return;
-                  }
-                  await globalMutate('my-websites');
-                  iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
-                  navigate('/dashboard/websites');
-                }
-              }}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#FF3B30] text-[14px] font-semibold text-white hover:bg-[#e0332a]"
+              onClick={() => setDeleteConfirmOpen(true)}
+              className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#FF3B30] text-[14px] font-semibold text-white hover:bg-[#e0332a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]/40"
             >
               <Trash2 className="w-4 h-4 text-white" />
               Delete Website
@@ -789,6 +780,30 @@ export const WebsiteManagePage: React.FC = () => {
           </div>
         </ScrollReveal>
       )}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={() => !deletingSite && setDeleteConfirmOpen(false)}
+        onConfirm={async () => {
+          setDeletingSite(true);
+          try {
+            const ok = await deleteWebsite(site.id);
+            if (!ok) {
+              iosToast.error('Delete Failed', 'Could not delete website. Please try again.');
+              return;
+            }
+            await globalMutate('my-websites');
+            iosToast.deleted('Website Deleted', `"${site.name}" has been removed.`);
+            navigate('/dashboard/websites');
+          } finally {
+            setDeletingSite(false);
+            setDeleteConfirmOpen(false);
+          }
+        }}
+        title={`Delete "${site.name}"?`}
+        description="Deleting a website removes its content permanently. This cannot be undone."
+        confirmLabel="Delete Website"
+        isBusy={deletingSite}
+      />
       {previewOpen && <WebsitePreviewModal websiteId={site.id} onClose={() => setPreviewOpen(false)} />}
     </div>
   );

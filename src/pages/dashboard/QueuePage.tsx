@@ -462,6 +462,9 @@ export const QueuePage: React.FC = () => {
           onClick={() => setPhotoPreview(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Customer photo preview"
             className="bg-white rounded-2xl overflow-hidden max-w-sm w-full shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -475,7 +478,8 @@ export const QueuePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPhotoPreview(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280]"
+                aria-label="Close photo preview"
+                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <X className="w-4 h-4" />
               </button>

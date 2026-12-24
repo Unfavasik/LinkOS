@@ -30,8 +30,10 @@ function assertNoClientLeakedSecrets(env: Record<string, string>): void {
 
 export default defineConfig(({mode}) => {
   // Load the full env (including non-VITE_ server vars) for the dev middleware only.
-  const env = loadEnv(mode, __dirname, '');
+  const env = loadEnv(mode, import.meta.dirname, '');
   assertNoClientLeakedSecrets(env);
+  const allowedHosts =
+    env.VITE_ALLOW_ALL_HOSTS === 'true' ? (true as const) : ['localhost', '127.0.0.1'];
   const supabaseProxyTarget = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const localProxyConfig =
     env.VITE_LOCAL_SUPABASE_PROXY === 'true' && /^https?:\/\//i.test(supabaseProxyTarget)
@@ -57,7 +59,7 @@ export default defineConfig(({mode}) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
@@ -68,14 +70,49 @@ export default defineConfig(({mode}) => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       host: '0.0.0.0',
       port: 3000,
-      allowedHosts: true as const,
+      allowedHosts,
       ...(localProxyConfig ? { proxy: localProxyConfig } : {}),
     },
     preview: {
       host: '0.0.0.0',
       port: 3000,
-      allowedHosts: true as const,
+      allowedHosts,
       ...(localProxyConfig ? { proxy: localProxyConfig } : {}),
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            const pkg = id.split('node_modules/').pop() || '';
+            if (
+              pkg.startsWith('react/') ||
+              pkg.startsWith('react-dom/') ||
+              pkg.startsWith('react-router/') ||
+              pkg.startsWith('react-router-dom/') ||
+              pkg.startsWith('scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            if (pkg.startsWith('@supabase/')) {
+              return 'vendor-supabase';
+            }
+            if (pkg.startsWith('recharts/') || pkg.startsWith('d3-')) {
+              return 'vendor-recharts';
+            }
+            if (pkg.startsWith('motion/') || pkg.startsWith('framer-motion/')) {
+              return 'vendor-motion';
+            }
+            if (pkg.startsWith('@astryxdesign/')) {
+              return 'vendor-astryx';
+            }
+            if (pkg.startsWith('lucide-react/')) {
+              return 'vendor-icons';
+            }
+            return undefined;
+          },
+        },
+      },
     },
   };
 });

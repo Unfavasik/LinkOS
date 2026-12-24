@@ -437,7 +437,7 @@ export default function PricingPage() {
                         type="button"
                         onClick={() => setYearly(true)}
                         aria-label={`Switch to yearly billing to save ${p.discount_percent}%`}
-                        className="ios-discount-ribbon--yearly pointer-events-auto absolute top-[23px] -right-[38px] flex h-[34px] w-[156px] rotate-45 cursor-pointer flex-col items-center justify-center text-center transition-opacity focus-visible:outline-none"
+                        className="ios-discount-ribbon--yearly pointer-events-auto absolute top-[23px] -right-[38px] flex h-[34px] w-[156px] rotate-45 cursor-pointer flex-col items-center justify-center text-center transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                       >
                         <span className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-white tabular-nums leading-none">
                           {p.discount_percent}% OFF

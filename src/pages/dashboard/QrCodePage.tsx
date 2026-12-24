@@ -286,7 +286,7 @@ export const QrCodePage: React.FC = () => {
   });
 
   const { data: myWebsites = [] } = useSWR(
-    ownerId ? ['qr-my-websites', ownerId] : null,
+    ownerId ? 'my-websites' : null,
     () => fetchMyWebsites(),
     { revalidateOnFocus: false },
   );

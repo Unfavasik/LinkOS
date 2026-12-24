@@ -90,8 +90,8 @@ const PRESETS: Record<ShowcasePresetId, ShowcasePreset> = {
     catalogLabel: 'Top Services',
     items: [
       { img: '/images/cards/salon.webp', name: 'Haircut & Style', price: '₹499' },
-      { img: '/images/cards/spa.png', name: 'Glow Facial', price: '₹899' },
-      { img: '/images/cards/wedding.png', name: 'Bridal Trial', price: '₹2,400' },
+      { img: '/images/cards/spa.webp', name: 'Glow Facial', price: '₹899' },
+      { img: '/images/cards/wedding.webp', name: 'Bridal Trial', price: '₹2,400' },
     ],
     reviews: [
       { author: 'Priya M.', text: 'Love checking the service menu and booking via WhatsApp without calling.', rating: 5 },
@@ -114,8 +114,8 @@ const PRESETS: Record<ShowcasePresetId, ShowcasePreset> = {
     catalogLabel: 'Service Packages',
     items: [
       { img: '/images/cards/car.webp', name: 'Foam Wash', price: '₹450' },
-      { img: '/images/cards/handyman.png', name: 'Full Service', price: '₹1,850' },
-      { img: '/images/cards/office.png', name: 'Interior Spa', price: '₹990' },
+      { img: '/images/cards/handyman.webp', name: 'Full Service', price: '₹1,850' },
+      { img: '/images/cards/office.webp', name: 'Interior Spa', price: '₹990' },
     ],
     reviews: [
       { author: 'Soham B.', text: 'Booked a Sunday detailing slot in two taps. Car looks brand new.', rating: 5 },
@@ -137,9 +137,9 @@ const PRESETS: Record<ShowcasePresetId, ShowcasePreset> = {
     reviewCount: 218,
     catalogLabel: 'Featured Picks',
     items: [
-      { img: '/images/cards/jewel.png', name: 'Brass Lamp', price: '₹680' },
+      { img: '/images/cards/jewel.webp', name: 'Brass Lamp', price: '₹680' },
       { img: '/images/cards/retail.webp', name: 'Gift Hamper', price: '₹1,250' },
-      { img: '/images/cards/market.png', name: 'Soy Candle', price: '₹340' },
+      { img: '/images/cards/market.webp', name: 'Soy Candle', price: '₹340' },
     ],
     reviews: [
       { author: 'Meera D.', text: 'I share their Linkos catalog with friends every festival season.', rating: 5 },

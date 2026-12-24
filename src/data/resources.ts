@@ -129,7 +129,7 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     title: 'How to Create Your First Business Page',
     intro:
       'Follow this simple step-by-step guide to create a beautiful business page on Linkos in just a few minutes. No coding. No hassle.',
-    hero: '/images/resources/guide-hero.png',
+    hero: '/images/resources/guide-hero.webp',
     heroAlt: 'Laptop showing a Linkos business page for a cafe',
     learn: [
       'How to create a Linkos account',
@@ -202,7 +202,7 @@ export const RESOURCE_ARTICLES: ResourceArticle[] = [
     title: '10 Ways to Get More Customers Online',
     intro:
       'Practical, low-cost tips to bring more customers to your business page — from WhatsApp sharing to local SEO and review strategies.',
-    hero: '/images/resources/growth-tips.png',
+    hero: '/images/resources/growth-tips.webp',
     heroAlt: 'Analytics dashboard showing business growth',
     learn: [
       'Share your page where customers already are',
@@ -242,7 +242,7 @@ export const POPULAR_RESOURCES: {
     tag: 'Guide',
     tagColor: 'bg-blue-500',
     meta: '5 min read',
-    thumb: '/images/resources/guide-hero.png',
+    thumb: '/images/resources/guide-hero.webp',
   },
   {
     slug: 'best-templates-for-restaurants-and-cafes',
@@ -258,6 +258,6 @@ export const POPULAR_RESOURCES: {
     tag: 'Business Tip',
     tagColor: 'bg-violet-500',
     meta: '8 min read',
-    thumb: '/images/resources/growth-tips.png',
+    thumb: '/images/resources/growth-tips.webp',
   },
 ];

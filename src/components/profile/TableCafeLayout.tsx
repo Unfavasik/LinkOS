@@ -28,7 +28,8 @@ import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { fetchPublicCafeTables, type CafeTableRow } from '../../lib/cafeTables';
-import { SiteFooter } from './TemplateSite';
+import { toSafeHref } from '../../lib/safeUrl';
+import { SiteFooter } from './TemplatePrimitives';
 
 interface TableCafeLayoutProps {
   profile: Profile;
@@ -212,29 +213,33 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
   const [submitError, setSubmitError] = useState('');
   const [confirmed, setConfirmed] = useState<ConfirmedOrder | null>(null);
 
+  const isPreviewProfile = profile.id.startsWith('preview_');
+
   useEffect(() => {
     let alive = true;
     const ownerProfileId = (profile as Profile & { owner_profile_id?: string }).owner_profile_id;
     void fetchPublicCafeTables(profile.id, ownerProfileId).then((rows) => {
       if (!alive) return;
       setOwnerTables(rows);
+      const fromUrl = readTableFromUrl();
       if (rows.length > 0) {
-        const fromUrl = readTableFromUrl();
-        const urlNumMatch = fromUrl.match(/(\d+)$/);
-        if (urlNumMatch) {
-          const matched = rows.find((r) => String(r.table_number) === urlNumMatch[1]);
-          if (matched) setSelectedTable(matched.label);
-        } else if (!fromUrl) {
+        if (fromUrl) {
+          const urlNumMatch = fromUrl.match(/(\d+)$/);
+          const matched = urlNumMatch
+            ? rows.find((r) => String(r.table_number) === urlNumMatch[1])
+            : undefined;
+          setSelectedTable(matched ? matched.label : rows[0].label);
+        } else {
           setSelectedTable((prev) => prev || rows[0].label);
         }
+      } else if (!isPreviewProfile) {
+        setSelectedTable('Counter Pickup');
       }
     });
     return () => {
       alive = false;
     };
-  }, [profile.id, (profile as Profile & { owner_profile_id?: string }).owner_profile_id]);
-
-  const isPreviewProfile = profile.id.startsWith('preview_');
+  }, [profile.id, isPreviewProfile, (profile as Profile & { owner_profile_id?: string }).owner_profile_id]);
   const availableTableOptions = useMemo(
     () =>
       ownerTables.length > 0
@@ -252,10 +257,11 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
   const tableLabel = selectedTable || availableTableOptions[0]?.label || 'Table 1';
   const hasExplicitUrlTable = Boolean(readTableFromUrl());
 
-  // Build menu from real merchant products when configured, else curated starter menu.
+  // Build menu from real available merchant products when configured; only use starter menu in preview mode.
   const menuItems: CafeMenuItem[] = useMemo(() => {
-    if (products.length === 0) return STARTER_MENU;
-    return products.map((p) => {
+    const availableProducts = products.filter((p) => p.available !== false);
+    if (availableProducts.length === 0) return isPreviewProfile ? STARTER_MENU : [];
+    return availableProducts.map((p) => {
       const cat = inferCategory(p.name, p.description || '', p.category);
       const isVeg = !/chicken|bacon|egg|ham|fish|prawn|beef|pork|meat|tuna/i.test(
         `${p.name} ${p.description || ''}`,
@@ -272,7 +278,7 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
         veg: isVeg,
       };
     });
-  }, [products]);
+  }, [products, isPreviewProfile]);
 
   const filteredMenu = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -376,7 +382,7 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
             typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
               ? crypto.randomUUID()
               : `order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-          profile_id: targets.ownerProfileId,
+          profile_id: targets.orderTargetId,
           customer_name: cleanName,
           customer_phone: cleanPhone || 'Walk-in',
           product_name: orderSummary,
@@ -646,8 +652,14 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
         {filteredMenu.length === 0 ? (
           <div className="py-16 text-center rounded-3xl bg-white/70 border border-[#1F1612]/10">
             <Coffee className="w-8 h-8 text-[#C26D3A] mx-auto mb-2 opacity-70" />
-            <p className="text-[16px] font-semibold text-[#1F1612]">No dishes match your filter</p>
-            <p className="text-[13.5px] text-[#7A6356] mt-1">Try another category or clear your search.</p>
+            <p className="text-[16px] font-semibold text-[#1F1612]">
+              {menuItems.length === 0 ? 'Menu coming soon' : 'No dishes match your filter'}
+            </p>
+            <p className="text-[13.5px] text-[#7A6356] mt-1">
+              {menuItems.length === 0
+                ? 'No items are currently available to order.'
+                : 'Try another category or clear your search.'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -756,17 +768,21 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
         {/* Quick Links (if merchant added any) */}
         {links.length > 0 && (
           <div className="pt-4 flex flex-wrap gap-2">
-            {links.slice(0, 4).map((l) => (
-              <a
-                key={l.id}
-                href={l.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white border border-[#1F1612]/12 text-[13px] font-medium text-[#1F1612] hover:bg-[#F2E9DE] transition-colors"
-              >
-                {l.title}
-              </a>
-            ))}
+            {links.slice(0, 4).map((l) => {
+              const safeHref = toSafeHref(l.url);
+              if (!safeHref) return null;
+              return (
+                <a
+                  key={l.id}
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white border border-[#1F1612]/12 text-[13px] font-medium text-[#1F1612] hover:bg-[#F2E9DE] transition-colors"
+                >
+                  {l.title}
+                </a>
+              );
+            })}
           </div>
         )}
       </main>

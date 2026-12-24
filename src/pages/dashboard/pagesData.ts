@@ -15,8 +15,6 @@ export interface DashboardPageEntry {
   template: string;
 }
 
-const formatCount = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
-
 /**
  * Build the dashboard "Your Pages" list from the signed-in user's real profile.
  * Every user page is the same template system — only the username URL differs.

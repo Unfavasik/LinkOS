@@ -3,70 +3,84 @@ import type { Session } from '@supabase/supabase-js';
 import { mutate as mutateSWR } from 'swr';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './pages/LandingPage';
-import AboutPage from './pages/AboutPage';
-import PricingPage from './pages/PricingPage';
-import FeaturesPage from './pages/FeaturesPage';
-import { DesignStudioPage } from './pages/DesignStudioPage';
-import { TemplatesGalleryPage } from './pages/TemplatesGalleryPage';
-import { ResourcesPage } from './pages/ResourcesPage';
-import { ResourceArticlePage } from './pages/ResourceArticlePage';
-import { GuidesListPage } from './pages/GuidesListPage';
-import { GuideArticlePage } from './pages/GuideArticlePage';
-import { HelpCenterPage } from './pages/HelpCenterPage';
-import { ContactSupportPage } from './pages/ContactSupportPage';
-import { MyTicketsPage } from './pages/MyTicketsPage';
-import { FeedbackPage } from './pages/FeedbackPage';
-import { MyFeedbackPage } from './pages/MyFeedbackPage';
-import { RecentFeedbackPage } from './pages/RecentFeedbackPage';
-import { AnnouncementsPage } from './pages/AnnouncementsPage';
-import { AdminRoute } from './pages/admin/AdminRoute';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminUsersPage, AdminBusinessesPage, AdminPagesPage } from './pages/admin/AdminPeoplePages';
-import { AdminTemplatesPage, AdminPlansPage, AdminOrdersPage } from './pages/admin/AdminCatalogPages';
-import {
-  AdminInquiriesPage,
-  AdminReviewsPage,
-  AdminQrCodesPage,
-  AdminAnnouncementsPage,
-  AdminNotificationsPage,
-} from './pages/admin/AdminEngagePages';
-import { AdminAnalyticsPage, AdminSettingsPage } from './pages/admin/AdminSystemPages';
-import { AdminManageAdminsPage } from './pages/admin/AdminManageAdminsPage';
-import { AdminGuidesPage } from './pages/admin/AdminGuidesPage';
-import { AdminAboutTeamPage } from './pages/admin/AdminAboutTeamPage';
-import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage';
-import { AdminFeedbackPage } from './pages/admin/AdminFeedbackPage';
-import { AdminDomainsPage } from './pages/admin/AdminDomainsPage';
-import { AdminDeletionsPage } from './pages/admin/AdminDeletionsPage';
-import { AdminSectionGuard as Guard } from './pages/admin/AdminSectionGuard';
-import { TemplateDetailPage } from './pages/TemplateDetailPage';
-import { TemplatePreviewPage } from './pages/TemplatePreviewPage';
-import { PublicProfilePage } from './pages/PublicProfilePage';
-import { PublicWebsitePage } from './pages/PublicWebsitePage';
-import { SuspendedAccountPage } from './pages/SuspendedAccountPage';
-import { LegalPage } from './pages/LegalPage';
-import { DeleteAccountPage } from './pages/DeleteAccountPage';
-import { MyWebsitesPage } from './pages/dashboard/MyWebsitesPage';
-import { CreateWebsitePage } from './pages/dashboard/CreateWebsitePage';
-import { WebsiteManagePage } from './pages/dashboard/WebsiteManagePage';
-import { LoginPage } from './pages/LoginPage';
-import { SignupPage } from './pages/SignupPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { DashboardLayout } from './components/dashboard/DashboardLayout';
-import { OverviewPage } from './pages/dashboard/OverviewPage';
-import { PageDetailPage } from './pages/dashboard/PageDetailPage';
-import { EditorPage } from './pages/dashboard/EditorPage';
-import { ProductsPage } from './pages/dashboard/ProductsPage';
-import { OrdersPage } from './pages/dashboard/OrdersPage';
-import { NotificationsPage } from './pages/dashboard/NotificationsPage';
-import { QueuePage } from './pages/dashboard/QueuePage';
-import { CustomersPage } from './pages/dashboard/CustomersPage';
-import { AnalyticsPage } from './pages/dashboard/AnalyticsPage';
-import { QrCodePage } from './pages/dashboard/QrCodePage';
-import { TemplatesPage } from './pages/dashboard/TemplatesPage';
-import { SettingsPage } from './pages/dashboard/SettingsPage';
-import { EditProfilePage } from './pages/dashboard/EditProfilePage';
+
+const lazyNamed = <P extends object = Record<string, any>>(
+  loader: () => Promise<Record<string, unknown>>,
+  name: string,
+) =>
+  React.lazy(() =>
+    loader().then((m) => ({ default: m[name] as React.ComponentType<P> })),
+  );
+
+const AboutPage = React.lazy(() => import('./pages/AboutPage'));
+const PricingPage = React.lazy(() => import('./pages/PricingPage'));
+const FeaturesPage = React.lazy(() => import('./pages/FeaturesPage'));
+const DesignStudioPage = lazyNamed(() => import('./pages/DesignStudioPage'), 'DesignStudioPage');
+const TemplatesGalleryPage = lazyNamed(() => import('./pages/TemplatesGalleryPage'), 'TemplatesGalleryPage');
+const ResourcesPage = lazyNamed(() => import('./pages/ResourcesPage'), 'ResourcesPage');
+const ResourceArticlePage = lazyNamed(() => import('./pages/ResourceArticlePage'), 'ResourceArticlePage');
+const GuidesListPage = lazyNamed(() => import('./pages/GuidesListPage'), 'GuidesListPage');
+const GuideArticlePage = lazyNamed(() => import('./pages/GuideArticlePage'), 'GuideArticlePage');
+const HelpCenterPage = lazyNamed(() => import('./pages/HelpCenterPage'), 'HelpCenterPage');
+const ContactSupportPage = lazyNamed(() => import('./pages/ContactSupportPage'), 'ContactSupportPage');
+const MyTicketsPage = lazyNamed(() => import('./pages/MyTicketsPage'), 'MyTicketsPage');
+const FeedbackPage = lazyNamed(() => import('./pages/FeedbackPage'), 'FeedbackPage');
+const MyFeedbackPage = lazyNamed(() => import('./pages/MyFeedbackPage'), 'MyFeedbackPage');
+const RecentFeedbackPage = lazyNamed(() => import('./pages/RecentFeedbackPage'), 'RecentFeedbackPage');
+const AnnouncementsPage = lazyNamed(() => import('./pages/AnnouncementsPage'), 'AnnouncementsPage');
+
+const AdminRoute = lazyNamed(() => import('./pages/admin/AdminRoute'), 'AdminRoute');
+const AdminDashboardPage = lazyNamed(() => import('./pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
+const AdminUsersPage = lazyNamed(() => import('./pages/admin/AdminPeoplePages'), 'AdminUsersPage');
+const AdminBusinessesPage = lazyNamed(() => import('./pages/admin/AdminPeoplePages'), 'AdminBusinessesPage');
+const AdminPagesPage = lazyNamed(() => import('./pages/admin/AdminPeoplePages'), 'AdminPagesPage');
+const AdminTemplatesPage = lazyNamed(() => import('./pages/admin/AdminCatalogPages'), 'AdminTemplatesPage');
+const AdminPlansPage = lazyNamed(() => import('./pages/admin/AdminCatalogPages'), 'AdminPlansPage');
+const AdminOrdersPage = lazyNamed(() => import('./pages/admin/AdminCatalogPages'), 'AdminOrdersPage');
+const AdminInquiriesPage = lazyNamed(() => import('./pages/admin/AdminEngagePages'), 'AdminInquiriesPage');
+const AdminReviewsPage = lazyNamed(() => import('./pages/admin/AdminEngagePages'), 'AdminReviewsPage');
+const AdminQrCodesPage = lazyNamed(() => import('./pages/admin/AdminEngagePages'), 'AdminQrCodesPage');
+const AdminAnnouncementsPage = lazyNamed(() => import('./pages/admin/AdminEngagePages'), 'AdminAnnouncementsPage');
+const AdminNotificationsPage = lazyNamed(() => import('./pages/admin/AdminEngagePages'), 'AdminNotificationsPage');
+const AdminAnalyticsPage = lazyNamed(() => import('./pages/admin/AdminSystemPages'), 'AdminAnalyticsPage');
+const AdminSettingsPage = lazyNamed(() => import('./pages/admin/AdminSystemPages'), 'AdminSettingsPage');
+const AdminManageAdminsPage = lazyNamed(() => import('./pages/admin/AdminManageAdminsPage'), 'AdminManageAdminsPage');
+const AdminGuidesPage = lazyNamed(() => import('./pages/admin/AdminGuidesPage'), 'AdminGuidesPage');
+const AdminAboutTeamPage = lazyNamed(() => import('./pages/admin/AdminAboutTeamPage'), 'AdminAboutTeamPage');
+const AdminSupportTicketsPage = lazyNamed(() => import('./pages/admin/AdminSupportTicketsPage'), 'AdminSupportTicketsPage');
+const AdminFeedbackPage = lazyNamed(() => import('./pages/admin/AdminFeedbackPage'), 'AdminFeedbackPage');
+const AdminDomainsPage = lazyNamed(() => import('./pages/admin/AdminDomainsPage'), 'AdminDomainsPage');
+const AdminDeletionsPage = lazyNamed(() => import('./pages/admin/AdminDeletionsPage'), 'AdminDeletionsPage');
+const Guard = lazyNamed(() => import('./pages/admin/AdminSectionGuard'), 'AdminSectionGuard');
+
+const TemplateDetailPage = lazyNamed(() => import('./pages/TemplateDetailPage'), 'TemplateDetailPage');
+const TemplatePreviewPage = lazyNamed(() => import('./pages/TemplatePreviewPage'), 'TemplatePreviewPage');
+const PublicProfilePage = lazyNamed(() => import('./pages/PublicProfilePage'), 'PublicProfilePage');
+const PublicWebsitePage = lazyNamed(() => import('./pages/PublicWebsitePage'), 'PublicWebsitePage');
+const LegalPage = lazyNamed(() => import('./pages/LegalPage'), 'LegalPage');
+const DeleteAccountPage = lazyNamed(() => import('./pages/DeleteAccountPage'), 'DeleteAccountPage');
+const MyWebsitesPage = lazyNamed(() => import('./pages/dashboard/MyWebsitesPage'), 'MyWebsitesPage');
+const CreateWebsitePage = lazyNamed(() => import('./pages/dashboard/CreateWebsitePage'), 'CreateWebsitePage');
+const WebsiteManagePage = lazyNamed(() => import('./pages/dashboard/WebsiteManagePage'), 'WebsiteManagePage');
+const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage');
+const SignupPage = lazyNamed(() => import('./pages/SignupPage'), 'SignupPage');
+const ResetPasswordPage = lazyNamed(() => import('./pages/ResetPasswordPage'), 'ResetPasswordPage');
+const DashboardLayout = lazyNamed(() => import('./components/dashboard/DashboardLayout'), 'DashboardLayout');
+const OverviewPage = lazyNamed(() => import('./pages/dashboard/OverviewPage'), 'OverviewPage');
+const PageDetailPage = lazyNamed(() => import('./pages/dashboard/PageDetailPage'), 'PageDetailPage');
+const EditorPage = lazyNamed(() => import('./pages/dashboard/EditorPage'), 'EditorPage');
+const ProductsPage = lazyNamed(() => import('./pages/dashboard/ProductsPage'), 'ProductsPage');
+const OrdersPage = lazyNamed(() => import('./pages/dashboard/OrdersPage'), 'OrdersPage');
+const NotificationsPage = lazyNamed(() => import('./pages/dashboard/NotificationsPage'), 'NotificationsPage');
+const QueuePage = lazyNamed(() => import('./pages/dashboard/QueuePage'), 'QueuePage');
+const CustomersPage = lazyNamed(() => import('./pages/dashboard/CustomersPage'), 'CustomersPage');
+const AnalyticsPage = lazyNamed(() => import('./pages/dashboard/AnalyticsPage'), 'AnalyticsPage');
+const QrCodePage = lazyNamed(() => import('./pages/dashboard/QrCodePage'), 'QrCodePage');
+const TemplatesPage = lazyNamed(() => import('./pages/dashboard/TemplatesPage'), 'TemplatesPage');
+const SettingsPage = lazyNamed(() => import('./pages/dashboard/SettingsPage'), 'SettingsPage');
+const EditProfilePage = lazyNamed(() => import('./pages/dashboard/EditProfilePage'), 'EditProfilePage');
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { StorageService, useActiveUser } from './lib/storage';
 import { extractMetadataUsername } from './lib/accountUsername';
@@ -114,6 +128,9 @@ const AuthSynchronizer: React.FC = () => {
               : undefined,
       });
       StorageService.setActiveUser(merged);
+      if (prev && prev.id !== user.id) {
+        void mutateSWR(() => true, undefined, { revalidate: false });
+      }
       window.setTimeout(() => void verifyAdmin(email, user.id), 0);
     };
 
@@ -129,6 +146,7 @@ const AuthSynchronizer: React.FC = () => {
           const current = StorageService.getActiveUser();
           if (current && !current.id.startsWith('user_')) {
             StorageService.setActiveUser(null);
+            void mutateSWR(() => true, undefined, { revalidate: false });
           }
         }
       } catch {
@@ -141,6 +159,7 @@ const AuthSynchronizer: React.FC = () => {
     const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
       if (shouldClearActiveUserOnAuthEvent(event, session)) {
         StorageService.setActiveUser(null);
+        void mutateSWR(() => true, undefined, { revalidate: false });
         return;
       }
       if (session?.user) {
@@ -283,6 +302,15 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   return <MaintenancePage message={settings?.maintenance_message} />;
 };
 
+const RouteFallback: React.FC = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[#F2F2F7]">
+    <div
+      className="w-7 h-7 rounded-full border-2 border-[#D1D1D6] border-t-[#007AFF] animate-spin"
+      aria-label="Loading page"
+    />
+  </div>
+);
+
 export default function App() {
   const customDomainHost =
     typeof window !== 'undefined' && !isPlatformHost(window.location.hostname)
@@ -296,9 +324,13 @@ export default function App() {
           <NavigationScrollManager />
           <NetworkStatusMonitor />
           <IosToastViewport />
-          <Routes>
-            <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
-          </Routes>
+          <ErrorBoundary context="CustomDomainWebsite">
+            <React.Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
+              </Routes>
+            </React.Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
       </MotionConfig>
     );
@@ -311,6 +343,7 @@ export default function App() {
           <NavigationScrollManager />
           <AuthSynchronizer />
           <MaintenanceGate>
+          <React.Suspense fallback={<RouteFallback />}>
           <Routes>
           {/* Public Landing & Marketing */}
           <Route path="/" element={<LandingPage />} />
@@ -335,7 +368,7 @@ export default function App() {
           <Route path="/help/my-feedback" element={<MyFeedbackPage />} />
           <Route path="/help/:slug" element={<HelpSlugRedirect />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />
-          <Route path="/admin" element={<AdminRoute />}>
+          <Route path="/admin" element={<ErrorBoundary context="Admin"><AdminRoute /></ErrorBoundary>}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="users" element={<Guard section="users"><AdminUsersPage /></Guard>} />
             <Route path="businesses" element={<Guard section="businesses"><AdminBusinessesPage /></Guard>} />
@@ -372,7 +405,7 @@ export default function App() {
           <Route path="/onboarding" element={<Navigate to="/dashboard/websites/new" replace />} />
 
           {/* Dashboard & Admin */}
-            <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<ErrorBoundary context="Dashboard"><DashboardLayout /></ErrorBoundary>}>
             <Route index element={<OverviewPage />} />
             <Route path="pages/:pageId" element={<PageDetailPage />} />
             <Route path="editor" element={<EditorPage />} />
@@ -394,12 +427,13 @@ export default function App() {
           </Route>
 
           {/* Public Mobile-First Business Page */}
-          <Route path="/site/:slug" element={<PublicWebsitePage />} />
-          <Route path="/:username" element={<PublicProfilePage />} />
+          <Route path="/site/:slug" element={<ErrorBoundary context="PublicWebsite"><PublicWebsitePage /></ErrorBoundary>} />
+          <Route path="/:username" element={<ErrorBoundary context="PublicProfile"><PublicProfilePage /></ErrorBoundary>} />
 
           {/* Catch all fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </React.Suspense>
           </MaintenanceGate>
         </AppShell>
       </BrowserRouter>

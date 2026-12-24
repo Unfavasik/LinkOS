@@ -20,6 +20,7 @@ import {
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { StorageService } from '../../lib/storage';
 import { fetchMyWebsites } from '../../lib/websites';
 import { Profile } from '../../types';
@@ -347,20 +348,29 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const [resetDemoOpen, setResetDemoOpen] = useState(false);
+
   const handleResetDemo = () => {
     if (isSupabaseConfigured) return;
-    if (
-      window.confirm(
-        'Reset to standard demo data? This will restore Urban Brew Café initial demo state.'
-      )
-    ) {
-      StorageService.resetToDemo();
-      window.location.reload();
-    }
+    setResetDemoOpen(true);
+  };
+
+  const confirmResetDemo = () => {
+    StorageService.resetToDemo();
+    window.location.reload();
   };
 
   return (
     <div className="space-y-5 max-w-5xl">
+      <ConfirmDialog
+        isOpen={resetDemoOpen}
+        onClose={() => setResetDemoOpen(false)}
+        onConfirm={confirmResetDemo}
+        title="Reset Demo Data"
+        description="Reset to standard demo data? This will restore Urban Brew Café initial demo state."
+        confirmLabel="Reset Demo"
+        variant="danger"
+      />
       {/* Header */}
       <ScrollReveal direction="down" distance={28} amount={0.1}>
         <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex items-center gap-3.5">

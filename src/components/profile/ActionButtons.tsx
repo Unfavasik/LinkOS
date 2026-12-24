@@ -28,7 +28,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleCall = (e: React.MouseEvent) => {
+  const handleCall = () => {
     StorageService.recordAnalyticsEvent(profile.id, 'call_click', {
       source: 'profile_action_buttons',
     });

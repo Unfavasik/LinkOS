@@ -9,7 +9,6 @@ import {
   Pencil,
   Save,
   Crown,
-  Sparkles,
   Eye,
   Camera,
   Plus,

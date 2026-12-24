@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import useSWR from 'swr';
 import {
   AlertCircle,
-  ArrowRight,
   Bug,
   CheckCircle2,
   ChevronRight,
