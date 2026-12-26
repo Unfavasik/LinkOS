@@ -30,8 +30,11 @@ import {
   LayoutGrid,
   Plus,
   Share2,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import useSWR, { useSWRConfig } from 'swr';
+import { useAppTheme } from '../../lib/appTheme';
 import { LinkOsLogo, LinkosBrand } from '../common/LinkOsLogo';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { AccountMenuPopover } from '../common/AccountMenuPopover';
@@ -106,6 +109,7 @@ export const DashboardLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const isVerifiedAdmin = useIsAdmin();
+  const { isDark, toggleTheme } = useAppTheme();
 
   const { mutate: globalMutate } = useSWRConfig();
   const { data: announcements } = useSWR('dashboard-announcements', loadPublishedAnnouncements, {
@@ -626,9 +630,19 @@ export const DashboardLayout: React.FC = () => {
 
             <button
               type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer"
+            >
+              {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+            </button>
+
+            <button
+              type="button"
               aria-label="Notifications"
               onClick={() => navigate('/dashboard/notifications')}
-              className="relative w-9 h-9 rounded-xl border border-white/85 bg-white/70 hover:bg-white flex items-center justify-center text-[#3C3C43] transition-colors cursor-pointer"
+              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer"
             >
               <Bell className="w-[18px] h-[18px]" />
               {notifUnread > 0 && (

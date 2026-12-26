@@ -20,6 +20,8 @@ import {
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { useAppTheme, type AppThemePreference } from '../../lib/appTheme';
+import { TwoFactorSettingsCard } from '../../components/auth/TwoFactorSettingsCard';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { StorageService } from '../../lib/storage';
 import { fetchMyWebsites } from '../../lib/websites';
@@ -56,6 +58,7 @@ export const SettingsPage: React.FC = () => {
     setProfile: (p: Profile) => void;
   }>();
   const { entitlements, lifecycle } = usePlanEntitlements(profile);
+  const { preference: themePref, setTheme: setAppThemePref } = useAppTheme();
   const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
   const websiteUsage = summarizePlanWebsiteUsage(myWebsites, entitlements.websiteLimit);
 
@@ -866,6 +869,44 @@ export const SettingsPage: React.FC = () => {
           </div>
         </ScrollReveal>
       )}
+
+      {/* 3b. Appearance (Light / Dark / System) */}
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <div className="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <IosIcon icon={Eye} color="indigo" size="row" />
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
+                App Appearance
+              </h3>
+              <p className="text-[13px] text-[#6B7280] dark:text-[#98989D] mt-0.5">
+                Choose Light, Dark, or follow your device system theme.
+              </p>
+            </div>
+          </div>
+          <div className="inline-flex rounded-xl p-1 bg-[#F2F2F7] dark:bg-[#2C2C2E] shrink-0">
+            {(['light', 'dark', 'system'] as AppThemePreference[]).map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setAppThemePref(opt)}
+                className={`px-3 py-1.5 rounded-lg text-[13px] font-medium capitalize transition-colors cursor-pointer ${
+                  themePref === opt
+                    ? 'bg-white dark:bg-[#1C1C1E] text-[#1C1C1E] dark:text-white shadow-sm'
+                    : 'text-[#6B7280] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
+      </ScrollReveal>
+
+      {/* 3c. Two-Factor Authentication (2FA) */}
+      <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
+        <TwoFactorSettingsCard />
+      </ScrollReveal>
 
       {/* 4. Delete Account (7-Day Permanent Deletion) */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">

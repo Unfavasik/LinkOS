@@ -249,6 +249,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [stage, setStage] = useState<'signing' | 'verifying'>('signing');
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
 
   const { data: systemSettings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
     revalidateOnFocus: true,
@@ -356,6 +358,18 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         if (authError) throw authError;
 
         if (data?.user) {
+          const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+            const { data: factors } = await supabase.auth.mfa.listFactors();
+            const totp = factors?.totp?.find((f) => f.status === 'verified');
+            if (totp) {
+              setMfaFactorId(totp.id);
+              setMfaCode('');
+              setInfo('Enter the 6-digit code from your authenticator app to finish signing in.');
+              return;
+            }
+          }
+
           StorageService.setActiveUser({
             id: data.user.id,
             email: data.user.email || cleanEmail,
@@ -387,6 +401,42 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
         throw new Error('Sign-in did not return a user. Please try again.');
       }
 
+    } catch (err: unknown) {
+      setError(friendlyLoginError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMfaVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !mfaFactorId) return;
+    const code = mfaCode.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      setError('Please enter the 6-digit code from your authenticator app.');
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    setStage('verifying');
+    try {
+      const { error: verifyErr } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: mfaFactorId,
+        code,
+      });
+      if (verifyErr) throw verifyErr;
+
+      const { data: userData } = await supabase.auth.getUser();
+      const user = userData?.user;
+      if (user) {
+        StorageService.setActiveUser({
+          id: user.id,
+          email: user.email || email.toLowerCase().trim(),
+          username: (user.user_metadata as { username?: string } | null)?.username || undefined,
+        });
+        const admin = await verifyAdmin(user.email || email.toLowerCase().trim(), user.id);
+        navigate(resolveAuthRedirect(searchParams.get('redirect'), Boolean(admin)));
+      }
     } catch (err: unknown) {
       setError(friendlyLoginError(err));
     } finally {
@@ -1093,7 +1143,54 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
               )}
 
               <AnimatePresence mode="wait" initial={false}>
-                {mode === 'login' ? (
+                {mode === 'login' && mfaFactorId ? (
+                  <motion.form
+                    key="mfa-form"
+                    onSubmit={handleMfaVerify}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <label htmlFor="auth-mfa-code" className="mb-1.5 block text-[13px] font-semibold text-[#1C1C1E]">
+                        Authenticator Code (2FA)
+                      </label>
+                      <input
+                        id="auth-mfa-code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoFocus
+                        required
+                        value={mfaCode}
+                        onChange={(e) => setMfaCode(e.target.value.replace(/[^\d]/g, ''))}
+                        placeholder="000000"
+                        className="ios-glass-input w-full px-4 text-center text-[20px] font-mono tracking-[0.3em]"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {loading ? 'Verifying...' : 'Verify & Sign In'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMfaFactorId(null);
+                        setMfaCode('');
+                        setError(null);
+                        setInfo(null);
+                      }}
+                      className="w-full text-center text-[13px] font-medium text-[#6B7280] hover:text-[#1C1C1E] cursor-pointer"
+                    >
+                      Back to password sign-in
+                    </button>
+                  </motion.form>
+                ) : mode === 'login' ? (
                   <motion.form
                     key="login-form"
                     onSubmit={handleLoginSubmit}

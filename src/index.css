@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* LinkOS Native Apple iOS Design System
    SF Pro typography stack, semantic iOS system colors, squircle icon tiles,
@@ -24,6 +25,63 @@
   --ios-radius-card: 16px;
   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
   --unslop-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  --ios-ink: #F5F5F7;
+  --ios-heading: #FFFFFF;
+  --ios-body: #E5E5EA;
+  --ios-muted: #98989D;
+  --ios-chevron: #636366;
+  --ios-background: #0B0B0F;
+  --ios-card: #1C1C1E;
+  --ios-divider: #2C2C2E;
+}
+
+html.dark .ios-app .bg-white:not(.qr-light-surface) {
+  background-color: var(--ios-card) !important;
+}
+
+html.dark .ios-app .bg-white\/70,
+html.dark .ios-app .bg-white\/75,
+html.dark .ios-app .bg-white\/80,
+html.dark .ios-app .bg-white\/85,
+html.dark .ios-app .bg-white\/90 {
+  background-color: rgba(28, 28, 30, 0.86) !important;
+}
+
+html.dark .ios-app .bg-\[\#F2F2F7\],
+html.dark .ios-app .bg-\[\#F9F9FB\],
+html.dark .ios-app .bg-\[\#FAFAFA\] {
+  background-color: #2C2C2E !important;
+}
+
+html.dark .ios-app .text-\[\#1C1C1E\],
+html.dark .ios-app .text-\[\#111827\],
+html.dark .ios-app .text-\[\#3C3C43\] {
+  color: var(--ios-ink) !important;
+}
+
+html.dark .ios-app .text-\[\#6B7280\],
+html.dark .ios-app .text-\[\#8E8E93\] {
+  color: var(--ios-muted) !important;
+}
+
+html.dark .ios-app .border-\[\#E5E5EA\],
+html.dark .ios-app .border-white\/80,
+html.dark .ios-app .border-white\/85,
+html.dark .ios-app .border-white\/95 {
+  border-color: var(--ios-divider) !important;
+}
+
+html.dark .ios-app .ios-glass-card,
+html.dark .ios-app .ios-glass-panel,
+html.dark .ios-app .ios-glass-popover,
+html.dark .ios-app .ios-glass-nav,
+html.dark .ios-app .ios-glass-tabbar,
+html.dark .ios-app .ios-glass-dock {
+  background-color: rgba(28, 28, 30, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 @theme {

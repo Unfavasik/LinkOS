@@ -17,6 +17,12 @@ import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { fetchMaintenanceSettings, type MaintenanceSettings } from '../../lib/maintenance';
+import {
+  FEATURE_FLAG_LABELS,
+  saveFeatureFlags,
+  useFeatureFlags,
+  type FeatureFlagKey,
+} from '../../lib/featureFlags';
 import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from '../../lib/aboutTeam';
 import { iosToast } from '../../lib/iosToastStore';
 
@@ -241,6 +247,25 @@ export const AdminSettingsPage: React.FC = () => {
   const [signupBusy, setSignupBusy] = useState(false);
   const [signupMsgDraft, setSignupMsgDraft] = useState<string | null>(null);
   const [signupStatusNote, setSignupStatusNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const { flags: featureFlags, mutate: mutateFeatureFlags } = useFeatureFlags();
+  const [flagBusyKey, setFlagBusyKey] = useState<FeatureFlagKey | null>(null);
+
+  const toggleFeatureFlag = async (key: FeatureFlagKey) => {
+    setFlagBusyKey(key);
+    try {
+      const next = { ...featureFlags, [key]: !featureFlags[key] };
+      await saveFeatureFlags(next);
+      await mutateFeatureFlags();
+      iosToast.success(
+        `${FEATURE_FLAG_LABELS[key].title} ${next[key] ? 'Enabled' : 'Disabled'}`,
+        next[key] ? 'Feature is now live.' : 'Feature has been turned off.',
+      );
+    } catch (err) {
+      iosToast.error('Feature Flag Error', err instanceof Error ? err.message : 'Failed to update flag.');
+    } finally {
+      setFlagBusyKey(null);
+    }
+  };
 
   const effectiveSignupMessage =
     signupMsgDraft ?? maintenance?.signups_closed_message ?? DEFAULT_SIGNUPS_CLOSED_MESSAGE;
@@ -464,6 +489,41 @@ export const AdminSettingsPage: React.FC = () => {
               {signupStatusNote.text}
             </p>
           )}
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal direction="down" distance={26} amount={0.1} margin="0px 0px 0px 0px">
+        <div className={`${PANEL} p-5 mb-5 space-y-3`}>
+          <div>
+            <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Feature Flags (Kill Switches)</h2>
+            <p className="text-[13px] text-[#6B7280] mt-0.5">
+              Turn individual platform features on or off in one click without redeploying.
+            </p>
+          </div>
+          <div className="divide-y divide-[#E5E5EA]">
+            {(Object.keys(FEATURE_FLAG_LABELS) as FeatureFlagKey[]).map((key) => {
+              const enabled = featureFlags[key] ?? true;
+              const busy = flagBusyKey === key;
+              return (
+                <div key={key} className="py-3 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{FEATURE_FLAG_LABELS[key].title}</p>
+                    <p className="text-[12.5px] text-[#6B7280]">{FEATURE_FLAG_LABELS[key].description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void toggleFeatureFlag(key)}
+                    className={`min-w-[84px] h-9 px-3.5 rounded-xl text-[13px] font-semibold text-white transition-colors shrink-0 disabled:opacity-50 cursor-pointer ${
+                      enabled ? 'bg-[#34C759] hover:bg-[#248A3D]' : 'bg-[#8E8E93] hover:bg-[#636366]'
+                    }`}
+                  >
+                    {busy ? 'Saving...' : enabled ? 'Enabled' : 'Disabled'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </ScrollReveal>
 

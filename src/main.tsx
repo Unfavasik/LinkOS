@@ -6,24 +6,40 @@ import { Theme } from '@astryxdesign/core/theme';
 import { themes, defaultThemeSlug } from './astryx-themes';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { initAppTheme, useAppTheme } from './lib/appTheme';
 import { reportError } from './lib/reportError';
 import { clearPersistedBrowserStorage } from './lib/volatileStorage';
 import './index.css';
 
 clearPersistedBrowserStorage();
+initAppTheme();
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('error', (event) => {
+    reportError('window.error', event.error ?? event.message, {
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    });
+  });
   window.addEventListener('unhandledrejection', (event) => {
     reportError('unhandledrejection', event.reason);
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Theme theme={themes[defaultThemeSlug]} mode="light">
+function RootShell() {
+  const { resolved } = useAppTheme();
+  return (
+    <Theme theme={themes[defaultThemeSlug]} mode={resolved}>
       <ErrorBoundary context="Root">
         <App />
       </ErrorBoundary>
     </Theme>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <RootShell />
   </StrictMode>,
 );

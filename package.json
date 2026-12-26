@@ -18,15 +18,15 @@
     "@astryxdesign/core": "^0.7.20",
     "@astryxdesign/theme-neutral": "^0.7.20",
     "@lucasmarkes/hairline": "^0.5.1",
-    "@supabase/supabase-js": "^2.116.0",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-easy-crop": "^6.2.3",
-    "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3",
     "swr": "^2.5.1"
   },
   "devDependencies": {
@@ -41,10 +41,10 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "pg": "^8.23.0",
-    "sharp": "^0.35.4",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0"
+    "vite": "^8.4.6"
   }
 }

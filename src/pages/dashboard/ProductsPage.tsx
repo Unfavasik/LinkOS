@@ -20,6 +20,7 @@ import { PlanLimitBanner } from '../../components/common/PlanUpgradeGate';
 import { PlanLimitError, usePlanEntitlements } from '../../lib/planLimits';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { iosToast } from '../../lib/iosToastStore';
+import { showUndoToast } from '../../lib/undoStore';
 import { reportError } from '../../lib/reportError';
 import { ConfirmDialog } from '../../components/ui/Modal';
 
@@ -149,12 +150,25 @@ export const ProductsPage: React.FC = () => {
 
   const confirmDeleteProduct = async () => {
     if (!deleteProductId) return;
+    const deletedSnapshot = products.find((item) => item.id === deleteProductId) ?? null;
     setDeletingProduct(true);
     try {
       await StorageService.deleteProduct(deleteProductId);
-      iosToast.deleted('Item Deleted', 'Product removed from your catalog.');
       setDeleteProductId(null);
       loadProducts();
+      if (deletedSnapshot) {
+        showUndoToast({
+          title: 'Item Deleted',
+          description: `"${deletedSnapshot.name}" removed from your catalog.`,
+          snapshot: deletedSnapshot,
+          onRestore: async (item) => {
+            await StorageService.saveProduct(item);
+            loadProducts();
+          },
+        });
+      } else {
+        iosToast.deleted('Item Deleted', 'Product removed from your catalog.');
+      }
     } catch (err) {
       iosToast.error(
         'Delete Failed',
