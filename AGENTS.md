@@ -35,3 +35,11 @@ RULES:
   upgrade --from <old version> --apply   run after a dependency bump
 To remove this block, run `astryx init --remove-agents`, which removes it from the agent files at the project root and in the folder you run it in; from any other file it leaves, delete everything from ASTRYX:START to ASTRYX:END.
 <!-- ASTRYX:END -->
+
+## CI, Deployment & Push Rules
+- Never add `"packageManager": "pnpm@..."` to `package.json`; Cloudflare Pages' Corepack/build environment fails in 0s when `packageManager` pins `pnpm@12.x`.
+- Before committing and pushing to `main`:
+  1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm astryx doctor --built dist`.
+  2. Never commit `.env.local` or any secret/service_role keys.
+- After pushing to `origin main`, verify the Cloudflare Pages check-run (`gh api repos/Unfavasik/LinkOS/commits/HEAD/check-runs`) completes with `conclusion: "success"`; if it fails, fix and re-push immediately.
+
