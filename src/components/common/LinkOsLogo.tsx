@@ -67,7 +67,12 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
           fill={resolvedDotFill}
           className="linkos-logo-dot"
         />
-        <path fill={wordmarkFill} fillRule="evenodd" d={LINKOS_WORDMARK_PATH} />
+        <path
+          fill={wordmarkFill}
+          fillRule="evenodd"
+          d={LINKOS_WORDMARK_PATH}
+          className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
+        />
       </svg>
     );
   }
@@ -91,7 +96,12 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
         />
 
         {/* Exact 'Linkos' Wordmark with Negative-Space Wave Cutout */}
-        <path fill={wordmarkFill} fillRule="evenodd" d={LINKOS_WORDMARK_PATH} />
+        <path
+          fill={wordmarkFill}
+          fillRule="evenodd"
+          d={LINKOS_WORDMARK_PATH}
+          className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
+        />
       </svg>
       {showTagline && (
         <span

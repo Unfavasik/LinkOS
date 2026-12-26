@@ -84,6 +84,10 @@ html.dark .ios-app .ios-glass-dock {
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
+html.dark .ios-app .linkos-logo-wordmark {
+  fill: #FFFFFF !important;
+}
+
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
