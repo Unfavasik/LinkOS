@@ -471,7 +471,7 @@ export const SettingsPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="pt-1 border-t border-[#E5E5EA] dark:border-[#2C2C2E]">
+          <div className="pt-1 border-t border-[#E5E5EA] dark:border-[#2C2C2E] overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabList
               value={activeSection}
               onChange={handleSelectSection}
