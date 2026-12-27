@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
@@ -11,14 +11,19 @@ import {
   Info,
   FileText,
   Layers,
+  Megaphone,
+  Menu,
+  Scale,
 } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { AuthNavButtons } from './AuthNavButtons';
 import { MenuDrawer } from './MenuDrawer';
 import { IosIcon, type IosIconColor } from './IosIcon';
-import { useActiveUser } from '../../lib/storage';
+import { ShareModal } from '../profile/ShareModal';
+import { ConfirmDialog } from '../ui/Modal';
+import { StorageService, useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
-import { useNavProfile } from '../../hooks/useNavProfile';
+import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
 import {
   PUBLIC_PRIMARY_LINKS,
   buildNavPlanBadge,
@@ -34,9 +39,11 @@ const RESOURCE_META: Record<string, { icon: React.ElementType; color: IosIconCol
   studio: { icon: Layers, color: 'purple' },
   resources: { icon: FileText, color: 'blue' },
   help: { icon: BookOpen, color: 'teal' },
+  announcements: { icon: Megaphone, color: 'orange' },
   contact: { icon: Headset, color: 'green' },
   tickets: { icon: LifeBuoy, color: 'indigo' },
   feedback: { icon: MessageSquareHeart, color: 'orange' },
+  legal: { icon: Scale, color: 'gray' },
   about: { icon: Info, color: 'gray' },
 };
 
@@ -46,21 +53,33 @@ const RESOURCE_META: Record<string, { icon: React.ElementType; color: IosIconCol
  */
 export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCentered = false }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const activeUser = useActiveUser();
   const isAdmin = useIsAdmin();
   const role = resolveNavRole(Boolean(activeUser), isAdmin);
   const profile = useNavProfile(activeUser);
-  const { badge: planBadge } = buildNavPlanBadge(profile);
+  const pausedWebsiteCount = usePausedWebsiteCount(role);
+  const { badge: planBadge } = buildNavPlanBadge(profile, pausedWebsiteCount);
   const resourceGroups = getPublicResourceLinks(role);
   const allResources = [...resourceGroups.learn, ...resourceGroups.support];
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [resourcesPinned, setResourcesPinned] = useState(false);
   const [hoveredResource, setHoveredResource] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const resourcesRef = useRef<HTMLDivElement>(null);
+
+  const handleShareRequest = role === 'member' && profile ? () => setIsShareOpen(true) : undefined;
+  const handleLogoutRequest = role !== 'guest' ? () => setConfirmLogoutOpen(true) : undefined;
+  const handleConfirmLogout = () => {
+    setConfirmLogoutOpen(false);
+    StorageService.logout();
+    navigate('/');
+  };
 
   const closeResources = () => {
     setResourcesOpen(false);
@@ -115,17 +134,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
         aria-expanded={menuOpen}
         className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 bg-white/70 hover:bg-white/95 flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer"
       >
-        <svg
-          className="w-5 h-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+        <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
       </motion.button>
     ) : (
       <motion.button
@@ -154,7 +163,13 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
 
   return (
     <>
-      <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        pausedWebsiteCount={pausedWebsiteCount}
+        onShare={handleShareRequest}
+        onRequestLogout={handleLogoutRequest}
+      />
       <header
         className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-200 ${
           scrolled ? '!bg-white/88 shadow-[0_1px_0_rgba(0,0,0,0.06)]' : ''
@@ -167,7 +182,11 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
             </Link>
 
             <div className="flex items-center gap-2">
-              <AuthNavButtons />
+              <AuthNavButtons
+                pausedWebsiteCount={pausedWebsiteCount}
+                onShare={handleShareRequest}
+                onRequestLogout={handleLogoutRequest}
+              />
               {mobileMenuTrigger}
             </div>
           </div>
@@ -321,7 +340,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                         { title: 'Support', items: resourceGroups.support },
                       ].map((group) => (
                         <div key={group.title}>
-                          <p className="px-2.5 pb-1 pt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                          <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-medium text-[#8E8E93]">
                             {group.title}
                           </p>
                           <div className="space-y-0.5">
@@ -369,7 +388,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                                     )}
                                   </span>
                                   <ChevronRight
-                                    className="w-3.5 h-3.5 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-all shrink-0"
+                                    className="w-3.5 h-3.5 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                                     aria-hidden="true"
                                   />
                                 </Link>
@@ -386,11 +405,32 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <AuthNavButtons />
+            <AuthNavButtons
+              pausedWebsiteCount={pausedWebsiteCount}
+              onShare={handleShareRequest}
+              onRequestLogout={handleLogoutRequest}
+            />
             {mobileMenuTrigger}
           </div>
         </div>
       </header>
+      {isShareOpen && profile && (
+        <ShareModal
+          profile={profile}
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
+      <ConfirmDialog
+        isOpen={confirmLogoutOpen}
+        onClose={() => setConfirmLogoutOpen(false)}
+        onConfirm={handleConfirmLogout}
+        title="Sign out of Linkos"
+        description="You will be signed out of your current session on this device."
+        confirmLabel="Sign Out"
+        cancelLabel="Cancel"
+        variant="danger"
+      />
     </>
   );
 };

@@ -22,7 +22,18 @@ const TAB_ICONS: Record<string, React.ElementType> = {
   login: UserRound,
 };
 
-export const MobileTabBar: React.FC<{ active?: string }> = ({ active = '' }) => {
+export type PublicMobileDockKey =
+  | 'Home'
+  | 'Templates'
+  | 'Create'
+  | 'Pricing'
+  | 'Dashboard'
+  | 'My Account'
+  | 'Admin'
+  | 'Admin Panel'
+  | 'Log In';
+
+export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ active = '' }) => {
   const location = useLocation();
   const loggedIn = Boolean(useActiveUser());
   const admin = useIsAdmin();

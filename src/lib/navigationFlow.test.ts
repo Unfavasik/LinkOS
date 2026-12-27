@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildNavPlanBadge,
+  getAccountMenuItems,
+  getAdminNavGroups,
   getDashboardMobileDockTabs,
+  getDashboardNavGroups,
   getPublicMobileDockTabs,
   getPublicResourceLinks,
   isNavPathActive,
@@ -22,12 +25,18 @@ test('resolveNavRole and resolveNavSurface identify guest, member, and admin acc
   assert.equal(resolveNavSurface('/admin/plans'), 'admin');
 });
 
-test('getPublicResourceLinks hides My Support Tickets for guests and shows it for signed-in users', () => {
+test('getPublicResourceLinks shows My Support Tickets only to members and includes announcements & legal', () => {
   const guest = getPublicResourceLinks('guest');
   assert.equal(guest.support.some((item) => item.id === 'tickets'), false);
+  assert.equal(guest.learn.some((item) => item.to === '/announcements'), true);
+  assert.equal(guest.support.some((item) => item.to === '/legal'), true);
 
   const member = getPublicResourceLinks('member');
   assert.equal(member.support.some((item) => item.id === 'tickets'), true);
+
+  const admin = getPublicResourceLinks('admin');
+  assert.equal(admin.support.some((item) => item.id === 'tickets'), false);
+  assert.equal(admin.learn.some((item) => item.to === '/announcements'), true);
 });
 
 test('getPublicMobileDockTabs and getDashboardMobileDockTabs maintain symmetric 5-slot dock with center Create', () => {
@@ -113,4 +122,59 @@ test('isNavPathActive and resolveDashboardSectionTitle distinguish templates vs 
     isNavPathActive('/dashboard/websites/abc-123', '', { to: '/dashboard/websites' }),
     true,
   );
+});
+
+test('getDashboardNavGroups returns canonical Build, Store & Customers, and Growth & Account groups', () => {
+  const groups = getDashboardNavGroups();
+  assert.deepEqual(
+    groups.map((g) => g.title),
+    ['Build', 'Store & Customers', 'Growth & Account'],
+  );
+  assert.equal(groups[0].items.some((i) => i.to === '/dashboard/websites/new'), true);
+  assert.equal(groups[1].items.some((i) => i.to === '/dashboard/products' && i.label === 'Products & Catalog'), true);
+  assert.equal(groups[1].items.some((i) => i.to === '/dashboard/orders' && i.label === 'Orders & Leads'), true);
+  assert.equal(groups[2].items.some((i) => i.to === '/dashboard/notifications'), true);
+  assert.equal(groups[2].items.some((i) => i.to === '/dashboard/settings' && i.label === 'Settings & Billing'), true);
+});
+
+test('getAdminNavGroups filters sections via canAccessSection for owner, admin, and support', () => {
+  const ownerGroups = getAdminNavGroups('owner');
+  const ownerItems = ownerGroups.flatMap((g) => g.items);
+  assert.equal(ownerItems.some((i) => i.section === 'settings'), true);
+  assert.equal(ownerItems.some((i) => i.section === 'manage-admins'), true);
+
+  const adminGroups = getAdminNavGroups('admin');
+  const adminItems = adminGroups.flatMap((g) => g.items);
+  assert.equal(adminItems.some((i) => i.section === 'plans'), true);
+  assert.equal(adminItems.some((i) => i.section === 'settings'), false);
+  assert.equal(adminItems.some((i) => i.section === 'manage-admins'), false);
+
+  const supportGroups = getAdminNavGroups('support');
+  const supportItems = supportGroups.flatMap((g) => g.items);
+  assert.equal(supportItems.some((i) => i.section === 'plans'), false);
+  assert.equal(supportItems.some((i) => i.section === 'templates'), false);
+  assert.equal(supportItems.some((i) => i.section === 'inquiries'), true);
+  assert.equal(supportItems.some((i) => i.section === 'users'), true);
+});
+
+test('getAccountMenuItems returns role- and surface-aware items including Edit Profile on public and Visit Public Site for admin', () => {
+  assert.deepEqual(getAccountMenuItems('guest', 'public'), []);
+
+  const memberPublic = getAccountMenuItems('member', 'public');
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/profile' && i.label === 'Edit Profile'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/settings'), true);
+
+  const memberDash = getAccountMenuItems('member', 'dashboard');
+  assert.equal(memberDash.some((i) => i.action === 'share'), true);
+  assert.equal(memberDash.some((i) => i.to === '/'), true);
+
+  const adminPublic = getAccountMenuItems('admin', 'public', 'owner');
+  assert.equal(adminPublic.some((i) => i.to === '/' && i.label === 'Visit Public Site'), true);
+  assert.equal(adminPublic.some((i) => i.to === '/admin/plans'), true);
+
+  const supportAdmin = getAccountMenuItems('admin', 'admin', 'support');
+  assert.equal(supportAdmin.some((i) => i.to === '/admin/plans'), false);
+  assert.equal(supportAdmin.some((i) => i.to === '/admin/support'), true);
+  assert.equal(supportAdmin.some((i) => i.to === '/'), true);
 });

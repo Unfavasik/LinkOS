@@ -860,7 +860,7 @@ export const RecentFeedbackPage: React.FC = () => {
         </main>
       </div>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
 
       <FeedbackAuthPrompt
         open={authPrompt.open}

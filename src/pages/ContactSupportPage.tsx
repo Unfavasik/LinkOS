@@ -82,7 +82,7 @@ export const ContactSupportPage: React.FC = () => {
         </>
       )}
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

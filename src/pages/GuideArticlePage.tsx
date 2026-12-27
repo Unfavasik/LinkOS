@@ -32,7 +32,7 @@ export const GuideArticlePage: React.FC = () => {
       <div className="min-h-screen bg-[#F2F2F7] pb-24">
         <PublicNavbar />
         <SkeletonArticle />
-        <MobileTabBar active="Resources" />
+        <MobileTabBar />
       </div>
     );
   }
@@ -185,7 +185,7 @@ export const GuideArticlePage: React.FC = () => {
         </ScrollReveal>
       </main>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

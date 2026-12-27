@@ -19,11 +19,21 @@ import {
   ChevronRight,
   Users,
   CreditCard,
+  Headset,
+  Bell,
 } from 'lucide-react';
-import { IosIcon } from './IosIcon';
+import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService } from '../../lib/storage';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
-import { buildNavPlanBadge, type NavSurface, type NavViewerRole } from '../../lib/navigationFlow';
+import {
+  buildNavPlanBadge,
+  getAccountMenuItems,
+  type NavSurface,
+  type NavViewerRole,
+} from '../../lib/navigationFlow';
+import { getCachedAdmin } from '../../lib/adminAuth';
+import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
+import type { AdminRole } from '../../lib/adminPermissions';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { planDisplayName } from '../../lib/planLimits';
 import type { Profile } from '../../types';
@@ -37,10 +47,27 @@ export interface AccountMenuPopoverProps {
   fallbackEmail?: string;
   fallbackUsername?: string;
   pausedWebsiteCount?: number;
+  effectiveAdminRole?: AdminRole;
   showLabel?: boolean;
   onShare?: () => void;
   onRequestLogout?: () => void;
 }
+
+const ACCOUNT_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
+  'admin-center': { icon: ShieldCheck, color: 'orange' },
+  'admin-users': { icon: Users, color: 'blue' },
+  'admin-plans': { icon: CreditCard, color: 'green' },
+  'admin-support': { icon: Headset, color: 'teal' },
+  'visit-public': { icon: Home, color: 'teal' },
+  dashboard: { icon: LayoutDashboard, color: 'blue' },
+  websites: { icon: Globe, color: 'teal' },
+  'new-website': { icon: PlusCircle, color: 'green' },
+  notifications: { icon: Bell, color: 'red' },
+  products: { icon: Package, color: 'orange' },
+  profile: { icon: UserCog, color: 'indigo' },
+  settings: { icon: Settings, color: 'gray' },
+  share: { icon: Share2, color: 'blue' },
+};
 
 const BADGE_STYLES = {
   red: 'bg-[#FF3B30]/12 text-[#C8231B] border-[#FF3B30]/20',
@@ -57,6 +84,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   fallbackEmail,
   fallbackUsername,
   pausedWebsiteCount = 0,
+  effectiveAdminRole,
   showLabel = false,
   onShare,
   onRequestLogout,
@@ -68,6 +96,10 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const supportMode = useSupportModeActive();
+  const resolvedAdminRole =
+    effectiveAdminRole ?? (supportMode ? 'support' : getEffectiveRole(getCachedAdmin()?.role));
+  const menuItems = getAccountMenuItems(role, surface, resolvedAdminRole);
 
   const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
 
@@ -172,7 +204,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
         data-testid={`account-menu-trigger-${surface}`}
         className={`group relative inline-flex items-center gap-2 rounded-full p-0.5 ${
           showLabel ? 'pr-3' : 'pr-2'
-        } border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+        } border transition-[background-color,border-color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
           open
             ? 'bg-white border-[#007AFF]/40 shadow-sm'
             : 'bg-white/85 border-white/95 hover:bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
@@ -283,102 +315,12 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
 
             {/* Context-Aware Primary Navigation */}
             <div className="mt-2 space-y-0.5">
-              {role === 'admin' ? (
-                <>
-                  <Link
-                    to="/admin"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={ShieldCheck} color="orange" size="compact" />
-                    <span className="flex-1">Admin Control Center</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                  <Link
-                    to="/admin/users"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Users} color="blue" size="compact" />
-                    <span className="flex-1">Users & Accounts</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                  <Link
-                    to="/admin/plans"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={CreditCard} color="green" size="compact" />
-                    <span className="flex-1">Plans & Subscriptions</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                </>
-              ) : surface === 'public' ? (
-                <>
-                  <Link
-                    to="/dashboard"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-semibold text-[#007AFF] bg-[#007AFF]/[0.06] hover:bg-[#007AFF]/10 transition-colors"
-                  >
-                    <IosIcon icon={LayoutDashboard} color="blue" size="compact" />
-                    <span className="flex-1">Go to Dashboard</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#007AFF]/70" />
-                  </Link>
-                  <Link
-                    to="/dashboard/websites"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Globe} color="teal" size="compact" />
-                    <span className="flex-1">My Websites</span>
-                    {pausedWebsiteCount > 0 ? (
-                      <span className="rounded-full bg-[#FF9500]/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#B45309] tabular-nums">
-                        {pausedWebsiteCount} paused
-                      </span>
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                    )}
-                  </Link>
-                  <Link
-                    to="/dashboard/websites/new"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={PlusCircle} color="green" size="compact" />
-                    <span className="flex-1">Create New Website</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                  <Link
-                    to="/dashboard/products"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Package} color="orange" size="compact" />
-                    <span className="flex-1">Products & Catalog</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                  <Link
-                    to="/dashboard/settings"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Settings} color="gray" size="compact" />
-                    <span className="flex-1">Account Settings</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  {onShare && (
+              {menuItems.map((item) => {
+                const meta = ACCOUNT_ITEM_META[item.id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
+                if (item.action === 'share' && onShare) {
+                  return (
                     <button
+                      key={item.id}
                       type="button"
                       role="menuitem"
                       onClick={() => {
@@ -387,43 +329,40 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                       }}
                       className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors text-left cursor-pointer"
                     >
-                      <IosIcon icon={Share2} color="blue" size="compact" />
-                      <span className="flex-1">Share & QR Code</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
+                      <IosIcon icon={meta.icon} color={meta.color} size="compact" />
+                      <span className="flex-1">{item.label}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
                     </button>
-                  )}
+                  );
+                }
+                const showPausedBadge = item.id === 'websites' && pausedWebsiteCount > 0;
+                return (
                   <Link
-                    to="/dashboard/profile"
+                    key={item.id}
+                    to={item.to}
                     role="menuitem"
                     onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
+                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] transition-colors ${
+                      item.highlight
+                        ? 'font-semibold text-[#007AFF] bg-[#007AFF]/[0.06] hover:bg-[#007AFF]/10'
+                        : 'font-medium text-[#1C1C1E] hover:bg-white/85'
+                    }`}
                   >
-                    <IosIcon icon={UserCog} color="indigo" size="compact" />
-                    <span className="flex-1">Edit Profile</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
+                    <IosIcon icon={meta.icon} color={meta.color} size="compact" />
+                    <span className="flex-1">{item.label}</span>
+                    {showPausedBadge ? (
+                      <span className="rounded-full bg-[#FF9500]/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#B45309] tabular-nums">
+                        {pausedWebsiteCount} paused
+                      </span>
+                    ) : (
+                      <ChevronRight
+                        className={`w-3.5 h-3.5 ${item.highlight ? 'text-[#007AFF]/70' : 'text-[#C7C7CC]'}`}
+                        aria-hidden="true"
+                      />
+                    )}
                   </Link>
-                  <Link
-                    to="/dashboard/settings"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Settings} color="gray" size="compact" />
-                    <span className="flex-1">Account Settings</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                  <Link
-                    to="/"
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors"
-                  >
-                    <IosIcon icon={Home} color="teal" size="compact" />
-                    <span className="flex-1">Visit Public Site</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-                  </Link>
-                </>
-              )}
+                );
+              })}
             </div>
 
             {/* Plan Upgrade / Renewal CTA for members */}

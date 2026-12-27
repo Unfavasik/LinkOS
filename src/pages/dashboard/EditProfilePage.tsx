@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -64,8 +64,8 @@ const ROLES = [
 const BIO_MAX_LENGTH = 220;
 
 const inputCls =
-  'w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] bg-white/90 focus:bg-white border border-[#E5E5EA] rounded-xl placeholder:text-[#8E8E93] focus:ring-2 focus:ring-[#007AFF]/20 focus:border-[#007AFF] outline-none transition-all';
-const labelCls = 'block text-[13px] font-semibold text-[#3C3C43] mb-1.5';
+  'w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] dark:text-white bg-white/90 dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl placeholder:text-[#8E8E93] focus:ring-2 focus:ring-[#007AFF]/20 focus:border-[#007AFF] outline-none transition-colors';
+const labelCls = 'block text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA] mb-1.5';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -475,7 +475,7 @@ const EditProfileForm: React.FC<{
           {/* 1. Sticky Top Action Bar (Back/Close + Title + Top Save) */}
           <div
             data-testid="edit-profile-topbar"
-            className="sticky top-[62px] lg:top-[68px] z-20 rounded-[20px] bg-white/92 backdrop-blur-xl border border-[#E5E5EA] shadow-[0_4px_20px_rgba(15,23,42,0.05)] px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3"
+            className="sticky top-[62px] lg:top-[68px] z-20 rounded-[20px] bg-white/92 dark:bg-[#1C1C1E]/92 backdrop-blur-xl border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_4px_20px_rgba(15,23,42,0.05)] px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -483,18 +483,18 @@ const EditProfileForm: React.FC<{
                 onClick={() => goBack('/dashboard')}
                 aria-label="Close Edit Profile"
                 data-testid="close-edit-profile-btn"
-                className="w-9 h-9 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] shrink-0 cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] border border-[#E5E5EA] dark:border-[#3A3A3C] flex items-center justify-center text-[#1C1C1E] dark:text-white shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
 
               <div className="min-w-0">
-                <h1 className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] text-[#111827] leading-tight truncate">
+                <h1 className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] text-[#111827] dark:text-white leading-tight truncate">
                   Edit Profile
                 </h1>
                 <p
                   className={`text-[12px] sm:text-[12.5px] leading-snug truncate ${
-                    isDirty ? 'font-medium text-[#B45309]' : 'text-[#6B7280]'
+                    isDirty ? 'font-medium text-[#B45309] dark:text-[#FBBF24]' : 'text-[#6B7280] dark:text-[#98989D]'
                   }`}
                 >
                   {saving
@@ -516,9 +516,9 @@ const EditProfileForm: React.FC<{
                   onClick={handleReset}
                   data-testid="reset-profile-btn"
                   aria-label="Discard unsaved changes"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#3C3C43] text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-[#3C3C43] dark:text-[#E5E5EA] text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#6B7280]" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#98989D]" />
                   Reset
                 </button>
               )}
@@ -527,10 +527,10 @@ const EditProfileForm: React.FC<{
                 type="submit"
                 disabled={!canSave}
                 data-testid="save-profile-btn"
-                className={`inline-flex items-center justify-center gap-1.5 px-4 h-9 sm:h-10 rounded-xl text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 px-4 h-9 sm:h-10 rounded-xl text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   canSave || saving
                     ? 'bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white shadow-sm shadow-[#007AFF]/25 cursor-pointer'
-                    : 'bg-[#F2F2F7] border border-[#E5E5EA] text-[#8E8E93] cursor-not-allowed'
+                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#8E8E93] cursor-not-allowed'
                 }`}
               >
                 {saving ? (
@@ -547,7 +547,7 @@ const EditProfileForm: React.FC<{
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-[#FF3B30]/8 border border-[#FF3B30]/20 text-[13.5px] text-[#C81E1E]"
+              className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-[#FF3B30]/8 border border-[#FF3B30]/20 text-[13.5px] text-[#C81E1E] dark:text-[#FF6961]"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FF3B30]" />
               <span className="flex-1 font-medium">{error}</span>
@@ -582,7 +582,7 @@ const EditProfileForm: React.FC<{
           )}
 
           {/* 2. Profile Photo & Identity Card */}
-          <section className="rounded-[24px] bg-white border border-[#E5E5EA] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6">
+          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
               <button
                 type="button"
@@ -604,18 +604,18 @@ const EditProfileForm: React.FC<{
                     {getInitials(fullName || previewHandle || 'U')}
                   </div>
                 )}
-                <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#007AFF] text-white border-2 border-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#007AFF] group-hover:bg-[#0066D6] text-white border-2 border-white dark:border-[#1C1C1E] shadow-sm flex items-center justify-center transition-colors">
                   <Camera className="w-3.5 h-3.5" />
                 </span>
               </button>
 
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="text-[17px] font-bold tracking-[-0.015em] text-[#111827] truncate">
+                  <h2 className="text-[17px] font-bold tracking-[-0.015em] text-[#111827] dark:text-white truncate">
                     {fullName.trim() || 'Your Name'}
                   </h2>
                   {previewHandle && (
-                    <span className="text-[13px] font-medium text-[#6B7280] truncate">
+                    <span className="text-[13px] font-medium text-[#6B7280] dark:text-[#98989D] truncate">
                       @{previewHandle}
                     </span>
                   )}
@@ -626,7 +626,7 @@ const EditProfileForm: React.FC<{
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] border border-[#E5E5EA] text-[#1C1C1E] text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#1C1C1E] dark:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Camera className="w-3.5 h-3.5 text-[#007AFF]" />
                     {showAvatarImage ? 'Change Photo' : 'Upload Photo'}
@@ -657,15 +657,15 @@ const EditProfileForm: React.FC<{
           </section>
 
           {/* 3. Personal Information Card */}
-          <section className="rounded-[24px] bg-white border border-[#E5E5EA] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-3 pb-3.5 border-b border-[#F2F2F7]">
+          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-3 pb-3.5 border-b border-[#F2F2F7] dark:border-[#2C2C2E]">
               <IosIcon icon={User} color="blue" size="row" />
               <div>
-                <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
                   Personal Information
                 </h2>
-                <p className="text-[12.5px] text-[#6B7280]">
-                  Your name, username handle, contact details, and bio.
+                <p className="text-[12.5px] text-[#6B7280] dark:text-[#98989D]">
+                  Your name, account handle, contact details, and bio.
                 </p>
               </div>
             </div>
@@ -699,27 +699,27 @@ const EditProfileForm: React.FC<{
                     value={email}
                     readOnly
                     disabled
-                    className="w-full px-3.5 py-2.5 pr-9 text-[14px] text-[#6B7280] bg-[#F2F2F7] border border-[#E5E5EA] rounded-xl cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 pr-9 text-[14px] text-[#6B7280] dark:text-[#98989D] bg-[#F2F2F7] dark:bg-[#2C2C2E]/70 border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl cursor-not-allowed"
                   />
                   <Lock className="w-3.5 h-3.5 text-[#6B7280] absolute right-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
                 </div>
               </div>
             </div>
 
-            {/* Username Handle with crisp high-contrast @ prefix */}
+            {/* Account Handle with crisp high-contrast @ prefix */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="profile-username-input" className="text-[13px] font-semibold text-[#3C3C43]">
-                  Username <span className="text-[#FF3B30]">*</span>
+                <label htmlFor="profile-username-input" className="text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA]">
+                  Account Handle <span className="text-[#FF3B30]">*</span>
                 </label>
                 {usernameState === 'checking' && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6B7280]">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     Checking…
                   </span>
                 )}
                 {usernameState === 'available' && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#248A3D]">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#248A3D] dark:text-[#34C759]">
                     <Check className="w-3.5 h-3.5" />
                     {needsUsernamePersistence ? 'Available' : 'Current handle'}
                   </span>
@@ -733,15 +733,15 @@ const EditProfileForm: React.FC<{
               </div>
 
               <div
-                className={`flex items-stretch rounded-xl border overflow-hidden transition-all bg-white/90 focus-within:bg-white focus-within:ring-2 ${
+                className={`flex items-stretch rounded-xl border overflow-hidden transition-colors bg-white/90 dark:bg-[#2C2C2E] focus-within:bg-white dark:focus-within:bg-[#2C2C2E] focus-within:ring-2 ${
                   usernameState === 'taken' || usernameState === 'invalid'
                     ? 'border-[#FF3B30] focus-within:ring-[#FF3B30]/20'
-                    : 'border-[#E5E5EA] focus-within:border-[#007AFF] focus-within:ring-[#007AFF]/20'
+                    : 'border-[#E5E5EA] dark:border-[#3A3A3C] focus-within:border-[#007AFF] focus-within:ring-[#007AFF]/20'
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex items-center justify-center px-3.5 bg-[#F2F2F7] border-r border-[#D1D1D6] text-[#1C1C1E] font-bold text-[15px] select-none shrink-0"
+                  className="inline-flex items-center justify-center px-3.5 bg-[#F2F2F7] dark:bg-[#1C1C1E] border-r border-[#D1D1D6] dark:border-[#3A3A3C] text-[#1C1C1E] dark:text-white font-bold text-[15px] select-none shrink-0"
                 >
                   @
                 </span>
@@ -756,7 +756,7 @@ const EditProfileForm: React.FC<{
                   placeholder="yourhandle"
                   autoComplete="username"
                   spellCheck={false}
-                  className="flex-1 min-w-0 px-3 py-2.5 text-[14px] font-medium text-[#1C1C1E] bg-transparent placeholder:text-[#8E8E93] outline-none"
+                  className="flex-1 min-w-0 px-3 py-2.5 text-[14px] font-medium text-[#1C1C1E] dark:text-white bg-transparent placeholder:text-[#8E8E93] outline-none"
                 />
               </div>
 
@@ -766,13 +766,17 @@ const EditProfileForm: React.FC<{
                 </p>
               ) : (
                 <p className="mt-1.5 text-[12px] text-[#8E8E93]">
-                  3–24 lowercase letters, numbers, or underscores.
+                  3–24 lowercase letters, numbers, or underscores for your @handle. To change your public page URL slug,{' '}
+                  <Link to="/dashboard/settings?tab=domains" className="text-[#007AFF] hover:underline font-medium">
+                    open Settings
+                  </Link>
+                  .
                 </p>
               )}
 
               {usernameSuggestions.length > 0 && usernameState === 'taken' && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] font-medium text-[#6B7280] mr-1">
+                  <span className="text-[12px] font-medium text-[#6B7280] dark:text-[#98989D] mr-1">
                     Available:
                   </span>
                   {usernameSuggestions.map((sug) => (
@@ -804,7 +808,7 @@ const EditProfileForm: React.FC<{
                       aria-label="Country code"
                       value={countryCode}
                       onChange={(e) => handleCountryChange(e.target.value)}
-                      className="h-full appearance-none pl-3 pr-7 py-2.5 text-[13.5px] font-semibold text-[#1C1C1E] bg-[#F2F2F7] border border-[#E5E5EA] rounded-xl focus:border-[#007AFF] outline-none cursor-pointer"
+                      className="h-full appearance-none pl-3 pr-7 py-2.5 text-[13.5px] font-semibold text-[#1C1C1E] dark:text-white bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl focus:border-[#007AFF] outline-none cursor-pointer"
                     >
                       {COUNTRY_CODES.map((c) => (
                         <option key={c.code} value={c.code}>
@@ -856,10 +860,10 @@ const EditProfileForm: React.FC<{
                       type="button"
                       onClick={() => setRole(active ? '' : item)}
                       aria-pressed={active}
-                      className={`inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-[13px] font-semibold border transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-[13px] font-semibold border transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-xs shadow-[#007AFF]/20'
-                          : 'bg-[#F8F9FB] hover:bg-[#F2F2F7] border-[#E5E5EA] text-[#3C3C43]'
+                          : 'bg-[#F8F9FB] dark:bg-[#2C2C2E] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] border-[#E5E5EA] dark:border-[#3A3A3C] text-[#3C3C43] dark:text-[#E5E5EA]'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
@@ -873,7 +877,7 @@ const EditProfileForm: React.FC<{
             {/* Bio */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="profile-bio-input" className="text-[13px] font-semibold text-[#3C3C43]">
+                <label htmlFor="profile-bio-input" className="text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA]">
                   Bio
                 </label>
                 <span
@@ -897,15 +901,15 @@ const EditProfileForm: React.FC<{
           </section>
 
           {/* 4. Social & Web Links Card */}
-          <section className="rounded-[24px] bg-white border border-[#E5E5EA] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#F2F2F7]">
+          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#F2F2F7] dark:border-[#2C2C2E]">
               <div className="flex items-center gap-3 min-w-0">
                 <IosIcon icon={Globe} color="teal" size="row" />
                 <div className="min-w-0">
-                  <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
                     Social &amp; Web Links
                   </h2>
-                  <p className="text-[12.5px] text-[#6B7280]">
+                  <p className="text-[12.5px] text-[#6B7280] dark:text-[#98989D]">
                     Connect your website and social profiles.
                   </p>
                 </div>

@@ -4,8 +4,14 @@ import { ArrowRight } from 'lucide-react';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 import { resolveNavRole } from '../../lib/navigationFlow';
-import { useNavProfile } from '../../hooks/useNavProfile';
+import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
 import { AccountMenuPopover } from './AccountMenuPopover';
+
+export interface AuthNavButtonsProps {
+  pausedWebsiteCount?: number;
+  onShare?: () => void;
+  onRequestLogout?: () => void;
+}
 
 /**
  * Unified Public Header Right-Side Controls:
@@ -14,11 +20,17 @@ import { AccountMenuPopover } from './AccountMenuPopover';
  *   (no duplicate Dashboard pill beside Avatar menu). On mobile (< md),
  *   PublicNavbar renders a single Avatar trigger opening the unified MenuDrawer.
  */
-export const AuthNavButtons: React.FC = () => {
+export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
+  pausedWebsiteCount: pausedWebsiteCountProp,
+  onShare,
+  onRequestLogout,
+}) => {
   const user = useActiveUser();
   const isAdmin = useIsAdmin();
   const role = resolveNavRole(Boolean(user), isAdmin);
   const profile = useNavProfile(user);
+  const fetchedPausedCount = usePausedWebsiteCount(role);
+  const pausedWebsiteCount = pausedWebsiteCountProp ?? fetchedPausedCount;
 
   if (role === 'admin' || role === 'member') {
     return (
@@ -29,6 +41,9 @@ export const AuthNavButtons: React.FC = () => {
           profile={profile}
           fallbackEmail={user?.email}
           fallbackUsername={user?.username}
+          pausedWebsiteCount={pausedWebsiteCount}
+          onShare={onShare}
+          onRequestLogout={onRequestLogout}
           showLabel
         />
       </div>

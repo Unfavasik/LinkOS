@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildLoginRedirectUrl,
   mergeActiveUserIdentity,
   readPersistedSupabaseSessionUser,
+  resolveAuthRedirect,
   shouldClearActiveUserOnAuthEvent,
   shouldRedirectDashboardToLogin,
 } from './authSession';
@@ -103,3 +105,20 @@ test('shouldRedirectDashboardToLogin refuses to boot authenticated users on slow
     true,
   );
 });
+
+test('buildLoginRedirectUrl preserves destination path + search and round-trips through resolveAuthRedirect', () => {
+  const loginUrl = buildLoginRedirectUrl('/dashboard/settings', '?tab=domains');
+  assert.equal(loginUrl, '/login?redirect=%2Fdashboard%2Fsettings%3Ftab%3Ddomains');
+
+  const parsed = new URL(`https://linkos.app${loginUrl}`);
+  const redirectParam = parsed.searchParams.get('redirect');
+  assert.equal(resolveAuthRedirect(redirectParam, false), '/dashboard/settings?tab=domains');
+  assert.equal(resolveAuthRedirect(redirectParam, true), '/admin');
+
+  // Blocks open redirects and auth loops (case-insensitive)
+  assert.equal(buildLoginRedirectUrl('//evil.com', ''), '/login?redirect=%2Fdashboard');
+  assert.equal(buildLoginRedirectUrl('/login', '?foo=1'), '/login?redirect=%2Fdashboard');
+  assert.equal(resolveAuthRedirect('/Login?foo=1', false), '/dashboard');
+  assert.equal(resolveAuthRedirect('/SIGNUP/step', false), '/dashboard');
+});
+

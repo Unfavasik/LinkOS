@@ -1,6 +1,6 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import useSWR from 'swr';
 import {
   ChevronRight,
@@ -15,6 +15,8 @@ import { SupportSidebar } from '../components/support/SupportSidebar';
 import { TrackTicket } from '../components/support/TrackTicket';
 import { fetchUserTickets, type SupportTicket, type TicketStatus } from '../lib/supportTickets';
 import { useActiveUser } from '../lib/storage';
+import { buildLoginRedirectUrl, readPersistedSupabaseSessionUser } from '../lib/authSession';
+import { supabaseAuthStorage } from '../lib/volatileStorage';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { SkeletonListRows } from '../components/common/Skeleton';
 
@@ -37,7 +39,9 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const MyTicketsPage: React.FC = () => {
+  const location = useLocation();
   const user = useActiveUser();
+  const persistedUser = readPersistedSupabaseSessionUser(supabaseAuthStorage);
   const { data: tickets, isLoading } = useSWR<SupportTicket[]>(
     user?.id ? ['my-support-tickets', user.id] : null,
     () => fetchUserTickets(user!.id),
@@ -53,6 +57,10 @@ export const MyTicketsPage: React.FC = () => {
   const ticketNotFound = Boolean(openTicketId && !isLoading && tickets && !openTicket);
 
   const closeTicket = () => setSearchParams({}, { replace: true });
+
+  if (!user && !persistedUser) {
+    return <Navigate to={buildLoginRedirectUrl(location.pathname, location.search)} replace />;
+  }
 
   return (
     <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip">
@@ -107,7 +115,7 @@ export const MyTicketsPage: React.FC = () => {
                   </div>
                 )}
 
-                {isLoading ? (
+                {isLoading || !user ? (
                   <div className="mt-5 rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
                     <SkeletonListRows rows={3} withAvatar />
                   </div>
@@ -200,7 +208,7 @@ export const MyTicketsPage: React.FC = () => {
         </main>
       </div>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

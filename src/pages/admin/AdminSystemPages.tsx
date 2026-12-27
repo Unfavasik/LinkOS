@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import {
   AreaChart,
@@ -9,10 +10,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, UserX, ShieldCheck, Power, Loader2, Check } from 'lucide-react';
+import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, UserX, ShieldCheck, Power, Loader2, Check, ArrowRight } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD, fmtDate } from './AdminShared';
+import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -540,82 +541,25 @@ export const AdminSettingsPage: React.FC = () => {
       </ScrollReveal>
 
       <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} overflow-hidden mb-5`}>
-        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
-          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Accounts</p>
-        </div>
-        {error ? (
-          <ErrorState />
-        ) : !accounts ? (
-          <LoadingRows rows={3} />
-        ) : accounts.length === 0 ? (
-          <EmptyState title="No admin accounts" />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px]">
-              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
-                <tr>
-                  <th className={TH}>Email</th>
-                  <th className={TH}>Role</th>
-                  <th className={TH}>Status</th>
-                  <th className={TH}>Since</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E5EA]">
-                {accounts.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{a.email || '—'}</td>
-                    <td className={TD}>
-                      <Badge tone={(a.role || '').toLowerCase() === 'owner' ? 'amber' : 'blue'}>{a.role || 'admin'}</Badge>
-                    </td>
-                    <td className={TD}>
-                      <Badge tone={a.is_active ? 'green' : 'red'}>{a.is_active ? 'Active' : 'Disabled'}</Badge>
-                    </td>
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(a.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className={`${PANEL} p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
+          <div className="flex items-start gap-3">
+            <IosIcon icon={UserPlus} color="purple" size="feature" />
+            <div>
+              <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Admin accounts &amp; invites</h2>
+              <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] tabular-nums">
+                {error
+                  ? 'Manage owner, admin, and support team members.'
+                  : `${accounts?.length ?? 0} active admin account${(accounts?.length ?? 0) === 1 ? '' : 's'} · ${invites?.filter((v) => v.status === 'pending').length ?? 0} pending invite${(invites?.filter((v) => v.status === 'pending').length ?? 0) === 1 ? '' : 's'}.`}
+              </p>
+            </div>
           </div>
-        )}
-        </div>
-      </ScrollReveal>
-
-      <ScrollReveal direction="down" distance={30} delay={0.05} amount={0.05} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-4 py-3.5 border-b border-[#E5E5EA]">
-          <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Admin Invites</p>
-        </div>
-        {!invites ? (
-          <LoadingRows rows={2} />
-        ) : invites.length === 0 ? (
-          <EmptyState title="No invites yet" sub="Invited admins will be listed here." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px]">
-              <thead className="bg-[#F2F2F7]/70 border-b border-[#E5E5EA]">
-                <tr>
-                  <th className={TH}>Email</th>
-                  <th className={TH}>Role</th>
-                  <th className={TH}>Status</th>
-                  <th className={TH}>Invited</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E5EA]">
-                {invites.map((v) => (
-                  <tr key={v.id} className="hover:bg-[#F2F2F7]/60 transition-colors">
-                    <td className={`${TD} font-semibold text-[#1C1C1E]`}>{v.email || '—'}</td>
-                    <td className={`${TD} text-[#3C3C43]`}>{v.role || 'admin'}</td>
-                    <td className={TD}>
-                      <Badge tone={v.status === 'accepted' ? 'green' : 'amber'}>{v.status || 'pending'}</Badge>
-                    </td>
-                    <td className={`${TD} text-[#6B7280] tabular-nums`}>{fmtDate(v.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+          <Link
+            to="/admin/manage-admins"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white transition-colors"
+          >
+            <span>Manage Admins</span>
+            <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
+          </Link>
         </div>
       </ScrollReveal>
     </div>

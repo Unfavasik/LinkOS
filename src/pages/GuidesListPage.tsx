@@ -174,7 +174,7 @@ export const GuidesListPage: React.FC<{ tagFilter?: string }> = ({ tagFilter }) 
         )}
       </main>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

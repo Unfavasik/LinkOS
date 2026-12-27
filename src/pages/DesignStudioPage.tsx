@@ -7,6 +7,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { Theme } from '@astryxdesign/core/theme';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { PublicNavbar } from '../components/common/PublicNavbar';
+import { MobileTabBar } from '../components/common/MobileTabBar';
 import { HairlineShowcase } from '../components/hairline/HairlineShowcase';
 import { GlassCapabilityVisual } from '../components/ui/GlassCapabilityVisual';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
@@ -24,7 +25,7 @@ export const DesignStudioPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip">
+    <div className="min-h-screen bg-[#F2F2F7] text-[#1C1C1E] font-sans overflow-x-clip pb-24 md:pb-0">
       <PublicNavbar />
       <ScrollProgressBar />
 
@@ -209,6 +210,7 @@ export const DesignStudioPage: React.FC = () => {
       </section>
 
       <Footer />
+      <MobileTabBar />
     </div>
   );
 };

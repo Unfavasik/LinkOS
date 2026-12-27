@@ -43,3 +43,8 @@ To remove this block, run `astryx init --remove-agents`, which removes it from t
   2. Never commit `.env.local` or any secret/service_role keys.
 - After pushing to `origin main`, verify the Cloudflare Pages check-run (`gh api repos/Unfavasik/LinkOS/commits/HEAD/check-runs`) completes with `conclusion: "success"`; if it fails, fix and re-push immediately.
 
+## Navigation, Auth Guards & UI Invariants
+- **Single Source of Truth for Menus:** Keep role-based navigation (`guest`, `member`, `admin`) in `src/lib/navigationFlow.ts` (`resolveNavRole`, `getAccountMenuItems`). Never expose member-only links (`My Tickets`, `My Feedback`) to guests or admins, and keep `New Website` + `Notifications` accessible in dashboard `AccountMenuPopover`.
+- **Route & Legacy Redirect Guards:** Authenticated help routes (`/help/tickets`, `/help/my-feedback` without `?reference=`) must redirect guests to `/login?redirect=...`. Legacy `/dashboard/pages/:pageId` must redirect to the canonical website editor or `/dashboard/websites`.
+- **Dark Mode & Portals:** Any modal/drawer rendered via `createPortal(..., document.body)` (e.g., `PlanUpgradeDrawer`) lives outside `.ios-app`; dark-mode CSS overrides in `src/index.css` must target `.ios-modal-solid` / portal containers explicitly, while keeping QR containers `.qr-light-surface` white.
+- **2FA TOTP Enrollment:** Always unenroll stale `unverified` TOTP factors before calling `supabase.auth.mfa.enroll`, and render QR codes via `<img>` (`QRCode.toDataURL(uri)`) rather than `dangerouslySetInnerHTML`.

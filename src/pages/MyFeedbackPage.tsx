@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -31,6 +31,7 @@ import { SkeletonListRows } from '../components/common/Skeleton';
 import { FeedbackSidebar } from '../components/feedback/FeedbackSidebar';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { fetchFeedbackTracking, fetchMyFeedback, type FeedbackItem, type FeedbackStatus } from '../lib/feedback';
+import { StorageService } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -254,6 +255,10 @@ export const MyFeedbackPage: React.FC = () => {
     if (filter === 'pending') return list.filter((item) => !item.admin_response && item.status !== 'archived');
     return list;
   }, [myItems, filter]);
+
+  if (!viewerLoading && !viewer && !StorageService.getActiveUser() && !validReference) {
+    return <Navigate to="/login?redirect=%2Fhelp%2Fmy-feedback" replace />;
+  }
 
   const trackedMeta = tracked ? getTypeMeta(tracked.feedback_type) : null;
 
@@ -759,7 +764,7 @@ export const MyFeedbackPage: React.FC = () => {
         </main>
       </div>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

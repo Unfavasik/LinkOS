@@ -14,10 +14,14 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
+import { useActiveUser } from '../../lib/storage';
+import { useIsAdmin } from '../../lib/adminAuth';
+import { resolveNavRole } from '../../lib/navigationFlow';
+import { buildLoginRedirectUrl } from '../../lib/authSession';
 
-const FORM_ITEMS: { label: string; desc: string; icon: React.ElementType; color: IosIconColor; to: string; active?: boolean; online?: boolean }[] = [
+const FORM_ITEMS: { label: string; desc: string; icon: React.ElementType; color: IosIconColor; to: string; active?: boolean; online?: boolean; memberOnly?: boolean }[] = [
   { label: 'Contact Form', desc: 'Send us a message', icon: Mail, color: 'blue', to: '/help/contact', active: true },
-  { label: 'My Tickets', desc: 'Track your tickets', icon: LifeBuoy, color: 'indigo', to: '/help/tickets' },
+  { label: 'My Tickets', desc: 'Track your tickets', icon: LifeBuoy, color: 'indigo', to: '/help/tickets', memberOnly: true },
   { label: 'Live Chat', desc: 'Chat with our team', icon: MessageCircle, color: 'green', to: '/help/contact', online: true },
   { label: 'Email Us', desc: 'support@linkos.app', icon: Mail, color: 'teal', to: '/help/contact' },
   { label: 'Help Center', desc: 'Browse articles', icon: BookOpen, color: 'purple', to: '/help' },
@@ -25,9 +29,9 @@ const FORM_ITEMS: { label: string; desc: string; icon: React.ElementType; color:
   { label: 'Feature Request', desc: 'Share your idea', icon: Lightbulb, color: 'orange', to: '/help/feedback' },
 ];
 
-const TRACK_ITEMS: { label: string; icon: React.ElementType; color: IosIconColor; to: string; active?: boolean; online?: boolean }[] = [
+const TRACK_ITEMS: { label: string; icon: React.ElementType; color: IosIconColor; to: string; active?: boolean; online?: boolean; memberOnly?: boolean }[] = [
   { label: 'Contact Support', icon: Headset, color: 'blue', to: '/help/contact' },
-  { label: 'My Tickets', icon: LifeBuoy, color: 'indigo', to: '/help/tickets', active: true },
+  { label: 'My Tickets', icon: LifeBuoy, color: 'indigo', to: '/help/tickets', active: true, memberOnly: true },
   { label: 'Knowledge Base', icon: BookOpen, color: 'teal', to: '/resources' },
   { label: 'Live Chat', icon: MessageCircle, color: 'green', to: '/help/contact', online: true },
   { label: 'Announcements', icon: Megaphone, color: 'orange', to: '/announcements' },
@@ -39,12 +43,33 @@ const TRACK_ITEMS: { label: string; icon: React.ElementType; color: IosIconColor
  * on the Track My Ticket view. Hidden on mobile.
  */
 export const SupportSidebar: React.FC<{ variant: 'form' | 'track' }> = ({ variant }) => {
+  const activeUser = useActiveUser();
+  const isAdmin = useIsAdmin();
+  const role = resolveNavRole(Boolean(activeUser), isAdmin);
+
+  const visibleTrackItems = TRACK_ITEMS.filter((item) => !item.memberOnly || role === 'member');
+  const visibleFormItems = FORM_ITEMS.flatMap((item) => {
+    if (!item.memberOnly) return [item];
+    if (role === 'member') return [item];
+    if (role === 'guest') {
+      return [
+        {
+          ...item,
+          label: 'Sign In for Tickets',
+          desc: 'Sign in to view your tickets',
+          to: buildLoginRedirectUrl('/help/tickets'),
+        },
+      ];
+    }
+    return [];
+  });
+
   if (variant === 'track') {
     return (
       <aside className="hidden md:block">
-        <p className="px-1 mb-2.5 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Support Center</p>
+        <p className="px-1 mb-2.5 text-[12px] font-medium text-[#6B7280]">Support Center</p>
         <nav aria-label="Support center" className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
-          {TRACK_ITEMS.map((item) => (
+          {visibleTrackItems.map((item) => (
             <Link
               key={item.label}
               to={item.to}
@@ -91,7 +116,7 @@ export const SupportSidebar: React.FC<{ variant: 'form' | 'track' }> = ({ varian
       <p className="px-1 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Get Support</p>
       <p className="px-1 mt-0.5 mb-3 text-[13px] text-[#6B7280]">Choose the best way to reach us.</p>
       <nav aria-label="Get support" className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
-        {FORM_ITEMS.map((item) => (
+        {visibleFormItems.map((item) => (
           <Link
             key={item.label}
             to={item.to}

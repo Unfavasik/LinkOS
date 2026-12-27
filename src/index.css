@@ -51,6 +51,7 @@ html.dark .ios-app .bg-white\/90 {
 }
 
 html.dark .ios-app .bg-\[\#F2F2F7\],
+html.dark .ios-app .bg-\[\#F7F7FA\],
 html.dark .ios-app .bg-\[\#F9F9FB\],
 html.dark .ios-app .bg-\[\#FAFAFA\] {
   background-color: #2C2C2E !important;
@@ -86,6 +87,27 @@ html.dark .ios-app .ios-glass-dock {
 
 html.dark .ios-app .linkos-logo-wordmark {
   fill: #FFFFFF !important;
+}
+
+html.dark .ios-modal-solid,
+html.dark [data-testid="plan-upgrade-drawer"] .ios-modal-solid {
+  background-color: rgba(20, 20, 22, 0.96) !important;
+  border-color: var(--ios-divider) !important;
+}
+
+html.dark .ios-modal-solid .bg-white:not(.qr-light-surface),
+html.dark [data-testid="plan-upgrade-drawer"] .bg-white:not(.qr-light-surface) {
+  background-color: var(--ios-card) !important;
+}
+
+html.dark .ios-modal-solid .text-\[\#1C1C1E\],
+html.dark .ios-modal-solid .text-\[\#111827\],
+html.dark .ios-modal-solid .text-\[\#3C3C43\] {
+  color: var(--ios-ink) !important;
+}
+
+html.dark .ios-modal-solid .border-\[\#E5E5EA\] {
+  border-color: var(--ios-divider) !important;
 }
 
 @theme {

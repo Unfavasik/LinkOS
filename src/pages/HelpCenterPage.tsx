@@ -21,6 +21,10 @@ import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { useActiveUser } from '../lib/storage';
+import { useIsAdmin } from '../lib/adminAuth';
+import { resolveNavRole } from '../lib/navigationFlow';
+import { buildLoginRedirectUrl } from '../lib/authSession';
 
 interface HelpCategory {
   title: string;
@@ -117,18 +121,44 @@ const POPULAR_ARTICLES: { title: string; desc: string; icon: React.ElementType; 
 
 export const HelpCenterPage: React.FC = () => {
   const [query, setQuery] = useState('');
+  const activeUser = useActiveUser();
+  const isAdmin = useIsAdmin();
+  const role = resolveNavRole(Boolean(activeUser), isAdmin);
 
   const normalizedQuery = query.trim().toLowerCase();
 
+  const roleCategories = useMemo(
+    () =>
+      CATEGORIES.map((cat) => {
+        if (cat.title !== 'Account & Settings') return cat;
+        if (role === 'guest') {
+          return {
+            ...cat,
+            meta: 'Sign in to manage settings',
+            to: buildLoginRedirectUrl('/dashboard/settings'),
+          };
+        }
+        if (role === 'admin') {
+          return {
+            ...cat,
+            meta: 'Open admin settings',
+            to: '/admin/settings',
+          };
+        }
+        return cat;
+      }),
+    [role],
+  );
+
   const filteredCategories = useMemo(() => {
-    if (!normalizedQuery) return CATEGORIES;
-    return CATEGORIES.filter(
+    if (!normalizedQuery) return roleCategories;
+    return roleCategories.filter(
       (cat) =>
         cat.title.toLowerCase().includes(normalizedQuery) ||
         cat.desc.toLowerCase().includes(normalizedQuery) ||
         cat.keywords.some((k) => k.includes(normalizedQuery))
     );
-  }, [normalizedQuery]);
+  }, [normalizedQuery, roleCategories]);
 
   const filteredArticles = useMemo(() => {
     if (!normalizedQuery) return POPULAR_ARTICLES;
@@ -341,7 +371,7 @@ export const HelpCenterPage: React.FC = () => {
         )}
       </main>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

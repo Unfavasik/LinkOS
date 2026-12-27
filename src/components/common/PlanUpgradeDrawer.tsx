@@ -25,7 +25,7 @@ import {
 } from '../../lib/planDrawerStore';
 import { iosToast } from '../../lib/iosToastStore';
 
-const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const limitLabel = (limit: number | null, unit: string) =>
   limit === null ? `Unlimited ${unit}s` : `Up to ${limit} ${unit}${limit === 1 ? '' : 's'}`;
@@ -162,15 +162,15 @@ export const PlanUpgradeDrawer: React.FC = () => {
             animate={isDesktop ? { x: 0 } : { y: 0 }}
             exit={isDesktop ? { x: '100%' } : { y: '100%' }}
             transition={{ type: 'spring', stiffness: 390, damping: 36, mass: 0.8 }}
-            className="ios-modal-solid relative z-10 flex flex-col w-full sm:w-[464px] max-h-[92dvh] sm:max-h-full sm:h-full bg-[#F7F7FA]/96 backdrop-blur-2xl rounded-t-[28px] sm:rounded-none sm:rounded-l-[28px] border-t sm:border-t-0 sm:border-l border-[#E5E5EA] shadow-[0_24px_64px_rgba(11,27,54,0.28)] overflow-hidden"
+            className="ios-modal-solid relative z-10 flex flex-col w-full sm:w-[464px] max-h-[92dvh] sm:max-h-full sm:h-full bg-[#F7F7FA]/96 dark:bg-[#141416]/96 backdrop-blur-2xl rounded-t-[28px] sm:rounded-none sm:rounded-l-[28px] border-t sm:border-t-0 sm:border-l border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_24px_64px_rgba(11,27,54,0.28)] overflow-hidden"
           >
             {/* Mobile grabber bar */}
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0" aria-hidden="true">
-              <span className="w-10 h-1 rounded-full bg-[#C7C7CC]" />
+              <span className="w-10 h-1 rounded-full bg-[#C7C7CC] dark:bg-[#48484A]" />
             </div>
 
             {/* Header */}
-            <div className="shrink-0 px-5 pt-3.5 sm:pt-5 pb-4 bg-white border-b border-[#E5E5EA]">
+            <div className="shrink-0 px-5 pt-3.5 sm:pt-5 pb-4 bg-white dark:bg-[#1C1C1E] border-b border-[#E5E5EA] dark:border-[#2C2C2E]">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <IosIcon
@@ -184,7 +184,7 @@ export const PlanUpgradeDrawer: React.FC = () => {
                     </p>
                     <h2
                       id="plan-drawer-title"
-                      className="mt-0.5 text-[19px] sm:text-[21px] font-bold tracking-[-0.02em] leading-[1.2] text-[#111827]"
+                      className="mt-0.5 text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#111827] dark:text-white"
                     >
                       {drawerTitle}
                     </h2>
@@ -194,18 +194,18 @@ export const PlanUpgradeDrawer: React.FC = () => {
                   type="button"
                   onClick={() => planDrawer.close()}
                   aria-label="Close plan drawer"
-                  className="w-9 h-9 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#3C3C43] transition-colors shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
-              <p className="mt-2.5 text-[13.5px] leading-[1.5] text-[#6B7280]">
+              <p className="mt-2.5 text-[13.5px] leading-[1.5] text-[#6B7280] dark:text-[#98989D]">
                 {drawerDescription}
               </p>
 
               {/* Highlights strip */}
               {payload?.highlights && payload.highlights.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] font-medium text-[#3C3C43]">
+                <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] font-medium text-[#3C3C43] dark:text-[#E5E5EA]">
                   {payload.highlights.map((item) => (
                     <span key={item} className="inline-flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-[#34C759] shrink-0" aria-hidden="true" />
@@ -224,7 +224,7 @@ export const PlanUpgradeDrawer: React.FC = () => {
                 <div
                   role="tablist"
                   aria-label="Select upgrade plan"
-                  className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#E9E9EE] border border-[#DFDFE5]"
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#E9E9EE] dark:bg-[#2C2C2E] border border-[#DFDFE5] dark:border-[#3A3A3C]"
                 >
                   {(['starter', 'pro'] as PaidPlanTier[]).map((tier) => {
                     const entry = paidPlans[tier];
@@ -243,14 +243,14 @@ export const PlanUpgradeDrawer: React.FC = () => {
                           planDrawer.selectPlan(tier);
                           setCheckoutNotice(null);
                         }}
-                        className={`relative flex flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
+                        className={`relative flex flex-col items-start rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                           active
-                            ? 'bg-white text-[#111827] shadow-[0_2px_8px_rgba(15,23,42,0.08)]'
-                            : 'text-[#4B5563] hover:text-[#111827]'
+                            ? 'bg-white dark:bg-[#1C1C1E] text-[#111827] dark:text-white shadow-[0_2px_8px_rgba(15,23,42,0.08)]'
+                            : 'text-[#4B5563] dark:text-[#98989D] hover:text-[#111827] dark:hover:text-white'
                         }`}
                       >
                         <div className="flex items-center justify-between w-full gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 text-[14px] font-bold tracking-[-0.01em] whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold tracking-[-0.01em] whitespace-nowrap">
                             {tier === 'pro' ? (
                               <Crown className="w-3.5 h-3.5 text-[#FF9500]" aria-hidden="true" />
                             ) : (
@@ -263,14 +263,14 @@ export const PlanUpgradeDrawer: React.FC = () => {
                               Popular
                             </span>
                           ) : isCurrent ? (
-                            <span className="text-[11px] font-semibold text-[#15803D] whitespace-nowrap">
+                            <span className="text-[11px] font-semibold text-[#15803D] dark:text-[#34C759] whitespace-nowrap">
                               Current
                             </span>
                           ) : lockedByFeature ? (
                             <Lock className="w-3 h-3 text-[#8E8E93] shrink-0" aria-hidden="true" />
                           ) : null}
                         </div>
-                        <span className="mt-0.5 text-[12px] font-semibold text-[#6B7280] tabular-nums whitespace-nowrap">
+                        <span className="mt-0.5 text-[12px] font-semibold text-[#6B7280] dark:text-[#98989D] tabular-nums whitespace-nowrap">
                           ₹{priceInfo.displayPrice.toLocaleString('en-IN')}/mo
                         </span>
                       </button>
@@ -279,20 +279,20 @@ export const PlanUpgradeDrawer: React.FC = () => {
                 </div>
 
                 {/* Billing Cycle Toggle */}
-                <div className="flex items-center justify-between gap-3 rounded-xl bg-white border border-[#E5E5EA] px-3.5 py-2">
-                  <span className="text-[13px] font-medium text-[#3C3C43]">Billing cycle</span>
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] px-3.5 py-2">
+                  <span className="text-[13px] font-medium text-[#3C3C43] dark:text-[#E5E5EA]">Billing cycle</span>
                   <div
                     role="group"
                     aria-label="Billing cycle"
-                    className="inline-flex items-center rounded-lg bg-[#F2F2F7] p-0.5"
+                    className="inline-flex items-center rounded-lg bg-[#F2F2F7] dark:bg-[#2C2C2E] p-0.5"
                   >
                     <button
                       type="button"
                       onClick={() => planDrawer.setBillingCycle('monthly')}
                       className={`px-3 h-8 rounded-md text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         billingCycle === 'monthly'
-                          ? 'bg-white text-[#111827] shadow-2xs'
-                          : 'text-[#6B7280] hover:text-[#111827]'
+                          ? 'bg-white dark:bg-[#1C1C1E] text-[#111827] dark:text-white shadow-2xs'
+                          : 'text-[#6B7280] dark:text-[#98989D] hover:text-[#111827] dark:hover:text-white'
                       }`}
                     >
                       Monthly
@@ -303,7 +303,7 @@ export const PlanUpgradeDrawer: React.FC = () => {
                       className={`px-3 h-8 rounded-md text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         billingCycle === 'yearly'
                           ? 'bg-[#007AFF] text-white shadow-2xs'
-                          : 'text-[#6B7280] hover:text-[#111827]'
+                          : 'text-[#6B7280] dark:text-[#98989D] hover:text-[#111827] dark:hover:text-white'
                       }`}
                     >
                       Yearly{maxYearlyDiscount > 0 ? ` · -${maxYearlyDiscount}%` : ''}
@@ -316,9 +316,9 @@ export const PlanUpgradeDrawer: React.FC = () => {
               {!meetsRequirement && (
                 <div
                   role="status"
-                  className="rounded-xl border border-[#FF9500]/35 bg-[#FFFBF2] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                  className="rounded-xl border border-[#FF9500]/35 bg-[#FFFBF2] dark:bg-[#2A2112] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                 >
-                  <p className="text-[12.5px] font-medium text-[#92400E] leading-snug">
+                  <p className="text-[12.5px] font-medium text-[#92400E] dark:text-[#FBBF24] leading-snug">
                     This feature is included on the <strong className="font-semibold">Pro</strong> plan.
                   </p>
                   <button
@@ -333,44 +333,44 @@ export const PlanUpgradeDrawer: React.FC = () => {
 
               {/* Selected Plan Details Card */}
               <div
-                className={`rounded-2xl border p-4 sm:p-5 bg-white ${
-                  isProSelected ? 'border-[#007AFF]/45 shadow-[0_8px_24px_rgba(0,122,255,0.08)]' : 'border-[#E5E5EA]'
+                className={`rounded-2xl border p-4 sm:p-5 bg-white dark:bg-[#1C1C1E] ${
+                  isProSelected ? 'border-[#007AFF]/45 shadow-[0_8px_24px_rgba(0,122,255,0.08)]' : 'border-[#E5E5EA] dark:border-[#2C2C2E]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-[18px] font-bold tracking-[-0.02em] text-[#111827]">
+                    <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-[#111827] dark:text-white">
                       {activeEntry.name} Plan
                     </h3>
-                    <p className="text-[13px] text-[#6B7280] mt-0.5">{activeEntry.tagline}</p>
+                    <p className="text-[13px] text-[#6B7280] dark:text-[#98989D] mt-0.5">{activeEntry.tagline}</p>
                   </div>
                   {pricing.discountPercent > 0 && (
-                    <span className="text-[12px] font-bold text-[#15803D] tabular-nums whitespace-nowrap">
+                    <span className="text-[12px] font-semibold text-[#15803D] dark:text-[#34C759] tabular-nums whitespace-nowrap">
                       Save {pricing.discountPercent}%
                     </span>
                   )}
                 </div>
 
                 {/* Price */}
-                <div className="mt-4 pb-3.5 border-b border-[#E5E5EA]">
-                  <div className="flex items-baseline gap-1 text-[#0F172A]">
+                <div className="mt-4 pb-3.5 border-b border-[#E5E5EA] dark:border-[#2C2C2E]">
+                  <div className="flex items-baseline gap-1 text-[#0F172A] dark:text-white">
                     <IndianRupee className="w-4 h-4 self-center" strokeWidth={2.4} aria-hidden="true" />
-                    <span className="text-[32px] font-bold tracking-[-0.03em] leading-none tabular-nums">
+                    <span className="text-[32px] font-semibold tracking-[-0.03em] leading-none tabular-nums">
                       {pricing.displayPrice.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[13px] font-medium text-[#6B7280]">
+                    <span className="text-[13px] font-medium text-[#6B7280] dark:text-[#98989D]">
                       {pricing.periodLabel}
                     </span>
                   </div>
                   {pricing.savingsAmount > 0 ? (
-                    <p className="mt-1.5 text-[12.5px] font-medium text-[#15803D] tabular-nums">
+                    <p className="mt-1.5 text-[12.5px] font-medium text-[#15803D] dark:text-[#34C759] tabular-nums">
                       <span className="line-through text-[#9CA3AF] mr-1.5">
                         ₹{pricing.listPrice.toLocaleString('en-IN')}
                       </span>
                       Save ₹{pricing.savingsAmount.toLocaleString('en-IN')} per year
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">
+                    <p className="mt-1.5 text-[12px] text-[#6B7280] dark:text-[#98989D] tabular-nums">
                       {limitLabel(activeEntry.website_limit, 'website')} · {limitLabel(activeEntry.product_limit, 'product')}
                     </p>
                   )}
@@ -378,7 +378,7 @@ export const PlanUpgradeDrawer: React.FC = () => {
 
                 {/* Feature List */}
                 <ul className="mt-3.5 space-y-2">
-                  <li className="flex items-start gap-2.5 text-[13.5px] leading-[1.45] text-[#1C1C1E] font-medium">
+                  <li className="flex items-start gap-2.5 text-[13.5px] leading-[1.45] text-[#1C1C1E] dark:text-white font-medium">
                     <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759]" strokeWidth={2.3} aria-hidden="true" />
                     <span>
                       {limitLabel(activeEntry.website_limit, 'website')} &amp; {limitLabel(activeEntry.product_limit, 'product')}
@@ -387,7 +387,7 @@ export const PlanUpgradeDrawer: React.FC = () => {
                   {activeEntry.features.map((feat, idx) => (
                     <li
                       key={`${activeEntry.id}-drawer-feat-${idx}`}
-                      className="flex items-start gap-2.5 text-[13.5px] leading-[1.45] text-[#3C3C43]"
+                      className="flex items-start gap-2.5 text-[13.5px] leading-[1.45] text-[#3C3C43] dark:text-[#D1D5DB]"
                     >
                       <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759]" strokeWidth={2.3} aria-hidden="true" />
                       <span>{feat}</span>
@@ -400,21 +400,21 @@ export const PlanUpgradeDrawer: React.FC = () => {
               {checkoutNotice && (
                 <div
                   role="status"
-                  className="rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/8 px-3.5 py-2.5 text-[12.5px] font-medium text-[#1C1C1E] leading-snug"
+                  className="rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/8 px-3.5 py-2.5 text-[12.5px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7] leading-snug"
                 >
                   {checkoutNotice}
                 </div>
               )}
 
               {/* Trust metadata */}
-              <div className="flex items-center justify-center gap-2 text-[12px] text-[#6B7280] pb-1">
+              <div className="flex items-center justify-center gap-2 text-[12px] text-[#6B7280] dark:text-[#98989D] pb-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#34C759] shrink-0" aria-hidden="true" />
                 <span>Instant unlock · Cancel anytime · No data lost</span>
               </div>
             </div>
 
             {/* Sticky Bottom CTA Footer */}
-            <div className="shrink-0 bg-white border-t border-[#E5E5EA] px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2.5">
+            <div className="shrink-0 bg-white dark:bg-[#1C1C1E] border-t border-[#E5E5EA] dark:border-[#2C2C2E] px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2.5">
               <button
                 type="button"
                 onClick={handleUpgradeAction}

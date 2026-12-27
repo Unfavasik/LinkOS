@@ -97,7 +97,7 @@ export const AnnouncementsPage: React.FC = () => {
         )}
       </main>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

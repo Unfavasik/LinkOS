@@ -58,7 +58,7 @@ export const FeedbackPage: React.FC = () => {
         </main>
       </div>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

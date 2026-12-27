@@ -40,67 +40,37 @@ import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
 import { useAdminNotifications, markAllRead, getLastReadAt, type AdminNotification } from '../../lib/adminNotifications';
 import { getCachedAdmin, verifyAdmin, type AdminRecord } from '../../lib/adminAuth';
-import { canAccessSection, normalizeRole, type AdminSection } from '../../lib/adminPermissions';
+import { normalizeRole } from '../../lib/adminPermissions';
+import { getAdminNavGroups } from '../../lib/navigationFlow';
 import { setSupportMode, getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { AdminEditProfileModal } from '../../components/admin/AdminEditProfileModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import ScrollAnimation from '../../components/ui/scroll-animation';
 
-type AdminNavItem = {
-  label: string;
-  icon: React.ElementType;
-  color: IosIconColor;
-  to?: string;
-  chevron?: boolean;
-  section: AdminSection;
+const ADMIN_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
+  dashboard: { icon: LayoutDashboard, color: 'blue' },
+  users: { icon: Users, color: 'teal' },
+  businesses: { icon: Store, color: 'blue' },
+  pages: { icon: FileText, color: 'blue' },
+  domains: { icon: Globe, color: 'teal' },
+  templates: { icon: LayoutGrid, color: 'purple' },
+  'templates-pro': { icon: Crown, color: 'orange' },
+  plans: { icon: CreditCard, color: 'green' },
+  orders: { icon: ClipboardList, color: 'green' },
+  'qr-codes': { icon: QrCode, color: 'teal' },
+  inquiries: { icon: Inbox, color: 'teal' },
+  support: { icon: Headset, color: 'teal' },
+  feedback: { icon: MessageSquareHeart, color: 'purple' },
+  reviews: { icon: BarChart3, color: 'orange' },
+  announcements: { icon: Megaphone, color: 'orange' },
+  notifications: { icon: Bell, color: 'orange' },
+  guides: { icon: GraduationCap, color: 'indigo' },
+  team: { icon: Users, color: 'blue' },
+  analytics: { icon: BarChart3, color: 'orange' },
+  deletions: { icon: Trash2, color: 'red' },
+  settings: { icon: Settings, color: 'gray' },
+  'manage-admins': { icon: ShieldCheck, color: 'red' },
 };
-
-const NAV_GROUPS: { title: string; items: AdminNavItem[] }[] = [
-  {
-    title: 'Overview & People',
-    items: [
-      { label: 'Dashboard', icon: LayoutDashboard, color: 'blue', to: '/admin', section: 'dashboard' },
-      { label: 'Users', icon: Users, color: 'teal', to: '/admin/users', chevron: true, section: 'users' },
-      { label: 'Businesses', icon: Store, color: 'blue', to: '/admin/businesses', chevron: true, section: 'businesses' },
-      { label: 'Pages', icon: FileText, color: 'blue', to: '/admin/pages', section: 'pages' },
-      { label: 'Custom Domains', icon: Globe, color: 'teal', to: '/admin/domains', section: 'pages' },
-    ],
-  },
-  {
-    title: 'Catalog & Commerce',
-    items: [
-      { label: 'Templates', icon: LayoutGrid, color: 'purple', to: '/admin/templates', chevron: true, section: 'templates' },
-      { label: 'Pro Templates', icon: Crown, color: 'orange', to: '/admin/templates/pro', chevron: true, section: 'templates' },
-      { label: 'Plans & Payments', icon: CreditCard, color: 'green', to: '/admin/plans', section: 'plans' },
-      { label: 'Orders & Bookings', icon: ClipboardList, color: 'green', to: '/admin/orders', section: 'orders' },
-      { label: 'QR Codes', icon: QrCode, color: 'teal', to: '/admin/qr-codes', section: 'qr-codes' },
-    ],
-  },
-  {
-    title: 'Engagement & Content',
-    items: [
-      { label: 'Inquiries / Leads', icon: Inbox, color: 'teal', to: '/admin/inquiries', section: 'inquiries' },
-      { label: 'Support Tickets', icon: Headset, color: 'teal', to: '/admin/support', section: 'inquiries' },
-      { label: 'Feedback', icon: MessageSquareHeart, color: 'purple', to: '/admin/feedback', section: 'inquiries' },
-      { label: 'Reviews & Reports', icon: BarChart3, color: 'orange', to: '/admin/reviews', section: 'reviews' },
-      { label: 'Announcements', icon: Megaphone, color: 'orange', to: '/admin/announcements', section: 'announcements' },
-      { label: 'Send Notifications', icon: Bell, color: 'orange', to: '/admin/notifications', section: 'announcements' },
-      { label: 'Guides', icon: GraduationCap, color: 'indigo', to: '/admin/guides', section: 'announcements' },
-      { label: 'About Team', icon: Users, color: 'blue', to: '/admin/team', section: 'team' },
-    ],
-  },
-  {
-    title: 'System & Access',
-    items: [
-      { label: 'Analytics', icon: BarChart3, color: 'orange', to: '/admin/analytics', section: 'analytics' },
-      { label: 'Deletion Requests', icon: Trash2, color: 'red', to: '/admin/deletions', section: 'settings' },
-      { label: 'Settings', icon: Settings, color: 'gray', to: '/admin/settings', section: 'settings' },
-      { label: 'Manage Admins', icon: ShieldCheck, color: 'red', to: '/admin/manage-admins', section: 'manage-admins' },
-    ],
-  },
-];
-
-const NAV_ITEMS: AdminNavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 const NOTIF_META: Record<AdminNotification['kind'], { icon: React.ElementType; color: IosIconColor }> = {
   business: { icon: UserPlus, color: 'green' },
@@ -162,7 +132,8 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const effectiveRole = supportMode ? 'support' : getEffectiveRole(admin?.role);
   const inSupportMode = effectiveRole === 'support';
 
-  const accessibleNav = NAV_ITEMS.filter((item) => canAccessSection(effectiveRole, item.section));
+  const adminNavGroups = getAdminNavGroups(effectiveRole);
+  const accessibleNav = adminNavGroups.flatMap((g) => g.items);
   const searchMatches = searchQuery.trim()
     ? accessibleNav.filter((item) =>
         item.label.toLowerCase().includes(searchQuery.trim().toLowerCase()),
@@ -282,18 +253,17 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4" aria-label="Admin navigation">
-          {NAV_GROUPS.map((group) => {
-            const visibleItems = group.items.filter((item) => canAccessSection(effectiveRole, item.section));
-            if (visibleItems.length === 0) return null;
-            return (
-              <div key={group.title}>
-                <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
-                  {group.title}
-                </p>
-                <div className="space-y-0.5">
-                  {visibleItems.map(({ label, icon, color, to, chevron }) => (
+          {adminNavGroups.map((group) => (
+            <div key={group.title}>
+              <p className="px-2.5 mb-1.5 text-[11px] font-medium text-[#6B7280]">
+                {group.title}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map(({ id, label, to, chevron }) => {
+                  const meta = ADMIN_ITEM_META[id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
+                  return (
                     <NavLink
-                      key={label}
+                      key={id}
                       to={to || '/admin'}
                       end={to === '/admin' || to === '/admin/templates'}
                       onClick={to ? () => setDrawerOpen(false) : (e) => e.preventDefault()}
@@ -307,7 +277,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                     >
                       {({ isActive }) => (
                         <>
-                          <IosIcon icon={icon} color={color} size="row" />
+                          <IosIcon icon={meta.icon} color={meta.color} size="row" />
                           <span className="flex-1 truncate">{label}</span>
                           {chevron && (
                             <ChevronRight
@@ -318,11 +288,11 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                         </>
                       )}
                     </NavLink>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </nav>
 
         {/* Pro card */}
@@ -408,23 +378,26 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                   <p className="px-4 py-4 text-[13px] text-[#6B7280]">No matching admin section</p>
                 ) : (
                   <ul className="p-1.5 max-h-72 overflow-y-auto divide-y divide-[#F2F2F7]">
-                    {searchMatches.map((item) => (
-                      <li key={item.label}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (item.to) navigate(item.to);
-                            setSearchOpen(false);
-                            setSearchQuery('');
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors text-left"
-                        >
-                          <IosIcon icon={item.icon} color={item.color} size="compact" />
-                          <span className="flex-1 truncate">{item.label}</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
+                    {searchMatches.map((item) => {
+                      const meta = ADMIN_ITEM_META[item.id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (item.to) navigate(item.to);
+                              setSearchOpen(false);
+                              setSearchQuery('');
+                            }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors text-left"
+                          >
+                            <IosIcon icon={meta.icon} color={meta.color} size="compact" />
+                            <span className="flex-1 truncate">{item.label}</span>
+                            <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -590,6 +563,16 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                         <span className="flex-1 text-left">Edit Profile</span>
                         <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
                       </button>
+                      <Link
+                        to="/"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                      >
+                        <IosIcon icon={Home} color="teal" size="compact" />
+                        <span className="flex-1 text-left">Visit Public Site</span>
+                        <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                      </Link>
                       <button
                         type="button"
                         role="menuitem"
@@ -617,7 +600,7 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
               <div className="flex-1 min-w-[200px]">
                 <p className="text-[14px] font-semibold text-[#1C1C1E] flex items-center gap-2">
                   Support Mode
-                  <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#007AFF]">
+                  <span className="text-[12px] font-medium text-[#007AFF]">
                     · Limited access
                   </span>
                 </p>

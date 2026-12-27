@@ -93,19 +93,19 @@ export const PlanLifecycleBanner: React.FC<PlanLifecycleBannerProps> = ({
       <section
         data-testid="plan-lifecycle-banner"
         data-lifecycle-state="expired"
-        className={`rounded-2xl border border-[#FF9500]/45 bg-[#FFFBF2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
+        className={`rounded-2xl border border-[#FF9500]/45 bg-[#FFFBF2] dark:bg-[#2A2112] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
       >
         <div className="flex items-start gap-3.5 min-w-0">
           <IosIcon icon={AlertTriangle} color="orange" size="row" />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-[#B45309] tabular-nums">
+            <p className="text-[12px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
               Plan Expired · Now on {entitlements.planName}
               {pausedWebsiteCount > 0 ? ` · ${pausedWebsiteCount} Paused` : ''}
             </p>
-            <h2 className="mt-0.5 text-[16px] sm:text-[17px] font-bold tracking-[-0.01em] text-[#111827]">
+            <h2 className="mt-0.5 text-[16px] sm:text-[17px] font-bold tracking-[-0.01em] text-[#111827] dark:text-white">
               {title}
             </h2>
-            <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563]">
+            <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563] dark:text-[#D1D5DB]">
               {summary}
             </p>
           </div>
@@ -115,7 +115,7 @@ export const PlanLifecycleBanner: React.FC<PlanLifecycleBannerProps> = ({
           {pausedWebsiteCount > 0 && !hideManageSitesLink && (
             <Link
               to="/dashboard/websites"
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13.5px] font-semibold text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-[#E5E5EA] dark:border-[#3A3A3C] bg-white dark:bg-[#1C1C1E] hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] text-[13.5px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
               Choose Active Site
@@ -142,18 +142,18 @@ export const PlanLifecycleBanner: React.FC<PlanLifecycleBannerProps> = ({
       <section
         data-testid="plan-lifecycle-banner"
         data-lifecycle-state="grace"
-        className={`rounded-2xl border border-[#FF9500]/40 bg-[#FFFBF2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
+        className={`rounded-2xl border border-[#FF9500]/40 bg-[#FFFBF2] dark:bg-[#2A2112] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
       >
         <div className="flex items-start gap-3.5 min-w-0">
           <IosIcon icon={Clock} color="orange" size="row" />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-[#B45309] tabular-nums">
+            <p className="text-[12px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
               Grace Period · {days} day{days === 1 ? '' : 's'} remaining
             </p>
-            <h2 className="mt-0.5 text-[16px] font-bold tracking-[-0.01em] text-[#111827]">
+            <h2 className="mt-0.5 text-[16px] font-bold tracking-[-0.01em] text-[#111827] dark:text-white">
               Renew {targetLabel} before {formatPlanDate(lifecycle.graceUntil)}
             </h2>
-            <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563]">
+            <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563] dark:text-[#D1D5DB]">
               Your websites are still live during the 3-day grace window. After{' '}
               {formatPlanDate(lifecycle.graceUntil)}, your account switches to Free (1 live website) and excess sites are safely paused.
             </p>
@@ -177,7 +177,7 @@ export const PlanLifecycleBanner: React.FC<PlanLifecycleBannerProps> = ({
     <section
       data-testid="plan-lifecycle-banner"
       data-lifecycle-state="expiring_soon"
-      className={`rounded-2xl border border-[#007AFF]/25 bg-[#F0F7FF] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
+      className={`rounded-2xl border border-[#007AFF]/25 bg-[#F0F7FF] dark:bg-[#132238] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${className}`}
     >
       <div className="flex items-start gap-3.5 min-w-0">
         <IosIcon icon={Clock} color="blue" size="row" />
@@ -185,10 +185,10 @@ export const PlanLifecycleBanner: React.FC<PlanLifecycleBannerProps> = ({
           <p className="text-[12px] font-semibold text-[#007AFF] tabular-nums">
             Renewal Reminder · {daysLeft} day{daysLeft === 1 ? '' : 's'} left
           </p>
-          <h2 className="mt-0.5 text-[16px] font-bold tracking-[-0.01em] text-[#111827]">
+          <h2 className="mt-0.5 text-[16px] font-bold tracking-[-0.01em] text-[#111827] dark:text-white">
             Your {entitlements.planName} plan renews on {formatPlanDate(lifecycle.expiresAt)}
           </h2>
-          <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563]">
+          <p className="mt-1 text-[13.5px] leading-[1.5] text-[#4B5563] dark:text-[#D1D5DB]">
             Renew early to keep all your websites, custom domains, and {entitlements.planName} features running without interruption.
           </p>
         </div>

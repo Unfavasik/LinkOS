@@ -45,7 +45,7 @@ describe('[M1] Asset & Bundle Invariants', () => {
     );
   });
 
-  it('package.json declares packageManager and removes unused dependencies', () => {
+  it('package.json omits packageManager (Cloudflare Pages rule) and removes unused dependencies', () => {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'),
     ) as {
@@ -54,9 +54,10 @@ describe('[M1] Asset & Bundle Invariants', () => {
       devDependencies?: Record<string, string>;
     };
 
-    assert.ok(
-      typeof pkg.packageManager === 'string' && pkg.packageManager.trim().length > 0,
-      'package.json must declare a non-empty "packageManager" field',
+    assert.equal(
+      pkg.packageManager,
+      undefined,
+      'package.json must NOT declare "packageManager" (breaks Cloudflare Pages Corepack builds)',
     );
 
     const allDeps = {

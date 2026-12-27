@@ -40,16 +40,26 @@ import {
   Check,
   Share2,
   Lock,
+  Megaphone,
+  Store,
+  FileText,
+  ClipboardList,
+  Inbox,
+  GraduationCap,
+  Trash2,
 } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService, useActiveUser } from '../../lib/storage';
-import { useIsAdmin } from '../../lib/adminAuth';
+import { getCachedAdmin, useIsAdmin } from '../../lib/adminAuth';
+import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { useNavProfile } from '../../hooks/useNavProfile';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import {
   PUBLIC_PRIMARY_LINKS,
   buildNavPlanBadge,
+  getAdminNavGroups,
+  getDashboardNavGroups,
   getPublicResourceLinks,
   isNavPathActive,
   resolveNavRole,
@@ -105,19 +115,55 @@ const RESOURCE_META: Record<string, { icon: React.ElementType; color: IosIconCol
   resources: { icon: BookOpen, color: 'teal' },
   studio: { icon: Layers, color: 'purple' },
   help: { icon: HelpCircle, color: 'teal' },
+  announcements: { icon: Megaphone, color: 'orange' },
   about: { icon: Info, color: 'gray' },
   contact: { icon: Headset, color: 'green' },
   tickets: { icon: LifeBuoy, color: 'indigo' },
   feedback: { icon: MessageSquareHeart, color: 'orange' },
+  legal: { icon: Scale, color: 'gray' },
 };
 
-const ADMIN_WORKSPACE_ITEMS: MenuItem[] = [
-  { label: 'Admin Control Center', icon: ShieldCheck, color: 'orange', to: '/admin', exact: true },
-  { label: 'Users & Accounts', icon: Users, color: 'blue', to: '/admin/users' },
-  { label: 'Plans & Subscriptions', icon: CreditCard, color: 'green', to: '/admin/plans' },
-  { label: 'Support Tickets', icon: LifeBuoy, color: 'indigo', to: '/admin/support' },
-  { label: 'Feedback', icon: MessageSquareHeart, color: 'orange', to: '/admin/feedback' },
-];
+const DASHBOARD_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
+  overview: { icon: LayoutDashboard, color: 'blue' },
+  websites: { icon: Globe, color: 'teal' },
+  'new-website': { icon: PlusCircle, color: 'green' },
+  templates: { icon: LayoutTemplate, color: 'purple' },
+  'saved-templates': { icon: Bookmark, color: 'indigo' },
+  products: { icon: Package, color: 'blue' },
+  orders: { icon: ShoppingBag, color: 'green' },
+  queue: { icon: Ticket, color: 'green' },
+  customers: { icon: Users, color: 'teal' },
+  analytics: { icon: BarChart3, color: 'orange' },
+  qr: { icon: QrIcon, color: 'teal' },
+  profile: { icon: UserCog, color: 'indigo' },
+  notifications: { icon: Bell, color: 'orange' },
+  settings: { icon: Settings, color: 'gray' },
+};
+
+const ADMIN_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
+  dashboard: { icon: LayoutDashboard, color: 'blue' },
+  users: { icon: Users, color: 'teal' },
+  businesses: { icon: Store, color: 'blue' },
+  pages: { icon: FileText, color: 'blue' },
+  domains: { icon: Globe, color: 'teal' },
+  templates: { icon: LayoutGrid, color: 'purple' },
+  'templates-pro': { icon: Crown, color: 'orange' },
+  plans: { icon: CreditCard, color: 'green' },
+  orders: { icon: ClipboardList, color: 'green' },
+  'qr-codes': { icon: QrIcon, color: 'teal' },
+  inquiries: { icon: Inbox, color: 'teal' },
+  support: { icon: Headset, color: 'teal' },
+  feedback: { icon: MessageSquareHeart, color: 'purple' },
+  reviews: { icon: BarChart3, color: 'orange' },
+  announcements: { icon: Megaphone, color: 'orange' },
+  notifications: { icon: Bell, color: 'orange' },
+  guides: { icon: GraduationCap, color: 'indigo' },
+  team: { icon: Users, color: 'blue' },
+  analytics: { icon: BarChart3, color: 'orange' },
+  deletions: { icon: Trash2, color: 'red' },
+  settings: { icon: Settings, color: 'gray' },
+  'manage-admins': { icon: ShieldCheck, color: 'red' },
+};
 
 const ItemRow: React.FC<{
   item: MenuItem;
@@ -173,7 +219,7 @@ const ItemRow: React.FC<{
         </span>
       ) : (
         <ChevronRight
-          className={`w-4 h-4 transition-all shrink-0 ${
+          className={`w-4 h-4 transition-[color,transform] shrink-0 ${
             active
               ? 'text-[#007AFF]'
               : 'text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5'
@@ -197,7 +243,7 @@ const SectionGroup: React.FC<{
     animate={{ opacity: 1, x: 0 }}
     transition={{ duration: 0.22, delay, ease: SMOOTH_EASE }}
   >
-    <p className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
+    <p className="px-2 mb-1.5 text-[11px] font-medium text-[#6B7280]">
       {label}
     </p>
     <div className="rounded-2xl bg-white/80 border border-white/90 overflow-hidden divide-y divide-black/[0.06]">
@@ -223,6 +269,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 }) => {
   const location = useLocation();
   const admin = useIsAdmin();
+  const supportMode = useSupportModeActive();
   const activeUser = useActiveUser();
   const navigate = useNavigate();
   const role = resolveNavRole(Boolean(activeUser), admin);
@@ -230,6 +277,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   const profile = useNavProfile(activeUser);
   const { entitlements } = usePlanEntitlements(profile);
   const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
+  const effectiveAdminRole = supportMode ? 'support' : getEffectiveRole(getCachedAdmin()?.role);
 
   const defaultTab: 'public' | 'workspace' =
     initialTab ?? (surface === 'public' ? 'public' : 'workspace');
@@ -297,65 +345,51 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     })),
   ];
 
-  const supportItems: MenuItem[] = [
-    ...resourceGroups.support.map((r) => ({
-      label: r.label,
-      icon: RESOURCE_META[r.id]?.icon || HelpCircle,
-      color: RESOURCE_META[r.id]?.color || 'teal',
-      to: r.to,
-      exact: r.exact,
+  const supportItems: MenuItem[] = resourceGroups.support.map((r) => ({
+    label: r.label,
+    icon: RESOURCE_META[r.id]?.icon || HelpCircle,
+    color: RESOURCE_META[r.id]?.color || 'teal',
+    to: r.to,
+    exact: r.exact,
+  }));
+
+  const adminNavGroups = getAdminNavGroups(effectiveAdminRole).map((group) => ({
+    title: group.title,
+    items: group.items.map<MenuItem>((item) => ({
+      label: item.label,
+      icon: ADMIN_ITEM_META[item.id]?.icon || ShieldCheck,
+      color: ADMIN_ITEM_META[item.id]?.color || 'blue',
+      to: item.to,
+      exact: item.exact,
     })),
-    { label: 'Terms & Policies', icon: Scale, color: 'gray', to: '/legal' },
-  ];
+  }));
 
-  const memberBuildItems: MenuItem[] = [
-    { label: 'Overview', icon: LayoutDashboard, color: 'blue', to: '/dashboard', exact: true },
-    {
-      label: 'My Websites',
-      icon: Globe,
-      color: 'teal',
-      to: '/dashboard/websites',
-      badgeText: pausedWebsiteCount > 0 ? `${pausedWebsiteCount} paused` : undefined,
-    },
-    { label: 'New Website', icon: PlusCircle, color: 'green', to: '/dashboard/websites/new' },
-    { label: 'Templates', icon: LayoutTemplate, color: 'purple', to: '/dashboard/templates' },
-    {
-      label: 'Saved Templates',
-      icon: Bookmark,
-      color: 'indigo',
-      to: '/dashboard/templates?view=saved',
-      query: 'view=saved',
-    },
-  ];
-
-  const memberStoreItems: MenuItem[] = [
-    { label: 'Products', icon: Package, color: 'blue', to: '/dashboard/products' },
-    { label: 'Orders', icon: ShoppingBag, color: 'green', to: '/dashboard/orders' },
-    {
-      label: 'Live Queue',
-      icon: Ticket,
-      color: 'green',
-      to: '/dashboard/queue',
-      locked: !entitlements.canUseBookingAndWhatsappCta,
-      lockedFeatureKey: 'booking_whatsapp',
-    },
-    { label: 'Customers', icon: Users, color: 'teal', to: '/dashboard/customers' },
-  ];
-
-  const memberGrowthItems: MenuItem[] = [
-    {
-      label: 'Analytics',
-      icon: BarChart3,
-      color: 'orange',
-      to: '/dashboard/analytics',
-      locked: !entitlements.canUseAnalytics,
-      lockedFeatureKey: 'basic_analytics',
-    },
-    { label: 'QR & Share', icon: QrIcon, color: 'teal', to: '/dashboard/qr' },
-    { label: 'Edit Profile', icon: UserCog, color: 'indigo', to: '/dashboard/profile' },
-    { label: 'Settings', icon: Settings, color: 'gray', to: '/dashboard/settings' },
-    { label: 'Notifications', icon: Bell, color: 'orange', to: '/dashboard/notifications' },
-  ];
+  const memberNavGroups = getDashboardNavGroups().map((group) => ({
+    title: group.title,
+    items: group.items.map<MenuItem>((item) => {
+      const meta = DASHBOARD_ITEM_META[item.id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
+      const locked =
+        item.featureKey === 'booking_whatsapp'
+          ? !entitlements.canUseBookingAndWhatsappCta
+          : item.featureKey === 'basic_analytics'
+            ? !entitlements.canUseAnalytics
+            : false;
+      return {
+        label: item.label,
+        icon: meta.icon,
+        color: meta.color,
+        to: item.to,
+        exact: item.exact,
+        query: item.query,
+        badgeText:
+          item.id === 'websites' && pausedWebsiteCount > 0
+            ? `${pausedWebsiteCount} paused`
+            : undefined,
+        locked,
+        lockedFeatureKey: item.featureKey,
+      };
+    }),
+  }));
 
   const handlePlanCardClick = () => {
     onClose();
@@ -461,7 +495,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     <Link
                       to="/signup"
                       onClick={onClose}
-                      className="inspira-shimmer-btn flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors"
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors"
                     >
                       Create Your Free Page
                       <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
@@ -613,45 +647,29 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     </nav>
                   </>
                 ) : role === 'admin' ? (
-                  <nav aria-label="Admin navigation">
-                    <SectionGroup
-                      label="Admin Control"
-                      items={ADMIN_WORKSPACE_ITEMS}
-                      currentPlanId={entitlements.planId}
-                      onClose={onClose}
-                      delay={0.03}
-                    />
-                  </nav>
+                  adminNavGroups.map((group, idx) => (
+                    <nav key={group.title} aria-label={group.title}>
+                      <SectionGroup
+                        label={group.title}
+                        items={group.items}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                        delay={0.02 + idx * 0.03}
+                      />
+                    </nav>
+                  ))
                 ) : (
-                  <>
-                    <nav aria-label="Build">
+                  memberNavGroups.map((group, idx) => (
+                    <nav key={group.title} aria-label={group.title}>
                       <SectionGroup
-                        label="Build"
-                        items={memberBuildItems}
+                        label={group.title}
+                        items={group.items}
                         currentPlanId={entitlements.planId}
                         onClose={onClose}
-                        delay={0.02}
+                        delay={0.02 + idx * 0.03}
                       />
                     </nav>
-                    <nav aria-label="Store and Customers">
-                      <SectionGroup
-                        label="Store & Customers"
-                        items={memberStoreItems}
-                        currentPlanId={entitlements.planId}
-                        onClose={onClose}
-                        delay={0.05}
-                      />
-                    </nav>
-                    <nav aria-label="Growth and Account">
-                      <SectionGroup
-                        label="Growth & Account"
-                        items={memberGrowthItems}
-                        currentPlanId={entitlements.planId}
-                        onClose={onClose}
-                        delay={0.08}
-                      />
-                    </nav>
-                  </>
+                  ))
                 )}
 
                 {/* Lifecycle-Aware Plan Card (Hidden for Admin) */}
@@ -691,7 +709,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       </span>
                     </span>
                     <ChevronRight
-                      className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-all shrink-0"
+                      className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                       aria-hidden="true"
                     />
                   </button>

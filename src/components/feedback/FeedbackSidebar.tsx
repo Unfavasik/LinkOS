@@ -13,40 +13,52 @@ import {
   Star,
 } from 'lucide-react';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
+import { useActiveUser } from '../../lib/storage';
+import { useIsAdmin } from '../../lib/adminAuth';
+import { resolveNavRole } from '../../lib/navigationFlow';
 
-const FORM_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
+type FeedbackSidebarItem = {
+  label: string;
+  to: string;
+  icon: React.ElementType;
+  color: IosIconColor;
+  active?: boolean;
+  memberOnly?: boolean;
+};
+
+const FORM_ITEMS: FeedbackSidebarItem[] = [
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue', active: true },
   { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
-  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
-  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal', memberOnly: true },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo', memberOnly: true },
   { label: "What's New", to: '/announcements', icon: Megaphone, color: 'purple' },
   { label: 'Help & Docs', to: '/help', icon: BookOpen, color: 'green' },
 ];
 
-const SUCCESS_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
+const SUCCESS_ITEMS: FeedbackSidebarItem[] = [
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue', active: true },
   { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
-  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
-  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal', memberOnly: true },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo', memberOnly: true },
   { label: "What's New", to: '/announcements', icon: Megaphone, color: 'purple' },
   { label: 'Help & Docs', to: '/help', icon: BookOpen, color: 'green' },
   { label: 'Contact Support', to: '/help/contact', icon: Headset, color: 'blue' },
 ];
 
-const HISTORY_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
-  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'blue', active: true },
+const HISTORY_ITEMS: FeedbackSidebarItem[] = [
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'blue', active: true, memberOnly: true },
   { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange' },
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'teal' },
-  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo', memberOnly: true },
   { label: 'Help Center', to: '/help', icon: BookOpen, color: 'green' },
   { label: 'Announcements', to: '/announcements', icon: Megaphone, color: 'purple' },
 ];
 
-const RECENT_ITEMS: { label: string; to: string; icon: React.ElementType; color: IosIconColor; active?: boolean }[] = [
+const RECENT_ITEMS: FeedbackSidebarItem[] = [
   { label: 'Recent Feedback', to: '/help/feedback/recent', icon: Flame, color: 'orange', active: true },
   { label: 'Give Feedback', to: '/help/feedback', icon: PenSquare, color: 'blue' },
-  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal' },
-  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo' },
+  { label: 'My Feedback', to: '/help/my-feedback', icon: Inbox, color: 'teal', memberOnly: true },
+  { label: 'My Tickets', to: '/help/tickets', icon: LifeBuoy, color: 'indigo', memberOnly: true },
   { label: 'Help Center', to: '/help', icon: BookOpen, color: 'green' },
   { label: 'Announcements', to: '/announcements', icon: Megaphone, color: 'purple' },
 ];
@@ -56,7 +68,11 @@ const RECENT_ITEMS: { label: string; to: string; icon: React.ElementType; color:
  * My Feedback history page, and Recent Feedback community board.
  */
 export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' | 'history' | 'recent' }> = ({ variant }) => {
-  const items =
+  const activeUser = useActiveUser();
+  const isAdmin = useIsAdmin();
+  const role = resolveNavRole(Boolean(activeUser), isAdmin);
+
+  const rawItems =
     variant === 'recent'
       ? RECENT_ITEMS
       : variant === 'history'
@@ -65,9 +81,11 @@ export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' | 'history'
           ? SUCCESS_ITEMS
           : FORM_ITEMS;
 
+  const items = rawItems.filter((item) => !item.memberOnly || role === 'member');
+
   return (
     <aside className="hidden md:block">
-      <p className="px-1 mb-2.5 text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Support Center</p>
+      <p className="px-1 mb-2.5 text-[12px] font-medium text-[#6B7280]">Support Center</p>
       <nav aria-label="Support center" className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
         {items.map((item) => (
           <Link

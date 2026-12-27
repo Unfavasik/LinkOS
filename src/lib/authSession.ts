@@ -177,7 +177,7 @@ export function safePostAuthPath(value: string | null, fallback: string): string
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
     return fallback;
   }
-  const pathname = value.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const pathname = (value.split(/[?#]/)[0].replace(/\/+$/, '') || '/').toLowerCase();
   if (AUTH_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return fallback;
   }
@@ -193,4 +193,10 @@ export function resolveAuthRedirect(redirectParam: string | null, isAdmin: boole
   }
   return safePostAuthPath(redirectParam, '/dashboard');
 }
+
+export function buildLoginRedirectUrl(pathname: string, search = ''): string {
+  const target = safePostAuthPath(`${pathname}${search}`, '/dashboard');
+  return `/login?redirect=${encodeURIComponent(target)}`;
+}
+
 

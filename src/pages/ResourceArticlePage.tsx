@@ -171,7 +171,7 @@ export const ResourceArticlePage: React.FC = () => {
         </article>
       </main>
 
-      <MobileTabBar active="Resources" />
+      <MobileTabBar />
     </div>
   );
 };

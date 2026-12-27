@@ -351,7 +351,7 @@ export default function FeaturesPage() {
 
       <Footer className="pb-20 md:pb-6" />
 
-      <MobileTabBar active="Features" />
+      <MobileTabBar />
     </div>
   );
 }

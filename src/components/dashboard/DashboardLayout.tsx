@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import { motion } from 'motion/react';
@@ -29,6 +29,7 @@ import {
   Lock,
   LayoutGrid,
   Plus,
+  PlusCircle,
   Share2,
   Moon,
   Sun,
@@ -43,6 +44,7 @@ import { navProfileKey } from '../../hooks/useNavProfile';
 import { StorageService } from '../../lib/storage';
 import { extractMetadataUsername } from '../../lib/accountUsername';
 import {
+  buildLoginRedirectUrl,
   mergeActiveUserIdentity,
   readPersistedSupabaseSessionUser,
   shouldRedirectDashboardToLogin,
@@ -53,7 +55,7 @@ import { fetchMyWebsites, syncMyPlanLifecycle } from '../../lib/websites';
 import { Profile } from '../../types';
 import { ShareModal } from '../profile/ShareModal';
 import { SuspendedAccountPage } from '../../pages/SuspendedAccountPage';
-import { useIsAdmin } from '../../lib/adminAuth';
+import { useIsAdmin, verifyAdmin } from '../../lib/adminAuth';
 import { loadPublishedAnnouncements, type Announcement } from '../../lib/announcements';
 import { useUserNotifications } from '../../lib/userNotifications';
 import {
@@ -64,6 +66,7 @@ import {
 import {
   buildNavPlanBadge,
   getDashboardMobileDockTabs,
+  getDashboardNavGroups,
   isNavPathActive,
   resolveDashboardSectionTitle,
   resolveNavRole,
@@ -98,8 +101,27 @@ const DOCK_ICONS: Record<string, React.ElementType> = {
   menu: LayoutGrid,
 };
 
+const DASHBOARD_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
+  overview: { icon: LayoutDashboard, color: 'blue' },
+  websites: { icon: Globe, color: 'teal' },
+  'new-website': { icon: PlusCircle, color: 'green' },
+  templates: { icon: LayoutTemplate, color: 'purple' },
+  'saved-templates': { icon: Bookmark, color: 'indigo' },
+  products: { icon: Package, color: 'blue' },
+  orders: { icon: ShoppingBag, color: 'green' },
+  queue: { icon: Ticket, color: 'green' },
+  customers: { icon: Users, color: 'teal' },
+  analytics: { icon: BarChart3, color: 'orange' },
+  qr: { icon: QrIcon, color: 'teal' },
+  profile: { icon: UserCog, color: 'indigo' },
+  notifications: { icon: Bell, color: 'red' },
+  settings: { icon: Settings, color: 'gray' },
+};
+
 export const DashboardLayout: React.FC = () => {
   const location = useLocation();
+  const locationRef = useRef({ pathname: location.pathname, search: location.search });
+  locationRef.current = { pathname: location.pathname, search: location.search };
   const isEditorRoute = location.pathname.startsWith('/dashboard/editor');
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -116,7 +138,7 @@ export const DashboardLayout: React.FC = () => {
     revalidateOnFocus: false,
   });
   const { data: myWebsites = [] } = useSWR(
-    profile ? 'my-websites' : null,
+    profile && !isVerifiedAdmin ? 'my-websites' : null,
     fetchMyWebsites,
     { revalidateOnFocus: false },
   );
@@ -136,6 +158,7 @@ export const DashboardLayout: React.FC = () => {
   );
 
   useEffect(() => {
+    if (isVerifiedAdmin) return;
     let active = true;
     void syncMyPlanLifecycle().then(async (res) => {
       if (!active || !res?.ok) return;
@@ -153,7 +176,7 @@ export const DashboardLayout: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [globalMutate]);
+  }, [globalMutate, isVerifiedAdmin]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -200,6 +223,7 @@ export const DashboardLayout: React.FC = () => {
     });
 
     async function load() {
+      if (isVerifiedAdmin) return;
       let hadNetworkError = false;
       try {
         let activeUser = StorageService.getActiveUser();
@@ -264,11 +288,26 @@ export const DashboardLayout: React.FC = () => {
             hadNetworkError,
           })
         ) {
-          if (isMounted) navigate('/login');
+          if (isMounted) {
+            navigate(
+              buildLoginRedirectUrl(locationRef.current.pathname, locationRef.current.search),
+              { replace: true },
+            );
+          }
           return;
         }
 
         if (!activeUser) return;
+
+        // Early admin guard: redirect verified admins to /admin before fetching member data.
+        const adminRecord = activeUser.email
+          ? await verifyAdmin(activeUser.email, activeUser.id).catch(() => null)
+          : null;
+        if (!isMounted) return;
+        if (adminRecord) {
+          navigate('/admin', { replace: true });
+          return;
+        }
 
         // Render cached or safe fallback profile immediately so slow networks
         // never trap the user on a spinner or kick them back to /login.
@@ -300,7 +339,7 @@ export const DashboardLayout: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [navigate]);
+  }, [navigate, isVerifiedAdmin]);
 
   useEffect(() => {
     if (isVerifiedAdmin) navigate('/admin', { replace: true });
@@ -325,62 +364,35 @@ export const DashboardLayout: React.FC = () => {
     navigate('/');
   };
 
-  // Streamlined 3-group IA — clean, predictable, zero duplicate Public Home or danger links
-  const navGroups: NavGroup[] = [
-    {
-      title: 'Build',
-      items: [
-        { label: 'Overview', path: '/dashboard', icon: LayoutDashboard, color: 'blue', exact: true },
-        {
-          label: 'My Websites',
-          path: '/dashboard/websites',
-          icon: Globe,
-          color: 'teal',
-          badgeText: pausedWebsiteCount > 0 ? `${pausedWebsiteCount} paused` : undefined,
-        },
-        { label: 'Templates', path: '/dashboard/templates', icon: LayoutTemplate, color: 'purple' },
-        {
-          label: 'Saved Templates',
-          path: '/dashboard/templates?view=saved',
-          query: 'view=saved',
-          icon: Bookmark,
-          color: 'indigo',
-        },
-      ],
-    },
-    {
-      title: 'Store & Customers',
-      items: [
-        { label: 'Products', path: '/dashboard/products', icon: Package, color: 'blue' },
-        { label: 'Orders', path: '/dashboard/orders', icon: ShoppingBag, color: 'green' },
-        {
-          label: 'Live Queue',
-          path: '/dashboard/queue',
-          icon: Ticket,
-          color: 'green',
-          locked: !entitlements.canUseBookingAndWhatsappCta,
-          lockedFeatureKey: 'booking_whatsapp',
-        },
-        { label: 'Customers', path: '/dashboard/customers', icon: Users, color: 'teal' },
-      ],
-    },
-    {
-      title: 'Growth & Account',
-      items: [
-        {
-          label: 'Analytics',
-          path: '/dashboard/analytics',
-          icon: BarChart3,
-          color: 'orange',
-          locked: !entitlements.canUseAnalytics,
-          lockedFeatureKey: 'basic_analytics',
-        },
-        { label: 'QR & Share', path: '/dashboard/qr', icon: QrIcon, color: 'teal' },
-        { label: 'Edit Profile', path: '/dashboard/profile', icon: UserCog, color: 'indigo' },
-        { label: 'Settings', path: '/dashboard/settings', icon: Settings, color: 'gray' },
-      ],
-    },
-  ];
+  const navGroups: NavGroup[] = getDashboardNavGroups().map((group) => ({
+    title: group.title,
+    items: group.items.map<NavItem>((item) => {
+      const meta = DASHBOARD_ITEM_META[item.id] ?? { icon: LayoutDashboard, color: 'blue' as IosIconColor };
+      const locked =
+        item.featureKey === 'booking_whatsapp'
+          ? !entitlements.canUseBookingAndWhatsappCta
+          : item.featureKey === 'basic_analytics'
+            ? !entitlements.canUseAnalytics
+            : false;
+      const badgeText =
+        item.id === 'websites' && pausedWebsiteCount > 0
+          ? `${pausedWebsiteCount} paused`
+          : item.id === 'notifications' && notifUnread > 0
+            ? `${notifUnread > 99 ? '99+' : notifUnread} new`
+            : undefined;
+      return {
+        label: item.label,
+        path: item.to,
+        icon: meta.icon,
+        color: meta.color,
+        exact: item.exact,
+        query: item.query,
+        locked,
+        lockedFeatureKey: item.featureKey,
+        badgeText,
+      };
+    }),
+  }));
 
   const dockTabs = getDashboardMobileDockTabs();
   const currentSectionLabel = resolveDashboardSectionTitle(location.pathname, location.search);
@@ -418,7 +430,7 @@ export const DashboardLayout: React.FC = () => {
     <div className="space-y-4">
       {navGroups.map((group) => (
         <div key={group.title}>
-          <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">
+          <p className="px-2.5 mb-1.5 text-[12px] font-medium text-[#6B7280]">
             {group.title}
           </p>
           <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
@@ -652,16 +664,14 @@ export const DashboardLayout: React.FC = () => {
               )}
             </button>
 
-            <div className="hidden lg:block">
-              <AccountMenuPopover
-                role={role}
-                surface="dashboard"
-                profile={profile}
-                pausedWebsiteCount={pausedWebsiteCount}
-                onShare={() => setIsShareOpen(true)}
-                onRequestLogout={() => setConfirmLogout(true)}
-              />
-            </div>
+            <AccountMenuPopover
+              role={role}
+              surface="dashboard"
+              profile={profile}
+              pausedWebsiteCount={pausedWebsiteCount}
+              onShare={() => setIsShareOpen(true)}
+              onRequestLogout={() => setConfirmLogout(true)}
+            />
           </div>
         </div>
       </header>
