@@ -648,7 +648,7 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
             return (
               <Link
                 key={site.id}
-                to={suspended ? '/dashboard/websites' : `/dashboard/websites/${site.id}`}
+                to={suspended ? '/dashboard/websites' : `/dashboard/websites/${site.slug || site.id}`}
                 className={`flex items-center gap-3 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF] ${
                   suspended
                     ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA] dark:bg-[#2C1416] dark:hover:bg-[#3A1A1D]'

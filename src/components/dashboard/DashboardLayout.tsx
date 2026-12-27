@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import { motion } from 'motion/react';
 import {
@@ -126,7 +126,14 @@ export const DashboardLayout: React.FC = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [copied, setCopied] = useState(false);
-  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isShareOpen = searchParams.get('modal') === 'share';
+  const setIsShareOpen = (open: boolean) => {
+    const updated = new URLSearchParams(searchParams);
+    if (open) updated.set('modal', 'share');
+    else updated.delete('modal');
+    setSearchParams(updated, { replace: true });
+  };
   const { unread: notifUnread } = useUserNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);

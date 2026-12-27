@@ -601,8 +601,20 @@ export const CreateWebsitePage: React.FC = () => {
               // TemplateApplyWizard renders its Website Created popup with QR code,
               // Live Page link, and Dashboard button once createdSite is set.
             }}
-            onClose={() => setWizardTemplate(null)}
-            onPublished={() => setWizardTemplate(null)}
+            onClose={() => {
+              setWizardTemplate(null);
+              const next = new URLSearchParams(searchParams);
+              next.delete('setup');
+              next.delete('template');
+              setSearchParams(next, { replace: true });
+            }}
+            onPublished={() => {
+              setWizardTemplate(null);
+              const next = new URLSearchParams(searchParams);
+              next.delete('setup');
+              next.delete('template');
+              setSearchParams(next, { replace: true });
+            }}
           />,
           document.body,
         )}

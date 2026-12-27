@@ -266,9 +266,16 @@ export async function fetchMyWebsites(): Promise<WebsiteRecord[]> {
   return (data ?? []).map(toRecord);
 }
 
-export async function fetchWebsite(id: string): Promise<WebsiteRecord | null> {
+const WEBSITE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function fetchWebsite(idOrSlug: string): Promise<WebsiteRecord | null> {
   if (!isSupabaseConfigured || !supabase || !(await currentUserId())) return null;
-  const { data, error } = await supabase.from('websites').select('*').eq('id', id).maybeSingle();
+  const clean = idOrSlug.trim();
+  if (!clean) return null;
+  const query = supabase.from('websites').select('*');
+  const { data, error } = WEBSITE_UUID_RE.test(clean)
+    ? await query.eq('id', clean).maybeSingle()
+    : await query.ilike('slug', clean.toLowerCase()).limit(1).maybeSingle();
   if (error || !data) {
     console.log('[v0] fetchWebsite failed:', error?.message);
     return null;

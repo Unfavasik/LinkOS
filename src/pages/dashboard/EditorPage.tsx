@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
 import { iosToast } from '../../lib/iosToastStore';
 import {
@@ -158,9 +158,34 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   );
   const { mutate: globalMutate } = useSWRConfig();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [resolvedWebsiteId, setResolvedWebsiteId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Profile | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const [activeTab, setActiveTab] = useState<'content' | 'design' | 'settings' | 'preview'>('content');
+  const rawTabParam = searchParams.get('tab');
+  const activeTab: 'content' | 'design' | 'settings' | 'preview' =
+    rawTabParam === 'design' || rawTabParam === 'settings' || rawTabParam === 'preview'
+      ? rawTabParam
+      : 'content';
+  const setActiveTab = (next: 'content' | 'design' | 'settings' | 'preview') => {
+    const updated = new URLSearchParams(searchParams);
+    if (next === 'content') {
+      updated.delete('tab');
+    } else {
+      updated.set('tab', next);
+    }
+    setSearchParams(updated, { replace: true });
+  };
+  const activeStep = searchParams.get('step') || 'business';
+  const jumpToStep = (stepKey: string) => {
+    const updated = new URLSearchParams(searchParams);
+    updated.delete('tab');
+    updated.set('step', stepKey);
+    setSearchParams(updated, { replace: true });
+    window.requestAnimationFrame(() => {
+      document.getElementById(`editor-step-${stepKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -294,6 +319,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           return;
         }
         setWebsiteSuspended(null);
+        setResolvedWebsiteId(site.id);
         const catalogId = ownerProfile?.id ?? site.id;
         const contentSnapshot = site.content as (Profile & { products?: Product[] }) | null;
         const hasSavedProductsArray = Array.isArray(contentSnapshot?.products);
@@ -455,7 +481,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     const timer = window.setTimeout(async () => {
       const free = websiteMode
         ? await isSlugAvailable(clean, {
-            excludeWebsiteId: websiteId,
+            excludeWebsiteId: resolvedWebsiteId || websiteId,
             currentSlug: initialWebsiteSlug,
             excludeProfileId: outletCtx?.profile?.id,
           })
@@ -465,7 +491,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       if (!free) {
         const nextSuggestions = websiteMode
           ? await suggestSlugs(clean, {
-              excludeWebsiteId: websiteId,
+              excludeWebsiteId: resolvedWebsiteId || websiteId,
               excludeProfileId: outletCtx?.profile?.id,
             })
           : await StorageService.suggestAvailableUsernames(clean, outletCtx?.profile?.id || formData.id);
@@ -638,7 +664,8 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     (handleStatus === 'taken' || handleStatus === 'short' || handleStatus === 'checking');
 
   const handlePublish = async () => {
-    if (!websiteId || !formData) return;
+    const targetId = resolvedWebsiteId || websiteId;
+    if (!targetId || !formData) return;
     if (handleBlocked) {
       triggerToast('Address Unavailable', 'Please choose an available page address before publishing.', 'error');
       return;
@@ -647,7 +674,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     try {
       const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
       // Publish always saves current edits first (including product images & pricing)
-      const updated = await updateWebsite(websiteId, {
+      const updated = await updateWebsite(targetId, {
         content: { ...formData, products } as Profile,
         name: formData.business_name?.trim() || undefined,
         slug: nextSlug || undefined,
@@ -697,10 +724,11 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
     }
     setSaving(true);
     try {
-      if (websiteMode && websiteId && formData) {
+      const targetId = resolvedWebsiteId || websiteId;
+      if (websiteMode && targetId && formData) {
         const nextSlug = canUseCustomDomain && websiteSlug.trim() ? slugify(websiteSlug) : initialWebsiteSlug;
         // Save to the user's own website row (including product images & pricing).
-        const res = await updateWebsite(websiteId, {
+        const res = await updateWebsite(targetId, {
           content: { ...formData, products } as Profile,
           name: formData.business_name?.trim() || undefined,
           slug: nextSlug || undefined,
@@ -1324,6 +1352,32 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
       {/* ══════════ CONTENT TAB ══════════ */}
       {activeTab === 'content' && (
         <div className="mt-4 space-y-4">
+          {/* Guided Section Bar (mirrors Setup Website 7 steps + URL ?step= sync) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[
+              { key: 'business', label: 'Business' },
+              { key: 'photos', label: 'Photos & Bio' },
+              { key: 'contact', label: 'Contact & Location' },
+              { key: 'products', label: 'Products' },
+              { key: 'services', label: 'Services' },
+              { key: 'reviews', label: 'Reviews' },
+              { key: 'social', label: 'Social Links' },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => jumpToStep(item.key)}
+                className={`px-3 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                  activeStep === item.key
+                    ? 'bg-[#007AFF] text-white border-[#007AFF]'
+                    : 'bg-white text-[#3C3C43] border-[#E5E5EA] hover:bg-[#F2F2F7]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
           {/* Page Status */}
           {!templateMode && (
           <section className="rounded-2xl bg-white border border-[#E5E5EA] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -1588,6 +1642,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           )}
 
           {/* Cover Image */}
+          <div id="editor-step-photos" className="scroll-mt-20">
           <SectionCard title={templateMode ? 'Template Cover Image (Templates Page & Hero)' : 'Cover Image'}>
             {formData.cover_url?.trim() ? (
               <div className="relative rounded-xl overflow-hidden border border-[#E5E5EA] bg-[#18181B]">
@@ -1653,8 +1708,10 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], (url) => set('cover_url', url))}
             />
           </SectionCard>
+          </div>
 
           {/* Basic Information */}
+          <div id="editor-step-business" className="scroll-mt-20">
           <SectionCard title="Basic Information">
             <div className="flex gap-3">
               <div className="flex-1 space-y-3">
@@ -1735,7 +1792,19 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 className={inputCls}
               />
             </div>
+            <div className="mt-3">
+              <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">About / Full Bio</label>
+              <textarea
+                rows={3}
+                maxLength={300}
+                value={formData.bio || ''}
+                onChange={(e) => set('bio', e.target.value)}
+                placeholder="Tell visitors your story, specialties, and what makes your business unique."
+                className={`${inputCls} resize-none`}
+              />
+            </div>
           </SectionCard>
+          </div>
 
           {/* Website Section Texts & Labels (Admin Template Mode) */}
           {templateMode && (
@@ -1821,6 +1890,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           )}
 
           {/* Contact Information */}
+          <div id="editor-step-contact" className="scroll-mt-20">
           <SectionCard title="Contact Information">
             <div className="divide-y divide-[#E5E5EA]">
               {([
@@ -1891,22 +1961,76 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               ))}
             </div>
             {canUseContactLocation && (
-              <div className="mt-3 pt-3 border-t border-[#E5E5EA]">
-                <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
-                  Google Maps Link
-                </label>
-                <input
-                  type="url"
-                  value={formData.google_maps_url || ''}
-                  onChange={(e) => set('google_maps_url', e.target.value)}
-                  placeholder="https://maps.google.com/?q=..."
-                  className={inputCls}
-                />
+              <div className="mt-3 pt-3 border-t border-[#E5E5EA] space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                      Street Address
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.address || ''}
+                      onChange={(e) => set('address', e.target.value)}
+                      placeholder="123 Main Street"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                      City
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.city || ''}
+                      onChange={(e) => set('city', e.target.value)}
+                      placeholder="Mumbai"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                      State
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.state || ''}
+                      onChange={(e) => set('state', e.target.value)}
+                      placeholder="Maharashtra"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                      Country
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.country || ''}
+                      onChange={(e) => set('country', e.target.value)}
+                      placeholder="India"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                    Google Maps Link
+                  </label>
+                  <input
+                    type="url"
+                    value={formData.google_maps_url || ''}
+                    onChange={(e) => set('google_maps_url', e.target.value)}
+                    placeholder="https://maps.google.com/?q=..."
+                    className={inputCls}
+                  />
+                </div>
               </div>
             )}
           </SectionCard>
+          </div>
 
           {/* Social Media */}
+          <div id="editor-step-social" className="scroll-mt-20">
           <SectionCard title="Social Media">
             {!canUseSocialLinks ? (
               <PlanLimitBanner
@@ -1943,6 +2067,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             </div>
             )}
           </SectionCard>
+          </div>
 
           {/* Business Hours */}
           <SectionCard title="Business Hours">
@@ -2083,6 +2208,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </SectionCard>
 
           {/* Our Services — feeds the live page's "Our Services" card & carousel */}
+          <div id="editor-step-services" className="scroll-mt-20" />
           <SectionCard title="Our Services">
             {/* Service tags — checklist on the live page */}
             <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">Service Tags</p>
@@ -2350,6 +2476,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           )}
 
           {/* Products & Services */}
+          <div id="editor-step-products" className="scroll-mt-20" />
           <SectionCard title="Products / Menu Items">
             {/* Products List */}
             <div className="space-y-4">
@@ -2719,6 +2846,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
           </SectionCard>
 
           {/* Reviews */}
+          <div id="editor-step-reviews" className="scroll-mt-20" />
           <SectionCard title="Reviews">
             {!canUseReviews ? (
               <PlanLimitBanner

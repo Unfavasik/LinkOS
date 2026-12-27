@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   Globe,
   Plus,
@@ -70,8 +70,16 @@ const WebsiteCard: React.FC<{
   onChanged: () => void;
 }> = ({ site, isSuspended, currentPlan, renewalTargetPlan, liveLimit, onChanged }) => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const siteKey = site.slug || site.id;
+  const previewOpen = searchParams.get('preview') === siteKey;
+  const setPreviewOpen = (open: boolean) => {
+    const updated = new URLSearchParams(searchParams);
+    if (open) updated.set('preview', siteKey);
+    else updated.delete('preview');
+    setSearchParams(updated, { replace: true });
+  };
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [swapping, setSwapping] = useState(false);
@@ -301,7 +309,7 @@ const WebsiteCard: React.FC<{
               </div>
               <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
                 <Link
-                  to={`/dashboard/websites/${site.id}/edit`}
+                  to={`/dashboard/websites/${site.slug || site.id}/edit`}
                   className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md hover:text-[#007AFF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <Pencil className="w-3 h-3" aria-hidden="true" />
@@ -325,7 +333,7 @@ const WebsiteCard: React.FC<{
 
   return (
     <div className="group relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
-      <Link to={`/dashboard/websites/${site.id}`} className="block">
+      <Link to={`/dashboard/websites/${site.slug || site.id}`} className="block">
         <div className="relative h-36 overflow-hidden bg-[#F2F2F7]">
           <img src={site.cover} alt={`${site.name} preview`} className="w-full h-full object-cover" />
           <span
@@ -340,7 +348,7 @@ const WebsiteCard: React.FC<{
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link to={`/dashboard/websites/${site.id}`} className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] hover:text-[#007AFF]">
+            <Link to={`/dashboard/websites/${site.slug || site.id}`} className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] hover:text-[#007AFF]">
               {site.name}
             </Link>
             <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] truncate">
@@ -402,7 +410,7 @@ const WebsiteCard: React.FC<{
                   className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5"
                   onClick={() => {
                     setMenuOpen(false);
-                    navigate(`/dashboard/websites/${site.id}/edit`);
+                    navigate(`/dashboard/websites/${site.slug || site.id}/edit`);
                   }}
                 >
                   <IosIcon icon={Pencil} color="blue" size="compact" />
@@ -449,7 +457,7 @@ const WebsiteCard: React.FC<{
         ) : (
           <div className="mt-3 flex items-center gap-2">
             <Link
-              to={`/dashboard/websites/${site.id}`}
+              to={`/dashboard/websites/${site.slug || site.id}`}
               className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
             >
               Manage
@@ -463,7 +471,7 @@ const WebsiteCard: React.FC<{
               Preview
             </button>
             <Link
-              to={`/dashboard/websites/${site.id}/edit`}
+              to={`/dashboard/websites/${site.slug || site.id}/edit`}
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
             >
               <Pencil className="w-3.5 h-3.5 text-[#007AFF]" />

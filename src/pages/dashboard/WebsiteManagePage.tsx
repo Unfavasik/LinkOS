@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ExternalLink, Eye, Globe, LayoutTemplate, Loader2, Settings,
   Share2, Trash2, BarChart3, Palette, FileText, Search as SeoIcon, Copy, Check, Lock, AlertCircle,
@@ -46,7 +46,18 @@ export const WebsiteManagePage: React.FC = () => {
   const { entitlements, lifecycle } = usePlanEntitlements(
     outletCtx?.profile || StorageService.getActiveUser()?.plan
   );
-  const [section, setSection] = useState<SectionId>('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawSection = searchParams.get('section') as SectionId | null;
+  const section: SectionId =
+    rawSection === 'content' || rawSection === 'design' || rawSection === 'seo' || rawSection === 'analytics' || rawSection === 'settings'
+      ? rawSection
+      : 'overview';
+  const setSection = (next: SectionId) => {
+    const updated = new URLSearchParams(searchParams);
+    if (next === 'overview') updated.delete('section');
+    else updated.set('section', next);
+    setSearchParams(updated, { replace: true });
+  };
   const [publishing, setPublishing] = useState(false);
   const [swappingActive, setSwappingActive] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -57,7 +68,13 @@ export const WebsiteManagePage: React.FC = () => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewOpen = searchParams.get('modal') === 'preview';
+  const setPreviewOpen = (open: boolean) => {
+    const updated = new URLSearchParams(searchParams);
+    if (open) updated.set('modal', 'preview');
+    else updated.delete('modal');
+    setSearchParams(updated, { replace: true });
+  };
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingSite, setDeletingSite] = useState(false);
@@ -538,7 +555,7 @@ export const WebsiteManagePage: React.FC = () => {
               Business name, hero, about, services, products, gallery, contact and hours.
             </p>
             <Link
-              to={`/dashboard/websites/${site.id}/edit`}
+              to={`/dashboard/websites/${site.slug || site.id}/edit`}
               className="mt-4 inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
             >
               <Palette className="w-4 h-4 text-white" />
