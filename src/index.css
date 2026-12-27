@@ -1825,4 +1825,58 @@ html.dark .ios-glass-global-veil {
   .lk-smooth-scroll {
     scroll-behavior: auto;
   }
+  .ios-confirm-sheet,
+  .ios-confirm-badge,
+  .ios-confirm-ring {
+    animation: none !important;
+  }
+}
+
+@keyframes iosConfirmSheetIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosConfirmBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes iosConfirmRingPulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.ios-confirm-sheet {
+  animation: iosConfirmSheetIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ios-confirm-badge {
+  animation: iosConfirmBadgePop 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.ios-confirm-ring {
+  animation: iosConfirmRingPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
 }

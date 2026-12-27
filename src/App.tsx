@@ -4,6 +4,7 @@ import { mutate as mutateSWR } from 'swr';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { withChunkReload } from './lib/chunkReload';
 import { LandingPage } from './pages/LandingPage';
 
 const lazyNamed = <P extends object = Record<string, any>>(
@@ -11,12 +12,12 @@ const lazyNamed = <P extends object = Record<string, any>>(
   name: string,
 ) =>
   React.lazy(() =>
-    loader().then((m) => ({ default: m[name] as React.ComponentType<P> })),
+    withChunkReload(loader).then((m) => ({ default: m[name] as React.ComponentType<P> })),
   );
 
-const AboutPage = React.lazy(() => import('./pages/AboutPage'));
-const PricingPage = React.lazy(() => import('./pages/PricingPage'));
-const FeaturesPage = React.lazy(() => import('./pages/FeaturesPage'));
+const AboutPage = React.lazy(() => withChunkReload(() => import('./pages/AboutPage')));
+const PricingPage = React.lazy(() => withChunkReload(() => import('./pages/PricingPage')));
+const FeaturesPage = React.lazy(() => withChunkReload(() => import('./pages/FeaturesPage')));
 const DesignStudioPage = lazyNamed(() => import('./pages/DesignStudioPage'), 'DesignStudioPage');
 const TemplatesGalleryPage = lazyNamed(() => import('./pages/TemplatesGalleryPage'), 'TemplatesGalleryPage');
 const ResourcesPage = lazyNamed(() => import('./pages/ResourcesPage'), 'ResourcesPage');

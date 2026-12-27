@@ -46,12 +46,40 @@ export const TemplatesPage: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'All' | TemplateCategory>('All');
-  const [selected, setSelected] = useState<PageTemplate | null>(null);
-  const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
   const [paywall, setPaywall] = useState<{ name: string; id: string } | null>(null);
   const [savedRows, setSavedRows] = useState<SavedTemplate[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') === 'saved' ? 'saved' : 'all';
+  const previewId = searchParams.get('preview');
+  const setupId = searchParams.get('setup');
+  const selected = useMemo(
+    () => (previewId ? getTemplateById(previewId) ?? null : null),
+    [previewId],
+  );
+  const wizardTemplate = useMemo(
+    () => (setupId ? getTemplateById(setupId) ?? null : null),
+    [setupId],
+  );
+  const setSelected = (tpl: PageTemplate | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tpl) next.set('preview', tpl.id);
+      else next.delete('preview');
+      return next;
+    });
+  };
+  const setWizardTemplate = (tpl: PageTemplate | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tpl) {
+        next.set('setup', tpl.id);
+        next.delete('preview');
+      } else {
+        next.delete('setup');
+      }
+      return next;
+    });
+  };
 
   const existingByTemplate = useMemo(
     () => new Map(myWebsites.map((s) => [s.template_id, s])),

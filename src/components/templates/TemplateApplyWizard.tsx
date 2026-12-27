@@ -959,6 +959,129 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const progressPct = Math.round(((step + 1) / STEPS.length) * 100);
   const activeStepMeta = STEPS[step];
 
+  /* Success screen — checked BEFORE existingTemplateSite/atWebsiteLimit so mutating my-websites never overrides the live confirmation */
+  if (publishedProfile) {
+    const liveHref =
+      websiteMode && createdSite ? `/${createdSite.slug}` : `/${publishedProfile.username}`;
+    const accentColor = template.accent_color || '#007AFF';
+    return createPortal(
+      <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-5">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="ios-modal-solid ios-confirm-sheet relative overflow-hidden bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-20"
+            style={{
+              background: `radial-gradient(circle at 50% 0%, ${accentColor}, transparent 72%)`,
+            }}
+          />
+          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-4 sm:hidden relative" />
+          <div className="relative mx-auto w-16 h-16 flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="ios-confirm-ring absolute inset-0 rounded-full border-2"
+              style={{ borderColor: accentColor }}
+            />
+            <div
+              className="ios-confirm-badge w-14 h-14 rounded-full flex items-center justify-center shadow-sm border"
+              style={{
+                backgroundColor: `${accentColor}18`,
+                borderColor: `${accentColor}40`,
+              }}
+            >
+              <Check className="w-7 h-7" style={{ color: accentColor }} strokeWidth={2.75} />
+            </div>
+          </div>
+
+          <div
+            className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+            style={{
+              backgroundColor: `${accentColor}12`,
+              borderColor: `${accentColor}30`,
+              color: accentColor,
+            }}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full animate-pulse"
+              style={{ backgroundColor: accentColor }}
+            />
+            Live on LinkOS
+          </div>
+
+          <h2 className="mt-2.5 text-[20px] font-bold tracking-[-0.02em] text-[#1C1C1E]">
+            Your website is live
+          </h2>
+          <p className="mt-1 text-[13px] text-[#6B7280]">
+            {template.name} applied to{' '}
+            <span className="font-semibold text-[#1C1C1E]">{publishedProfile.business_name}</span>.
+          </p>
+
+          <div className="mt-5 p-2.5 pl-3.5 rounded-2xl bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-between gap-2">
+            <span className="text-[12px] font-mono text-[#1C1C1E] truncate">{liveUrl}</span>
+            <button
+              type="button"
+              onClick={handleCopyUrl}
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F8F9FB] shadow-2xs transition-colors"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+
+          <div className="mt-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F8F9FB] flex flex-col items-center">
+            {qrDataUrl?.trim() ? (
+              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="qr-light-surface w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
+            ) : (
+              <div className="w-36 h-36 bg-[#E5E5EA] animate-pulse rounded-xl flex items-center justify-center">
+                <QrIcon className="w-8 h-8 text-[#8E8E93]" />
+              </div>
+            )}
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] mt-2.5">
+              Scan to open your page
+            </p>
+            <button
+              type="button"
+              onClick={handleDownloadQr}
+              disabled={!qrDataUrl}
+              className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#1C1C1E] hover:bg-black disabled:opacity-50 text-white text-[13px] font-semibold transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Download QR Code
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              style={{ backgroundColor: accentColor }}
+              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl hover:opacity-90 text-white text-[14px] font-semibold transition-opacity shadow-sm"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Dashboard
+            </button>
+            <a
+              href={liveHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Live Page
+            </a>
+          </div>
+          <p className="mt-3 text-[11px] text-[#8E8E93]">
+            Edit content, products, branding, and QR codes anytime from your dashboard.
+          </p>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+
   if (existingTemplateSite) {
     const handleDeleteAndReuse = async () => {
       setDeletingExisting(true);
@@ -1138,91 +1261,6 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
             requiredPlan={isLockedPremium ? 'starter' : nextUpgradeTier(entitlements.planId) || 'pro'}
             currentPlan={entitlements.planId}
           />
-        </div>
-      </div>,
-      document.body
-    );
-  }
-
-  /* Success screen */
-  if (publishedProfile) {
-    const liveHref =
-      websiteMode && createdSite ? `/${createdSite.slug}` : `/${publishedProfile.username}`;
-    return createPortal(
-      <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="ios-modal-solid bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
-        >
-          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-4 sm:hidden" />
-          <div className="w-14 h-14 rounded-full bg-[#34C759]/12 border border-[#34C759]/25 flex items-center justify-center mx-auto">
-            <Check className="w-7 h-7 text-[#34C759]" strokeWidth={2.5} />
-          </div>
-          <h2 className="mt-4 text-[20px] font-bold tracking-[-0.02em] text-[#1C1C1E]">
-            Your website is live
-          </h2>
-          <p className="mt-1 text-[13px] text-[#6B7280]">
-            {template.name} applied to{' '}
-            <span className="font-semibold text-[#1C1C1E]">{publishedProfile.business_name}</span>.
-          </p>
-
-          <div className="mt-5 p-2.5 pl-3.5 rounded-2xl bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-between gap-2">
-            <span className="text-[12px] font-mono text-[#1C1C1E] truncate">{liveUrl}</span>
-            <button
-              type="button"
-              onClick={handleCopyUrl}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F8F9FB] shadow-2xs transition-colors"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-
-          <div className="mt-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F8F9FB] flex flex-col items-center">
-            {qrDataUrl?.trim() ? (
-              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="qr-light-surface w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
-            ) : (
-              <div className="w-36 h-36 bg-[#E5E5EA] animate-pulse rounded-xl flex items-center justify-center">
-                <QrIcon className="w-8 h-8 text-[#8E8E93]" />
-              </div>
-            )}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] mt-2.5">
-              Scan to open your page
-            </p>
-            <button
-              type="button"
-              onClick={handleDownloadQr}
-              disabled={!qrDataUrl}
-              className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#1C1C1E] hover:bg-black disabled:opacity-50 text-white text-[13px] font-semibold transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              Download QR Code
-            </button>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Dashboard
-            </button>
-            <a
-              href={liveHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Live Page
-            </a>
-          </div>
-          <p className="mt-3 text-[11px] text-[#8E8E93]">
-            Edit content, products, branding, and QR codes anytime from your dashboard.
-          </p>
         </div>
       </div>,
       document.body

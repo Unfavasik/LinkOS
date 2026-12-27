@@ -1,7 +1,7 @@
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Heart,
@@ -26,7 +26,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
-import { TEMPLATES, PageTemplate, TemplateCategory } from '../data/templates';
+import { TEMPLATES, PageTemplate, TemplateCategory, getTemplateById } from '../data/templates';
 import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../lib/templateService';
 import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
@@ -82,7 +82,20 @@ export const TemplatesGalleryPage: React.FC = () => {
   const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'pro'>('all');
   const [showAllCategories, setShowAllCategories] = useState(false);
   const navigate = useNavigate();
-  const [wizardTemplate, setWizardTemplate] = useState<PageTemplate | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const setupId = searchParams.get('setup');
+  const wizardTemplate = useMemo(
+    () => (setupId ? getTemplateById(setupId) ?? null : null),
+    [setupId],
+  );
+  const setWizardTemplate = (tpl: PageTemplate | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tpl) next.set('setup', tpl.id);
+      else next.delete('setup');
+      return next;
+    });
+  };
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [savedRows, setSavedRows] = useState<SavedTemplate[]>([]);

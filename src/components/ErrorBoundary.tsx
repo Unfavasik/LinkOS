@@ -1,5 +1,6 @@
 import React from 'react';
 import { reportError } from '../lib/reportError';
+import { isChunkLoadError, tryChunkReloadOnce } from '../lib/chunkReload';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -32,6 +33,9 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: unknown, errorInfo: React.ErrorInfo): void {
+    if (isChunkLoadError(error) && tryChunkReloadOnce()) {
+      return;
+    }
     reportError(this.props.context || 'ErrorBoundary', error, {
       componentStack: errorInfo.componentStack,
     });

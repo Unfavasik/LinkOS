@@ -50,7 +50,7 @@ import {
   RefreshCw,
   LifeBuoy,
 } from 'lucide-react';
-import { LinkOsLogo } from '../../components/common/LinkOsLogo';
+import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
 import { StorageService } from '../../lib/storage';
 import { getAppHost, displaySlugUrl } from '../../lib/siteConfig';
 import { getTemplateById } from '../../data/templates';
@@ -3358,11 +3358,22 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[14px] font-semibold text-[#1C1C1E]">
-                    {formData.show_branding !== false ? 'Showing Linkos branding' : 'Linkos branding hidden'}
+                  <p className="text-[14px] font-semibold text-[#1C1C1E] inline-flex items-center gap-1.5 flex-wrap">
+                    {formData.show_branding !== false ? (
+                      <>
+                        <span>Showing</span>
+                        <LinkosBrand />
+                        <span>branding</span>
+                      </>
+                    ) : (
+                      <>
+                        <LinkosBrand />
+                        <span>branding hidden</span>
+                      </>
+                    )}
                   </p>
-                  <p className="text-[13px] text-[#6B7280]">
-                    Show or hide the “Powered by Linkos” footer badge on your live website.
+                  <p className="text-[13px] text-[#6B7280] mt-0.5">
+                    Show or hide the “Powered by <LinkosBrand className="text-[12px]" />” footer badge on your live website.
                   </p>
                 </div>
                 <Toggle
