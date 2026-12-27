@@ -341,6 +341,15 @@ export function getAccountMenuItems(
     );
   }
 
+  const sharedMemberItems: AccountMenuItem[] = [
+    { id: 'websites', label: 'My Websites', to: '/dashboard/websites' },
+    { id: 'new-website', label: 'New Website', to: '/dashboard/websites/new' },
+    { id: 'notifications', label: 'Notifications', to: '/dashboard/notifications' },
+    { id: 'share', label: 'Share & QR Code', to: '/dashboard/qr', action: 'share' },
+    { id: 'profile', label: 'Edit Profile', to: '/dashboard/profile' },
+    { id: 'settings', label: 'Account Settings', to: '/dashboard/settings' },
+  ];
+
   if (surface === 'public') {
     return [
       {
@@ -350,20 +359,12 @@ export function getAccountMenuItems(
         exact: true,
         highlight: true,
       },
-      { id: 'websites', label: 'My Websites', to: '/dashboard/websites' },
-      { id: 'new-website', label: 'Create New Website', to: '/dashboard/websites/new' },
-      { id: 'products', label: 'Products & Catalog', to: '/dashboard/products' },
-      { id: 'profile', label: 'Edit Profile', to: '/dashboard/profile' },
-      { id: 'settings', label: 'Account Settings', to: '/dashboard/settings' },
+      ...sharedMemberItems,
     ];
   }
 
   return [
-    { id: 'new-website', label: 'New Website', to: '/dashboard/websites/new' },
-    { id: 'notifications', label: 'Notifications', to: '/dashboard/notifications' },
-    { id: 'share', label: 'Share & QR Code', to: '/dashboard/qr', action: 'share' },
-    { id: 'profile', label: 'Edit Profile', to: '/dashboard/profile' },
-    { id: 'settings', label: 'Account Settings', to: '/dashboard/settings' },
+    ...sharedMemberItems,
     { id: 'visit-public', label: 'Visit Public Site', to: '/', exact: true },
   ];
 }

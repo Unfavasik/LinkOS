@@ -53,6 +53,8 @@ html.dark .ios-app .bg-white\/90 {
 
 html.dark .ios-app .bg-\[\#F2F2F7\],
 html.dark .ios-app .bg-\[\#F7F7FA\],
+html.dark .ios-app .bg-\[\#F8F9FB\],
+html.dark .ios-app .bg-\[\#F4F6FA\],
 html.dark .ios-app .bg-\[\#F9F9FB\],
 html.dark .ios-app .bg-\[\#FAFAFA\] {
   background-color: #2C2C2E !important;
@@ -70,6 +72,7 @@ html.dark .ios-app .text-\[\#8E8E93\] {
 }
 
 html.dark .ios-app .border-\[\#E5E5EA\],
+html.dark .ios-app .border-\[\#EFEFF4\],
 html.dark .ios-app .border-white\/80,
 html.dark .ios-app .border-white\/85,
 html.dark .ios-app .border-white\/95 {
@@ -101,10 +104,24 @@ html.dark [data-testid="plan-upgrade-drawer"] .bg-white:not(.qr-light-surface) {
   background-color: var(--ios-card) !important;
 }
 
+html.dark .ios-modal-solid .bg-\[\#F2F2F7\],
+html.dark .ios-modal-solid .bg-\[\#F4F6FA\],
+html.dark .ios-modal-solid .bg-\[\#F7F7FA\],
+html.dark .ios-modal-solid .bg-\[\#F7F8FA\],
+html.dark .ios-modal-solid .bg-\[\#F8F9FB\] {
+  background-color: #2C2C2E !important;
+}
+
 html.dark .ios-modal-solid .text-\[\#1C1C1E\],
 html.dark .ios-modal-solid .text-\[\#111827\],
 html.dark .ios-modal-solid .text-\[\#3C3C43\] {
   color: var(--ios-ink) !important;
+}
+
+html.dark .ios-modal-solid .text-\[\#4B5563\],
+html.dark .ios-modal-solid .text-\[\#6B7280\],
+html.dark .ios-modal-solid .text-\[\#8E8E93\] {
+  color: var(--ios-muted) !important;
 }
 
 html.dark .ios-modal-solid .border-\[\#E5E5EA\] {
@@ -938,6 +955,22 @@ button, input, textarea, select {
       rgba(238, 247, 246, 0.70) 80%,
       rgba(234, 245, 255, 0.76) 100%
     );
+}
+
+html.dark .ios-glass-global-backdrop {
+  background: linear-gradient(180deg, #070B14 0%, #0B1120 48%, #090D16 100%);
+}
+
+html.dark .ios-glass-global-photo {
+  opacity: 0.16;
+  filter: blur(26px) saturate(110%) brightness(0.42);
+}
+
+html.dark .ios-glass-global-veil {
+  background:
+    radial-gradient(1100px 620px at 14% 8%, rgba(0, 122, 255, 0.12), transparent 68%),
+    radial-gradient(920px 560px at 86% 18%, rgba(88, 86, 214, 0.10), transparent 66%),
+    linear-gradient(180deg, rgba(11, 11, 15, 0.80) 0%, rgba(11, 11, 15, 0.90) 100%);
 }
 
 .ios-glass-global-orb {

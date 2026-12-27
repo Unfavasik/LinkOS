@@ -19,8 +19,6 @@ import {
   ChevronRight,
   Crown,
   ExternalLink,
-  LogOut,
-  Pencil,
   ShieldCheck,
   UserPlus,
   MessageSquare,
@@ -37,11 +35,12 @@ import {
 } from 'lucide-react';
 import { Switch } from '@astryxdesign/core/Switch';
 import { LinkOsLogo, LinkosBrand } from '../../components/common/LinkOsLogo';
+import { AccountMenuPopover } from '../../components/common/AccountMenuPopover';
 import { StorageService } from '../../lib/storage';
 import { useAdminNotifications, markAllRead, getLastReadAt, type AdminNotification } from '../../lib/adminNotifications';
 import { getCachedAdmin, verifyAdmin, type AdminRecord } from '../../lib/adminAuth';
 import { normalizeRole } from '../../lib/adminPermissions';
-import { getAdminNavGroups } from '../../lib/navigationFlow';
+import { getAdminNavGroups, type NavViewerRole } from '../../lib/navigationFlow';
 import { setSupportMode, getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
 import { AdminEditProfileModal } from '../../components/admin/AdminEditProfileModal';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
@@ -77,6 +76,8 @@ const NOTIF_META: Record<AdminNotification['kind'], { icon: React.ElementType; c
   inquiry: { icon: MessageSquare, color: 'blue' },
   suspended: { icon: Ban, color: 'red' },
 };
+
+const adminViewerRole: NavViewerRole = 'admin';
 
 function timeAgo(iso: string): string {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -118,7 +119,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [admin, setAdmin] = useState<AdminRecord | null>(getCachedAdmin());
   const [editOpen, setEditOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const supportMode = useSupportModeActive();
   const [searchQuery, setSearchQuery] = useState('');
@@ -147,7 +147,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   useEffect(() => {
     setDrawerOpen(false);
     setNotifOpen(false);
-    setProfileOpen(false);
     setSearchOpen(false);
   }, [location.pathname, location.search]);
 
@@ -169,7 +168,6 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
         setNotifOpen(false);
-        setProfileOpen(false);
         setDrawerOpen(false);
       }
     };
@@ -483,109 +481,42 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
                 </div>
               )}
             </div>
-            <div className="relative flex items-center gap-2 sm:gap-2.5 pl-2 sm:ml-1 sm:border-l border-[#E5E5EA]">
-              <button
-                type="button"
-                onClick={() => setProfileOpen((v) => !v)}
-                aria-label="Open profile menu"
-                aria-expanded={profileOpen}
-                className="flex items-center gap-2.5 shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
-              >
-                {avatarUrl?.trim() ? (
-                  <img
-                    src={avatarUrl.trim()}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-9 h-9 rounded-full object-cover ring-2 ring-[#007AFF]/25"
-                  />
-                ) : (
-                  <span className="w-9 h-9 rounded-full bg-[#007AFF]/12 ring-2 ring-[#007AFF]/25 flex items-center justify-center text-[13px] font-semibold text-[#007AFF]">
-                    {displayName.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <div className="hidden md:block leading-tight text-left">
-                  <p className="text-[14px] font-semibold text-[#1C1C1E]">{displayName}</p>
-                  <p className="text-[12px] text-[#6B7280] capitalize">
-                    {inSupportMode ? 'Support Mode' : admin?.role || 'Super Admin'}
-                  </p>
-                </div>
-              </button>
-
-              {profileOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    aria-hidden="true"
-                    onClick={() => setProfileOpen(false)}
-                  />
-                  <div
-                    role="menu"
-                    aria-label="Profile menu"
-                    className="ios-glass-popover absolute right-0 top-full z-50 mt-2 w-68 rounded-2xl overflow-hidden"
-                  >
-                    <div className="px-4 pt-4 pb-3">
-                      <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111827] truncate">
-                        {displayName}
-                      </p>
-                      <p className="text-[13px] text-[#6B7280] truncate">{admin?.email || activeUser?.email}</p>
-                    </div>
-                    <div className="h-px bg-[#E5E5EA]" aria-hidden="true" />
-                    <div className="p-1.5 space-y-0.5">
-                      {actualRole !== 'support' && (
-                        <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl hover:bg-[#F2F2F7] transition-colors">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <IosIcon icon={Headset} color="teal" size="compact" />
-                            <span className="text-[14px] font-medium text-[#1C1C1E] truncate">
-                              Support Mode
-                            </span>
-                          </div>
-                          <Switch
-                            label="Toggle support mode"
-                            isLabelHidden
-                            value={supportMode}
-                            onChange={(checked) => {
-                              toggleSupportMode(checked);
-                              setProfileOpen(false);
-                            }}
-                          />
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          setEditOpen(true);
+            <div className="pl-2 sm:ml-1 sm:border-l border-[#E5E5EA]">
+              <AccountMenuPopover
+                role={adminViewerRole}
+                surface="admin"
+                profile={null}
+                avatarUrl={avatarUrl ?? undefined}
+                fallbackEmail={admin?.email || activeUser?.email}
+                fallbackUsername={displayName}
+                effectiveAdminRole={effectiveRole}
+                showLabel
+                roleSubtitle={inSupportMode ? 'Support Mode' : admin?.role || 'Super Admin'}
+                triggerAriaLabel="Open profile menu"
+                menuAriaLabel="Profile menu"
+                onEditProfile={() => setEditOpen(true)}
+                onRequestLogout={handleLogout}
+                adminControlsSlot={
+                  actualRole !== 'support' ? (
+                    <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/85 transition-colors">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <IosIcon icon={Headset} color="teal" size="compact" />
+                        <span className="text-[13.5px] font-medium text-[#1C1C1E] truncate">
+                          Support Mode
+                        </span>
+                      </div>
+                      <Switch
+                        label="Toggle support mode"
+                        isLabelHidden
+                        value={supportMode}
+                        onChange={(checked) => {
+                          toggleSupportMode(checked);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                      >
-                        <IosIcon icon={Pencil} color="blue" size="compact" />
-                        <span className="flex-1 text-left">Edit Profile</span>
-                        <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-                      </button>
-                      <Link
-                        to="/"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
-                      >
-                        <IosIcon icon={Home} color="teal" size="compact" />
-                        <span className="flex-1 text-left">Visit Public Site</span>
-                        <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
-                      </Link>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
-                      >
-                        <IosIcon icon={LogOut} color="red" size="compact" />
-                        <span className="flex-1 text-left">Log Out</span>
-                      </button>
+                      />
                     </div>
-                  </div>
-                </>
-              )}
+                  ) : undefined
+                }
+              />
             </div>
           </div>
         </header>

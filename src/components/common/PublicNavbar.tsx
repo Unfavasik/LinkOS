@@ -132,7 +132,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
         onClick={() => setMenuOpen(true)}
         aria-label="Open menu"
         aria-expanded={menuOpen}
-        className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 bg-white/70 hover:bg-white/95 flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer"
+        className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 bg-white/70 hover:bg-white/95 flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
       </motion.button>
@@ -143,7 +143,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
         onClick={() => setMenuOpen(true)}
         aria-label="Open account and navigation menu"
         aria-expanded={menuOpen}
-        className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 bg-white/85 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer"
+        className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 bg-white/85 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         <img
           src={avatarSrc}

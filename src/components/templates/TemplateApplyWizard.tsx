@@ -1181,7 +1181,7 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
 
           <div className="mt-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F8F9FB] flex flex-col items-center">
             {qrDataUrl?.trim() ? (
-              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
+              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="qr-light-surface w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
             ) : (
               <div className="w-36 h-36 bg-[#E5E5EA] animate-pulse rounded-xl flex items-center justify-center">
                 <QrIcon className="w-8 h-8 text-[#8E8E93]" />

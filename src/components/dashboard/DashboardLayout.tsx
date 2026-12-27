@@ -567,65 +567,89 @@ export const DashboardLayout: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#F2F2F7] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--ios-background)] flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-[#007AFF]" aria-label="Loading dashboard" />
       </div>
     );
   }
 
   return (
-    <div className="ios-dashboard min-h-screen bg-[#F2F2F7] text-[#1C1C1E] flex flex-col selection:bg-[#007AFF] selection:text-white">
-      {/* 1. TOP HEADER — Clean, Non-Redundant User Bar */}
+    <div className="ios-dashboard min-h-screen bg-[var(--ios-background)] text-[#1C1C1E] flex flex-col selection:bg-[#007AFF] selection:text-white">
+      {/* 1. TOP HEADER — Unified Website & Workspace Utility Bar */}
       <header hidden={isEditorRoute} className="ios-glass-nav sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          {/* Left: Logo + Breadcrumb */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link to="/dashboard" aria-label="Linkos dashboard home" className="shrink-0">
-              <LinkOsLogo size="md" tone="dark" />
-            </Link>
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8E93] min-w-0">
-              <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
-              <span className="font-semibold text-[#1C1C1E] truncate max-w-[140px] sm:max-w-[220px]">
-                {currentSectionLabel}
+          {/* Left: Logo + Breadcrumb + Compact Public Site Links */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Link to="/dashboard" aria-label="Linkos dashboard home" className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 rounded-lg">
+                <LinkOsLogo size="md" tone="dark" />
+              </Link>
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8E93] min-w-0">
+                <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
+                <span className="font-semibold text-[#1C1C1E] truncate max-w-[120px] sm:max-w-[180px]">
+                  {currentSectionLabel}
+                </span>
               </span>
-            </span>
+            </div>
+
+            <nav aria-label="Public site shortcuts" className="hidden md:flex items-center gap-0.5 pl-2 border-l border-black/[0.08]">
+              <Link
+                to="/templates"
+                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                Templates
+              </Link>
+              <Link
+                to="/resources"
+                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                Resources
+              </Link>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Visit Site</span>
+              </Link>
+            </nav>
           </div>
 
-          {/* Center (Desktop): Live Page Pill with inline Copy & Share */}
+          {/* Center (Desktop xl+): Live Page Pill with inline Copy & Share */}
           {username && (
-            <div className="hidden lg:flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-white/75 border border-white/95 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-w-md">
+            <div className="hidden xl:flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-white/75 border border-white/95 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-w-md">
               <span className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[12.5px] font-semibold text-[#1C1C1E] truncate max-w-[200px]">
+              <span className="font-mono text-[12.5px] font-semibold text-[#1C1C1E] truncate max-w-[180px]">
                 {displaySlugUrl(username)}
               </span>
               <div className="h-4 w-px bg-black/[0.08] mx-1 shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#F2F2F7] text-[12px] font-semibold text-[#007AFF] transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#F2F2F7] text-[12px] font-semibold text-[#007AFF] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 aria-label="Share live page"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[#F2F2F7] text-[#3C3C43] hover:text-[#1C1C1E] transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[#F2F2F7] text-[#3C3C43] hover:text-[#1C1C1E] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 title="Share & QR Code"
               >
-                <Share2 className="w-3.5 h-3.5" />
+                <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           )}
 
-          {/* Right: Quick + New Site (desktop), Share (mobile), Notifications, Interactive Account Menu */}
+          {/* Right: Quick + New Site (desktop), Share (mobile/lg), Theme Toggle, Notifications, Account Menu */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/dashboard/websites/new"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               <span>New Site</span>
             </Link>
 
@@ -634,9 +658,9 @@ export const DashboardLayout: React.FC = () => {
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 aria-label="Share live page"
-                className="lg:hidden w-9 h-9 rounded-xl border border-white/85 bg-white/70 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors"
+                className="xl:hidden w-9 h-9 rounded-xl border border-white/85 bg-white/70 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
 
@@ -645,18 +669,18 @@ export const DashboardLayout: React.FC = () => {
               onClick={toggleTheme}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
-              {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+              {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
             </button>
 
             <button
               type="button"
               aria-label="Notifications"
               onClick={() => navigate('/dashboard/notifications')}
-              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer"
+              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
-              <Bell className="w-[18px] h-[18px]" />
+              <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
               {notifUnread > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white">
                   {notifUnread > 9 ? '9+' : notifUnread}
@@ -671,6 +695,7 @@ export const DashboardLayout: React.FC = () => {
               pausedWebsiteCount={pausedWebsiteCount}
               onShare={() => setIsShareOpen(true)}
               onRequestLogout={() => setConfirmLogout(true)}
+              showLabel
             />
           </div>
         </div>
@@ -678,25 +703,8 @@ export const DashboardLayout: React.FC = () => {
 
       {/* 2. BODY LAYOUT (Sidebar + Main Area) */}
       <div className={`flex-1 w-full mx-auto py-6 flex gap-6 ${isEditorRoute ? 'px-4 sm:px-6' : 'max-w-7xl px-4 sm:px-6 lg:px-8'}`}>
-        {/* Desktop Sidebar — Clean Grouped Apple iOS Navigation */}
+        {/* Desktop Sidebar — Clean Grouped Apple iOS Workspace Navigation */}
         <aside hidden={isEditorRoute} className="hidden lg:flex flex-col w-64 shrink-0 space-y-4">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80">
-            <Link
-              to="/"
-              className="flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60 transition-colors"
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span>Public Site</span>
-            </Link>
-            <span
-              aria-current="true"
-              className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-white text-[13px] font-semibold text-[#007AFF] shadow-2xs select-none"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
-            </span>
-          </div>
-
           <nav aria-label="Dashboard navigation">
             {renderNavGroups()}
           </nav>
@@ -708,8 +716,16 @@ export const DashboardLayout: React.FC = () => {
           {/* Subtle Utilities Footer */}
           <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
             <Link
+              to="/"
+              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+            >
+              <IosIcon icon={Home} color="blue" size="row" />
+              <span className="flex-1">Visit Public Site</span>
+              <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+            </Link>
+            <Link
               to="/help"
-              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <IosIcon icon={HelpCircle} color="teal" size="row" />
               <span className="flex-1">Help &amp; Support</span>
@@ -718,7 +734,7 @@ export const DashboardLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmLogout(true)}
-              className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/8 transition-colors text-left cursor-pointer"
+              className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/8 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <IosIcon icon={LogOut} color="red" size="row" />
               <span className="flex-1">Sign Out</span>

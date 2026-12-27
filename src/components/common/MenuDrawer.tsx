@@ -474,9 +474,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   whileTap={{ scale: 0.92 }}
                   onClick={onClose}
                   aria-label="Close menu"
-                  className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </motion.button>
               </div>
 
@@ -495,7 +495,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     <Link
                       to="/signup"
                       onClick={onClose}
-                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors"
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                     >
                       Create Your Free Page
                       <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
@@ -503,7 +503,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     <Link
                       to="/login"
                       onClick={onClose}
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] text-[14px] font-semibold transition-colors"
+                      className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                     >
                       <LogIn className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
                       Log In
@@ -518,7 +518,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   <Link
                     to={role === 'admin' ? '/admin' : '/dashboard/profile'}
                     onClick={onClose}
-                    className="group flex items-center gap-3 rounded-2xl bg-white/85 border border-white/95 hover:bg-white px-3.5 py-3 transition-colors"
+                    className="group flex items-center gap-3 rounded-2xl bg-white/85 border border-white/95 hover:bg-white px-3.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                   >
                     <img
                       src={avatarSrc}
@@ -559,9 +559,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       <button
                         type="button"
                         onClick={handleCopyLink}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 hover:bg-[#007AFF]/16 px-2.5 py-1.5 text-[12px] font-semibold text-[#007AFF] shrink-0 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 hover:bg-[#007AFF]/16 px-2.5 py-1.5 text-[12px] font-semibold text-[#007AFF] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                         <span>{copied ? 'Copied' : 'Copy'}</span>
                       </button>
                       {onShare && (
@@ -572,9 +572,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                             onShare();
                           }}
                           aria-label="Share live page"
-                          className="w-8 h-8 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-[#3C3C43] shrink-0 cursor-pointer transition-colors"
+                          className="w-8 h-8 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-[#3C3C43] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                         >
-                          <Share2 className="w-3.5 h-3.5" />
+                          <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -591,7 +591,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       role="tab"
                       aria-selected={activeTab === 'public'}
                       onClick={() => setActiveTab('public')}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
                         activeTab === 'public'
                           ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
                           : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
@@ -605,7 +605,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       role="tab"
                       aria-selected={activeTab === 'workspace'}
                       onClick={() => setActiveTab('workspace')}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
                         activeTab === 'workspace'
                           ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
                           : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -35,7 +35,6 @@ import { displaySlugUrl } from '../../lib/siteConfig';
 import { useSmartBack } from '../../hooks/useSmartBack';
 
 export const CreateWebsitePage: React.FC = () => {
-  const navigate = useNavigate();
   const goBack = useSmartBack('/dashboard/websites');
   const [searchParams, setSearchParams] = useSearchParams();
   const autoLaunchedRef = useRef<string | null>(null);
@@ -598,9 +597,9 @@ export const CreateWebsitePage: React.FC = () => {
             existingProfile={userProfile}
             websiteMode
             initialSlug={name.trim() ? slugPreview : undefined}
-            onWebsitePublished={(site) => {
-              setWizardTemplate(null);
-              navigate(`/dashboard/websites/${site.id}`);
+            onWebsitePublished={() => {
+              // TemplateApplyWizard renders its Website Created popup with QR code,
+              // Live Page link, and Dashboard button once createdSite is set.
             }}
             onClose={() => setWizardTemplate(null)}
             onPublished={() => setWizardTemplate(null)}

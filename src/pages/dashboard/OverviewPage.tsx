@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   FileText,
@@ -10,16 +10,25 @@ import {
   LayoutTemplate,
   BarChart3,
   QrCode,
-  ArrowRight,
   ChevronRight,
   Share2,
   UserPen,
   Lock,
+  ShoppingBag,
+  Bell,
+  CheckCircle2,
+  Circle,
+  Pencil,
 } from 'lucide-react';
 import useSWR from 'swr';
+import { Button } from '@astryxdesign/core/Button';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
 import { Profile } from '../../types';
 import { ShareModal } from '../../components/profile/ShareModal';
 import { StorageService } from '../../lib/storage';
+import { collectOwnedTargetIds } from '../../lib/orderScope';
 import { formatAccountHandle } from '../../lib/accountUsername';
 import { fetchMyWebsites, summarize } from '../../lib/websites';
 import { isSiteEffectivelySuspended } from '../../lib/suspension';
@@ -32,6 +41,7 @@ import { usePlanEntitlements } from '../../lib/planLimits';
 import { summarizePlanWebsiteUsage } from '../../lib/planLifecycle';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { PlanLifecycleBanner } from '../../components/dashboard/PlanLifecycleBanner';
+import { useUserNotifications } from '../../lib/userNotifications';
 
 const formatMetric = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value));
 
@@ -47,6 +57,7 @@ export const OverviewPage: React.FC = () => {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [liveStats, setLiveStats] = useState<{ views: number; clicks: number; monthViews: number } | null>(null);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState<number>(0);
 
   useEffect(() => {
     setAvatarLoadError(false);
@@ -55,6 +66,32 @@ export const OverviewPage: React.FC = () => {
   const { data: websites = [] } = useSWR('my-websites', fetchMyWebsites);
   const { entitlements, lifecycle } = usePlanEntitlements(profile);
   const websiteUsage = summarizePlanWebsiteUsage(websites, entitlements.websiteLimit);
+  const { unread: unreadNotifications, items: notificationItems } = useUserNotifications();
+
+  const ownedTargetIds = useMemo(
+    () => collectOwnedTargetIds(profile?.id, websites),
+    [profile?.id, websites],
+  );
+  const ownedTargetIdsKey = ownedTargetIds.join('|');
+
+  useEffect(() => {
+    let mounted = true;
+    if (ownedTargetIds.length === 0) {
+      setPendingOrdersCount(0);
+      return;
+    }
+    StorageService.getOrdersForTargets(ownedTargetIds)
+      .then((orders) => {
+        if (!mounted) return;
+        setPendingOrdersCount(orders.filter((o) => o.status === 'pending').length);
+      })
+      .catch(() => {
+        if (mounted) setPendingOrdersCount(0);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [ownedTargetIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let mounted = true;
@@ -101,7 +138,7 @@ export const OverviewPage: React.FC = () => {
   ];
 
   const quickActions: { icon: React.ElementType; label: string; to: string; color: IosIconColor }[] = [
-    { icon: Plus, label: 'New Website', to: '/dashboard/websites/new', color: 'blue' },
+    { icon: ShoppingBag, label: 'Orders & Leads', to: '/dashboard/orders', color: 'blue' },
     { icon: LayoutTemplate, label: 'Templates', to: '/dashboard/templates', color: 'purple' },
     { icon: BarChart3, label: 'Analytics', to: '/dashboard/analytics', color: 'orange' },
     { icon: QrCode, label: 'My QR Code', to: '/dashboard/qr', color: 'teal' },
@@ -110,7 +147,7 @@ export const OverviewPage: React.FC = () => {
   if (!profile) {
     return (
       <div className="max-w-6xl space-y-5" role="status" aria-label="Loading dashboard">
-        <div className="rounded-[24px] bg-white border border-[#E5E5EA] overflow-hidden">
+        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
           <div className="p-5 sm:px-6 sm:py-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 sm:gap-4">
               <Skeleton className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] shrink-0" />
@@ -143,6 +180,29 @@ export const OverviewPage: React.FC = () => {
 
   const planDisplayLabel = isPro ? 'Pro plan' : entitlements.planId === 'starter' ? 'Starter plan' : 'Free plan';
   const showAvatarImage = Boolean(profile.avatar_url && !avatarLoadError);
+  const setupSteps = [
+    {
+      label: 'Add business name & bio',
+      done: Boolean(profile.business_name?.trim() && profile.bio?.trim()),
+      to: '/dashboard/profile',
+    },
+    {
+      label: 'Create your first website',
+      done: websites.length > 0,
+      to: websites.length > 0 ? '/dashboard/editor' : '/dashboard/websites/new',
+    },
+    {
+      label: 'Publish a live website',
+      done: websiteUsage.liveCount > 0,
+      to: '/dashboard/websites',
+    },
+    {
+      label: 'Set public handle for QR',
+      done: Boolean(profile.username?.trim()),
+      to: '/dashboard/qr',
+    },
+  ];
+  const completedSetupCount = setupSteps.filter((step) => step.done).length;
 
   return (
     <div className="max-w-6xl space-y-5">
@@ -150,7 +210,7 @@ export const OverviewPage: React.FC = () => {
       <ScrollReveal direction="down" distance={24} amount={0.1}>
         <section
           data-testid="overview-profile-card"
-          className="rounded-[24px] bg-white border border-[#E5E5EA] shadow-[0_2px_14px_rgba(15,23,42,0.04)] overflow-hidden"
+          className="rounded-2xl bg-white border border-[#E5E5EA] shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden"
         >
           <div className="p-5 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {/* Identity Cluster */}
@@ -158,7 +218,7 @@ export const OverviewPage: React.FC = () => {
               <Link
                 to="/dashboard/profile"
                 aria-label="Open profile"
-                className="relative shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 rounded-[18px]"
+                className="relative shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 rounded-2xl"
               >
                 {showAvatarImage ? (
                   <img
@@ -166,10 +226,10 @@ export const OverviewPage: React.FC = () => {
                     alt={`${ownerName} profile photo`}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarLoadError(true)}
-                    className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] object-cover ring-1 ring-black/[0.06] shadow-xs group-hover:scale-[1.02] transition-transform duration-150 bg-[#F2F2F7]"
+                    className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-2xl object-cover ring-1 ring-black/[0.06] shadow-xs bg-[#F2F2F7]"
                   />
                 ) : (
-                  <div className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-[18px] bg-[#4F46E5] text-white font-bold text-[20px] sm:text-[22px] tracking-[-0.02em] flex items-center justify-center ring-1 ring-black/[0.06] shadow-xs group-hover:scale-[1.02] transition-transform duration-150">
+                  <div className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-2xl bg-[#4F46E5] text-white font-bold text-[20px] sm:text-[22px] tracking-[-0.02em] flex items-center justify-center ring-1 ring-black/[0.06] shadow-xs">
                     {getOwnerInitials(ownerName)}
                   </div>
                 )}
@@ -177,9 +237,9 @@ export const OverviewPage: React.FC = () => {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="text-[21px] sm:text-[24px] font-bold tracking-[-0.025em] leading-tight text-[#111827] truncate">
+                  <Heading level={1} className="ios-page-title truncate">
                     {ownerName}
-                  </h1>
+                  </Heading>
                   <span
                     className="w-[18px] h-[18px] rounded-full bg-[#007AFF] flex items-center justify-center shrink-0"
                     aria-label="Verified"
@@ -195,10 +255,11 @@ export const OverviewPage: React.FC = () => {
                     </svg>
                   </span>
                   {isPaidPlan && (
-                    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B45309] shrink-0 whitespace-nowrap">
-                      <Crown className="w-3.5 h-3.5 text-[#D97706]" />
-                      {entitlements.planId === 'starter' ? 'Starter' : 'Pro'}
-                    </span>
+                    <Badge
+                      variant="warning"
+                      label={entitlements.planId === 'starter' ? 'Starter' : 'Pro'}
+                      icon={<Crown className="w-3 h-3" aria-hidden="true" />}
+                    />
                   )}
                 </div>
 
@@ -209,7 +270,7 @@ export const OverviewPage: React.FC = () => {
                   <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
                   <Link
                     to="/dashboard/websites"
-                    className="font-semibold text-[#007AFF] hover:text-[#0066D6] tabular-nums whitespace-nowrap transition-colors"
+                    className="font-semibold text-[#007AFF] hover:text-[#0066D6] tabular-nums whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] rounded-sm"
                   >
                     {websites.length} website{websites.length === 1 ? '' : 's'}
                   </Link>
@@ -220,9 +281,9 @@ export const OverviewPage: React.FC = () => {
                 </div>
 
                 {profile.bio && (
-                  <p className="mt-1 text-[13px] text-[#6B7280] truncate">
+                  <Text type="supporting" color="secondary" as="p" className="mt-1 truncate">
                     {profile.bio}
-                  </p>
+                  </Text>
                 )}
               </div>
             </div>
@@ -233,24 +294,24 @@ export const OverviewPage: React.FC = () => {
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 data-testid="overview-share-btn-desktop"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[13.5px] font-semibold text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
-                <Share2 className="w-4 h-4 text-[#4B5563]" />
+                <Share2 className="w-4 h-4 text-[#4B5563]" aria-hidden="true" />
                 Share Profile
               </button>
               <Link
                 to="/dashboard/profile"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] transition-all whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[13.5px] font-semibold text-[#1C1C1E] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
-                <UserPen className="w-4 h-4 text-[#4B5563]" />
+                <UserPen className="w-4 h-4 text-[#4B5563]" aria-hidden="true" />
                 Edit Profile
               </Link>
               <Link
-                to="/dashboard/websites/new"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white text-[13.5px] font-semibold shadow-sm shadow-[#007AFF]/20 transition-all whitespace-nowrap shrink-0"
+                to="/dashboard/editor"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13.5px] font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2"
               >
-                <Plus className="w-4 h-4 stroke-[2.25] text-white" />
-                Create Website
+                <Pencil className="w-4 h-4 text-white" aria-hidden="true" />
+                Open Editor
               </Link>
             </div>
           </div>
@@ -262,25 +323,25 @@ export const OverviewPage: React.FC = () => {
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 data-testid="overview-share-btn-mobile"
-                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] shadow-[0_1px_2px_rgba(15,23,42,0.03)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
+                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] text-[13.5px] font-semibold text-[#1C1C1E] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
-                <Share2 className="w-4 h-4 text-[#4B5563] shrink-0" />
+                <Share2 className="w-4 h-4 text-[#4B5563] shrink-0" aria-hidden="true" />
                 Share Profile
               </button>
               <Link
                 to="/dashboard/profile"
-                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] active:scale-[0.98] text-[13.5px] font-semibold text-[#1C1C1E] shadow-[0_1px_2px_rgba(15,23,42,0.03)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
+                className="w-full h-11 px-3 rounded-xl bg-white border border-[#E5E5EA] hover:bg-[#F2F2F7] text-[13.5px] font-semibold text-[#1C1C1E] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
-                <UserPen className="w-4 h-4 text-[#4B5563] shrink-0" />
+                <UserPen className="w-4 h-4 text-[#4B5563] shrink-0" aria-hidden="true" />
                 Edit Profile
               </Link>
             </div>
             <Link
-              to="/dashboard/websites/new"
-              className="w-full h-11 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] text-white text-[14px] font-semibold shadow-sm shadow-[#007AFF]/25 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
+              to="/dashboard/editor"
+              className="w-full h-11 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <Plus className="w-4 h-4 stroke-[2.25] text-white shrink-0" />
-              Create Website
+              <Pencil className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
+              Open Editor
             </Link>
           </div>
         </section>
@@ -319,7 +380,9 @@ export const OverviewPage: React.FC = () => {
           {/* Quick Actions */}
           <ScrollReveal direction="left" distance={34} amount={0.1} margin="0px 0px 0px 0px">
             <section>
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] mb-3">Quick Actions</h2>
+              <Heading level={2} className="ios-section-title mb-3">
+                Quick Actions
+              </Heading>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {quickActions.map(({ icon, label, to, color }) => {
                   const isLockedAnalytics = to === '/dashboard/analytics' && !entitlements.canUseAnalytics;
@@ -334,10 +397,10 @@ export const OverviewPage: React.FC = () => {
                             source: 'overview-quick-action',
                           })
                         }
-                        className="relative rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#FF9500]/60 transition-colors cursor-pointer"
+                        className="relative rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#FF9500]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
                       >
                         <span className="absolute top-2.5 right-2.5 text-[#FF9500]" aria-label="Starter plan feature">
-                          <Lock className="w-3.5 h-3.5" />
+                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
                         <IosIcon icon={icon} color={color} size="feature" />
                         <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
@@ -348,7 +411,7 @@ export const OverviewPage: React.FC = () => {
                     <Link
                       key={label}
                       to={to}
-                      className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors"
+                      className="rounded-2xl bg-white border border-[#E5E5EA] p-4 flex flex-col items-center gap-2 text-center hover:border-[#007AFF]/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                     >
                       <IosIcon icon={icon} color={color} size="feature" />
                       <span className="text-[13px] font-medium text-[#1C1C1E] leading-tight">{label}</span>
@@ -360,72 +423,120 @@ export const OverviewPage: React.FC = () => {
           </ScrollReveal>
         </div>
 
-        {/* Right Interactive Rail (Hairline + Upgrade) */}
+        {/* Right Operational Rail (Live Activity + Workspace Setup + Upgrade) */}
         <div className="space-y-5">
-          {/* Interactive Website Architecture */}
+          {/* Live Activity */}
           <ScrollReveal direction="right" distance={36} amount={0.12}>
             <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
-              <div className="px-4 pt-4 pb-2 bg-white">
-                <HairlineAccent
-                  figure="phone"
-                  intensity={0.55}
-                  play
-                  surface="white"
-                  showReadout
-                  caption="Mobile website stack"
-                  label="Interactive layers of your mobile business website"
-                />
+              <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between gap-2">
+                <Heading level={2} className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Live Activity
+                </Heading>
+                <Text type="supporting" color="secondary" size="2xs" hasTabularNumbers>
+                  {pendingOrdersCount + unreadNotifications} active
+                </Text>
               </div>
-              <div className="p-4 border-t border-[#E5E5EA]">
-                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-                  Your live storefront layers
-                </p>
-                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45]">
-                  Profile header, product catalog, WhatsApp actions, and counter QR stay synced in real time.
-                </p>
-                <div className="mt-3 flex items-center gap-2">
-                  <Link
-                    to="/dashboard/editor"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
-                  >
-                    Open Editor
-                    <ArrowRight className="w-3.5 h-3.5 text-white" />
-                  </Link>
-                  <Link
-                    to="/dashboard/qr"
-                    className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors"
-                  >
-                    QR Standee
-                  </Link>
-                </div>
+              <div className="divide-y divide-[#E5E5EA]">
+                <Link
+                  to="/dashboard/orders"
+                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#F9F9FB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <IosIcon icon={ShoppingBag} color="blue" size="row" />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium text-[#1C1C1E] truncate">Orders &amp; Leads</p>
+                      <p className="text-[12px] text-[#6B7280] truncate tabular-nums">
+                        {pendingOrdersCount > 0
+                          ? `${pendingOrdersCount} pending customer order${pendingOrdersCount === 1 ? '' : 's'}`
+                          : 'No pending orders right now'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {pendingOrdersCount > 0 && (
+                      <Badge variant="info" label={String(pendingOrdersCount)} />
+                    )}
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                  </div>
+                </Link>
+
+                <Link
+                  to="/dashboard/notifications"
+                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#F9F9FB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <IosIcon icon={Bell} color="orange" size="row" />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium text-[#1C1C1E] truncate">Notifications</p>
+                      <p className="text-[12px] text-[#6B7280] truncate tabular-nums">
+                        {unreadNotifications > 0
+                          ? `${unreadNotifications} unread update${unreadNotifications === 1 ? '' : 's'}`
+                          : notificationItems.length > 0
+                          ? 'All caught up'
+                          : 'No new announcements'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {unreadNotifications > 0 && (
+                      <Badge variant="warning" label={String(unreadNotifications)} />
+                    )}
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+                  </div>
+                </Link>
               </div>
             </section>
           </ScrollReveal>
 
-          {/* Explore Templates with Hairline Riffle */}
+          {/* Workspace Setup */}
           <ScrollReveal direction="right" distance={36} delay={0.06} amount={0.12}>
             <section className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
-              <div className="px-4 pt-3 pb-1 bg-white">
-                <HairlineAccent
-                  figure="riffle"
-                  intensity={0.55}
-                  play
-                  surface="white"
-                  showReadout
-                  caption="50+ industry templates"
-                  label="Interactive card tray of Linkos templates"
-                />
+              <div className="px-4 py-3.5 border-b border-[#E5E5EA] flex items-center justify-between gap-2">
+                <Heading level={2} className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                  Workspace Setup
+                </Heading>
+                <span className="text-[12px] font-semibold text-[#6B7280] tabular-nums">
+                  {completedSetupCount}/{setupSteps.length} ready
+                </span>
               </div>
-              <div className="p-4 border-t border-[#E5E5EA] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Explore Templates</p>
-                  <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">Switch layouts without losing data.</p>
-                </div>
+              <div className="divide-y divide-[#E5E5EA]">
+                {setupSteps.map((step) => (
+                  <Link
+                    key={step.label}
+                    to={step.to}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#F9F9FB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {step.done ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Circle className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+                      )}
+                      <span
+                        className={`text-[13px] truncate ${
+                          step.done ? 'text-[#6B7280] line-through' : 'font-medium text-[#1C1C1E]'
+                        }`}
+                      >
+                        {step.label}
+                      </span>
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+              <div className="p-3.5 border-t border-[#E5E5EA] flex items-center gap-2">
+                <Link
+                  to="/dashboard/editor"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+                  Open Editor
+                </Link>
                 <Link
                   to="/dashboard/templates"
-                  className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 px-3.5 h-9 text-[13px] font-semibold text-[#1C1C1E] transition-colors"
+                  className="inline-flex items-center justify-center gap-1 h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-semibold text-[#1C1C1E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
-                  Browse <ChevronRight className="w-3.5 h-3.5" />
+                  Templates
                 </Link>
               </div>
             </section>
@@ -446,8 +557,10 @@ export const OverviewPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  label="Upgrade"
                   onClick={() =>
                     planDrawer.open({
                       title: 'Upgrade to Linkos Pro',
@@ -464,10 +577,7 @@ export const OverviewPage: React.FC = () => {
                       source: 'overview-upgrade-banner',
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#FF9500] hover:bg-[#e68600] text-white px-3.5 h-9 text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
-                >
-                  Upgrade
-                </button>
+                />
               </section>
             </ScrollReveal>
           )}
@@ -488,9 +598,14 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">My Websites</h2>
-        <Link to="/dashboard/websites" className="text-[14px] font-medium text-[#007AFF] inline-flex items-center gap-1">
-          View All <ChevronRight className="w-4 h-4" />
+        <Heading level={2} className="ios-section-title">
+          My Websites
+        </Heading>
+        <Link
+          to="/dashboard/websites"
+          className="text-[14px] font-medium text-[#007AFF] inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+        >
+          View All <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </Link>
       </div>
 
@@ -503,21 +618,23 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
           <div className="w-40 mb-2">
             <HairlineAccent figure="exploded" intensity={0.5} play surface="white" label="Create your first website" />
           </div>
-          <p className="text-[15px] font-semibold text-[#1C1C1E]">Your websites will appear here</p>
-          <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm">
+          <Heading level={3} className="text-[15px] font-semibold text-[#1C1C1E]">
+            Your websites will appear here
+          </Heading>
+          <Text type="supporting" color="secondary" as="p" className="mt-1 max-w-sm">
             Create your first website using one of our ready-made templates.
-          </p>
+          </Text>
           <div className="mt-4 flex items-center justify-center gap-2.5">
             <Link
               to="/dashboard/websites/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               Create Website
             </Link>
             <Link
               to="/dashboard/templates"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#E5E5EA]/70"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[14px] font-medium text-[#1C1C1E] hover:bg-[#E5E5EA]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
               Browse Templates
             </Link>
@@ -532,11 +649,11 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
               <Link
                 key={site.id}
                 to={suspended ? '/dashboard/websites' : `/dashboard/websites/${site.id}`}
-                className={`flex items-center gap-3 p-3.5 transition-colors ${
+                className={`flex items-center gap-3 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF] ${
                   suspended
-                    ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA]'
+                    ? 'bg-[#FFF5F5] hover:bg-[#FFEAEA] dark:bg-[#2C1416] dark:hover:bg-[#3A1A1D]'
                     : planPaused
-                    ? 'bg-[#FFFBF2] hover:bg-[#FFF4DF]'
+                    ? 'bg-[#FFFBF2] hover:bg-[#FFF4DF] dark:bg-[#2B2110] dark:hover:bg-[#382B14]'
                     : 'hover:bg-[#F9F9FB]'
                 }`}
               >
@@ -553,7 +670,7 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[15px] font-semibold truncate ${suspended ? 'text-[#991B1B]' : 'text-[#1C1C1E]'}`}>
+                    <span className={`text-[15px] font-semibold truncate ${suspended ? 'text-[#991B1B] dark:text-[#FCA5A5]' : 'text-[#1C1C1E]'}`}>
                       {site.name}
                     </span>
                     <span
@@ -561,7 +678,7 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
                         suspended
                           ? 'text-[#FF3B30]'
                           : planPaused
-                          ? 'text-[#B45309]'
+                          ? 'text-[#B45309] dark:text-[#FCD34D]'
                           : site.status === 'live'
                           ? 'text-[#248A3D]'
                           : 'text-[#C96900]'
@@ -571,7 +688,7 @@ const MyWebsitesSection: React.FC<{ profile: Profile | null }> = ({ profile }) =
                     </span>
                   </div>
                   <p className="mt-0.5 text-[13px] text-[#6B7280] truncate">
-                    {site.template_name} · <span className={`font-mono ${suspended ? 'text-[#B91C1C] line-through' : planPaused ? 'text-[#92400E]' : 'text-[#007AFF]'}`}>{displaySlugUrl(site.slug)}</span>
+                    {site.template_name} · <span className={`font-mono ${suspended ? 'text-[#B91C1C] dark:text-[#FCA5A5] line-through' : planPaused ? 'text-[#92400E] dark:text-[#FCD34D]' : 'text-[#007AFF]'}`}>{displaySlugUrl(site.slug)}</span>
                   </p>
                 </div>
                 <ChevronRight className={`w-4 h-4 shrink-0 ${suspended ? 'text-[#FF3B30]/60' : planPaused ? 'text-[#FF9500]/70' : 'text-[#C7C7CC]'}`} />

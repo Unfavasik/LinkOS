@@ -44,11 +44,17 @@ export interface AccountMenuPopoverProps {
   role: NavViewerRole;
   surface: NavSurface;
   profile: Profile | null;
+  avatarUrl?: string;
   fallbackEmail?: string;
   fallbackUsername?: string;
   pausedWebsiteCount?: number;
   effectiveAdminRole?: AdminRole;
   showLabel?: boolean;
+  triggerAriaLabel?: string;
+  menuAriaLabel?: string;
+  roleSubtitle?: string;
+  onEditProfile?: () => void;
+  adminControlsSlot?: React.ReactNode;
   onShare?: () => void;
   onRequestLogout?: () => void;
 }
@@ -81,11 +87,17 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   role,
   surface,
   profile,
+  avatarUrl,
   fallbackEmail,
   fallbackUsername,
   pausedWebsiteCount = 0,
   effectiveAdminRole,
   showLabel = false,
+  triggerAriaLabel,
+  menuAriaLabel,
+  roleSubtitle,
+  onEditProfile,
+  adminControlsSlot,
   onShare,
   onRequestLogout,
 }) => {
@@ -94,6 +106,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const [confirmLogout, setConfirmLogout] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const supportMode = useSupportModeActive();
@@ -126,7 +139,10 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -146,7 +162,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const shortLabel = displayName.split(/\s+/)[0].slice(0, 14) || displayName;
   const username = profile?.username?.trim() || fallbackUsername?.trim() || '';
   const email = profile?.email?.trim() || fallbackEmail?.trim() || '';
-  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+  const avatarSrc = avatarUrl?.trim() || profile?.avatar_url?.trim() || '/images/default-avatar.png';
 
   const handleCopy = () => {
     if (!username) return;
@@ -196,11 +212,12 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Open account menu"
+        aria-label={triggerAriaLabel ?? 'Open account menu'}
         data-testid={`account-menu-trigger-${surface}`}
         className={`group relative inline-flex items-center gap-2 rounded-full p-0.5 ${
           showLabel ? 'pr-3' : 'pr-2'
@@ -231,7 +248,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               {shortLabel}
             </span>
             <span
-              className={`text-[10.5px] font-medium truncate ${
+              className={`text-[10.5px] font-medium truncate capitalize ${
                 role === 'admin'
                   ? 'text-[#B45309]'
                   : badge.needsAttention
@@ -241,7 +258,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
                     : 'text-[#6B7280]'
               }`}
             >
-              {role === 'admin' ? 'Admin' : badge.label}
+              {role === 'admin' ? (roleSubtitle || 'Admin') : badge.label}
             </span>
           </span>
         )}
@@ -261,28 +278,29 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: 0.18, ease: SMOOTH_EASE }}
             role="menu"
+            aria-label={menuAriaLabel}
             data-testid={`account-menu-popover-${surface}`}
-            className="ios-glass-popover !bg-white/96 backdrop-blur-xl border border-black/[0.08] absolute right-0 top-full mt-2.5 w-72 rounded-2xl p-2 z-[90] shadow-[0_18px_44px_rgba(11,27,54,0.18)]"
+            className="ios-glass-popover bg-white/96 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.08] dark:border-white/15 absolute right-0 top-full mt-2.5 w-72 rounded-2xl p-2 z-[90] shadow-[0_18px_44px_rgba(11,27,54,0.18)]"
           >
             {/* Identity Header */}
-            <div className="flex items-center gap-3 px-2.5 py-2.5 rounded-xl bg-white/80 border border-black/[0.05]">
+            <div className="flex items-center gap-3 px-2.5 py-2.5 rounded-xl bg-white/80 dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/10">
               <img
                 src={avatarSrc}
                 alt={displayName}
                 className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold text-[#1C1C1E] truncate leading-tight">
+                <p className="text-[14px] font-semibold text-[#1C1C1E] dark:text-white truncate leading-tight">
                   {displayName}
                 </p>
-                <p className="text-[12px] text-[#6B7280] truncate mt-0.5">
+                <p className="text-[12px] text-[#6B7280] dark:text-[#98989D] truncate mt-0.5">
                   {username ? `@${username}` : email || 'Signed in'}
                 </p>
                 <div className="mt-1.5 inline-flex items-center gap-1.5">
                   {role === 'admin' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 border border-[#FF9500]/30 px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/15 border border-[#FF9500]/30 px-2 py-0.5 text-[11px] font-semibold text-[#B45309] capitalize">
                       <ShieldCheck className="w-3 h-3" />
-                      Admin
+                      {roleSubtitle || 'Admin'}
                     </span>
                   ) : (
                     <span
@@ -295,10 +313,15 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
               </div>
             </div>
 
+            {/* Optional Admin Controls Slot (e.g. Support Mode toggle) */}
+            {adminControlsSlot && (
+              <div className="mt-2 pt-2 border-t border-black/[0.06] dark:border-white/10">{adminControlsSlot}</div>
+            )}
+
             {/* Quick Live URL copy bar for signed-in members */}
             {role === 'member' && username && (
-              <div className="mt-2 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F2F2F7]/90 border border-black/[0.04]">
-                <span className="font-mono text-[11.5px] font-medium text-[#3C3C43] truncate">
+              <div className="mt-2 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F2F2F7]/90 dark:bg-white/[0.06] border border-black/[0.04] dark:border-white/10">
+                <span className="font-mono text-[11.5px] font-medium text-[#3C3C43] dark:text-[#E5E5EA] truncate">
                   {displaySlugUrl(username)}
                 </span>
                 <button
@@ -315,6 +338,21 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
 
             {/* Context-Aware Primary Navigation */}
             <div className="mt-2 space-y-0.5">
+              {onEditProfile && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    onEditProfile();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13.5px] font-medium text-[#1C1C1E] hover:bg-white/85 transition-colors text-left cursor-pointer"
+                >
+                  <IosIcon icon={UserCog} color="blue" size="compact" />
+                  <span className="flex-1">Edit Profile</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" aria-hidden="true" />
+                </button>
+              )}
               {menuItems.map((item) => {
                 const meta = ACCOUNT_ITEM_META[item.id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
                 if (item.action === 'share' && onShare) {

@@ -53,7 +53,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
 
   if (compact) {
     return (
-      <div className="flex flex-col items-center bg-white p-4 rounded-xl border border-zinc-200/80 shadow-xs">
+      <div className="qr-light-surface flex flex-col items-center bg-white p-4 rounded-xl border border-zinc-200/80 shadow-xs">
         {qrDataUrl?.trim() ? (
           <img
             src={qrDataUrl.trim()}
@@ -100,7 +100,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
         </p>
 
         {/* QR Code Graphic */}
-        <div className="my-5 p-3 bg-white rounded-xl shadow-xs border border-zinc-200 inline-block">
+        <div className="qr-light-surface my-5 p-3 bg-white rounded-xl shadow-xs border border-zinc-200 inline-block">
           {qrDataUrl?.trim() ? (
             <img
               src={qrDataUrl.trim()}
@@ -129,7 +129,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm font-medium text-zinc-800 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm font-medium text-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 cursor-pointer"
         >
           {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-zinc-500" />}
           <span>{copied ? 'Copied!' : 'Copy Link'}</span>
@@ -138,7 +138,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
         <button
           type="button"
           onClick={handleDownload}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm font-medium text-zinc-800 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm font-medium text-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 cursor-pointer"
         >
           <Download className="w-4 h-4 text-zinc-500" />
           <span>Download PNG</span>
@@ -147,7 +147,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
         <button
           type="button"
           onClick={handlePrint}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm font-medium text-white transition-colors shadow-xs"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm font-medium text-white transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 cursor-pointer"
         >
           <Printer className="w-4 h-4" />
           <span>Print Standee</span>
@@ -159,7 +159,7 @@ export const QrCodeCard: React.FC<QrCodeCardProps> = ({ profile, compact = false
           href={fullUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 transition-colors"
+          className="inline-flex items-center gap-1 min-h-[28px] px-2 rounded-md text-xs text-zinc-500 hover:text-zinc-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2"
         >
           <span>Open public link in new tab</span>
           <ExternalLink className="w-3 h-3" />

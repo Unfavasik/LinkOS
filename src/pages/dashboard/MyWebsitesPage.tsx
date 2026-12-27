@@ -19,6 +19,9 @@ import {
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
 import {
   fetchMyWebsites,
   deleteWebsite,
@@ -119,35 +122,38 @@ const WebsiteCard: React.FC<{
       `Suspended website: ${site.name} (/${site.slug})`,
     )}`;
     return (
-      <div className="group relative rounded-2xl border border-[#FF3B30]/45 bg-[#FFF5F5] overflow-hidden shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
-        <div className="relative h-36 overflow-hidden bg-[#FFE4E6]">
+      <div className="group relative rounded-2xl border border-[#FF3B30]/45 dark:border-[#FF453A]/50 bg-[#FFF5F5] dark:bg-[#2C1416] overflow-hidden shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
+        <div className="relative h-36 overflow-hidden bg-[#FFE4E6] dark:bg-[#3A1A1D]">
           <img
             src={site.cover}
             alt={`${site.name} preview`}
             className="w-full h-full object-cover opacity-55 grayscale-[35%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#991B1B]/65 via-[#FF3B30]/15 to-transparent" />
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FF3B30] text-white shadow-sm">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            Suspended
-          </span>
+          <div className="absolute top-3 left-3">
+            <Badge
+              variant="error"
+              label="Suspended"
+              icon={<ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />}
+            />
+          </div>
         </div>
 
         <div className="p-4">
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#991B1B]">
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#991B1B] dark:text-[#FCA5A5]">
               {site.name}
             </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#B91C1C]/80 truncate">
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#B91C1C]/80 dark:text-[#FCA5A5]/80 truncate">
               <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {site.template_name}
             </p>
-            <p className="mt-1 font-mono text-[12px] text-[#B91C1C] line-through truncate">
+            <p className="mt-1 font-mono text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] line-through truncate">
               {displaySlugUrl(site.slug)}
             </p>
           </div>
 
-          <div className="mt-2.5 rounded-xl border border-[#FF3B30]/25 bg-white/85 px-3 py-2 text-[12px] leading-[1.4] text-[#991B1B]">
+          <div className="mt-2.5 rounded-xl border border-[#FF3B30]/25 dark:border-[#FF453A]/35 bg-white/85 dark:bg-[#1C1C1E]/90 px-3 py-2 text-[12px] leading-[1.4] text-[#991B1B] dark:text-[#FCA5A5]">
             This website has been suspended by administration and is offline.
             {site.suspended_at ? ` (${timeAgo(site.suspended_at)})` : ''}
           </div>
@@ -159,16 +165,16 @@ const WebsiteCard: React.FC<{
                   type="button"
                   onClick={handleConfirmDelete}
                   disabled={deleting}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {deleting ? 'Deleting...' : 'Confirm Delete'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
                   disabled={deleting}
-                  className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                  className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   Cancel
                 </button>
@@ -177,17 +183,17 @@ const WebsiteCard: React.FC<{
               <>
                 <Link
                   to={supportHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
-                  <LifeBuoy className="w-3.5 h-3.5" />
+                  <LifeBuoy className="w-3.5 h-3.5" aria-hidden="true" />
                   Contact Support
                 </Link>
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF3B30]/35 bg-white text-[13px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF3B30]/35 bg-white text-[13px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Delete
                 </button>
               </>
@@ -203,36 +209,39 @@ const WebsiteCard: React.FC<{
     return (
       <div
         data-testid="website-card-plan-paused"
-        className="group relative rounded-2xl border border-[#FF9500]/45 bg-[#FFFBF2] overflow-hidden"
+        className="group relative rounded-2xl border border-[#FF9500]/45 dark:border-[#FF9F0A]/50 bg-[#FFFBF2] dark:bg-[#2B2110] overflow-hidden"
       >
-        <div className="relative h-36 overflow-hidden bg-[#FEF3C7]">
+        <div className="relative h-36 overflow-hidden bg-[#FEF3C7] dark:bg-[#3A2B12]">
           <img
             src={site.cover}
             alt={`${site.name} preview`}
             className="w-full h-full object-cover opacity-70 grayscale-[20%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#78350F]/60 via-[#FF9500]/10 to-transparent" />
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FF9500] text-white shadow-sm">
-            <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-            Paused · Plan Limit
-          </span>
+          <div className="absolute top-3 left-3">
+            <Badge
+              variant="warning"
+              label="Paused · Plan Limit"
+              icon={<PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />}
+            />
+          </div>
         </div>
 
         <div className="p-4">
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-[#F5F5F7]">
               {site.name}
             </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] truncate">
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] dark:text-[#98989D] truncate">
               <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {site.template_name}
             </p>
-            <p className="mt-1 font-mono text-[12px] text-[#92400E] truncate">
+            <p className="mt-1 font-mono text-[12px] text-[#92400E] dark:text-[#FCD34D] truncate">
               {displaySlugUrl(site.slug)}
             </p>
           </div>
 
-          <p className="mt-2.5 text-[12px] leading-[1.45] text-[#78350F]">
+          <p className="mt-2.5 text-[12px] leading-[1.45] text-[#78350F] dark:text-[#FDE68A]">
             Safely paused — all pages and products are preserved. Make this your active site ({liveLimit ?? 1} live on {planDisplayName(currentPlan)}) or renew {renewalLabel} to bring all sites back online.
           </p>
 
@@ -242,16 +251,16 @@ const WebsiteCard: React.FC<{
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleting}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 {deleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
                 disabled={deleting}
-                className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
                 Cancel
               </button>
@@ -263,7 +272,7 @@ const WebsiteCard: React.FC<{
                   type="button"
                   onClick={handleMakeActive}
                   disabled={swapping}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                   {swapping ? 'Switching...' : 'Make Active Site'}
@@ -284,16 +293,16 @@ const WebsiteCard: React.FC<{
                       source: 'paused-website-card',
                     })
                   }
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#FF9500]/45 bg-white hover:bg-[#FEF3C7] text-[13px] font-semibold text-[#B45309] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#FF9500]/45 dark:border-[#FF9F0A]/50 bg-white dark:bg-[#1C1C1E] hover:bg-[#FEF3C7] dark:hover:bg-[#3A2B12] text-[13px] font-semibold text-[#B45309] dark:text-[#FCD34D] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
                 >
                   <Crown className="w-3.5 h-3.5" aria-hidden="true" />
                   Renew
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#6B7280]">
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
                 <Link
                   to={`/dashboard/websites/${site.id}/edit`}
-                  className="inline-flex items-center gap-1 hover:text-[#007AFF] transition-colors"
+                  className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md hover:text-[#007AFF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <Pencil className="w-3 h-3" aria-hidden="true" />
                   Edit draft
@@ -301,7 +310,7 @@ const WebsiteCard: React.FC<{
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex items-center gap-1 text-[#FF3B30] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md text-[#FF3B30] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
                   Delete
@@ -345,9 +354,9 @@ const WebsiteCard: React.FC<{
               type="button"
               aria-label="More actions"
               onClick={() => setMenuOpen((v) => !v)}
-              className="p-1.5 rounded-lg text-[#8E8E93] hover:bg-[#F2F2F7] hover:text-[#1C1C1E]"
+              className="min-w-[28px] min-h-[28px] p-1.5 rounded-lg text-[#8E8E93] hover:bg-[#F2F2F7] hover:text-[#1C1C1E] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <MoreHorizontal className="w-4 h-4" />
+              <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
             {menuOpen && (
               <div className="absolute right-0 top-9 z-10 w-48 rounded-2xl border border-[#E5E5EA] bg-white py-1.5 text-[14px] font-medium text-[#1C1C1E] divide-y divide-[#E5E5EA] shadow-lg">
@@ -519,18 +528,20 @@ export const MyWebsitesPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[#F2F2F7]">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[var(--ios-background)]">
       <ScrollReveal direction="left" distance={34} amount={0.1}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <IosIcon icon={Globe} color="teal" size="feature" />
             <div>
-              <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#111827] leading-tight">My Websites</h1>
-              <p className="mt-0.5 text-[14px] text-[#6B7280] tabular-nums">
+              <Heading level={1} className="ios-page-title">
+                My Websites
+              </Heading>
+              <Text type="supporting" color="secondary" as="p" hasTabularNumbers className="mt-0.5">
                 {entitlements.websiteLimit === null
                   ? `${list.length} website${list.length === 1 ? '' : 's'} · Unlimited on ${entitlements.planName} plan`
                   : `${list.length} of ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'} used on ${entitlements.planName} plan`}
-              </p>
+              </Text>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
@@ -551,7 +562,7 @@ export const MyWebsitesPage: React.FC = () => {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setStatusFilter(opt.value)}
-                      className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      className={`shrink-0 whitespace-nowrap rounded-lg min-h-[28px] px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
                         active
                           ? isSuspendedTab
                             ? 'bg-[#FF3B30] text-white'
@@ -559,9 +570,9 @@ export const MyWebsitesPage: React.FC = () => {
                             ? 'bg-[#FF9500] text-white'
                             : 'bg-[#007AFF] text-white'
                           : isSuspendedTab
-                          ? 'text-[#FF3B30] hover:bg-[#FFF5F5]'
+                          ? 'text-[#FF3B30] hover:bg-[#FFF5F5] dark:hover:bg-[#2C1416]'
                           : isPausedTab
-                          ? 'text-[#B45309] hover:bg-[#FFFBF2]'
+                          ? 'text-[#B45309] dark:text-[#FCD34D] hover:bg-[#FFFBF2] dark:hover:bg-[#2B2110]'
                           : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
                       }`}
                     >
@@ -575,7 +586,7 @@ export const MyWebsitesPage: React.FC = () => {
               variant="secondary"
               size="sm"
               label="Refresh"
-              icon={<RefreshCw className="w-3.5 h-3.5" />}
+              icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
               onClick={() => mutate()}
             />
           </div>
@@ -614,21 +625,23 @@ export const MyWebsitesPage: React.FC = () => {
             label="Layered storefront builder"
             className="mx-auto max-w-[200px]"
           />
-          <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Your websites will appear here</h2>
-          <p className="mt-1 text-[14px] text-[#6B7280] max-w-sm mx-auto leading-[1.45]">
+          <Heading level={2} className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            Your websites will appear here
+          </Heading>
+          <Text type="supporting" color="secondary" as="p" className="mt-1 max-w-sm mx-auto">
             Create your first website using one of our ready-made templates.
-          </p>
+          </Text>
           <div className="mt-5 flex items-center justify-center gap-3">
             <Link
               to="/dashboard/websites/new"
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               Create Website
             </Link>
             <Link
               to="/dashboard/templates"
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
               Browse Templates
             </Link>
@@ -642,12 +655,12 @@ export const MyWebsitesPage: React.FC = () => {
             label="No matching websites"
             className="mx-auto max-w-[180px]"
           />
-          <h2 className="mt-3 text-[16px] font-semibold text-[#1C1C1E]">
+          <Heading level={2} className="mt-3 text-[16px] font-semibold text-[#1C1C1E]">
             No {statusFilter} websites right now
-          </h2>
-          <p className="mt-1 text-[14px] text-[#6B7280]">
+          </Heading>
+          <Text type="supporting" color="secondary" as="p" className="mt-1">
             Switch back to view all sites or publish a draft when it is ready.
-          </p>
+          </Text>
           <div className="mt-4 flex justify-center">
             <Button
               variant="secondary"
@@ -692,18 +705,18 @@ export const MyWebsitesPage: React.FC = () => {
                     source: 'my-websites-limit-card',
                   })
                 }
-                className="w-full flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 bg-[#FFFBF2] px-5 text-center text-[#1C1C1E] hover:border-[#FF9500] transition-colors cursor-pointer"
+                className="w-full flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 dark:border-[#FF9F0A]/50 bg-[#FFFBF2] dark:bg-[#2B2110] px-5 text-center text-[#1C1C1E] dark:text-[#F5F5F7] hover:border-[#FF9500] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
               >
                 <IosIcon icon={Lock} color="orange" size="feature" />
                 <span className="text-[15px] font-semibold">Website Limit Reached</span>
-                <span className="text-[13px] text-[#6B7280] max-w-[220px] leading-[1.45]">
+                <span className="text-[13px] text-[#6B7280] dark:text-[#FDE68A] max-w-[220px] leading-[1.45]">
                   Upgrade to {planDisplayName(upgradeTarget)} to create more websites.
                 </span>
               </button>
             ) : (
               <Link
                 to="/dashboard/websites/new"
-                className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors"
+                className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
                 <IosIcon icon={Plus} color="blue" size="feature" />
                 <span className="text-[15px] font-semibold">Create New Website</span>

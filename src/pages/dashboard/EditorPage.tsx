@@ -268,6 +268,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const canUseReviews = !enforcePlan || entitlements.canUseReviews;
   const canUseSocialLinks = !enforcePlan || entitlements.canUseSocialLinks;
   const canUseCustomDomain = !enforcePlan || entitlements.canUseCustomDomain;
+  const canRemoveBranding = !enforcePlan || entitlements.canRemoveBranding;
   const productLimit = enforcePlan ? entitlements.productLimit : null;
   const atProductLimit = productLimit !== null && products.length >= productLimit;
 
@@ -1723,6 +1724,17 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E8E93] pointer-events-none" />
               </div>
             </div>
+            <div className="mt-3">
+              <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">Hero Tagline</label>
+              <input
+                type="text"
+                maxLength={120}
+                value={formData.custom_texts?.tagline || ''}
+                onChange={(e) => setCustomText('tagline', e.target.value)}
+                placeholder="e.g. Freshly brewed coffee & artisan pastries"
+                className={inputCls}
+              />
+            </div>
           </SectionCard>
 
           {/* Website Section Texts & Labels (Admin Template Mode) */}
@@ -1878,6 +1890,20 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
                 </div>
               ))}
             </div>
+            {canUseContactLocation && (
+              <div className="mt-3 pt-3 border-t border-[#E5E5EA]">
+                <label className="block text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280] mb-1">
+                  Google Maps Link
+                </label>
+                <input
+                  type="url"
+                  value={formData.google_maps_url || ''}
+                  onChange={(e) => set('google_maps_url', e.target.value)}
+                  placeholder="https://maps.google.com/?q=..."
+                  className={inputCls}
+                />
+              </div>
+            )}
           </SectionCard>
 
           {/* Social Media */}
@@ -3189,6 +3215,34 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
               </div>
               <Toggle on={formData.queue_enabled !== false} label="Queue enabled" onChange={() => set('queue_enabled', formData.queue_enabled === false)} />
             </div>
+            )}
+          </SectionCard>
+
+          <SectionCard title="Linkos Branding">
+            {!canRemoveBranding ? (
+              <PlanLimitBanner
+                compact
+                title="Hide Linkos branding requires Starter"
+                description="Upgrade to Starter or Pro to hide the “Powered by Linkos” badge on your website."
+                currentPlan={entitlements.planId}
+                requiredPlan="starter"
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[14px] font-semibold text-[#1C1C1E]">
+                    {formData.show_branding !== false ? 'Showing Linkos branding' : 'Linkos branding hidden'}
+                  </p>
+                  <p className="text-[13px] text-[#6B7280]">
+                    Show or hide the “Powered by Linkos” footer badge on your live website.
+                  </p>
+                </div>
+                <Toggle
+                  on={formData.show_branding !== false}
+                  label="Show Linkos branding"
+                  onChange={() => set('show_branding', formData.show_branding === false)}
+                />
+              </div>
             )}
           </SectionCard>
 

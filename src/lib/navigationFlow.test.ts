@@ -161,11 +161,18 @@ test('getAccountMenuItems returns role- and surface-aware items including Edit P
   assert.deepEqual(getAccountMenuItems('guest', 'public'), []);
 
   const memberPublic = getAccountMenuItems('member', 'public');
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard' && i.label === 'Go to Dashboard'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/websites' && i.label === 'My Websites'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/websites/new' && i.label === 'New Website'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/notifications' && i.label === 'Notifications'), true);
+  assert.equal(memberPublic.some((i) => i.action === 'share' && i.label === 'Share & QR Code'), true);
   assert.equal(memberPublic.some((i) => i.to === '/dashboard/profile' && i.label === 'Edit Profile'), true);
-  assert.equal(memberPublic.some((i) => i.to === '/dashboard'), true);
-  assert.equal(memberPublic.some((i) => i.to === '/dashboard/settings'), true);
+  assert.equal(memberPublic.some((i) => i.to === '/dashboard/settings' && i.label === 'Account Settings'), true);
 
   const memberDash = getAccountMenuItems('member', 'dashboard');
+  assert.equal(memberDash.some((i) => i.to === '/dashboard/websites' && i.label === 'My Websites'), true);
+  assert.equal(memberDash.some((i) => i.to === '/dashboard/websites/new' && i.label === 'New Website'), true);
+  assert.equal(memberDash.some((i) => i.to === '/dashboard/notifications' && i.label === 'Notifications'), true);
   assert.equal(memberDash.some((i) => i.action === 'share'), true);
   assert.equal(memberDash.some((i) => i.to === '/'), true);
 

@@ -18,6 +18,8 @@ export const TwoFactorSettingsCard: React.FC = () => {
   const [factors, setFactors] = useState<EnrolledTotpFactor[]>([]);
   const [enrolling, setEnrolling] = useState(false);
   const [pendingFactorId, setPendingFactorId] = useState<string | null>(null);
+  const [disablingFactorId, setDisablingFactorId] = useState<string | null>(null);
+  const [disableCode, setDisableCode] = useState('');
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [manualSecret, setManualSecret] = useState<string | null>(null);
   const [verifyCode, setVerifyCode] = useState('');
@@ -128,14 +130,55 @@ export const TwoFactorSettingsCard: React.FC = () => {
     setSubmitting(true);
     setError(null);
     try {
+      // Supabase requires AAL2 to unenroll a verified TOTP factor
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.currentLevel !== 'aal2') {
+        setDisablingFactorId(factorId);
+        setDisableCode('');
+        setSubmitting(false);
+        return;
+      }
       const { error: unenrollErr } = await supabase.auth.mfa.unenroll({ factorId });
       if (unenrollErr) throw unenrollErr;
+      setDisablingFactorId(null);
       iosToast.info('2FA Disabled', 'Two-factor authentication was removed.');
       await loadFactors();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not disable 2FA.';
       setError(msg);
       iosToast.error('2FA Error', msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const confirmDisableFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !disablingFactorId) return;
+    const code = disableCode.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      setError('Enter the 6-digit code from your authenticator app to disable 2FA.');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const { error: verifyErr } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: disablingFactorId,
+        code,
+      });
+      if (verifyErr) throw verifyErr;
+      const { error: unenrollErr } = await supabase.auth.mfa.unenroll({
+        factorId: disablingFactorId,
+      });
+      if (unenrollErr) throw unenrollErr;
+      setDisablingFactorId(null);
+      setDisableCode('');
+      iosToast.info('2FA Disabled', 'Two-factor authentication was removed.');
+      await loadFactors();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Invalid verification code.';
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -175,7 +218,7 @@ export const TwoFactorSettingsCard: React.FC = () => {
           </div>
         )}
 
-        {!loading && activeFactor && (
+        {!loading && activeFactor && !disablingFactorId && (
           <div className="shrink-0">
             <Button
               variant="destructive"
@@ -187,6 +230,46 @@ export const TwoFactorSettingsCard: React.FC = () => {
           </div>
         )}
       </div>
+
+      {disablingFactorId && (
+        <form onSubmit={confirmDisableFactor} className="pt-3 border-t border-[#E5E5EA] dark:border-[#2C2C2E] space-y-3">
+          <p className="text-[13px] text-[#3C3C43] dark:text-[#E5E5EA]">
+            Enter the 6-digit code from your authenticator app to confirm disabling 2FA.
+          </p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              autoFocus
+              value={disableCode}
+              onChange={(e) => setDisableCode(e.target.value.replace(/[^\d]/g, ''))}
+              placeholder="123456"
+              aria-invalid={Boolean(error)}
+              className="w-36 h-10 px-3 rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-[#F2F2F7] dark:bg-[#2C2C2E] text-[15px] font-mono tracking-widest text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+            />
+            <Button
+              type="submit"
+              variant="destructive"
+              size="md"
+              label={submitting ? 'Disabling...' : 'Confirm Disable'}
+              isDisabled={submitting}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              label="Cancel"
+              onClick={() => {
+                setDisablingFactorId(null);
+                setDisableCode('');
+                setError(null);
+              }}
+            />
+          </div>
+          <FormFieldError message={error} />
+        </form>
+      )}
 
       {pendingFactorId && qrCodeUrl && (
         <form onSubmit={confirmEnrollment} className="pt-3 border-t border-[#E5E5EA] dark:border-[#2C2C2E] space-y-4">
@@ -264,7 +347,7 @@ export const TwoFactorSettingsCard: React.FC = () => {
         </form>
       )}
 
-      {!pendingFactorId && <FormFieldError message={error} />}
+      {!pendingFactorId && !disablingFactorId && <FormFieldError message={error} />}
     </div>
   );
 };
