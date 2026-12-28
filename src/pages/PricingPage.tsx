@@ -18,6 +18,7 @@ import { planDrawer } from '../lib/planDrawerStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
+import { PricingReveal, RollingPrice } from '../components/landing/PricingMotion';
 import { Footer } from '../components/ui/footer-section';
 import { BorderBeam, SpotlightCard } from '../components/ui/inspira';
 
@@ -383,18 +384,12 @@ export default function PricingPage() {
         <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 pt-3 items-stretch" aria-label="Pricing plans">
           {plans.map((p, idx) => {
             const isPro = p.id === 'pro';
+            const isFree = p.id === 'free';
             const isCurrentPlan = Boolean(isSignedIn && currentPlan === p.id);
             const activeDiscount = yearly ? p.discount_percent : p.monthly_discount_percent;
             const displayedPrice = yearly ? p.yearly_price : Math.round(p.monthly_price * (1 - p.monthly_discount_percent / 100));
             const listPrice = yearly ? p.monthly_price * 12 : p.monthly_price;
-            return (
-            <ScrollReveal
-              key={p.id}
-              direction={idx === 0 ? 'left' : idx === plans.length - 1 ? 'right' : undefined}
-              delay={idx * 0.06}
-              distance={44}
-              className={`h-full ${isPro ? 'mt-2.5 sm:mt-0 md:-translate-y-1.5' : ''}`}
-            >
+            const cardContent = (
               <div className="relative h-full">
                 {isPro && (
                   <div className="pointer-events-none absolute -top-3.5 left-1/2 z-30 -translate-x-1/2">
@@ -479,10 +474,10 @@ export default function PricingPage() {
                     <p className="flex items-baseline gap-1 text-[#0F172A]">
                       <IndianRupee className={`${isPro ? 'w-5 h-5' : 'w-4 h-4'} self-center text-[#0F172A]`} strokeWidth={2.4} aria-label="Rupees" />
                       <span className={`${isPro ? 'text-[34px]' : 'text-[30px]'} font-bold tracking-[-0.03em] tabular-nums leading-none`}>
-                        {displayedPrice}
+                        {isFree ? displayedPrice.toLocaleString('en-IN') : <RollingPrice value={displayedPrice} />}
                       </span>
                       <span className="ml-0.5 text-[13px] font-medium text-[#6B7280]">
-                        {p.id === 'free' ? '/ forever' : yearly ? '/ year' : '/ month'}
+                        {isFree ? '/ forever' : yearly ? '/ year' : '/ month'}
                       </span>
                     </p>
 
@@ -498,7 +493,7 @@ export default function PricingPage() {
                       </p>
                     ) : !isPro ? (
                       <p className="mt-1.5 text-[12px] text-[#8E8E93]">
-                        {p.id === 'free' ? 'No credit card required' : 'Flexible billing · Cancel anytime'}
+                        {isFree ? 'No credit card required' : 'Flexible billing · Cancel anytime'}
                       </p>
                     ) : null}
                   </div>
@@ -521,7 +516,7 @@ export default function PricingPage() {
 
                   <div className="mt-6">
                     {isCurrentPlan ? (
-                      p.id === 'free' ? (
+                      isFree ? (
                         <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-full h-11 border border-[#34C759]/35 bg-[#34C759]/10 text-[14px] font-semibold text-[#15803D]">
                           <CheckCircle2 className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
                           <span>Current Plan · Active</span>
@@ -537,7 +532,7 @@ export default function PricingPage() {
                           <span>Cancel</span>
                         </button>
                       )
-                    ) : p.id === 'free' ? (
+                    ) : isFree ? (
                       isSignedIn ? (
                         <button
                           type="button"
@@ -578,7 +573,7 @@ export default function PricingPage() {
                       </button>
                     )}
                     <p className="mt-2.5 text-center text-[11.5px] font-medium text-[#64748B]">
-                      {isCurrentPlan && p.id !== 'free'
+                      {isCurrentPlan && !isFree
                         ? 'Active on your account · Cancel anytime'
                         : isCurrentPlan
                           ? 'Active on your account · Upgrade anytime'
@@ -588,7 +583,24 @@ export default function PricingPage() {
                 </div>
               </SpotlightCard>
               </div>
-            </ScrollReveal>
+            );
+
+            if (isFree) {
+              return (
+                <div key={p.id} className="h-full">
+                  {cardContent}
+                </div>
+              );
+            }
+
+            return (
+              <PricingReveal
+                key={p.id}
+                delay={Math.max(0, idx - 1) * 0.12}
+                className={`h-full ${isPro ? 'mt-2.5 sm:mt-0 md:-translate-y-1.5' : ''}`}
+              >
+                {cardContent}
+              </PricingReveal>
             );
           })}
         </section>

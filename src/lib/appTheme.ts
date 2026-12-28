@@ -98,6 +98,19 @@ type ViewTransitionDoc = Document & {
   };
 };
 
+type ThemeInkTransitionRunner = (
+  swap: () => void | Promise<void>,
+  options?: { x?: number; y?: number; color?: string },
+) => Promise<void>;
+
+let inkTransitionRunner: ThemeInkTransitionRunner | null = null;
+
+export function registerThemeInkTransition(
+  runner: ThemeInkTransitionRunner | null,
+): void {
+  inkTransitionRunner = runner;
+}
+
 export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme {
   const next: AppThemePreference = currentResolved === 'dark' ? 'light' : 'dark';
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -107,14 +120,36 @@ export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme
 
   const prefersReducedMotion =
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const doc = document as ViewTransitionDoc;
 
-  if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
+  if (prefersReducedMotion) {
     setAppTheme(next);
     return currentResolved;
   }
 
   const { x, y } = getTransitionCoordinates(origin);
+
+  if (inkTransitionRunner) {
+    void inkTransitionRunner(
+      () => {
+        flushSync(() => {
+          setAppTheme(next);
+        });
+      },
+      {
+        x,
+        y,
+        color: next === 'dark' ? '#0b0b0f' : '#f2f2f7',
+      },
+    );
+    return next;
+  }
+
+  const doc = document as ViewTransitionDoc;
+  if (typeof doc.startViewTransition !== 'function') {
+    setAppTheme(next);
+    return currentResolved;
+  }
+
   const endRadius = Math.hypot(
     Math.max(x, window.innerWidth - x),
     Math.max(y, window.innerHeight - y),
