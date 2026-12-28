@@ -1,49 +1,67 @@
-# Legal, Privacy Policy & Terms UI/UX Blueprint (100% Exact Match Template)
+# Legal, Privacy Policy & Terms UI/UX Blueprint (100% Exact Live Clone)
 
-A 100% brand-agnostic, copy-paste-ready **Prompt + Exact Fonts (`Figtree` + `IBM Plex Mono`) + Ambient Glass Backdrop + All 13 Buttons + Complete Code** for recreating the exact Apple iOS Classic Glass **Legal & Trust Center** in any other React + TypeScript + Tailwind CSS v4 project.
+A 100% brand-agnostic, line-for-line copy-paste blueprint (**AI Prompt + Exact 3-Font Cascade + Measured Metrics + Ambient Glass Backdrop + All 13 Buttons + Complete Code**) measured directly from the live rendered page in Chromium on **both mobile (`390×844`) and desktop (`1280×800`)**.
 
 Only change the 4 values in `BRAND` at the top of `LegalPage.tsx` (`name`, `lastUpdated`, `supportPath`, `deleteAccountPath`).
 
-> **Why earlier copies didn't match on mobile/Android:**
-> 1. **Font mismatch:** The real design uses Google Font **`Figtree`** (weights `400, 500, 600, 700`) for all headings, body copy, cards, and UI — NOT system SF Pro. Without loading `Figtree`, Android falls back to Roboto.
-> 2. **Missing ambient backdrop:** The frosted glass cards float over a fixed **sky-blue → aqua → soft meadow** gradient backdrop with 3 blurred orbs (`.ios-glass-global-backdrop`). Without it, cards sit on flat gray/white with visible gray strip borders.
-> 3. **Mobile overflow/clipping:** Adding `w-full min-w-0 flex-1` on the mobile support card text container and `grid-cols-1 sm:grid-cols-2` on Prev/Next cards prevents text from clipping off the left edge on narrow mobile screens (`360px`–`430px`).
+> **Why earlier clones looked different — especially `Jump to clause`:**
+> 1. **Exact 3-Font Cascade (measured live in Chromium):**
+>    - **`-apple-system` / SF Pro system stack** (`--ios-font`) renders **`body`, `h1`, `h2`, `h3`, `button`, `a`, `li`, and normal `span`** — including the **`Jump to clause` chip button text** (`01 Using ...`), `Copy link`, `Print`, mobile tabs, and sidebar labels.
+>    - **`Figtree` (`400, 500, 600, 700`)** renders **`<p>` tags ONLY** — including the uppercase **`JUMP TO CLAUSE`** label, hero lead, intro copy, clause body paragraphs, `IN PLAIN ENGLISH — KEY TAKEAWAYS`, sidebar group labels, Prev/Next card text, and mobile support card text.
+>    - **`IBM Plex Mono` (`400, 500, 600, 700`)** renders **`.font-mono` only** — version badge (`v2.4`), mobile counter (`01 / 09`), sidebar counts (`6`, `5`, `3`), `Jump to clause` chip index (`01`), and formal clause number badge (`01`).
+>    - *Android note:* On iOS/macOS, `-apple-system` renders true **SF Pro**. On Android/Windows, it renders system **Roboto / Segoe UI**. If you want a **100% clone of the live CSS cascade**, keep Section 6 as-is. If you want **no Android Roboto fallback**, change the single `--ios-font` line in Section 6 to `'Figtree', -apple-system, ...`.
+> 2. **Exact `.ios-glass-pill` height (`46px`):** The real page does **NOT** put `!h-auto` on `Copy link`, `Print`, `Clear search`, or **`Jump to clause` chips** — so every one of them renders at an exact **`height: 46px`**, `border-radius: 12px` (via `!rounded-xl`). Earlier docs had `!h-auto`, which shrunk the chips down.
+> 3. **Exact unlayered `h1` / `h2` / `h3` overrides:** Unlayered CSS `.ios-app h1` (`weight: 700; letter-spacing: -0.02em`) and `.ios-app h2, .ios-app h3` (`weight: 600; letter-spacing: -0.01em`) override Tailwind's `font-bold` and `tracking-[-0.034em]` / `[-0.028em]` / `[-0.018em]`.
+> 4. **Ambient backdrop & mobile overflow fix:** Keep `.ios-glass-global-backdrop` (sky-blue → aqua → meadow gradient + veil + 3 blurred orbs + optional blurred wallpaper image) AND keep `min-w-0 flex-1` on the mobile support card text wrapper + `grid-cols-1 sm:grid-cols-2` on Prev/Next cards so text never clips on `360px`–`430px` phones.
 
 ---
 
 ## 1. Ready-to-Paste AI Prompt
 
-Paste this prompt into any AI coding assistant to recreate the **exact** same fonts, colors, ambient glass backdrop, buttons, and mobile/desktop layout:
+Paste this prompt into any AI coding assistant to recreate the **exact** same fonts, button heights, shadows, ambient glass backdrop, and mobile/desktop layout line-for-line:
 
 ```text
 Build a Legal & Trust Center page (Terms of Service, Privacy Policy, Payments & Refunds, Community Guidelines, Acceptable Use Policy, Content Policy, DMCA & Copyright, Cookies Policy, and Data Deletion) using React 19, TypeScript, Tailwind CSS v4, lucide-react, motion/react, and react-router-dom.
 
-FONTS (100% EXACT — MUST LOAD FIGTREE):
-- Load TWO Google Fonts in index.html <head> AND/OR top of src/index.css:
-  1. Figtree (weights 400, 500, 600, 700) — used for ALL headings, body copy, card titles, labels, nav items, and buttons.
-  2. IBM Plex Mono (weights 400, 500, 600) — used ONLY for version badge (v2.4), clause numbers (01, 02...), sidebar section counts, and mobile counter (01 / 09).
-- Set font stacks everywhere:
-  --ios-font: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-- Explicitly apply font-family: var(--ios-font) to html, body, h1-h6, p, button, input, textarea, select, and a so Figtree renders identically on Android, Windows, Linux, and iOS.
-- Enable -webkit-font-smoothing: antialiased, -moz-osx-font-smoothing: grayscale, text-rendering: optimizeLegibility.
+EXACT 3-FONT CASCADE (100% LIVE CLONE — DO NOT FLATTEN):
+1. Load Google Fonts in index.html <head> AND top of src/index.css:
+   - Figtree (weights 400, 500, 600, 700)
+   - IBM Plex Mono (weights 400, 500, 600, 700)
+2. Set variables:
+   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+   --font-family-body: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+3. EXACT element-to-font mapping (must match this exact split):
+   - html, body, #root, button, input, textarea, select, a, li, .ios-app, .ios-app h1, .ios-app h2, .ios-app h3 -> var(--ios-font)
+   - Unlayered p -> var(--font-family-body) (Figtree!)
+   - .font-mono -> var(--font-mono) (IBM Plex Mono!)
+4. EXACT unlayered heading overrides (beat Tailwind utility classes):
+   - .ios-app h1 { font-family: var(--ios-font); font-weight: 700; letter-spacing: -0.02em; }
+   - .ios-app h2, .ios-app h3 { font-family: var(--ios-font); font-weight: 600; letter-spacing: -0.01em; }
+   (So H1 renders 30px/42px w700 ls -0.6px/-0.84px, H2 renders 24px/28px w600 ls -0.24px/-0.28px, H3 renders 16.5px/18px w600 ls -0.165px/-0.18px.)
+5. Enable -webkit-font-smoothing: antialiased, -moz-osx-font-smoothing: grayscale, text-rendering: optimizeLegibility.
+(Optional Android override: ONLY if you want Figtree instead of Android Roboto on buttons/headings, swap --ios-font to 'Figtree', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif.)
+
+EXACT JUMP TO CLAUSE SPEC (CRITICAL):
+- Heading label <p> "Jump to clause": Figtree, 11.5px, weight 600, line-height 16.4px, letter-spacing 0.69px (0.06em), uppercase, color #8E8E93.
+- Chip button <button>: .ios-glass-pill WITHOUT !h-auto -> exact height 46px, padding 6px 12px (px-3 py-1.5), border-radius 12px (!rounded-xl), background rgba(255,255,255,0.68), backdrop-filter blur(14px) saturate(160%), border 1px solid rgba(255,255,255,0.88), shadow 0 4px 12px -4px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04), inset 0 1px 0 rgba(255,255,255,0.92).
+  - Chip number <span>: IBM Plex Mono, 11px, weight 600, line-height 15.7px, tabular-nums, color #007AFF.
+  - Chip title <span>: var(--ios-font), 12.5px, weight 500, line-height 17.9px, color #3C3C43 (hover #007AFF).
 
 AMBIENT GLASS BACKDROP (CRITICAL — DO NOT OMIT):
 - Render a fixed full-viewport ambient wallpaper behind the page (.ios-glass-global-backdrop, position: fixed; inset: 0; z-index: 0; pointer-events: none):
-  - Light mode: linear-gradient(180deg, #CFE8FF 0%, #E7F3FF 48%, #DFF4EC 100%) + radial veil + 3 soft blurred ambient orbs: sky blue top-left, aqua right, soft meadow green bottom-center.
+  - Light mode: linear-gradient(180deg, #CFE8FF 0%, #E7F3FF 48%, #DFF4EC 100%) + radial/linear frosted veil + 3 soft blurred ambient orbs (sky top-left, aqua right, meadow bottom-center) + optional blurred background photo (.ios-glass-global-photo, blur(22px) saturate(132%) brightness(1.06), opacity 0.62).
   - Dark mode: linear-gradient(180deg, #070B14 0%, #0B1120 48%, #090D16 100%) + subtle blue/indigo radial glows.
-- Keep the page content wrapper at relative z-10 with transparent background so the sky-blue/aqua/meadow tint glows cleanly behind every frosted glass card and between Prev/Next & Support cards.
+- Keep the page content wrapper at relative z-10 with transparent background so the sky-blue/aqua/meadow tint shines behind every frosted glass card and between Prev/Next & Support cards.
 
-BUTTONS (100% EXACT):
+ALL 13 BUTTONS (100% EXACT):
 - Wrap root in .ios-app .ios-glass-theme.
-- Glossy Blue Primary CTAs (a.bg-[#007AFF], button.bg-[#007AFF]): linear-gradient(180deg, #1E8FFF 0%, #007AFF 58%, #006BE6 100%), 1px rgba(255,255,255,0.24) border, blue ambient drop shadow + inset top specular highlight, brightness(1.04) on hover.
-- Frosted Glass Utility Pills (.ios-glass-pill !rounded-xl): rgba(255,255,255,0.68) with blur(14px) saturate(160%), white/88 border, subtle shadow, translateY(-1px) hover, scale(0.98) active. Dark mode: rgba(255,255,255,0.12) bg, white/18 border, #F5F5F7 text, hover 0.20 bg.
-- Active Mobile Policy Tab Pill (.ios-glass-active-pill): glossy blue gradient, white text & icon, rounded-xl px-3.5 py-2 text-[13px] font-semibold.
-- Inactive Mobile Policy Tab Pill: text-[#3C3C43], micro glossy colored squircle icon, hover bg-white/55.
+- Glossy Blue Primary CTAs (a.bg-[#007AFF], button.bg-[#007AFF]): linear-gradient(180deg, #1E8FFF 0%, #007AFF 58%, #006BE6 100%), 1px rgba(255,255,255,0.24) border, blue drop shadow + inset top specular highlight, brightness(1.04) on hover.
+- Frosted Glass Utility Pills (.ios-glass-pill !rounded-xl, NO !h-auto): height 46px, Copy link / Print (px-3.5 py-2, text-[12.5px] font-semibold, #1C1C1E), Clear search (px-3.5 py-2, text-[13px] font-semibold), Jump to clause chips (px-3 py-1.5, text-[12.5px] font-medium, #3C3C43).
+- Active Mobile Policy Tab Pill (.ios-glass-active-pill): glossy blue gradient, white text & icon, rounded-xl px-3.5 py-2 text-[13px] font-semibold, height ~36.6px.
+- Inactive Mobile Policy Tab Pill: text-[#3C3C43], micro glossy colored squircle icon, hover bg-white/55, height 36px.
 - Mobile Rail Scroll Arrows: 28x28 circular white buttons (w-7 h-7 rounded-full bg-white border border-white text-[#007AFF] shadow-[0_4px_12px_-3px_rgba(0,122,255,0.28)] active:scale-95).
-- Desktop Sidebar Tabs: shared Framer Motion layoutId="legal-desktop-active" floating highlight (.ios-glass-row-active, spring stiffness 420 damping 34). Core Agreements rows use py-2.5 font-semibold; Platform Standards rows use py-2 font-medium (semibold when active).
+- Desktop Sidebar Tabs: shared Framer Motion layoutId="legal-desktop-active" floating highlight (.ios-glass-row-active, spring stiffness 420 damping 34). Core rows: py-2.5 (46px high), font-semibold. Standards rows: py-2 (42px high), font-medium (semibold active).
 - Red Delete Account Button: rounded-xl bg-[#FF3B30] hover:bg-[#E02E24] px-4 h-10 text-[13.5px] font-semibold text-white.
 - Prev / Next Policy Cards: grid-cols-1 sm:grid-cols-2 gap-3, each button w-full min-w-0 ios-glass-card !rounded-2xl p-4 hover:border-[#007AFF]/45 active:scale-[0.99], with 32x32 rounded-xl bg-[#007AFF]/10 arrow box.
 - Mobile Support Footer Card: ios-glass-card !rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-3; text group MUST have min-w-0 flex-1 so nothing ever clips off the left edge on mobile; Contact button has shrink-0 whitespace-nowrap.
@@ -54,95 +72,92 @@ MOBILE-FIRST SAFETY:
 - Every flex row with text + icon/button MUST put min-w-0 flex-1 on the text wrapper so long titles never clip or trigger horizontal scrolling on 360px-430px viewports.
 
 LAYOUT:
-- Top Editorial Header (luminous frosted band): Breadcrumb, meta row, H1 (30px/42px bold Figtree, tracking -0.034em), lead copy, frosted instant search bar with quick keywords, 3-column Trust Pillars.
+- Top Editorial Header (luminous frosted band): Breadcrumb, meta row, H1, lead copy, frosted instant search bar with quick keywords, 3-column Trust Pillars.
 - Mobile sticky switcher dock (< lg): "Policies 01 / 09" + "Swipe left & right" cue row, frosted pill rail with fade-edge scroll arrows, and GPU-driven horizontal scroll progress track (requestAnimationFrame transform).
 - Desktop sticky sidebar (lg+): grouped directory ("Core Agreements" & "Platform Standards") + "Legal & Privacy Desk" card.
 - Main reading canvas (lg:col-span-8 xl:col-span-9): .ios-glass-stage-shell rounded-[28px].
   - Search results view with live clause count, "Open document" smooth-scroll, empty state with glossy blue "Ask Support Team" button.
-  - Reading view (160ms cubic-bezier(0.16,1,0.3,1) swap): 8-color policy-tinted banner, intro copy (max-w-[68ch]), "In Plain English — Key Takeaways" spotlight card (3.5px left #007AFF border), "Jump to clause" chips, numbered clauses (01, 02...), Data Deletion red action card, verification stamp, and Prev/Next cards.
+  - Reading view (160ms cubic-bezier(0.16,1,0.3,1) swap): 8-color policy-tinted banner, intro copy (max-w-[68ch]), "In Plain English — Key Takeaways" spotlight card (3.5px left #007AFF border), "Jump to clause" 46px frosted chips, numbered clauses (01, 02...), Data Deletion red action card, verification stamp, and Prev/Next cards.
 - URL sync (?policy=privacy or #privacy), ARIA tablist semantics, @media print rules, prefers-reduced-motion respected everywhere.
 ```
 
 ---
 
-## 2. Exact Font System (`Figtree` + `IBM Plex Mono`)
+## 2. Exact 3-Font System (Measured Live from Chromium)
 
-### 2A. Load Both Fonts (Add to `index.html` `<head>` AND/OR top of `src/index.css`)
+### 2A. Load Both Google Fonts (`index.html` `<head>` AND/OR top of `src/index.css`)
 
 **Recommended (`index.html` `<head>` — fastest on mobile):**
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
-  href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
   rel="stylesheet"
 />
 ```
 
 **CSS `@import` (already included at line 1 of Section 6 below):**
 ```css
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 ```
 
-### 2B. Font Variables & Tailwind v4 `@theme` Mapping
+### 2B. Font Variables & Exact Cascade Rules
 
 ```css
 :root {
-  --ios-font: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* System UI stack: renders SF Pro on iOS/macOS, Roboto on Android, Segoe UI on Windows */
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  /* Applied ONLY to <p> tags (exact match to live rendered cascade) */
   --font-family-body: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-family-heading: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-family-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Applied to .font-mono badges, version, counts, and clause indexes */
+  --font-family-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @theme {
-  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 ```
 
-### 2C. Exact Element-by-Element Typography Map
+### 2C. Exact Element-by-Element Measured Typography & Box Map (`390×844` Mobile / `1280×800` Desktop)
 
-| Page Element | Font Family | Size (Mobile / Desktop) | Weight | Line Height | Letter Spacing | Extra / Color (Light → Dark) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Breadcrumb (`Home > Legal & Trust Center`) | **Figtree** | `13px` | `500` | default | default | Link `#007AFF`, current `#1C1C1E` → `#FFFFFF` |
-| Header Meta Row (`Legal & Trust Center · 9 published policies · Updated ...`) | **Figtree** | `12.5px` | `500` / `600` label | default | default | `tabular-nums` on count; `#007AFF` + `#6B7280` |
-| **Page H1** (`Terms, Privacy & Platform Policies`) | **Figtree** | `30px` / `42px` | `700` | `1.06` | `-0.034em` | `text-balance`, `#111827` → `#FFFFFF` |
-| Header Lead Paragraph | **Figtree** | `15px` / `15.5px` | `400` | `1.58` | default | `text-pretty`, `max-w-xl`, `#3C3C43` → `#AEAEB2` |
-| Search Input Text & Placeholder | **Figtree** | `14px` | `400` | default | default | `#111827` → `#FFFFFF`, placeholder `#8E8E93` |
-| Quick Search Label & Keyword Links | **Figtree** | `12px` | `400` / `500` | default | default | `tabular-nums` on count; `#6B7280` / `#1C1C1E` → `#FFFFFF` |
-| Trust Pillar Title | **Figtree** | `13.5px` | `600` | default | `-0.012em` | `#111827` → `#FFFFFF` |
-| Trust Pillar Detail | **Figtree** | `12.5px` | `400` | `1.45` | default | `#6B7280` → `#AEAEB2` |
-| Mobile Counter Label (`Policies`) | **Figtree** | `11.5px` | `600` | default | default | `tabular-nums`, `#3C3C43` → `#AEAEB2` |
-| **Mobile Counter Numbers (`01 / 09`)** | **IBM Plex Mono** | `11.5px` | `600` | default | default | `tabular-nums`, `#007AFF` |
-| Mobile Swipe Hint (`Swipe left & right`) | **Figtree** | `11.5px` | `600` | default | default | `#007AFF` |
-| Mobile Policy Tab Pill Label | **Figtree** | `13px` | `600` | default | default | Active `#FFFFFF`, inactive `#3C3C43` → `#F5F5F7` |
-| Sidebar Group Label (`Core Agreements`, `Platform Standards`) | **Figtree** | `11px` | `600` | default | `0.06em` | `uppercase`, `#8E8E93` |
-| Sidebar Core Row Label | **Figtree** | `13.5px` | `600` (always) | default | default | Active `#007AFF`, inactive `#1C1C1E` → `#F5F5F7` |
-| Sidebar Standards Row Label | **Figtree** | `13.5px` | `500` (`600` active) | default | default | Active `#007AFF`, inactive `#3C3C43` → `#F5F5F7` |
-| **Sidebar Clause Count (`6`, `5`, `3`)** | **IBM Plex Mono** | `11px` | `400` | default | default | `tabular-nums`, active `#007AFF/80`, inactive `#AEAEB2` |
-| Legal Desk Card Title / Body / Link | **Figtree** | `13.5px` / `12.5px` / `12.5px` | `600` / `400` / `600` | `1.5` body | default | `#111827` / `#6B7280` / `#007AFF` |
-| Banner Eyebrow (`Core Agreement` / `Platform Standard`) | **Figtree** | `11.5px` | `600` | default | `0.06em` | `uppercase`, `#007AFF` |
-| **Banner H2 Policy Title** | **Figtree** | `24px` / `28px` | `700` | `tight (1.25)` | `-0.028em` | `#111827` → `#FFFFFF` |
-| **Policy Version Badge (`v2.4`)** | **IBM Plex Mono** | `12.5px` | `600` | default | default | `tabular-nums`, `#007AFF` |
-| Banner Meta (`Updated ... · 3 min read`) | **Figtree** | `12.5px` | `500` | default | default | `tabular-nums`, `#6B7280` |
-| Banner Utility Buttons (`Copy link`, `Print`) | **Figtree** | `12.5px` | `600` | default | default | `#1C1C1E` → `#F5F5F7`, hover `#007AFF` |
-| Document Intro Paragraph | **Figtree** | `15.5px` / `16px` | `400` | `1.7` | default | `max-w-[68ch]`, `text-pretty`, `#1C1C1E` → `#F5F5F7` |
-| Executive Summary Label (`IN PLAIN ENGLISH — KEY TAKEAWAYS`) | **Figtree** | `12px` | `600` | default | `0.05em` | `uppercase`, `#007AFF` |
-| Executive Summary Bullets | **Figtree** | `14px` / `14.5px` | `400` | `1.58` | default | `#1C1C1E` → `#F5F5F7` |
-| `JUMP TO CLAUSE` Label | **Figtree** | `11.5px` | `600` | default | `0.06em` | `uppercase`, `#8E8E93` |
-| **Clause Jump Chip Number (`01`)** | **IBM Plex Mono** | `11px` | `600` | default | default | `tabular-nums`, `#007AFF` |
-| Clause Jump Chip Title | **Figtree** | `12.5px` | `500` | default | default | `#3C3C43` → `#F5F5F7`, hover `#007AFF` |
-| **Formal Clause Number Badge (`01`, `02`)** | **IBM Plex Mono** | `12px` | `700` | default | default | `tabular-nums`, `#007AFF`, `bg-[#007AFF]/10`, `min-w-[28px] h-7 rounded-lg` |
-| **Clause H3 Heading** | **Figtree** | `16.5px` / `18px` | `700` | `snug (1.375)` | `-0.018em` | `#111827` → `#FFFFFF` |
-| Clause Copy-Link Button | **Figtree** | `11.5px` | `600` | default | default | `#8E8E93`, hover `#007AFF`, copied `#248A3D` |
-| Formal Clause Body Copy | **Figtree** | `14.5px` / `15px` | `400` | `1.72` | default | `max-w-[68ch]`, `text-pretty`, `#3C3C43` → `#AEAEB2` |
-| Data Deletion Card Title / Body / Red Button | **Figtree** | `15px` / `13px` / `13.5px` | `600` / `400` / `600` | `1.45` body | default | Button `#FFFFFF` on `#FF3B30` |
-| Verification Stamp & Question Link | **Figtree** | `12px` | `500` / `600` | default | default | `#3C3C43` / `#007AFF` |
-| **Prev / Next Card Label (`Previous policy`, `Next policy`)** | **Figtree** | `11.5px` | `500` | default | default | `#6B7280` → `#AEAEB2` |
-| **Prev / Next Card Title (`Payments & Refunds`, `Acceptable Use Policy`)** | **Figtree** | `14px` | `600` | default | default | `#111827` → `#FFFFFF` |
-| **Mobile Support Card Title / Body / `Contact` Button** | **Figtree** | `14.5px` / `12.5px` / `13px` | `600` / `400` / `600` | `1.45` body | default | `#111827` / `#6B7280` / `#FFFFFF` on glossy `#007AFF` |
-| Search Results Heading (`Matches for “...”`) | **Figtree** | `22px` | `700` | default | `-0.02em` | `#111827` → `#FFFFFF` |
+| Page Element | Tag | **Rendered Font** | Size (Mob / Desk) | Weight | Line Height | Letter Spacing | Height / Padding / Radius | Color (Light) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Document Body | `body` | **SF Pro** (`-apple-system`) | `15px` | `400` | `21.8px` (`1.45`) | `normal` | — | `#3C3C43` |
+| Hero Eyebrow (`Legal & Trust Center · ...`) | `p` | **Figtree** | `12.5px` | `500` | `17.9px` | `normal` | — | `#6B7280` (`#007AFF` label) |
+| **Page H1** (`Terms, Privacy & Platform Policies`) | `h1` | **SF Pro** (`-apple-system`) | `30px` / `42px` | **`700`** | `31.8px` / `44.5px` (`1.06`) | **`-0.6px` / `-0.84px`** (`-0.02em`) | — | `#111827` |
+| Hero Lead Paragraph | `p` | **Figtree** | `15px` / `15.5px` | `400` | `23.7px` (`1.58`) | `normal` | — | `#3C3C43` |
+| Trust Pillar Title | `p` | **Figtree** | `13.5px` | `600` | `19.3px` | `-0.162px` (`-0.012em`) | — | `#111827` |
+| Trust Pillar Detail | `p` | **Figtree** | `12.5px` | `400` | `18.1px` (`1.45`) | `normal` | — | `#6B7280` |
+| Mobile Counter (`01 / 09`) | `span` | **IBM Plex Mono** | `11.5px` | `600` | — | `normal` | — | `#007AFF` |
+| Mobile Active Tab (`Terms`) | `button` | **SF Pro** (`-apple-system`) | `13px` | `600` | `18.6px` | `normal` | `36.6px` / `8px 14px` / `12px` | `#FFFFFF` on glossy `#007AFF` |
+| Mobile Inactive Tab (`Privacy`) | `button` | **SF Pro** (`-apple-system`) | `13px` | `600` | `18.6px` | `normal` | `36.0px` / `8px 14px` / `12px` | `#3C3C43` |
+| Sidebar Group Label (`CORE AGREEMENTS`, `PLATFORM STANDARDS`) | `p` | **Figtree** | `11px` | `600` | `15.7px` | `0.66px` (`0.06em`) | `6px 12px 8px` / `4px 12px 8px` | `#8E8E93` (`uppercase`) |
+| Sidebar Core Row (`Terms of Service`) | `button` | **SF Pro** (`-apple-system`) | `13.5px` | `600` label | `19.3px` | `normal` | `46.0px` / `10px 12px` / `14px` | active `#007AFF`, idle `#1C1C1E` |
+| Sidebar Standard Row (`Community...`) | `button` | **SF Pro** (`-apple-system`) | `13.5px` | `500` (`600` active) | `19.3px` | `normal` | `42.0px` / `8px 12px` / `14px` | active `#007AFF`, idle `#3C3C43` |
+| **Sidebar Clause Count (`6`, `5`, `3`)** | `span` | **IBM Plex Mono** | `11px` | `400` | `15.7px` | `normal` | — | active `#007AFF/80`, idle `#AEAEB2` |
+| Legal Desk Link (`Contact support`) | `a` | **SF Pro** (`-apple-system`) | `12.5px` | `600` | `17.9px` | `normal` | — | `#007AFF` |
+| **Banner H2 Policy Title** (`Terms of Service`) | `h2` | **SF Pro** (`-apple-system`) | `24px` / `28px` | **`600`** | `30.0px` / `35.0px` (`1.25`) | **`-0.24px` / `-0.28px`** (`-0.01em`) | — | `#111827` |
+| **Version Badge (`v2.4`)** | `span` | **IBM Plex Mono** | `12.5px` | `600` | `17.9px` | `normal` | — | `#007AFF` |
+| Banner Utility (`Copy link`, `Print`) | `button` | **SF Pro** (`-apple-system`) | `12.5px` | `600` | `17.9px` | `normal` | **`46.0px`** / `8px 14px` / `12px` | `#1C1C1E` (`rgba(255,255,255,0.68)` bg) |
+| Document Intro Paragraph | `p` | **Figtree** | `15.5px` / `16px` | `400` | `26.4px` / `27.2px` (`1.7`) | `normal` | `max-w-[68ch]` | `#1C1C1E` |
+| Key Takeaways Eyebrow (`IN PLAIN ENGLISH — ...`) | `p` | **Figtree** | `12px` | `600` | `17.1px` | `0.6px` (`0.05em`) | — | `#007AFF` (`uppercase`) |
+| Key Takeaways Bullet | `li` | **SF Pro** (`-apple-system`) | `14px` / `14.5px` | `400` | `22.1px` (`1.58`) | `normal` | — | `#1C1C1E` |
+| **`JUMP TO CLAUSE` Label** | `p` | **Figtree** | **`11.5px`** | **`600`** | **`16.4px`** | **`0.69px`** (`0.06em`) | — | **`#8E8E93`** (`uppercase`) |
+| **`Jump to clause` Chip Button** | `button` | **SF Pro** (`-apple-system`) | **`12.5px`** | **`500`** | **`17.9px`** | `normal` | **`46.0px`** / `6px 12px` / `12px` | `#3C3C43` (`rgba(255,255,255,0.68)` bg) |
+| **`Jump to clause` Chip Number (`01`)** | `span` | **IBM Plex Mono** | **`11px`** | **`600`** | **`15.7px`** | `normal` | — | **`#007AFF`** |
+| **`Jump to clause` Chip Title** | `span` | **SF Pro** (`-apple-system`) | **`12.5px`** | **`500`** | **`17.9px`** | `normal` | — | **`#3C3C43`** (hover `#007AFF`) |
+| **Formal Clause Number Badge (`01`)** | `span` | **IBM Plex Mono** | **`12px`** | **`700`** | `17.1px` | `normal` | `28×28px` / `0 6px` / `8px` | `#007AFF` on `rgba(0,122,255,0.10)` |
+| **Formal Clause H3 Heading** | `h3` | **SF Pro** (`-apple-system`) | `16.5px` / `18px` | **`600`** | `22.7px` / `24.8px` (`1.375`) | **`-0.165px` / `-0.18px`** (`-0.01em`) | — | `#111827` |
+| Formal Clause Body Copy | `p` | **Figtree** | `14.5px` / `15px` | `400` | `24.9px` / `25.8px` (`1.72`) | `normal` | `sm:pl-10` (`40px`) | `#3C3C43` |
+| Verification Stamp (`Published by...`) | `span` | **SF Pro** (`-apple-system`) | `12px` | `500` | `17.1px` | `normal` | — | `#3C3C43` |
+| Prev / Next Label (`Previous/Next policy`) | `p` | **Figtree** | `11.5px` | `500` | `16.4px` | `normal` | — | `#6B7280` |
+| Prev / Next Title (`Privacy Policy`) | `p` | **Figtree** | `14px` | `600` | `20.0px` | `normal` | — | `#111827` |
+| Mobile Support Card Title | `p` | **Figtree** | `14.5px` | `600` | `20.7px` | `normal` | Card `24px` radius, `20px` pad | `#111827` |
+| Mobile Support Card Body | `p` | **Figtree** | `12.5px` | `400` | `18.1px` (`1.45`) | `normal` | — | `#6B7280` |
+| Mobile Support `Contact` Button | `a` | **SF Pro** (`-apple-system`) | `13px` | `600` | `18.6px` | `normal` | `40.6px` / `10px 16px` / `12px` | `#FFFFFF` on glossy `#007AFF` |
 
 ---
 
@@ -151,8 +166,8 @@ LAYOUT:
 | # | Button / Action | Exact ClassName | Visual Style |
 | --- | --- | --- | --- |
 | 1 | **Primary Glossy Blue CTA** (`Ask Support Team`, mobile `Contact`) | `bg-[#007AFF] text-white shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition-[filter,transform]` (inside `.ios-glass-theme`, gets gradient `#1E8FFF → #007AFF → #006BE6`, white/24 border, blue shadow, hover `brightness(1.04)`) | Glossy iOS Blue pill |
-| 2 | **Frosted Glass Utility Pill** (`Copy link`, `Print`, `Clear search`) | `ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl !h-auto text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform` | Frosted glass pill (white/68 light, white/12 dark) |
-| 3 | **Clause Quick-Jump Chip** (`01 Using YourApp...`) | `ios-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 !rounded-xl !h-auto text-[12.5px] font-medium text-[#3C3C43] hover:text-[#007AFF] active:scale-95 transition-all` (number: `font-mono text-[11px] font-semibold text-[#007AFF] tabular-nums`) | Frosted glass pill with mono blue index |
+| 2 | **Frosted Glass Utility Pill** (`Copy link`, `Print`, `Clear search`) | `ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform` (**NO `!h-auto` — exact rendered height `46px`**) | Frosted glass pill (`rgba(255,255,255,0.68)` light, `white/12` dark) |
+| 3 | **Clause Quick-Jump Chip** (`01 Using YourApp...`) | `ios-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 !rounded-xl text-[12.5px] font-medium text-[#3C3C43] hover:text-[#007AFF] active:scale-95 transition-all` (**NO `!h-auto` — exact rendered height `46px`**; number: `font-mono text-[11px] font-semibold text-[#007AFF] tabular-nums`) | Frosted glass pill (`SF Pro` text + `IBM Plex Mono` blue index) |
 | 4 | **Mobile Policy Tab — Active** | `ios-glass-active-pill text-white relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap active:scale-[0.97]` + white `w-3.5 h-3.5` icon | Glossy solid iOS Blue pill |
 | 5 | **Mobile Policy Tab — Inactive** | `text-[#3C3C43] dark:text-[#F5F5F7] hover:text-[#111827] hover:bg-white/55 relative shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap active:scale-[0.97]` + `IosIcon size="micro"` | Ghost pill with colored squircle |
 | 6 | **Mobile Rail Left/Right Scroll Arrows** | `pointer-events-auto inline-flex items-center justify-center w-7 h-7 rounded-full bg-white border border-white text-[#007AFF] shadow-[0_4px_12px_-3px_rgba(0,122,255,0.28)] active:scale-95 transition-transform` | 28×28 white circular button over fade gradient |
@@ -209,13 +224,18 @@ npm install lucide-react motion react-router-dom
 ## 6. Complete Standalone Stylesheet (replace or append to `src/index.css`)
 
 ```css
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 @layer reset, theme, base, components, utilities;
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ══════════════════════════════════════════════════════════════════════
-   Exact Design Tokens & Figtree + IBM Plex Mono Font System
+   Exact Design Tokens & 3-Font Cascade (Live Clone)
+   - --ios-font: SF Pro stack (body, h1-h3, button, a, li, span, chips)
+   - --font-family-body: Figtree (<p> tags ONLY, incl. "JUMP TO CLAUSE")
+   - --font-family-code: IBM Plex Mono (.font-mono badges/counts/indexes)
+   NOTE: For Figtree on Android buttons/headings too, prepend 'Figtree',
+   to --ios-font, --font-sans, and --font-display below.
    ══════════════════════════════════════════════════════════════════════ */
 :root {
   --ios-blue: #007AFF;
@@ -235,10 +255,9 @@ npm install lucide-react motion react-router-dom
   --ios-card: #FFFFFF;
   --ios-divider: #E5E5EA;
   --ios-radius-card: 16px;
-  --ios-font: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
   --font-family-body: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-family-heading: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-family-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-family-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 html.dark {
@@ -253,9 +272,9 @@ html.dark {
 }
 
 @theme {
-  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 *, *::before, *::after {
@@ -283,8 +302,30 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, h4, h5, h6, p, a, button, input, textarea, select {
+button, input, textarea, select {
   font-family: var(--ios-font);
+}
+
+/* Exact live cascade: <p> inherits Figtree; headings/controls stay SF Pro */
+:where(p) {
+  font-family: var(--font-family-body);
+}
+
+.ios-app {
+  font-family: var(--ios-font);
+}
+
+.ios-app h1 {
+  font-family: var(--ios-font);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ios-app h2,
+.ios-app h3 {
+  font-family: var(--ios-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .font-mono {
@@ -309,27 +350,55 @@ h1, h2, h3, h4, h5, h6, p, a, button, input, textarea, select {
   background: linear-gradient(180deg, #CFE8FF 0%, #E7F3FF 48%, #DFF4EC 100%);
 }
 
+.ios-glass-global-photo {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: blur(22px) saturate(132%) brightness(1.06);
+  opacity: 0.62;
+  transform: scale(1.04);
+}
+
 .ios-glass-global-veil {
   position: absolute;
   inset: 0;
   background:
     radial-gradient(1100px 620px at 14% 8%, rgba(255, 255, 255, 0.72), transparent 68%),
-    radial-gradient(920px 560px at 86% 18%, rgba(196, 229, 255, 0.56), transparent 66%),
-    radial-gradient(960px 640px at 52% 96%, rgba(198, 240, 218, 0.52), transparent 70%),
+    radial-gradient(920px 560px at 86% 18%, rgba(196, 229, 255, 0.52), transparent 66%),
+    radial-gradient(960px 640px at 52% 96%, rgba(206, 244, 224, 0.44), transparent 70%),
     linear-gradient(
       180deg,
-      rgba(241, 248, 255, 0.58) 0%,
-      rgba(244, 249, 255, 0.64) 45%,
-      rgba(232, 246, 242, 0.66) 80%,
-      rgba(222, 242, 232, 0.74) 100%
+      rgba(241, 248, 255, 0.66) 0%,
+      rgba(244, 249, 255, 0.72) 45%,
+      rgba(238, 247, 246, 0.70) 80%,
+      rgba(234, 245, 255, 0.76) 100%
     );
+}
+
+html.dark .ios-glass-global-backdrop {
+  background: linear-gradient(180deg, #070B14 0%, #0B1120 48%, #090D16 100%);
+}
+
+html.dark .ios-glass-global-photo {
+  opacity: 0.16;
+  filter: blur(26px) saturate(110%) brightness(0.42);
+}
+
+html.dark .ios-glass-global-veil {
+  background:
+    radial-gradient(1100px 620px at 14% 8%, rgba(0, 122, 255, 0.12), transparent 68%),
+    radial-gradient(920px 560px at 86% 18%, rgba(88, 86, 214, 0.10), transparent 66%),
+    linear-gradient(180deg, rgba(11, 11, 15, 0.80) 0%, rgba(11, 11, 15, 0.90) 100%);
 }
 
 .ios-glass-global-orb {
   position: absolute;
   border-radius: 9999px;
   filter: blur(72px);
-  opacity: 0.52;
+  opacity: 0.48;
   will-change: transform;
 }
 
@@ -338,34 +407,23 @@ h1, h2, h3, h4, h5, h6, p, a, button, input, textarea, select {
   left: -80px;
   width: 460px;
   height: 460px;
-  background: radial-gradient(circle, rgba(0, 122, 255, 0.36) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(0, 122, 255, 0.34) 0%, transparent 72%);
 }
 
 .ios-glass-global-orb--aqua {
-  top: 30%;
+  top: 26%;
   right: -120px;
   width: 520px;
   height: 520px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, transparent 72%);
 }
 
 .ios-glass-global-orb--meadow {
   bottom: -140px;
-  left: 22%;
+  left: 28%;
   width: 540px;
   height: 420px;
-  background: radial-gradient(circle, rgba(52, 199, 89, 0.28) 0%, transparent 72%);
-}
-
-html.dark .ios-glass-global-backdrop {
-  background: linear-gradient(180deg, #070B14 0%, #0B1120 48%, #090D16 100%);
-}
-
-html.dark .ios-glass-global-veil {
-  background:
-    radial-gradient(1100px 620px at 14% 8%, rgba(0, 122, 255, 0.12), transparent 68%),
-    radial-gradient(920px 560px at 86% 18%, rgba(88, 86, 214, 0.10), transparent 66%),
-    linear-gradient(180deg, rgba(11, 11, 15, 0.80) 0%, rgba(11, 11, 15, 0.90) 100%);
+  background: radial-gradient(circle, rgba(52, 199, 89, 0.24) 0%, transparent 72%);
 }
 
 /* Luminous frosted editorial header band */
@@ -1854,7 +1912,7 @@ export const LegalPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
-                        className="ios-glass-pill px-3.5 py-2 !rounded-xl !h-auto text-[13px] font-semibold text-[#1C1C1E] hover:text-[#007AFF]"
+                        className="ios-glass-pill px-3.5 py-2 !rounded-xl text-[13px] font-semibold text-[#1C1C1E] hover:text-[#007AFF]"
                       >
                         Clear search
                       </button>
@@ -1954,7 +2012,7 @@ export const LegalPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopyUrl()}
-                            className="ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl !h-auto text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform"
+                            className="ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform"
                           >
                             {copiedId === 'doc' ? (
                               <>
@@ -1971,7 +2029,7 @@ export const LegalPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => window.print()}
-                            className="ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl !h-auto text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform"
+                            className="ios-glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-xl text-[12.5px] font-semibold text-[#1C1C1E] hover:text-[#007AFF] active:scale-95 transition-transform"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>Print</span>
@@ -2018,7 +2076,7 @@ export const LegalPage: React.FC = () => {
                               key={sec.id}
                               type="button"
                               onClick={() => scrollToClause(sec.id)}
-                              className="ios-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 !rounded-xl !h-auto text-[12.5px] font-medium text-[#3C3C43] hover:text-[#007AFF] active:scale-95 transition-all"
+                              className="ios-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 !rounded-xl text-[12.5px] font-medium text-[#3C3C43] hover:text-[#007AFF] active:scale-95 transition-all"
                             >
                               <span className="font-mono text-[11px] font-semibold text-[#007AFF] tabular-nums">
                                 {sec.number}
