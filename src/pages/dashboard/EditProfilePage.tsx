@@ -1,47 +1,43 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
-  ArrowLeft,
   Camera,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   Github,
   Globe,
   Instagram,
   Loader2,
   Lock,
   MapPin,
-  RotateCcw,
   Trash2,
-  User,
   X,
   Youtube,
 } from 'lucide-react';
-import { Profile } from '../../types';
+import type { Profile } from '../../types';
 import { StorageService } from '../../lib/storage';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { appUrl, isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
   extractMetadataUsername,
   normalizeAccountUsername,
   sanitizeAccountUsernameInput,
   validateAccountUsername,
 } from '../../lib/accountUsername';
-import {
-  isProfileDraftDirty,
-  shouldPersistAccountUsername,
-  type ProfileDraft,
-} from '../../lib/editProfileState';
+import { shouldPersistAccountUsername } from '../../lib/editProfileState';
 import { useAccountUsernameAvailability } from '../../hooks/useAccountUsernameAvailability';
 import { useSmartBack } from '../../hooks/useSmartBack';
 import { iosToast } from '../../lib/iosToastStore';
-import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
+import { UploadProgressBar, useUploadProgress } from '../../components/UploadProgressBar';
 import { AvatarCropModal } from '../../components/common/AvatarCropModal';
-import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
-import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { getMaxRawImageBytes } from '../../lib/imageConvert';
 import { validateAvatarCandidate } from '../../lib/avatarCropMath';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { useAppTheme } from '../../lib/appTheme';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳', label: 'India' },
@@ -63,10 +59,6 @@ const ROLES = [
 
 const BIO_MAX_LENGTH = 220;
 
-const inputCls =
-  'w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] dark:text-white bg-white/90 dark:bg-[#2C2C2E] focus:bg-white dark:focus:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl placeholder:text-[#8E8E93] focus:ring-2 focus:ring-[#007AFF]/20 focus:border-[#007AFF] outline-none transition-colors';
-const labelCls = 'block text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA] mb-1.5';
-
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'U';
@@ -74,22 +66,12 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function buildDraftFromProfile(profile: Profile, resolvedUsername: string): ProfileDraft {
-  const loc = [profile.city, profile.state, profile.country].filter(Boolean).join(', ');
-  return {
-    fullName: profile.business_name || '',
-    username: resolvedUsername,
-    phone: profile.phone || '',
-    bio: profile.bio || '',
-    role: profile.role || '',
-    website: profile.website || '',
-    userLocation: loc,
-    github: profile.github || '',
-    instagram: profile.instagram || '',
-    youtube: profile.youtube || '',
-    avatarUrl: profile.avatar_url || '',
-  };
+function stripCountryCode(value: string): string {
+  return value.replace(/^(\+\d{1,3})\s?/, '').trim();
 }
+
+type AccountView = 'account' | 'public';
+type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 export const EditProfilePage: React.FC = () => {
   const { profile, setProfile } = useOutletContext<{
@@ -98,17 +80,27 @@ export const EditProfilePage: React.FC = () => {
   }>();
 
   if (!profile) return null;
-  return <EditProfileForm key={profile.id} profile={profile} setProfile={setProfile} />;
+  return <AccountProfileForm key={profile.id} profile={profile} setProfile={setProfile} />;
 };
 
-const EditProfileForm: React.FC<{
+const AccountProfileForm: React.FC<{
   profile: Profile;
   setProfile: (p: Profile) => void;
 }> = ({ profile, setProfile }) => {
   const { entitlements } = usePlanEntitlements(profile);
+  const { isDark } = useAppTheme();
   const goBack = useSmartBack('/dashboard');
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fullNameInputRef = useRef<HTMLInputElement>(null);
+  const usernameInputRef = useRef<HTMLInputElement>(null);
   const usernameTouchedRef = useRef(false);
+  const savedTimerRef = useRef<number | null>(null);
+  const latestProfileRef = useRef<Profile>(profile);
+
+  useEffect(() => {
+    latestProfileRef.current = profile;
+  }, [profile]);
 
   const initialUsername = normalizeAccountUsername(
     profile.account_username || StorageService.getActiveUser()?.username || profile.username || '',
@@ -117,64 +109,68 @@ const EditProfileForm: React.FC<{
     profile.account_username || StorageService.getActiveUser()?.username || '',
   );
 
-  const [baseline, setBaseline] = useState<ProfileDraft>(() =>
-    buildDraftFromProfile(profile, initialUsername),
-  );
+  const [view, setView] = useState<AccountView>('account');
+  const [editingField, setEditingField] = useState<'fullName' | 'username' | null>(null);
+  const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+  const [showEmailSheet, setShowEmailSheet] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
 
-  const [fullName, setFullName] = useState(baseline.fullName);
-  const [username, setUsername] = useState(baseline.username);
+  const [fullName, setFullName] = useState(profile.business_name || '');
+  const [username, setUsername] = useState(initialUsername);
   const [savedUsername, setSavedUsername] = useState(initialSavedUsername);
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [email] = useState(profile.email || '');
-  const [phone, setPhone] = useState(baseline.phone);
-  const [bio, setBio] = useState(baseline.bio);
-  const [role, setRole] = useState(baseline.role);
-  const [website, setWebsite] = useState(baseline.website);
-  const [userLocation, setUserLocation] = useState(baseline.userLocation);
-  const [github, setGithub] = useState(baseline.github);
-  const [instagram, setInstagram] = useState(baseline.instagram);
-  const [youtube, setYoutube] = useState(baseline.youtube);
-  const [avatarUrl, setAvatarUrl] = useState(baseline.avatarUrl);
+  const [phone, setPhone] = useState(profile.phone || '');
+  const [bio, setBio] = useState(profile.bio || '');
+  const [role, setRole] = useState(profile.role || '');
+  const [website, setWebsite] = useState(profile.website || '');
+  const [userLocation, setUserLocation] = useState(
+    [profile.city, profile.state, profile.country].filter(Boolean).join(', '),
+  );
+  const [github, setGithub] = useState(profile.github || '');
+  const [instagram, setInstagram] = useState(profile.instagram || '');
+  const [youtube, setYoutube] = useState(profile.youtube || '');
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || '');
   const [avatarLoadError, setAvatarLoadError] = useState(false);
 
   const [countryCode, setCountryCode] = useState(() => {
-    const match = (baseline.phone || '').match(/^(\+\d{1,3})/);
+    const match = (profile.phone || '').match(/^(\+\d{1,3})/);
     return match ? match[1] : '+91';
   });
-  const [saving, setSaving] = useState(false);
-  const up = useUploadProgress();
-  const uploading = up.active;
+
+  const [saveState, setSaveState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
 
+  const up = useUploadProgress();
+  const uploading = up.active;
+
   useEffect(() => {
-    setAvatarLoadError(false);
-  }, [avatarUrl]);
+    return () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
-  const currentDraft: ProfileDraft = useMemo(
-    () => ({
-      fullName,
-      username,
-      phone,
-      bio,
-      role,
-      website,
-      userLocation,
-      github,
-      instagram,
-      youtube,
-      avatarUrl,
-    }),
-    [fullName, username, phone, bio, role, website, userLocation, github, instagram, youtube, avatarUrl],
-  );
-
-  const isDirty = useMemo(
-    () => isProfileDraftDirty(currentDraft, baseline),
-    [currentDraft, baseline],
-  );
+  useEffect(() => {
+    if (editingField === 'fullName') {
+      const t = window.setTimeout(() => {
+        fullNameInputRef.current?.focus();
+        fullNameInputRef.current?.select();
+      }, 20);
+      return () => window.clearTimeout(t);
+    }
+    if (editingField === 'username') {
+      const t = window.setTimeout(() => {
+        usernameInputRef.current?.focus();
+        usernameInputRef.current?.select();
+      }, 20);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [editingField]);
 
   const usernameAvailability = useAccountUsernameAvailability(username, {
-    enabled: true,
+    enabled: editingField === 'username' || username !== savedUsername,
     currentUsername: savedUsername,
   });
   const usernameState = usernameAvailability.status;
@@ -183,12 +179,7 @@ const EditProfileForm: React.FC<{
       ? 'This username is already taken.'
       : usernameAvailability.message;
 
-  const needsUsernamePersistence = shouldPersistAccountUsername({
-    nextUsername: username,
-    savedUsername,
-  });
-
-  // Hydrate authoritative account username from Supabase user_profiles / auth metadata on mount
+  // Hydrate authoritative username from Supabase on mount
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -208,7 +199,6 @@ const EditProfileForm: React.FC<{
         const authoritative = fromDb || fromMeta;
         if (authoritative) {
           setSavedUsername(authoritative);
-          setBaseline((prev) => ({ ...prev, username: authoritative }));
           if (!usernameTouchedRef.current) {
             setUsername(authoritative);
           }
@@ -218,7 +208,7 @@ const EditProfileForm: React.FC<{
           }
         }
       } catch {
-        // Keep initial state if offline
+        // Keep current local state when offline
       }
     })();
     return () => {
@@ -226,7 +216,7 @@ const EditProfileForm: React.FC<{
     };
   }, [profile.user_id]);
 
-  // Fetch alternative suggestions when chosen username is taken
+  // Suggestions when username is taken
   useEffect(() => {
     if (usernameState !== 'taken') {
       setUsernameSuggestions([]);
@@ -240,27 +230,186 @@ const EditProfileForm: React.FC<{
       .catch(() => {
         if (!cancelled) setUsernameSuggestions([]);
       });
-
     return () => {
       cancelled = true;
     };
   }, [usernameState, usernameAvailability.normalizedUsername]);
 
-  const stripCode = (value: string) => value.replace(/^(\+\d{1,3})\s?/, '').trim();
+  const markSaved = useCallback(() => {
+    setSaveState('saved');
+    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => {
+      setSaveState('idle');
+    }, 2200);
+  }, []);
 
-  const handleCountryChange = (code: string) => {
-    setCountryCode(code);
-    const localNum = stripCode(phone);
-    setPhone(localNum ? `${code} ${localNum}` : '');
-  };
+  const persistProfileFields = useCallback(
+    async (overrides: Partial<{
+      fullName: string;
+      phone: string;
+      bio: string;
+      role: string;
+      website: string;
+      userLocation: string;
+      github: string;
+      instagram: string;
+      youtube: string;
+      avatarUrl: string;
+      persistedUsername: string;
+    }> = {}) => {
+      const base = latestProfileRef.current;
+      const nextFullName = (overrides.fullName ?? fullName).trim();
+      const nextPhone = (overrides.phone ?? phone).trim();
+      const nextBio = (overrides.bio ?? bio).trim();
+      const nextRole = (overrides.role ?? role).trim();
+      const nextWebsite = (overrides.website ?? website).trim();
+      const nextLocation = (overrides.userLocation ?? userLocation).trim();
+      const nextGithub = (overrides.github ?? github).trim();
+      const nextInstagram = (overrides.instagram ?? instagram).trim();
+      const nextYoutube = (overrides.youtube ?? youtube).trim();
+      const nextAvatarUrl = overrides.avatarUrl ?? avatarUrl;
+      const nextUsername = overrides.persistedUsername ?? (savedUsername || username);
 
-  const handlePhoneChange = (value: string) => {
-    const trimmed = value.trim();
+      if (!nextFullName) {
+        setError('Full name is required.');
+        setSaveState('error');
+        return false;
+      }
+
+      setError(null);
+      setSaveState('saving');
+      try {
+        const parts = nextLocation.split(',').map((s) => s.trim());
+        const updated: Profile = {
+          ...base,
+          business_name: nextFullName,
+          account_username: nextUsername,
+          email: email.trim(),
+          phone: nextPhone,
+          bio: nextBio,
+          role: nextRole,
+          website: nextWebsite,
+          github: nextGithub,
+          instagram: nextInstagram,
+          youtube: nextYoutube,
+          avatar_url: nextAvatarUrl,
+          city: parts[0] || '',
+          state: parts[1] || '',
+          country: parts[2] || base.country || 'India',
+          updated_at: new Date().toISOString(),
+        };
+
+        const savedProfile = await StorageService.saveProfile(updated);
+        latestProfileRef.current = { ...savedProfile, account_username: nextUsername };
+        setProfile({ ...savedProfile, account_username: nextUsername });
+
+        const skippedFields: string[] = [];
+        if (!entitlements.canUseSocialLinks) {
+          if (nextInstagram !== (base.instagram || '').trim()) skippedFields.push('Instagram');
+          if (nextYoutube !== (base.youtube || '').trim()) skippedFields.push('YouTube');
+        }
+        if (skippedFields.length > 0) {
+          setInstagram(savedProfile.instagram || '');
+          setYoutube(savedProfile.youtube || '');
+          const msg = `${skippedFields.join(' and ')} require the Pro plan to update.`;
+          setError(msg);
+          setSaveState('error');
+          iosToast.error('Pro plan required', msg);
+          return false;
+        }
+
+        markSaved();
+        return true;
+      } catch (err: unknown) {
+        const msg = (err as { message?: string } | null)?.message || 'Failed to save changes.';
+        setError(msg);
+        setSaveState('error');
+        return false;
+      }
+    },
+    [
+      avatarUrl,
+      bio,
+      email,
+      entitlements.canUseSocialLinks,
+      fullName,
+      github,
+      instagram,
+      markSaved,
+      phone,
+      role,
+      savedUsername,
+      setProfile,
+      userLocation,
+      username,
+      website,
+      youtube,
+    ],
+  );
+
+  const commitFullName = async () => {
+    setEditingField(null);
+    const trimmed = fullName.trim();
     if (!trimmed) {
-      setPhone('');
+      setFullName(latestProfileRef.current.business_name || '');
       return;
     }
-    setPhone(trimmed.startsWith('+') ? trimmed : `${countryCode} ${trimmed}`.trim());
+    setFullName(trimmed);
+    if (trimmed === (latestProfileRef.current.business_name || '').trim()) return;
+    await persistProfileFields({ fullName: trimmed });
+  };
+
+  const commitUsername = async (override?: string) => {
+    const target = override ?? username;
+    const validation = validateAccountUsername(target);
+    if (!validation.ok) {
+      setError(validation.error);
+      setSaveState('error');
+      return;
+    }
+    const mustUpdate = shouldPersistAccountUsername({
+      nextUsername: validation.clean,
+      savedUsername,
+    });
+    if (!mustUpdate) {
+      setUsername(savedUsername || validation.clean);
+      setEditingField(null);
+      setError(null);
+      return;
+    }
+    if (!override && usernameState !== 'available') {
+      if (usernameState === 'taken') {
+        setError('This username is already taken. Pick one of the available options below.');
+        setSaveState('error');
+      }
+      return;
+    }
+
+    setError(null);
+    setSaveState('saving');
+    try {
+      const persisted = await StorageService.updateAccountUsername(
+        profile.user_id,
+        validation.clean,
+        {
+          currentUsername: savedUsername,
+          ownProfileUsername: profile.username,
+          displayName: fullName.trim() || profile.business_name || 'User',
+          email: email.trim(),
+        },
+      );
+      usernameTouchedRef.current = false;
+      setSavedUsername(persisted);
+      setUsername(persisted);
+      setUsernameSuggestions([]);
+      setEditingField(null);
+      await persistProfileFields({ persistedUsername: persisted });
+      iosToast.saved('Username updated', `@${persisted}`);
+    } catch (err: unknown) {
+      const msg = (err as { message?: string } | null)?.message || 'Failed to update username.';
+      setError(msg);
+      setSaveState('error');
+    }
   };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,687 +422,817 @@ const EditProfileForm: React.FC<{
       setError(validation.error);
       return;
     }
-
     setError(null);
     setPendingAvatarFile(file);
   };
 
   const handleAvatarCropConfirm = async (croppedFile: File) => {
     setPendingAvatarFile(null);
+    setShowPhotoMenu(false);
     setError(null);
     try {
       const url = await up.run('Uploading photo…', (report) =>
         StorageService.uploadImage(croppedFile, 'avatars', report),
       );
+      setAvatarLoadError(false);
       setAvatarUrl(url);
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload photo.');
+      const ok = await persistProfileFields({ avatarUrl: url });
+      if (ok) iosToast.saved('Photo updated', 'Your profile picture is live.');
+    } catch (err: unknown) {
+      setError((err as { message?: string } | null)?.message || 'Failed to upload photo.');
+      setSaveState('error');
     }
   };
 
-  const applyDraft = (draft: ProfileDraft) => {
-    setFullName(draft.fullName);
-    setUsername(draft.username);
-    setPhone(draft.phone);
-    setBio(draft.bio);
-    setRole(draft.role);
-    setWebsite(draft.website);
-    setUserLocation(draft.userLocation);
-    setGithub(draft.github);
-    setInstagram(draft.instagram);
-    setYoutube(draft.youtube);
-    setAvatarUrl(draft.avatarUrl);
-    const match = draft.phone.match(/^(\+\d{1,3})/);
-    setCountryCode(match ? match[1] : '+91');
+  const handleRemoveAvatar = async () => {
+    setShowPhotoMenu(false);
+    setAvatarUrl('');
+    const ok = await persistProfileFields({ avatarUrl: '' });
+    if (ok) iosToast.saved('Photo removed', 'Default initials restored.');
   };
 
-  const handleReset = () => {
-    applyDraft(baseline);
-    usernameTouchedRef.current = false;
-    setUsernameSuggestions([]);
-    setError(null);
-  };
-
-  const handleSave = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!isDirty || saving || uploading) return;
-
-    if (!fullName.trim()) {
-      setError('Full name is required.');
-      return;
-    }
-
-    const usernameCheck = validateAccountUsername(username);
-    if (!usernameCheck.ok) {
-      setError(usernameCheck.error);
-      return;
-    }
-
-    const mustUpdateUsername = shouldPersistAccountUsername({
-      nextUsername: usernameCheck.clean,
-      savedUsername,
-    });
-
-    if (mustUpdateUsername && usernameState !== 'available') {
-      setError(
-        usernameState === 'taken'
-          ? 'This username is already taken. Please choose another one.'
-          : usernameState === 'error'
-            ? usernameFeedback || 'Could not check this username. Please try again.'
-            : 'Please wait for the username availability check to finish.',
-      );
-      return;
-    }
-
-    setError(null);
-    setSaving(true);
-    let usernameUpdated = false;
-    let persistedUsername = savedUsername || usernameCheck.clean;
+  const handleSendPasswordReset = async () => {
+    if (!email || !isSupabaseConfigured || !supabase || sendingReset) return;
+    setSendingReset(true);
     try {
-      if (mustUpdateUsername) {
-        persistedUsername = await StorageService.updateAccountUsername(
-          profile.user_id,
-          usernameCheck.clean,
-          {
-            currentUsername: savedUsername,
-            ownProfileUsername: profile.username,
-            displayName: fullName.trim(),
-            email: email.trim(),
-          },
-        );
-        usernameUpdated = true;
-        setSavedUsername(persistedUsername);
-        setUsername(persistedUsername);
-        setUsernameSuggestions([]);
-      }
-
-      const parts = userLocation.split(',').map((s) => s.trim());
-      const updated: Profile = {
-        ...profile,
-        business_name: fullName.trim(),
-        account_username: persistedUsername,
-        email: email.trim(),
-        phone: phone.trim(),
-        bio: bio.trim(),
-        role: role.trim(),
-        website: website.trim(),
-        github: github.trim(),
-        instagram: instagram.trim(),
-        youtube: youtube.trim(),
-        avatar_url: avatarUrl,
-        city: parts[0] || '',
-        state: parts[1] || '',
-        country: parts[2] || profile.country || 'India',
-        updated_at: new Date().toISOString(),
-      };
-
-      const savedProfile = await StorageService.saveProfile(updated);
-      setProfile({ ...savedProfile, account_username: persistedUsername });
-
-      const skippedFields: string[] = [];
-      if (!entitlements.canUseSocialLinks) {
-        if (instagram.trim() !== baseline.instagram.trim()) skippedFields.push('Instagram');
-        if (youtube.trim() !== baseline.youtube.trim()) skippedFields.push('YouTube');
-      }
-
-      const nextBaseline: ProfileDraft = {
-        fullName: fullName.trim(),
-        username: persistedUsername,
-        phone: phone.trim(),
-        bio: bio.trim(),
-        role: role.trim(),
-        website: website.trim(),
-        userLocation: userLocation.trim(),
-        github: github.trim(),
-        instagram: savedProfile.instagram ?? baseline.instagram,
-        youtube: savedProfile.youtube ?? baseline.youtube,
-        avatarUrl,
-      };
-      setBaseline(nextBaseline);
-      if (skippedFields.length > 0) {
-        setInstagram(nextBaseline.instagram);
-        setYoutube(nextBaseline.youtube);
-        iosToast.error(
-          'Some fields require Pro',
-          `Other updates were saved, but ${skippedFields.join(', ')} could not be changed on the ${entitlements.planName} plan.`,
-        );
-        setError(
-          `Saved your account details, but ${skippedFields.join(' and ')} require the Pro plan to update.`,
-        );
-        return;
-      }
-
-      usernameTouchedRef.current = false;
-      iosToast.saved('Profile saved', 'Your profile updates are now live.');
-      // Automatically close Edit Profile and return to the previous page
-      goBack('/dashboard');
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to save profile.';
-      if (usernameUpdated) {
-        setBaseline((prev) => ({ ...prev, username: persistedUsername }));
-        setError(`Username updated to @${persistedUsername}, but saving other profile fields failed: ${msg}`);
-        iosToast.error('Partial Save', `Username updated to @${persistedUsername}, but profile save failed.`);
-      } else {
-        setError(msg);
-      }
+      await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: `${appUrl}/reset-password`,
+      });
+      iosToast.saved('Reset link sent', `Check ${email} to update your password.`);
+      setShowEmailSheet(false);
+    } catch {
+      iosToast.error('Could not send link', 'Please try again in a moment.');
     } finally {
-      setSaving(false);
+      setSendingReset(false);
     }
   };
 
-  const previewHandle = normalizeAccountUsername(username) || savedUsername;
+  const handleCountryChange = async (code: string) => {
+    setCountryCode(code);
+    const localNum = stripCountryCode(phone);
+    const nextPhone = localNum ? `${code} ${localNum}` : '';
+    setPhone(nextPhone);
+    await persistProfileFields({ phone: nextPhone });
+  };
+
+  const handlePhoneInput = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setPhone('');
+      return;
+    }
+    setPhone(trimmed.startsWith('+') ? trimmed : `${countryCode} ${trimmed}`.trim());
+  };
+
+  const previewHandle = normalizeAccountUsername(username) || savedUsername || profile.username || '';
   const showAvatarImage = Boolean(avatarUrl && !avatarLoadError);
 
-  const socialFields: {
+  // Reactive theme palette (avoids repo-wide .lk-dark Tailwind custom-variant mismatch)
+  const cardCls = isDark
+    ? 'bg-[#141416] border border-white/[0.07]'
+    : 'bg-white border border-black/[0.06] shadow-[0_1px_3px_rgba(0,0,0,0.03)]';
+  const dividerCls = isDark ? 'border-white/[0.08]' : 'border-black/[0.06]';
+  const titleTextCls = isDark ? 'text-white' : 'text-[#111113]';
+  const bodyTextCls = isDark ? 'text-[#F5F5F7]' : 'text-[#1C1C1E]';
+  const mutedTextCls = isDark ? 'text-[#8E8E93]' : 'text-[#6B7280]';
+  const valueTextCls = isDark ? 'text-[#E5E5EA]' : 'text-[#3C3C43]';
+  const backBtnCls = isDark
+    ? 'bg-[#1C1C1F] border border-white/[0.09] text-white hover:bg-[#26262A]'
+    : 'bg-white border border-black/[0.08] text-[#111113] hover:bg-[#F2F2F7] shadow-[0_1px_2px_rgba(0,0,0,0.04)]';
+  const pillBtnCls = isDark
+    ? 'bg-[#262629] text-white hover:bg-[#313136] border border-white/[0.06]'
+    : 'bg-[#F2F2F7] text-[#111113] hover:bg-[#E5E5EA] border border-black/[0.05]';
+  const fieldInputCls = isDark
+    ? 'w-full rounded-xl bg-[#1E1E21] border border-white/[0.09] px-3.5 py-2.5 text-[14.5px] text-white placeholder:text-[#71717A] focus:border-[#0088FF] focus:outline-none transition-colors'
+    : 'w-full rounded-xl bg-[#F5F5F7] border border-black/[0.08] px-3.5 py-2.5 text-[14.5px] text-[#111113] placeholder:text-[#8E8E93] focus:border-[#007AFF] focus:bg-white focus:outline-none transition-colors';
+  const rowHoverCls = isDark ? 'hover:bg-white/[0.03]' : 'hover:bg-black/[0.02]';
+  const sheetBgCls = isDark
+    ? 'bg-[#18181B] border border-white/[0.1] text-white'
+    : 'bg-white border border-black/[0.08] text-[#111113] shadow-2xl';
+
+  const statusText =
+    saveState === 'saving'
+      ? 'Saving changes…'
+      : saveState === 'saved'
+        ? 'All changes saved.'
+        : 'Changes save automatically.';
+
+  const socialFields: Array<{
     key: 'website' | 'instagram' | 'youtube' | 'github';
     icon: React.ElementType;
-    color: IosIconColor;
     label: string;
     value: string;
     set: (v: string) => void;
     placeholder: string;
-  }[] = [
-    { key: 'website', icon: Globe, color: 'teal', label: 'Website', value: website, set: setWebsite, placeholder: 'https://yourwebsite.com' },
-    { key: 'instagram', icon: Instagram, color: 'purple', label: 'Instagram', value: instagram, set: setInstagram, placeholder: 'https://instagram.com/username' },
-    { key: 'youtube', icon: Youtube, color: 'red', label: 'YouTube', value: youtube, set: setYoutube, placeholder: 'https://youtube.com/@yourchannel' },
-    { key: 'github', icon: Github, color: 'gray', label: 'GitHub', value: github, set: setGithub, placeholder: 'https://github.com/username' },
+    isProOnly?: boolean;
+  }> = [
+    { key: 'website', icon: Globe, label: 'Website', value: website, set: setWebsite, placeholder: 'https://yourwebsite.com' },
+    {
+      key: 'instagram',
+      icon: Instagram,
+      label: 'Instagram',
+      value: instagram,
+      set: setInstagram,
+      placeholder: 'https://instagram.com/username',
+      isProOnly: !entitlements.canUseSocialLinks,
+    },
+    {
+      key: 'youtube',
+      icon: Youtube,
+      label: 'YouTube',
+      value: youtube,
+      set: setYoutube,
+      placeholder: 'https://youtube.com/@yourchannel',
+      isProOnly: !entitlements.canUseSocialLinks,
+    },
+    { key: 'github', icon: Github, label: 'GitHub', value: github, set: setGithub, placeholder: 'https://github.com/username' },
   ];
 
-  const linkedSocialCount = socialFields.filter((item) => Boolean(item.value.trim())).length;
-
-  const canSave =
-    isDirty &&
-    !saving &&
-    !uploading &&
-    Boolean(fullName.trim()) &&
-    (!needsUsernamePersistence || usernameState === 'available');
-
   return (
-    <div className="max-w-3xl space-y-5 pb-28 lg:pb-10">
-      <ScrollReveal direction="down" distance={20} amount={0.05} margin="0px 0px 0px 0px">
-        <form onSubmit={handleSave} className="space-y-5" data-testid="edit-profile-form">
-          {/* 1. Sticky Top Action Bar (Back/Close + Title + Top Save) */}
-          <div
-            data-testid="edit-profile-topbar"
-            className="sticky top-[62px] lg:top-[68px] z-20 rounded-[20px] bg-white/92 dark:bg-[#1C1C1E]/92 backdrop-blur-xl border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_4px_20px_rgba(15,23,42,0.05)] px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3"
+    <div className="mx-auto w-full max-w-[520px] pb-28 lg:pb-12">
+      {/* Hidden File Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePhotoChange}
+        data-testid="avatar-file-input"
+        className="hidden"
+      />
+
+      {/* Interactive Avatar Cropper */}
+      {pendingAvatarFile && (
+        <AvatarCropModal
+          file={pendingAvatarFile}
+          onCancel={() => setPendingAvatarFile(null)}
+          onConfirm={handleAvatarCropConfirm}
+        />
+      )}
+
+      {/* Top Navigation Bar matching screenshot */}
+      <div className="mb-6 flex items-center justify-between pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            if (view === 'public') {
+              setView('account');
+            } else {
+              goBack('/dashboard');
+            }
+          }}
+          aria-label={view === 'public' ? 'Back to Account' : 'Go back'}
+          data-testid="close-edit-profile-btn"
+          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${backBtnCls}`}
+        >
+          <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+        </button>
+
+        <h1 className={`text-[17px] font-semibold tracking-[-0.015em] ${titleTextCls}`}>
+          {view === 'account' ? 'Account' : 'Public profile'}
+        </h1>
+
+        <div className="w-10 shrink-0" aria-hidden="true" />
+      </div>
+
+      {/* Inline Error Banner */}
+      {error && (
+        <div
+          role="alert"
+          className={`mb-4 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-[13px] ${
+            isDark
+              ? 'border-[#FF453A]/30 bg-[#FF453A]/12 text-[#FF8A80]'
+              : 'border-[#FF3B30]/25 bg-[#FF3B30]/10 text-[#C81E1E]'
+          }`}
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF453A]" aria-hidden="true" />
+          <span className="flex-1 leading-snug">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => goBack('/dashboard')}
-                aria-label="Close Edit Profile"
-                data-testid="close-edit-profile-btn"
-                className="w-9 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] border border-[#E5E5EA] dark:border-[#3A3A3C] flex items-center justify-center text-[#1C1C1E] dark:text-white shrink-0 cursor-pointer transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
-              <div className="min-w-0">
-                <h1 className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] text-[#111827] dark:text-white leading-tight truncate">
-                  Edit Profile
-                </h1>
-                <p
-                  className={`text-[12px] sm:text-[12.5px] leading-snug truncate ${
-                    isDirty ? 'font-medium text-[#B45309] dark:text-[#FBBF24]' : 'text-[#6B7280] dark:text-[#98989D]'
-                  }`}
-                >
-                  {saving
-                    ? 'Saving changes…'
-                    : isDirty
-                      ? 'Unsaved changes · Tap Save to finish'
-                      : previewHandle
-                        ? `@${previewHandle} · Account details`
-                        : 'Account details & social links'}
-                </p>
+      <AnimatePresence mode="wait" initial={false}>
+        {view === 'account' ? (
+          <motion.div
+            key="view-account"
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            data-testid="edit-profile-form"
+          >
+            {/* Section Eyebrow */}
+            <p className={`mb-2.5 px-4 text-[13.5px] font-medium ${mutedTextCls}`}>
+              Your profile
+            </p>
+
+            {/* Grouped Card 1: Profile picture, Full name, Email, Username */}
+            <section className={`overflow-hidden rounded-[22px] ${cardCls}`}>
+              {/* Row 1: Profile picture */}
+              <div className={`px-4 py-3.5 ${uploading ? 'pb-3' : ''}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`text-[15.5px] font-medium ${bodyTextCls}`}>
+                    Profile picture
+                  </span>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => {
+                        if (showAvatarImage) setShowPhotoMenu(true);
+                        else fileInputRef.current?.click();
+                      }}
+                      className={`inline-flex h-9 items-center justify-center rounded-full px-4 text-[14px] font-medium transition-colors disabled:opacity-50 cursor-pointer ${pillBtnCls}`}
+                    >
+                      {uploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        'Change'
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => {
+                        if (showAvatarImage) setShowPhotoMenu(true);
+                        else fileInputRef.current?.click();
+                      }}
+                      aria-label="Profile picture options"
+                      className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0088FF]"
+                    >
+                      {showAvatarImage ? (
+                        <img
+                          src={avatarUrl}
+                          alt={fullName || 'Profile picture'}
+                          referrerPolicy="no-referrer"
+                          onError={() => setAvatarLoadError(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#2563EB] text-[13px] font-semibold text-white">
+                          {getInitials(fullName || previewHandle || 'U')}
+                        </div>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {up.active && (
+                  <UploadProgressBar
+                    active={up.active}
+                    pct={up.pct}
+                    label={up.label}
+                    fileName={up.fileName}
+                    status={up.status}
+                    className="mt-3"
+                  />
+                )}
               </div>
-            </div>
 
-            {/* Right Top Controls */}
-            <div className="flex items-center gap-2 shrink-0">
-              {isDirty && !saving && (
+              <div className={`mx-4 border-t ${dividerCls}`} />
+
+              {/* Row 2: Full name */}
+              {editingField === 'fullName' ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void commitFullName();
+                  }}
+                  className="flex items-center justify-between gap-3 px-4 py-3"
+                >
+                  <label
+                    htmlFor="profile-full-name"
+                    className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}
+                  >
+                    Full name
+                  </label>
+                  <input
+                    ref={fullNameInputRef}
+                    id="profile-full-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    onBlur={() => void commitFullName()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setFullName(latestProfileRef.current.business_name || '');
+                        setEditingField(null);
+                      }
+                    }}
+                    placeholder="Your name"
+                    className={`min-w-0 flex-1 bg-transparent text-right text-[15.5px] focus:outline-none ${titleTextCls}`}
+                  />
+                </form>
+              ) : (
                 <button
                   type="button"
-                  onClick={handleReset}
-                  data-testid="reset-profile-btn"
-                  aria-label="Discard unsaved changes"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] text-[#3C3C43] dark:text-[#E5E5EA] text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                  onClick={() => setEditingField('fullName')}
+                  className={`flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors cursor-pointer ${rowHoverCls}`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#98989D]" />
-                  Reset
+                  <span className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}>
+                    Full name
+                  </span>
+                  <span className={`truncate text-[15.5px] ${valueTextCls}`}>
+                    {fullName.trim() || 'Add name'}
+                  </span>
                 </button>
               )}
 
-              <button
-                type="submit"
-                disabled={!canSave}
-                data-testid="save-profile-btn"
-                className={`inline-flex items-center justify-center gap-1.5 px-4 h-9 sm:h-10 rounded-xl text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  canSave || saving
-                    ? 'bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white shadow-sm shadow-[#007AFF]/25 cursor-pointer'
-                    : 'bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#8E8E93] cursor-not-allowed'
-                }`}
-              >
-                {saving ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                )}
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
-          </div>
+              <div className={`mx-4 border-t ${dividerCls}`} />
 
-          {/* Error Banner */}
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-[#FF3B30]/8 border border-[#FF3B30]/20 text-[13.5px] text-[#C81E1E] dark:text-[#FF6961]"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FF3B30]" />
-              <span className="flex-1 font-medium">{error}</span>
+              {/* Row 3: Email */}
               <button
                 type="button"
-                onClick={() => setError(null)}
-                aria-label="Dismiss error"
-                className="text-[#C81E1E]/70 hover:text-[#C81E1E] cursor-pointer"
+                onClick={() => setShowEmailSheet(true)}
+                className={`flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors cursor-pointer ${rowHoverCls}`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Hidden File Input */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoChange}
-            data-testid="avatar-file-input"
-            className="hidden"
-          />
-
-          {/* Interactive Avatar Cropper */}
-          {pendingAvatarFile && (
-            <AvatarCropModal
-              file={pendingAvatarFile}
-              onCancel={() => setPendingAvatarFile(null)}
-              onConfirm={handleAvatarCropConfirm}
-            />
-          )}
-
-          {/* 2. Profile Photo & Identity Card */}
-          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                aria-label="Change profile photo"
-                className="relative group w-[76px] h-[76px] rounded-[22px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 cursor-pointer"
-              >
-                {showAvatarImage ? (
-                  <img
-                    src={avatarUrl}
-                    alt={fullName || 'Profile photo'}
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarLoadError(true)}
-                    className="w-[76px] h-[76px] rounded-[22px] object-cover ring-1 ring-black/[0.06] bg-[#F2F2F7]"
-                  />
-                ) : (
-                  <div className="w-[76px] h-[76px] rounded-[22px] bg-[#4F46E5] flex items-center justify-center text-white text-[24px] font-bold tracking-[-0.02em] ring-1 ring-black/[0.06]">
-                    {getInitials(fullName || previewHandle || 'U')}
-                  </div>
-                )}
-                <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#007AFF] group-hover:bg-[#0066D6] text-white border-2 border-white dark:border-[#1C1C1E] shadow-sm flex items-center justify-center transition-colors">
-                  <Camera className="w-3.5 h-3.5" />
+                <span className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}>
+                  Email
+                </span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className={`truncate text-[15px] ${valueTextCls}`}>
+                    {email || 'No email'}
+                  </span>
+                  <ChevronRight className={`h-4 w-4 shrink-0 ${mutedTextCls}`} aria-hidden="true" />
                 </span>
               </button>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="text-[17px] font-bold tracking-[-0.015em] text-[#111827] dark:text-white truncate">
-                    {fullName.trim() || 'Your Name'}
-                  </h2>
-                  {previewHandle && (
-                    <span className="text-[13px] font-medium text-[#6B7280] dark:text-[#98989D] truncate">
-                      @{previewHandle}
-                    </span>
-                  )}
-                </div>
+              <div className={`mx-4 border-t ${dividerCls}`} />
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+              {/* Row 4: Username */}
+              <div>
+                {editingField === 'username' ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void commitUsername();
+                    }}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <label
+                      htmlFor="profile-username-input"
+                      className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}
+                    >
+                      Username
+                    </label>
+                    <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                      {usernameState === 'checking' && (
+                        <Loader2 className={`h-3.5 w-3.5 shrink-0 animate-spin ${mutedTextCls}`} />
+                      )}
+                      {usernameState === 'available' && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#34C759]" strokeWidth={2.5} />
+                      )}
+                      {(usernameState === 'taken' || usernameState === 'invalid') && (
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FF453A]" />
+                      )}
+                      <input
+                        ref={usernameInputRef}
+                        id="profile-username-input"
+                        type="text"
+                        value={username}
+                        onChange={(e) => {
+                          usernameTouchedRef.current = true;
+                          setUsername(sanitizeAccountUsernameInput(e.target.value));
+                        }}
+                        onBlur={() => {
+                          if (usernameSuggestions.length === 0) {
+                            void commitUsername();
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            usernameTouchedRef.current = false;
+                            setUsername(savedUsername);
+                            setUsernameSuggestions([]);
+                            setEditingField(null);
+                            setError(null);
+                          }
+                        }}
+                        placeholder="yourhandle"
+                        autoComplete="username"
+                        spellCheck={false}
+                        className={`min-w-0 flex-1 bg-transparent text-right text-[15.5px] focus:outline-none ${titleTextCls}`}
+                      />
+                    </div>
+                  </form>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] border border-[#E5E5EA] dark:border-[#3A3A3C] text-[#1C1C1E] dark:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    onClick={() => setEditingField('username')}
+                    className={`flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors cursor-pointer ${rowHoverCls}`}
                   >
-                    <Camera className="w-3.5 h-3.5 text-[#007AFF]" />
-                    {showAvatarImage ? 'Change Photo' : 'Upload Photo'}
+                    <span className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}>
+                      Username
+                    </span>
+                    <span className={`truncate text-[15.5px] ${valueTextCls}`}>
+                      {previewHandle || 'Set username'}
+                    </span>
                   </button>
-                  {showAvatarImage && (
-                    <button
-                      type="button"
-                      onClick={() => setAvatarUrl('')}
-                      disabled={uploading}
-                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#FF3B30]/8 hover:bg-[#FF3B30]/14 text-[#FF3B30] text-[13px] font-semibold transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Remove
-                    </button>
+                )}
+
+                {editingField === 'username' &&
+                  usernameFeedback &&
+                  (usernameState === 'taken' || usernameState === 'invalid' || usernameState === 'error') && (
+                    <div className="px-4 pb-3 text-right">
+                      <p className="text-[12px] font-medium text-[#FF453A]">{usernameFeedback}</p>
+                      {usernameSuggestions.length > 0 && usernameState === 'taken' && (
+                        <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                          {usernameSuggestions.map((sug) => (
+                            <button
+                              key={sug}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                usernameTouchedRef.current = true;
+                                setUsername(sug);
+                                void commitUsername(sug);
+                              }}
+                              className="rounded-full bg-[#0088FF]/15 px-2.5 py-1 text-[12px] font-medium text-[#0088FF] hover:bg-[#0088FF]/25 cursor-pointer"
+                            >
+                              @{sug}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
-                </div>
-
-                <UploadProgressBar
-                  active={up.active}
-                  pct={up.pct}
-                  label={up.label}
-                  fileName={up.fileName}
-                  status={up.status}
-                  className="mt-3"
-                />
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* 3. Personal Information Card */}
-          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
-            <div className="flex items-center gap-3 pb-3.5 border-b border-[#F2F2F7] dark:border-[#2C2C2E]">
-              <IosIcon icon={User} color="blue" size="row" />
-              <div>
-                <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
-                  Personal Information
-                </h2>
-                <p className="text-[12.5px] text-[#6B7280] dark:text-[#98989D]">
-                  Your name, account handle, contact details, and bio.
-                </p>
-              </div>
-            </div>
+            {/* Helper Caption 1 */}
+            <p className={`mt-2.5 px-4 text-[13px] ${mutedTextCls}`}>
+              {saveState === 'saving' && (
+                <Loader2 className="mr-1.5 inline h-3 w-3 animate-spin align-[-1px]" aria-hidden="true" />
+              )}
+              {saveState === 'saved' && (
+                <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-[#34C759]" aria-hidden="true" />
+              )}
+              <span>{statusText}</span>
+            </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Full Name */}
-              <div>
-                <label htmlFor="profile-full-name" className={labelCls}>
-                  Full Name <span className="text-[#FF3B30]">*</span>
-                </label>
-                <input
-                  id="profile-full-name"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Arjun Mehta"
-                  className={inputCls}
-                  required
-                />
-              </div>
-
-              {/* Email (Locked) */}
-              <div>
-                <label htmlFor="profile-email-locked" className={labelCls}>
-                  Email Address
-                </label>
-                <div className="relative">
-                  <input
-                    id="profile-email-locked"
-                    type="email"
-                    value={email}
-                    readOnly
-                    disabled
-                    className="w-full px-3.5 py-2.5 pr-9 text-[14px] text-[#6B7280] dark:text-[#98989D] bg-[#F2F2F7] dark:bg-[#2C2C2E]/70 border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl cursor-not-allowed"
-                  />
-                  <Lock className="w-3.5 h-3.5 text-[#6B7280] absolute right-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Account Handle with crisp high-contrast @ prefix */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="profile-username-input" className="text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA]">
-                  Account Handle <span className="text-[#FF3B30]">*</span>
-                </label>
-                {usernameState === 'checking' && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    Checking…
-                  </span>
-                )}
-                {usernameState === 'available' && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#248A3D] dark:text-[#34C759]">
-                    <Check className="w-3.5 h-3.5" />
-                    {needsUsernamePersistence ? 'Available' : 'Current handle'}
-                  </span>
-                )}
-                {(usernameState === 'taken' || usernameState === 'invalid') && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FF3B30]">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {usernameState === 'taken' ? 'Taken' : 'Invalid'}
-                  </span>
-                )}
-              </div>
-
-              <div
-                className={`flex items-stretch rounded-xl border overflow-hidden transition-colors bg-white/90 dark:bg-[#2C2C2E] focus-within:bg-white dark:focus-within:bg-[#2C2C2E] focus-within:ring-2 ${
-                  usernameState === 'taken' || usernameState === 'invalid'
-                    ? 'border-[#FF3B30] focus-within:ring-[#FF3B30]/20'
-                    : 'border-[#E5E5EA] dark:border-[#3A3A3C] focus-within:border-[#007AFF] focus-within:ring-[#007AFF]/20'
-                }`}
+            {/* Grouped Card 2: Public profile */}
+            <section className={`mt-7 overflow-hidden rounded-[22px] ${cardCls}`}>
+              <button
+                type="button"
+                onClick={() => setView('public')}
+                className={`flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors cursor-pointer ${rowHoverCls}`}
               >
-                <span
-                  aria-hidden="true"
-                  className="inline-flex items-center justify-center px-3.5 bg-[#F2F2F7] dark:bg-[#1C1C1E] border-r border-[#D1D1D6] dark:border-[#3A3A3C] text-[#1C1C1E] dark:text-white font-bold text-[15px] select-none shrink-0"
-                >
-                  @
-                </span>
-                <input
-                  id="profile-username-input"
-                  type="text"
-                  value={username}
-                  onChange={(e) => {
-                    usernameTouchedRef.current = true;
-                    setUsername(sanitizeAccountUsernameInput(e.target.value));
-                  }}
-                  placeholder="yourhandle"
-                  autoComplete="username"
-                  spellCheck={false}
-                  className="flex-1 min-w-0 px-3 py-2.5 text-[14px] font-medium text-[#1C1C1E] dark:text-white bg-transparent placeholder:text-[#8E8E93] outline-none"
-                />
-              </div>
-
-              {usernameFeedback && (usernameState === 'taken' || usernameState === 'invalid' || usernameState === 'error') ? (
-                <p className="mt-1.5 text-[12px] font-medium text-[#FF3B30]">
-                  {usernameFeedback}
-                </p>
-              ) : (
-                <p className="mt-1.5 text-[12px] text-[#8E8E93]">
-                  3–24 lowercase letters, numbers, or underscores for your @handle. To change your public page URL slug,{' '}
-                  <Link to="/dashboard/settings?tab=domains" className="text-[#007AFF] hover:underline font-medium">
-                    open Settings
-                  </Link>
-                  .
-                </p>
-              )}
-
-              {usernameSuggestions.length > 0 && usernameState === 'taken' && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] font-medium text-[#6B7280] dark:text-[#98989D] mr-1">
-                    Available:
-                  </span>
-                  {usernameSuggestions.map((sug) => (
-                    <button
-                      key={sug}
-                      type="button"
-                      onClick={() => {
-                        usernameTouchedRef.current = true;
-                        setUsername(sug);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-[#007AFF]/10 hover:bg-[#007AFF]/18 text-[#007AFF] text-[12px] font-semibold transition-colors cursor-pointer"
-                    >
-                      @{sug}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Phone with Country Selector */}
-              <div>
-                <label htmlFor="profile-phone-input" className={labelCls}>
-                  Phone Number
-                </label>
-                <div className="flex items-stretch gap-2">
-                  <div className="relative shrink-0">
-                    <select
-                      aria-label="Country code"
-                      value={countryCode}
-                      onChange={(e) => handleCountryChange(e.target.value)}
-                      className="h-full appearance-none pl-3 pr-7 py-2.5 text-[13.5px] font-semibold text-[#1C1C1E] dark:text-white bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] rounded-xl focus:border-[#007AFF] outline-none cursor-pointer"
-                    >
-                      {COUNTRY_CODES.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.flag} {c.code}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#6B7280] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 z-10" />
-                  </div>
-                  <input
-                    id="profile-phone-input"
-                    type="tel"
-                    value={stripCode(phone)}
-                    onChange={(e) => handlePhoneChange(e.target.value)}
-                    placeholder="98765 43210"
-                    className={`${inputCls} flex-1 min-w-0`}
-                  />
-                </div>
-              </div>
-
-              {/* Location */}
-              <div>
-                <label htmlFor="profile-location-input" className={labelCls}>
-                  Location
-                </label>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
-                  <input
-                    id="profile-location-input"
-                    type="text"
-                    value={userLocation}
-                    onChange={(e) => setUserLocation(e.target.value)}
-                    placeholder="City, State, Country"
-                    className={`${inputCls} pl-9`}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Role Selector */}
-            <div>
-              <span className={labelCls}>Role</span>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Select your role">
-                {ROLES.map((item) => {
-                  const active = role === item;
-                  return (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setRole(active ? '' : item)}
-                      aria-pressed={active}
-                      className={`inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-[13px] font-semibold border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-xs shadow-[#007AFF]/20'
-                          : 'bg-[#F8F9FB] dark:bg-[#2C2C2E] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] border-[#E5E5EA] dark:border-[#3A3A3C] text-[#3C3C43] dark:text-[#E5E5EA]'
-                      }`}
-                    >
-                      {active && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                      {item}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Bio */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="profile-bio-input" className="text-[13px] font-semibold text-[#3C3C43] dark:text-[#E5E5EA]">
-                  Bio
-                </label>
-                <span
-                  className={`text-[12px] font-medium tabular-nums ${
-                    bio.length >= BIO_MAX_LENGTH ? 'text-[#FF9500]' : 'text-[#8E8E93]'
-                  }`}
-                >
-                  {bio.length}/{BIO_MAX_LENGTH}
-                </span>
-              </div>
-              <textarea
-                id="profile-bio-input"
-                rows={3}
-                maxLength={BIO_MAX_LENGTH}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Write a short bio about yourself or your business…"
-                className={`${inputCls} resize-none leading-relaxed`}
-              />
-            </div>
-          </section>
-
-          {/* 4. Social & Web Links Card */}
-          <section className="rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] shadow-[0_2px_12px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#F2F2F7] dark:border-[#2C2C2E]">
-              <div className="flex items-center gap-3 min-w-0">
-                <IosIcon icon={Globe} color="teal" size="row" />
                 <div className="min-w-0">
-                  <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
-                    Social &amp; Web Links
-                  </h2>
-                  <p className="text-[12.5px] text-[#6B7280] dark:text-[#98989D]">
-                    Connect your website and social profiles.
+                  <p className={`text-[15.5px] font-medium leading-snug ${bodyTextCls}`}>
+                    Public profile
+                  </p>
+                  <p className={`mt-0.5 text-[13.5px] leading-snug ${mutedTextCls}`}>
+                    Bio, links and work
                   </p>
                 </div>
-              </div>
-              <span className="text-[12px] font-medium text-[#8E8E93] tabular-nums shrink-0">
-                {linkedSocialCount} / {socialFields.length} linked
-              </span>
+
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className={`text-[14px] ${mutedTextCls}`}>
+                    {previewHandle ? `linkos.app/${previewHandle}` : 'Set up'}
+                  </span>
+                  <ChevronRight className={`h-4 w-4 ${mutedTextCls}`} aria-hidden="true" />
+                </span>
+              </button>
+            </section>
+
+            {/* Helper Caption 2 */}
+            <p className={`mt-2.5 px-4 text-[13px] leading-[1.45] ${mutedTextCls}`}>
+              What people see on your public page. Your name, picture and username come from above.
+            </p>
+
+            {/* Grouped Card 3: Delete account */}
+            <section className={`mt-7 overflow-hidden rounded-[22px] ${cardCls}`}>
+              <Link
+                to="/dashboard/delete-account"
+                className={`flex w-full items-center px-4 py-4 text-[15.5px] font-medium transition-colors ${
+                  isDark ? 'text-[#FF6B63] hover:bg-[#FF453A]/[0.06]' : 'text-[#DC2626] hover:bg-[#FF3B30]/[0.05]'
+                }`}
+              >
+                Delete account
+              </Link>
+            </section>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="view-public"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-6"
+          >
+            {/* Live Page Shortcut */}
+            {previewHandle && (
+              <section className={`overflow-hidden rounded-[22px] ${cardCls}`}>
+                <Link
+                  to={`/${previewHandle}`}
+                  className={`flex items-center justify-between gap-3 px-4 py-3.5 transition-colors ${rowHoverCls}`}
+                >
+                  <div className="min-w-0">
+                    <p className={`text-[15px] font-medium ${bodyTextCls}`}>View live page</p>
+                    <p className={`truncate text-[13px] ${mutedTextCls}`}>
+                      linkos.app/{previewHandle}
+                    </p>
+                  </div>
+                  <ExternalLink className={`h-4 w-4 shrink-0 ${mutedTextCls}`} aria-hidden="true" />
+                </Link>
+              </section>
+            )}
+
+            {/* About / Bio / Role / Contact */}
+            <div>
+              <p className={`mb-2.5 px-4 text-[13.5px] font-medium ${mutedTextCls}`}>
+                About you
+              </p>
+              <section className={`space-y-4 rounded-[22px] p-4 ${cardCls}`}>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="profile-bio-input" className={`text-[13.5px] font-medium ${bodyTextCls}`}>
+                      Bio
+                    </label>
+                    <span className={`text-[12px] tabular-nums ${bio.length >= BIO_MAX_LENGTH ? 'text-[#FF9500]' : mutedTextCls}`}>
+                      {bio.length}/{BIO_MAX_LENGTH}
+                    </span>
+                  </div>
+                  <textarea
+                    id="profile-bio-input"
+                    rows={3}
+                    maxLength={BIO_MAX_LENGTH}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    onBlur={() => void persistProfileFields()}
+                    placeholder="Write a short bio about yourself or your business…"
+                    className={`${fieldInputCls} resize-none leading-relaxed`}
+                  />
+                </div>
+
+                <div>
+                  <span className={`mb-2 block text-[13.5px] font-medium ${bodyTextCls}`}>
+                    Role
+                  </span>
+                  <fieldset className="flex flex-wrap gap-2 border-0 p-0 m-0" aria-label="Select your role">
+                    {ROLES.map((item) => {
+                      const active = role === item;
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            const nextRole = active ? '' : item;
+                            setRole(nextRole);
+                            void persistProfileFields({ role: nextRole });
+                          }}
+                          className={`inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0088FF] text-white'
+                              : isDark
+                                ? 'bg-[#222226] text-[#D4D4D8] hover:bg-[#2C2C31]'
+                                : 'bg-[#F2F2F7] text-[#3C3C43] hover:bg-[#E5E5EA]'
+                          }`}
+                        >
+                          {active && <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />}
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </fieldset>
+                </div>
+
+                <div>
+                  <label htmlFor="profile-phone-input" className={`mb-1.5 block text-[13.5px] font-medium ${bodyTextCls}`}>
+                    Phone
+                  </label>
+                  <div className="flex items-stretch gap-2">
+                    <div className="relative shrink-0">
+                      <select
+                        aria-label="Country code"
+                        value={countryCode}
+                        onChange={(e) => void handleCountryChange(e.target.value)}
+                        className={`h-full appearance-none rounded-xl border pl-3 pr-7 text-[13.5px] font-medium focus:outline-none cursor-pointer ${
+                          isDark
+                            ? 'border-white/[0.09] bg-[#1E1E21] text-white'
+                            : 'border-black/[0.08] bg-[#F5F5F7] text-[#111113]'
+                        }`}
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.flag} {c.code}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className={`pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${mutedTextCls}`} />
+                    </div>
+                    <input
+                      id="profile-phone-input"
+                      type="tel"
+                      value={stripCountryCode(phone)}
+                      onChange={(e) => handlePhoneInput(e.target.value)}
+                      onBlur={() => void persistProfileFields()}
+                      placeholder="98765 43210"
+                      className={`${fieldInputCls} flex-1 min-w-0`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="profile-location-input" className={`mb-1.5 block text-[13.5px] font-medium ${bodyTextCls}`}>
+                    Location
+                  </label>
+                  <div className="relative">
+                    <MapPin className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${mutedTextCls}`} />
+                    <input
+                      id="profile-location-input"
+                      type="text"
+                      value={userLocation}
+                      onChange={(e) => setUserLocation(e.target.value)}
+                      onBlur={() => void persistProfileFields()}
+                      placeholder="City, State, Country"
+                      className={`${fieldInputCls} pl-10`}
+                    />
+                  </div>
+                </div>
+              </section>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {socialFields.map((item) => (
-                <div key={item.key}>
-                  <label htmlFor={`social-${item.key}`} className={labelCls}>
-                    {item.label}
-                  </label>
-                  <div className="flex items-center gap-2.5">
-                    <IosIcon icon={item.icon} color={item.color} size="row" className="shrink-0" />
-                    <div className="relative flex-1 min-w-0">
+            {/* Social & Web Links */}
+            <div>
+              <p className={`mb-2.5 px-4 text-[13.5px] font-medium ${mutedTextCls}`}>
+                Links
+              </p>
+              <section className={`divide-y rounded-[22px] ${cardCls} ${isDark ? 'divide-white/[0.08]' : 'divide-black/[0.06]'}`}>
+                {socialFields.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.key} className="flex items-center gap-3 px-4 py-3">
+                      <Icon className={`h-4 w-4 shrink-0 ${mutedTextCls}`} aria-hidden="true" />
+                      <label htmlFor={`social-${item.key}`} className="sr-only">
+                        {item.label}
+                      </label>
                       <input
                         id={`social-${item.key}`}
                         type="url"
                         value={item.value}
                         onChange={(e) => item.set(e.target.value)}
+                        onBlur={() => void persistProfileFields()}
                         placeholder={item.placeholder}
-                        className={`${inputCls} ${item.value ? 'pr-8' : ''}`}
+                        className={`min-w-0 flex-1 bg-transparent text-[14.5px] focus:outline-none ${
+                          isDark ? 'text-white placeholder:text-[#63636B]' : 'text-[#111113] placeholder:text-[#8E8E93]'
+                        }`}
                       />
+                      {item.isProOnly && (
+                        <span className="shrink-0 rounded-full bg-[#FF9500]/15 px-2 py-0.5 text-[11px] font-semibold text-[#FF9500]">
+                          Pro
+                        </span>
+                      )}
                       {item.value && (
                         <button
                           type="button"
-                          onClick={() => item.set('')}
+                          onClick={() => {
+                            item.set('');
+                            void persistProfileFields({ [item.key]: '' });
+                          }}
                           aria-label={`Clear ${item.label}`}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#1C1C1E] hover:bg-[#F2F2F7] cursor-pointer transition-colors"
+                          className={`shrink-0 rounded-full p-1 cursor-pointer ${mutedTextCls}`}
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
+              </section>
+              <p className={`mt-2.5 px-4 text-[13px] ${mutedTextCls}`}>
+                {statusText}
+              </p>
             </div>
-          </section>
-        </form>
-      </ScrollReveal>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Photo Action Sheet */}
+      <AnimatePresence>
+        {showPhotoMenu && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowPhotoMenu(false)}
+            className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55 p-4 backdrop-blur-xs sm:items-center"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[360px] overflow-hidden rounded-[22px] ${sheetBgCls}`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPhotoMenu(false);
+                  fileInputRef.current?.click();
+                }}
+                className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${rowHoverCls}`}
+              >
+                <Camera className="h-4.5 w-4.5 text-[#0088FF]" aria-hidden="true" />
+                <span>Upload new photo</span>
+              </button>
+              <div className={`border-t ${dividerCls}`} />
+              <button
+                type="button"
+                onClick={() => void handleRemoveAvatar()}
+                className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${
+                  isDark ? 'text-[#FF6B63] hover:bg-[#FF453A]/[0.08]' : 'text-[#DC2626] hover:bg-[#FF3B30]/[0.05]'
+                }`}
+              >
+                <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
+                <span>Remove photo</span>
+              </button>
+              <div className={`border-t ${dividerCls}`} />
+              <button
+                type="button"
+                onClick={() => setShowPhotoMenu(false)}
+                className={`w-full px-5 py-3.5 text-center text-[15px] font-medium transition-colors cursor-pointer ${mutedTextCls} ${rowHoverCls}`}
+              >
+                Cancel
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Email Detail / Security Sheet */}
+      <AnimatePresence>
+        {showEmailSheet && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowEmailSheet(false)}
+            className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55 p-4 backdrop-blur-xs sm:items-center"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[380px] rounded-[22px] p-5 ${sheetBgCls}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Lock className={`h-4.5 w-4.5 ${mutedTextCls}`} aria-hidden="true" />
+                  <h2 className="text-[16px] font-semibold">Email address</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEmailSheet(false)}
+                  aria-label="Close"
+                  className={`rounded-full p-1 cursor-pointer ${mutedTextCls}`}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className={`mt-3 rounded-xl border px-3.5 py-2.5 text-[14.5px] ${isDark ? 'border-white/[0.08] bg-white/[0.04] text-white' : 'border-black/[0.06] bg-[#F5F5F7] text-[#111113]'}`}>
+                {email || 'No email linked'}
+              </p>
+              <p className={`mt-2.5 text-[13px] leading-relaxed ${mutedTextCls}`}>
+                This email is linked to your Linkos sign-in and cannot be changed here. Need to update your password?
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={sendingReset || !email}
+                  onClick={() => void handleSendPasswordReset()}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0088FF] text-[14.5px] font-semibold text-white transition-colors hover:bg-[#0077E6] disabled:opacity-50 cursor-pointer"
+                >
+                  {sendingReset && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>Send password reset link</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowEmailSheet(false)}
+                  className={`h-10 w-full rounded-full text-[14px] font-medium transition-colors cursor-pointer ${pillBtnCls}`}
+                >
+                  Done
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

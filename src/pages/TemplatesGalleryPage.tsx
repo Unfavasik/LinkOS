@@ -275,15 +275,15 @@ export const TemplatesGalleryPage: React.FC = () => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search templates"
-                className="w-full h-11 pl-10 pr-9 rounded-xl border border-[#E5E5EA] bg-white text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
+                placeholder="Search templates..."
+                className="w-full h-11 pl-10 pr-9 rounded-full border border-[#E5E5EA] dark:border-white/[0.10] bg-white dark:bg-[#141416] text-[14px] text-[#1C1C1E] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] transition-colors"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1C1C1E]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8E93] hover:text-[#1C1C1E] dark:hover:text-white"
                 >
                   ×
                 </button>
@@ -293,7 +293,7 @@ export const TemplatesGalleryPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Filter templates by plan tier"
-              className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-white p-1 self-start sm:self-auto"
+              className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#E5E5EA] dark:border-white/[0.10] bg-white dark:bg-[#141416] p-1 self-start sm:self-auto"
             >
               {([
                 { value: 'all', label: 'All Plans' },
@@ -308,12 +308,12 @@ export const TemplatesGalleryPage: React.FC = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setTierFilter(item.value)}
-                    className={`h-8 px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    className={`h-8 px-3.5 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
                       active
                         ? item.value === 'pro'
                           ? 'bg-[#FF9500] text-white shadow-2xs'
-                          : 'bg-[#111827] text-white shadow-2xs'
-                        : 'text-[#6B7280] hover:text-[#111827] hover:bg-[#F2F2F7]'
+                          : 'bg-[#111827] dark:bg-white text-white dark:text-[#0A0A0A] shadow-2xs'
+                        : 'text-[#6B7280] dark:text-[#8E8E93] hover:text-[#111827] dark:hover:text-white hover:bg-[#F2F2F7] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     {item.value === 'pro' && <Crown className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -333,10 +333,10 @@ export const TemplatesGalleryPage: React.FC = () => {
                   type="button"
                   onClick={() => setCategory(match)}
                   aria-pressed={active}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[14px] font-medium border transition-colors ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13.5px] font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#007AFF] border-[#007AFF] text-white'
-                      : 'bg-white border-[#E5E5EA] text-[#1C1C1E] hover:border-[#C7C7CC]'
+                      ? 'bg-[#111827] dark:bg-white border-[#111827] dark:border-white text-white dark:text-[#0A0A0A]'
+                      : 'bg-white dark:bg-[#141416] border-[#E5E5EA] dark:border-white/[0.09] text-[#1C1C1E] dark:text-[#A1A1AA] hover:border-[#C7C7CC] dark:hover:border-white/[0.18] dark:hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -348,7 +348,7 @@ export const TemplatesGalleryPage: React.FC = () => {
               type="button"
               onClick={() => setShowAllCategories((v) => !v)}
               aria-expanded={showAllCategories}
-              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[14px] font-medium border border-[#E5E5EA] bg-white text-[#3C3C43] hover:border-[#C7C7CC] transition-colors"
+              className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-[13.5px] font-medium border border-[#E5E5EA] dark:border-white/[0.09] bg-white dark:bg-[#141416] text-[#3C3C43] dark:text-[#A1A1AA] hover:border-[#C7C7CC] dark:hover:border-white/[0.18] dark:hover:text-white transition-colors cursor-pointer"
             >
               {showAllCategories ? 'Less' : 'More'}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAllCategories ? 'rotate-180' : ''}`} />
@@ -563,26 +563,26 @@ const TemplateCard: React.FC<{
   const CategoryIcon = CATEGORY_ICONS[template.category] || LayoutGrid;
 
   return (
-    <div className="relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden transition-colors hover:border-[#C7C7CC]">
+    <div className="group relative rounded-2xl border border-[#E5E5EA] dark:border-white/[0.09] bg-white dark:bg-[#141416] overflow-hidden transition-[border-color,transform] duration-200 hover:border-[#C7C7CC] dark:hover:border-white/[0.18] hover:-translate-y-0.5">
       {isProTemplate(template) && <ProCornerRibbon />}
 
-      <div className="relative">
-        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] bg-[#F2F2F7] overflow-hidden">
+      <div className="relative p-2 pb-0">
+        <Link to={`/templates/detail/${template.id}`} className="block relative aspect-[16/10] rounded-xl bg-[#F2F2F7] dark:bg-[#1C1C1F] overflow-hidden">
           {cover ? (
             <img
               src={cover}
               alt={`${template.name} template`}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               loading="lazy"
             />
           ) : (
-            <div className="w-full h-full bg-[#F2F2F7] flex items-center justify-center">
-              <span className="text-2xl font-bold text-[#C7C7CC]">{template.name.charAt(0)}</span>
+            <div className="w-full h-full bg-[#F2F2F7] dark:bg-[#1C1C1F] flex items-center justify-center">
+              <span className="text-2xl font-bold text-[#C7C7CC] dark:text-[#52525B]">{template.name.charAt(0)}</span>
             </div>
           )}
           {(badge || inUse) && (
-            <div className="absolute top-3 left-3 right-24 z-10 pointer-events-none flex flex-wrap items-center gap-1.5">
+            <div className="absolute top-2.5 left-2.5 right-20 z-10 pointer-events-none flex flex-wrap items-center gap-1.5">
               {inUse && (
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#1C1C1E]/90 text-white text-[10px] font-bold shadow-xs">
                   In Use
@@ -597,7 +597,7 @@ const TemplateCard: React.FC<{
           onClick={onToggleSave}
           aria-label={liked ? 'Remove from favorites' : 'Save to favorites'}
           aria-pressed={liked}
-          className={`absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors shadow-xs ${
+          className={`absolute bottom-2.5 right-4 z-10 w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors shadow-xs cursor-pointer ${
             liked
               ? 'bg-white border-white text-[#FF3B30]'
               : 'bg-black/45 border-white/20 text-white/95 hover:bg-black/65'
@@ -606,17 +606,17 @@ const TemplateCard: React.FC<{
           <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-[#FF3B30]' : ''}`} />
         </button>
       </div>
-      <div className="p-4">
-        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280]">
+      <div className="p-3.5">
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] dark:text-[#8E8E93]">
           <CategoryIcon className="w-3.5 h-3.5" />
           {template.category}
         </p>
-        <h3 className="mt-1 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{template.name}</h3>
-        <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45] line-clamp-2 min-h-[2.4em]">{template.description}</p>
+        <h3 className="mt-1 text-[15px] font-semibold tracking-[-0.015em] text-[#1C1C1E] dark:text-white truncate">{template.name}</h3>
+        <p className="mt-1 text-[13px] text-[#6B7280] dark:text-[#8E8E93] leading-[1.45] line-clamp-2 min-h-[2.4em]">{template.description}</p>
         <div className="mt-3.5 grid grid-cols-2 gap-2">
           <Link
             to={`/templates/detail/${template.id}`}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[13px] font-medium transition-colors"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5EA] dark:border-white/[0.10] bg-[#F2F2F7] dark:bg-white/[0.06] hover:bg-[#E5E5EA]/70 dark:hover:bg-white/[0.12] text-[#1C1C1E] dark:text-white text-[13px] font-medium transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             Preview
@@ -624,9 +624,9 @@ const TemplateCard: React.FC<{
           <button
             type="button"
             onClick={onUse}
-            className={`inline-flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold transition-colors ${
+            className={`inline-flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
               inUse
-                ? 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] border border-[#D1D1D6]'
+                ? 'bg-[#F2F2F7] dark:bg-white/[0.06] hover:bg-[#E5E5EA] dark:hover:bg-white/[0.12] text-[#1C1C1E] dark:text-white border border-[#D1D1D6] dark:border-white/[0.12]'
                 : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
             }`}
           >

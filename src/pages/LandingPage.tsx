@@ -340,10 +340,10 @@ export const LandingPage: React.FC = () => {
                       transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
                       className="mt-7 max-w-xl"
                     >
-                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] bg-[#F7F7FA] focus-within:bg-white focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
+                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] dark:border-white/[0.12] bg-[#F7F7FA] dark:bg-[#18181B] focus-within:bg-white dark:focus-within:bg-[#18181B] focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
                         <BorderBeam duration={8} />
                         <label htmlFor="hero-handle" className="relative z-10 flex-1 min-w-0 overflow-hidden flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
-                          <span className="text-[13px] font-mono font-medium text-[#6B7280] select-none shrink-0 max-w-[60%] truncate">
+                          <span className="text-[13px] font-mono font-medium text-[#6B7280] dark:text-[#8E8E93] select-none shrink-0 max-w-[60%] truncate">
                             {getAppHost()}/
                           </span>
                           <input
@@ -355,7 +355,7 @@ export const LandingPage: React.FC = () => {
                             autoComplete="off"
                             spellCheck={false}
                             maxLength={30}
-                            className="flex-1 min-w-0 bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+                            className="flex-1 min-w-0 bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] dark:text-white placeholder:text-[#9CA3AF] dark:placeholder:text-[#71717A] focus:outline-none"
                           />
                         </label>
                         <motion.button
@@ -602,10 +602,10 @@ export const LandingPage: React.FC = () => {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setTemplateFilter(tab.value)}
-                            className={`px-3.5 py-1.5 text-[13px] rounded-[10px] whitespace-nowrap shrink-0 transition-[background-color,color,box-shadow] duration-150 ${
+                            className={`px-3.5 py-1.5 text-[13px] rounded-[10px] whitespace-nowrap shrink-0 transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
                               isActive
-                                ? 'ios-glass-thumb text-[#111827] font-semibold'
-                                : 'text-[#6B7280] hover:text-[#111827] font-medium'
+                                ? 'ios-glass-thumb text-[#111827] dark:text-white font-semibold'
+                                : 'text-[#6B7280] dark:text-[#8E8E93] hover:text-[#111827] dark:hover:text-white font-medium'
                             }`}
                           >
                             {tab.label}

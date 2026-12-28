@@ -122,6 +122,7 @@ export const DashboardLayout: React.FC = () => {
   const locationRef = useRef({ pathname: location.pathname, search: location.search });
   locationRef.current = { pathname: location.pathname, search: location.search };
   const isEditorRoute = location.pathname.startsWith('/dashboard/editor');
+  const isProfileRoute = location.pathname === '/dashboard/profile';
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [copied, setCopied] = useState(false);
@@ -580,9 +581,20 @@ export const DashboardLayout: React.FC = () => {
   }
 
   return (
-    <div className="ios-dashboard min-h-screen bg-[var(--ios-background)] text-[#1C1C1E] flex flex-col selection:bg-[#007AFF] selection:text-white">
+    <div
+      className={`ios-dashboard min-h-screen flex flex-col selection:bg-[#007AFF] selection:text-white ${
+        isProfileRoute && isDark
+          ? 'bg-[#0A0A0A] text-white'
+          : isProfileRoute && !isDark
+            ? 'bg-[#F2F2F7] text-[#111113]'
+            : 'bg-[var(--ios-background)] text-[#1C1C1E]'
+      }`}
+    >
       {/* 1. TOP HEADER — Unified Website & Workspace Utility Bar */}
-      <header hidden={isEditorRoute} className="ios-glass-nav sticky top-0 z-40">
+      <header
+        hidden={isEditorRoute}
+        className={`ios-glass-nav sticky top-0 z-40 ${isProfileRoute ? 'hidden lg:block' : ''}`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           {/* Left: Logo + Breadcrumb + Compact Public Site Links */}
           <div className="flex items-center gap-3 min-w-0">
@@ -790,7 +802,7 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Mobile Bottom Navigation Bar — Symmetric 5-Slot Apple iOS Floating Glass Dock */}
       <nav
-        hidden={isEditorRoute}
+        hidden={isEditorRoute || isProfileRoute}
         aria-label="Dashboard primary"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >

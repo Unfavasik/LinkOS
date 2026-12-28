@@ -98,7 +98,7 @@ export function Footer({ className = '' }: FooterProps) {
             <Link to="/" aria-label="Linkos Home" className="inline-block">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
-            <p className="text-[14px] leading-[1.55] text-[#6B7280] max-w-xs">
+            <p className="text-[14px] leading-[1.55] text-[#6B7280] dark:text-[#98989D] max-w-xs">
               Fast, mobile-first storefronts, live menus, WhatsApp ordering, and counter QR standees for local businesses.
             </p>
             {configuredSocialLinks.length > 0 && (
@@ -110,14 +110,14 @@ export function Footer({ className = '' }: FooterProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.title}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/75 border border-white/90 text-[#6B7280] hover:text-[#111827] hover:bg-white transition-colors duration-200"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/75 dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.1] text-[#6B7280] dark:text-[#98989D] hover:text-[#111827] dark:hover:text-white hover:bg-white dark:hover:bg-white/[0.12] transition-colors duration-200"
                   >
                     {social.icon && <social.icon className="size-4 shrink-0" />}
                   </a>
                 ))}
               </div>
             )}
-            <p className="text-[13px] text-[#6B7280] pt-2">
+            <p className="text-[13px] text-[#6B7280] dark:text-[#71717A] pt-2">
               © {new Date().getFullYear()} Linkos. All rights reserved.
             </p>
           </AnimatedContainer>
@@ -126,10 +126,10 @@ export function Footer({ className = '' }: FooterProps) {
             {footerLinks.map((section, index) => (
               <AnimatedContainer key={section.label} delay={0.08 + index * 0.08}>
                 <div>
-                  <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-[#111827]">
+                  <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-white">
                     {section.label}
                   </h3>
-                  <ul className="text-[#6B7280] mt-4 space-y-2.5 text-[14px]">
+                  <ul className="text-[#6B7280] dark:text-[#98989D] mt-4 space-y-2.5 text-[14px]">
                     {section.links.map((link) => (
                       <li key={link.title}>
                         {link.external ? (
@@ -137,7 +137,7 @@ export function Footer({ className = '' }: FooterProps) {
                             href={link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:text-[#111827] inline-flex items-center gap-2 transition-colors duration-200"
+                            className="hover:text-[#111827] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-200"
                           >
                             {link.icon && <link.icon className="size-4 shrink-0" />}
                             <span>{link.title}</span>
@@ -145,7 +145,7 @@ export function Footer({ className = '' }: FooterProps) {
                         ) : (
                           <Link
                             to={link.href}
-                            className="hover:text-[#111827] inline-flex items-center gap-2 transition-colors duration-200"
+                            className="hover:text-[#111827] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-200"
                           >
                             {link.icon && <link.icon className="size-4 shrink-0" />}
                             <span>{link.title}</span>

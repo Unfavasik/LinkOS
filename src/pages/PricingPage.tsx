@@ -309,14 +309,14 @@ export default function PricingPage() {
                         className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 ${
                           !yearly
                             ? 'text-white'
-                            : 'text-[#3C3C43] hover:text-[#111827]'
+                            : 'text-[#3C3C43] dark:text-[#A1A1AA] hover:text-[#111827] dark:hover:text-white'
                         }`}
                       >
                         <span>Monthly</span>
                         {maxMonthlyDiscount > 0 && (
                           <span
                             className={`text-[12px] font-semibold tabular-nums transition-colors duration-200 ${
-                              !yearly ? 'text-white/90' : 'text-[#15803D]'
+                              !yearly ? 'text-white/90' : 'text-[#15803D] dark:text-[#4ADE80]'
                             }`}
                           >
                             · -{maxMonthlyDiscount}%
@@ -333,14 +333,14 @@ export default function PricingPage() {
                         className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 ${
                           yearly
                             ? 'text-white'
-                            : 'text-[#3C3C43] hover:text-[#111827]'
+                            : 'text-[#3C3C43] dark:text-[#A1A1AA] hover:text-[#111827] dark:hover:text-white'
                         }`}
                       >
                         <span>Yearly</span>
                         {maxYearlyDiscount > 0 && (
                           <span
                             className={`text-[12px] font-semibold tabular-nums transition-colors duration-200 ${
-                              yearly ? 'text-white/90' : 'text-[#007AFF]'
+                              yearly ? 'text-white/90' : 'text-[#007AFF] dark:text-[#5AC8FA]'
                             }`}
                           >
                             · Save {maxYearlyDiscount}%
@@ -461,22 +461,22 @@ export default function PricingPage() {
                       size="feature"
                     />
                     <div className="min-w-0 pr-8">
-                      <h2 className={`${isPro ? 'text-[20px] font-bold text-[#0F172A]' : 'text-[18px] font-semibold text-[#1C1C1E]'} tracking-[-0.02em] leading-tight`}>
+                      <h2 className={`${isPro ? 'text-[20px] font-bold text-[#0F172A] dark:text-white' : 'text-[18px] font-semibold text-[#1C1C1E] dark:text-white'} tracking-[-0.02em] leading-tight`}>
                         {p.name}
                       </h2>
-                      <p className={`mt-0.5 text-[13px] leading-snug ${isPro ? 'text-[#475569]' : 'text-[#6B7280]'}`}>
+                      <p className={`mt-0.5 text-[13px] leading-snug ${isPro ? 'text-[#475569] dark:text-[#A1A1AA]' : 'text-[#6B7280] dark:text-[#8E8E93]'}`}>
                         {p.tagline}
                       </p>
                     </div>
                   </div>
 
-                  <div className={`mt-5 pb-4 border-b ${isPro ? 'border-[#007AFF]/15' : 'border-[#E5E5EA]/80'}`}>
-                    <p className="flex items-baseline gap-1 text-[#0F172A]">
-                      <IndianRupee className={`${isPro ? 'w-5 h-5' : 'w-4 h-4'} self-center text-[#0F172A]`} strokeWidth={2.4} aria-label="Rupees" />
-                      <span className={`${isPro ? 'text-[34px]' : 'text-[30px]'} font-bold tracking-[-0.03em] tabular-nums leading-none`}>
+                  <div className={`mt-5 pb-4 border-b ${isPro ? 'border-[#007AFF]/15 dark:border-[#0A84FF]/25' : 'border-[#E5E5EA]/80 dark:border-white/[0.09]'}`}>
+                    <p className="flex items-baseline gap-1 text-[#0F172A] dark:text-white">
+                      <IndianRupee className={`${isPro ? 'w-5 h-5' : 'w-4 h-4'} self-center text-[#0F172A] dark:text-white`} strokeWidth={2.4} aria-label="Rupees" />
+                      <span className={`${isPro ? 'text-[34px]' : 'text-[30px]'} font-bold tracking-[-0.03em] tabular-nums leading-none text-[#0F172A] dark:text-white`}>
                         {isFree ? displayedPrice.toLocaleString('en-IN') : <RollingPrice value={displayedPrice} />}
                       </span>
-                      <span className="ml-0.5 text-[13px] font-medium text-[#6B7280]">
+                      <span className="ml-0.5 text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">
                         {isFree ? '/ forever' : yearly ? '/ year' : '/ month'}
                       </span>
                     </p>
@@ -554,7 +554,7 @@ export default function PricingPage() {
                           className="ios-free-cta-btn group inline-flex w-full items-center justify-center gap-1.5 rounded-xl h-11 text-[14px] font-semibold transition-all"
                         >
                           <span>Get Started</span>
-                          <ArrowRight className="w-4 h-4 text-[#475569] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                          <ArrowRight className="w-4 h-4 text-[#475569] dark:text-[#E4E4E7] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                         </Link>
                       )
                     ) : (

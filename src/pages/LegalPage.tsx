@@ -698,28 +698,26 @@ export const LegalPage: React.FC = () => {
               <label htmlFor="legal-search" className="sr-only">
                 Search across all Linkos legal policies
               </label>
-              <div className="ios-glass-card !rounded-2xl p-1.5">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#007AFF]" />
-                  <input
-                    id="legal-search"
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search terms, privacy, refund, cookies..."
-                    className="w-full h-11 rounded-xl border border-transparent bg-white/80 pl-10 pr-9 text-[14px] text-[#111827] placeholder:text-[#8E8E93] focus:outline-none"
-                  />
-                  {isSearching && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear policy search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#8E8E93] hover:text-[#111827] transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#007AFF] z-10" />
+                <input
+                  id="legal-search"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search terms, privacy, refund, cookies..."
+                  className="w-full h-12 rounded-2xl border border-[#E5E5EA] dark:border-white/[0.10] bg-white dark:bg-[#141416] pl-11 pr-10 text-[14px] text-[#111827] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF] transition-colors"
+                />
+                {isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear policy search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#8E8E93] hover:text-[#111827] dark:hover:text-white transition-colors z-10 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#6B7280]">

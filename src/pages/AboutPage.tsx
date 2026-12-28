@@ -457,10 +457,10 @@ export default function AboutPage() {
                         referrerPolicy="no-referrer"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
-                      {/* Measured contrast scrim for WCAG AA legibility */}
+                      {/* Measured contrast scrim for WCAG AA legibility (immune to .ios-app gradient strip) */}
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25"
+                        className="ios-glass-photo-scrim absolute inset-0"
                       />
 
                       {/* Top metadata row */}
