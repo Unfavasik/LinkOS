@@ -14,6 +14,7 @@ export interface AuthNavButtonsProps {
   pausedWebsiteCount?: number;
   onShare?: () => void;
   onRequestLogout?: () => void;
+  onOpenAccountDrawer?: () => void;
 }
 
 /**
@@ -27,6 +28,7 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
   pausedWebsiteCount: pausedWebsiteCountProp,
   onShare,
   onRequestLogout,
+  onOpenAccountDrawer,
 }) => {
   const navigate = useNavigate();
   const user = useActiveUser();
@@ -88,17 +90,34 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
           </AnimatePresence>
         </button>
 
-        <AccountMenuPopover
-          role={role}
-          surface="public"
-          profile={profile}
-          fallbackEmail={user?.email}
-          fallbackUsername={user?.username}
-          pausedWebsiteCount={pausedWebsiteCount}
-          onShare={onShare}
-          onRequestLogout={onRequestLogout}
-          showLabel
-        />
+        {onOpenAccountDrawer ? (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.93 }}
+            onClick={onOpenAccountDrawer}
+            aria-label="Open account menu"
+            data-testid="public-avatar-trigger-desktop"
+            className="relative w-9 h-9 rounded-full overflow-visible border border-black/[0.08] dark:border-white/[0.18] bg-white/85 dark:bg-white/10 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] hover:ring-2 hover:ring-[#0A84FF]/35 transition-[box-shadow,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45"
+          >
+            <img
+              src={profile?.avatar_url?.trim() || '/images/default-avatar.png'}
+              alt={profile?.business_name?.trim() || profile?.username || user?.username || 'Account'}
+              className="w-full h-full rounded-full object-cover"
+            />
+          </motion.button>
+        ) : (
+          <AccountMenuPopover
+            role={role}
+            surface="public"
+            profile={profile}
+            fallbackEmail={user?.email}
+            fallbackUsername={user?.username}
+            pausedWebsiteCount={pausedWebsiteCount}
+            onShare={onShare}
+            onRequestLogout={onRequestLogout}
+            showLabel
+          />
+        )}
       </div>
     );
   }

@@ -25,7 +25,10 @@ export function isPlatformGlassRoute(pathname: string): boolean {
     '/admin',
   ];
 
-  if (pathname.startsWith('/templates/preview/')) {
+  if (
+    pathname.startsWith('/templates/preview/') ||
+    pathname === '/dashboard/settings'
+  ) {
     return false;
   }
 

@@ -18,6 +18,7 @@ import {
 import { LinkOsLogo } from './LinkOsLogo';
 import { AuthNavButtons } from './AuthNavButtons';
 import { MenuDrawer } from './MenuDrawer';
+import { AccountDrawer } from './AccountDrawer';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { ShareModal } from '../profile/ShareModal';
 import { ConfirmDialog } from '../ui/Modal';
@@ -64,6 +65,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
   const allResources = [...resourceGroups.learn, ...resourceGroups.support];
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -97,6 +99,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
   useEffect(() => {
     closeResources();
     setMenuOpen(false);
+    setAccountDrawerOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -140,9 +143,10 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
       <motion.button
         type="button"
         whileTap={{ scale: 0.9 }}
-        onClick={() => setMenuOpen(true)}
-        aria-label="Open account and navigation menu"
-        aria-expanded={menuOpen}
+        onClick={() => setAccountDrawerOpen(true)}
+        aria-label="Open account menu"
+        aria-expanded={accountDrawerOpen}
+        data-testid="public-avatar-trigger-mobile"
         className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 dark:border-white/20 bg-white/85 dark:bg-white/10 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         <img
@@ -170,6 +174,18 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
         onShare={handleShareRequest}
         onRequestLogout={handleLogoutRequest}
       />
+      {role !== 'guest' && (
+        <AccountDrawer
+          open={accountDrawerOpen}
+          onClose={() => setAccountDrawerOpen(false)}
+          role={role}
+          profile={profile}
+          fallbackEmail={activeUser?.email}
+          fallbackUsername={activeUser?.username}
+          pausedWebsiteCount={pausedWebsiteCount}
+          onRequestLogout={handleLogoutRequest}
+        />
+      )}
       <header
         className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-250 ease-out ${
           scrolled ? 'ios-glass-nav--scrolled' : ''
@@ -186,6 +202,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                 pausedWebsiteCount={pausedWebsiteCount}
                 onShare={handleShareRequest}
                 onRequestLogout={handleLogoutRequest}
+                onOpenAccountDrawer={() => setAccountDrawerOpen(true)}
               />
               {mobileMenuTrigger}
             </div>
@@ -405,6 +422,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
               pausedWebsiteCount={pausedWebsiteCount}
               onShare={handleShareRequest}
               onRequestLogout={handleLogoutRequest}
+              onOpenAccountDrawer={() => setAccountDrawerOpen(true)}
             />
             {mobileMenuTrigger}
           </div>

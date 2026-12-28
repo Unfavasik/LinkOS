@@ -32,8 +32,21 @@ export default defineConfig(({mode}) => {
   // Load the full env (including non-VITE_ server vars) for the dev middleware only.
   const env = loadEnv(mode, import.meta.dirname, '');
   assertNoClientLeakedSecrets(env);
+  const configuredAppHost = (env.VITE_APP_URL || env.VITE_APP_DOMAIN || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '');
   const allowedHosts =
-    env.VITE_ALLOW_ALL_HOSTS === 'true' ? (true as const) : ['localhost', '127.0.0.1'];
+    env.VITE_ALLOW_ALL_HOSTS === 'true'
+      ? (true as const)
+      : [
+          'localhost',
+          '127.0.0.1',
+          '.run.app',
+          '.pages.dev',
+          ...(configuredAppHost ? [configuredAppHost] : []),
+        ];
   const supabaseProxyTarget = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const localProxyConfig =
     env.VITE_LOCAL_SUPABASE_PROXY === 'true' && /^https?:\/\//i.test(supabaseProxyTarget)

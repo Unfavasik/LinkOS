@@ -26,8 +26,73 @@
   --ios-surface-subtle: #F7F7FA;
   --ios-divider: rgba(15, 23, 42, 0.08);
   --ios-radius-card: 18px;
-  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  --ios-font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
   --unslop-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 21st.dev UI tokens (from 21st_5c59fd34.md) */
+  --d21-ink: #17181c;
+  --d21-sub: #646b78;
+  --d21-faint: #9aa1ad;
+  --d21-line: #e5e8ed;
+  --d21-line-strong: #d8dde6;
+  --d21-bg: #ffffff;
+  --d21-soft: #f7f8fa;
+  --d21-blue: #0079ea;
+  --d21-blue-hover: #0066cc;
+  --d21-ring: #2b8cf2;
+  --d21-shadow: 0 0 0 1px rgba(16, 21, 36, 0.07), 0 8px 24px rgba(17, 27, 51, 0.09);
+  --d21-card-ring: 0 0 0 1px rgba(16, 21, 36, 0.065), 0 1px 2px rgba(17, 27, 51, 0.04);
+  --d21-font-display: "General Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --d21-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --d21-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.d21-display {
+  font-family: var(--d21-font-display);
+}
+
+.d21-settings-card {
+  box-shadow: 0 0 0 1px rgba(16, 21, 36, 0.07), 0 1px 2px rgba(17, 27, 51, 0.04);
+}
+
+html.dark .d21-settings-card {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+@keyframes d21Shimmer {
+  0% { transform: translateX(-120%) skewX(-16deg); }
+  100% { transform: translateX(220%) skewX(-16deg); }
+}
+
+.d21-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--d21-blue);
+  transition: background-color 180ms var(--d21-ease), transform 180ms var(--d21-spring), box-shadow 180ms var(--d21-ease);
+}
+
+.d21-btn-primary:hover {
+  background-color: var(--d21-blue-hover);
+}
+
+.d21-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-16deg);
+  pointer-events: none;
+}
+
+.d21-btn-primary:hover::after {
+  animation: d21Shimmer 0.72s var(--d21-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d21-btn-primary:hover::after {
+    animation: none;
+  }
 }
 
 html.dark {
