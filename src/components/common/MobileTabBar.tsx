@@ -81,7 +81,9 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
-                  isActive ? 'text-[#007AFF]' : 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                  isActive
+                    ? 'text-[#007AFF] dark:text-[#5AC8FA]'
+                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
                 }`}
               >
                 {isActive && (
@@ -89,7 +91,7 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                     layoutId="mobile-dock-active-pill"
                     transition={SPRING_DOCK}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] border border-[#007AFF]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                    className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
                   />
                 )}
                 <motion.span

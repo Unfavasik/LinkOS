@@ -38,10 +38,12 @@ import {
   Globe,
   RefreshCw,
   AlertCircle,
+  Volume2,
 } from 'lucide-react';
 import useSWR, { useSWRConfig } from 'swr';
 import { Profile, Product, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { playPublishSuccessSound } from '../../lib/successSound';
 import { getAppHost, displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import {
   createWebsiteFromContent,
@@ -572,6 +574,29 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     }
   }, [publishedProfile, liveUrl]);
 
+  const soundPlayedRef = useRef(false);
+
+  useEffect(() => {
+    if (!publishedProfile) {
+      soundPlayedRef.current = false;
+      return;
+    }
+    if (!soundPlayedRef.current) {
+      soundPlayedRef.current = true;
+      playPublishSuccessSound();
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [publishedProfile, onClose]);
+
   const canProceed = () => {
     switch (step) {
       case 0:
@@ -914,6 +939,16 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleWhatsAppShare = () => {
+    const business = publishedProfile?.business_name || businessName.trim() || 'my website';
+    const text = `Check out ${business} on LinkOS: ${liveUrl}`;
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  };
+
   const handleDownloadQr = () => {
     if (!qrDataUrl) return;
     const a = document.createElement('a');
@@ -959,123 +994,200 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
   const progressPct = Math.round(((step + 1) / STEPS.length) * 100);
   const activeStepMeta = STEPS[step];
 
-  /* Success screen — checked BEFORE existingTemplateSite/atWebsiteLimit so mutating my-websites never overrides the live confirmation */
+  /* Full-Page Live Celebration Screen — checked BEFORE existingTemplateSite/atWebsiteLimit so mutating my-websites never overrides the live confirmation */
   if (publishedProfile) {
     const liveHref =
       websiteMode && createdSite ? `/${createdSite.slug}` : `/${publishedProfile.username}`;
-    const accentColor = template.accent_color || '#007AFF';
+    const confettiPieces = [
+      { tx: '-88px', ty: '-74px', rot: '-140deg', color: '#34C759', delay: '0.06s', size: 'w-2.5 h-2.5 rounded-full' },
+      { tx: '86px', ty: '-68px', rot: '160deg', color: '#007AFF', delay: '0.08s', size: 'w-2.5 h-2.5 rounded-sm' },
+      { tx: '-64px', ty: '-104px', rot: '-210deg', color: '#FF9500', delay: '0.1s', size: 'w-2 h-2 rounded-full' },
+      { tx: '62px', ty: '-102px', rot: '190deg', color: '#AF52DE', delay: '0.12s', size: 'w-2 h-2 rounded-sm' },
+      { tx: '-112px', ty: '-18px', rot: '120deg', color: '#30B0C7', delay: '0.14s', size: 'w-2 h-2 rounded-full' },
+      { tx: '110px', ty: '-16px', rot: '-120deg', color: '#FF3B30', delay: '0.15s', size: 'w-2 h-2 rounded-sm' },
+      { tx: '-34px', ty: '-116px', rot: '220deg', color: '#34C759', delay: '0.11s', size: 'w-2 h-3 rounded-sm' },
+      { tx: '34px', ty: '-114px', rot: '-200deg', color: '#007AFF', delay: '0.09s', size: 'w-2 h-3 rounded-sm' },
+    ];
+
     return createPortal(
-      <div className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-5">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="wizard-live-title"
+        className="ios-modal-solid fixed inset-0 z-[130] overflow-y-auto bg-[#F2F2F7] dark:bg-[#0B0B0F] text-[#1C1C1E] dark:text-[#F5F5F7]"
+      >
+        {/* Subtle radial celebration ambiance */}
         <div
-          role="dialog"
-          aria-modal="true"
-          className="ios-modal-solid ios-confirm-sheet relative overflow-hidden bg-white rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_-12px_rgba(0,0,0,0.35)] border border-[#E5E5EA] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 overflow-hidden"
         >
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-20"
-            style={{
-              background: `radial-gradient(circle at 50% 0%, ${accentColor}, transparent 72%)`,
-            }}
+            className="absolute -top-32 left-1/2 -translate-x-1/2 w-[560px] h-[360px] rounded-full opacity-45 dark:opacity-25 blur-3xl"
+            style={{ background: 'radial-gradient(circle, rgba(52,199,89,0.28) 0%, rgba(0,122,255,0.16) 50%, transparent 75%)' }}
           />
-          <div className="w-10 h-1 rounded-full bg-[#D1D1D6] mx-auto mb-4 sm:hidden relative" />
-          <div className="relative mx-auto w-16 h-16 flex items-center justify-center">
-            <span
-              aria-hidden="true"
-              className="ios-confirm-ring absolute inset-0 rounded-full border-2"
-              style={{ borderColor: accentColor }}
-            />
-            <div
-              className="ios-confirm-badge w-14 h-14 rounded-full flex items-center justify-center shadow-sm border"
-              style={{
-                backgroundColor: `${accentColor}18`,
-                borderColor: `${accentColor}40`,
-              }}
-            >
-              <Check className="w-7 h-7" style={{ color: accentColor }} strokeWidth={2.75} />
+        </div>
+
+        <div className="relative z-10 min-h-dvh w-full max-w-xl mx-auto flex flex-col px-5 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between py-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] px-3 py-1.5 text-[12.5px] font-semibold text-[#15803D] dark:text-[#4CD964]">
+              <span className="w-2 h-2 rounded-full bg-[#34C759]" aria-hidden="true" />
+              Live on LinkOS
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => playPublishSuccessSound()}
+                aria-label="Replay success sound"
+                title="Replay sound"
+                className="w-10 h-10 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#007AFF] hover:bg-[#F8F9FB] dark:hover:bg-[#2C2C2E] flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="w-10 h-10 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#6B7280] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          <div
-            className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
-            style={{
-              backgroundColor: `${accentColor}12`,
-              borderColor: `${accentColor}30`,
-              color: accentColor,
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full animate-pulse"
-              style={{ backgroundColor: accentColor }}
-            />
-            Live on LinkOS
-          </div>
-
-          <h2 className="mt-2.5 text-[20px] font-bold tracking-[-0.02em] text-[#1C1C1E]">
-            Your website is live
-          </h2>
-          <p className="mt-1 text-[13px] text-[#6B7280]">
-            {template.name} applied to{' '}
-            <span className="font-semibold text-[#1C1C1E]">{publishedProfile.business_name}</span>.
-          </p>
-
-          <div className="mt-5 p-2.5 pl-3.5 rounded-2xl bg-[#F2F2F7] border border-[#E5E5EA] flex items-center justify-between gap-2">
-            <span className="text-[12px] font-mono text-[#1C1C1E] truncate">{liveUrl}</span>
-            <button
-              type="button"
-              onClick={handleCopyUrl}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white border border-[#E5E5EA] text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F8F9FB] shadow-2xs transition-colors"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-
-          <div className="mt-4 p-4 rounded-2xl border border-[#E5E5EA] bg-[#F8F9FB] flex flex-col items-center">
-            {qrDataUrl?.trim() ? (
-              <img src={qrDataUrl.trim()} alt={`QR code for ${publishedProfile.business_name}`} className="qr-light-surface w-36 h-36 object-contain rounded-xl bg-white p-2 border border-[#E5E5EA]" />
-            ) : (
-              <div className="w-36 h-36 bg-[#E5E5EA] animate-pulse rounded-xl flex items-center justify-center">
-                <QrIcon className="w-8 h-8 text-[#8E8E93]" />
+          {/* Main Centered Celebration Content */}
+          <div className="ios-confirm-sheet flex-1 flex flex-col justify-center py-6 sm:py-10">
+            {/* Hero Checkmark + Confetti Sparkles */}
+            <div className="text-center">
+              <div className="relative mx-auto w-24 h-24 flex items-center justify-center">
+                {confettiPieces.map((piece, idx) => (
+                  <span
+                    key={idx}
+                    aria-hidden="true"
+                    className={`lk-confetti-piece ${piece.size}`}
+                    style={
+                      {
+                        backgroundColor: piece.color,
+                        '--tx': piece.tx,
+                        '--ty': piece.ty,
+                        '--rot': piece.rot,
+                        '--delay': piece.delay,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+                <span
+                  aria-hidden="true"
+                  className="ios-confirm-ring absolute inset-0 rounded-full border-2 border-[#34C759]/55"
+                />
+                <span
+                  aria-hidden="true"
+                  className="ios-confirm-ring absolute inset-2 rounded-full border border-[#34C759]/35"
+                />
+                <div className="ios-confirm-badge w-[72px] h-[72px] rounded-full bg-[#34C759] flex items-center justify-center shadow-[0_14px_34px_-8px_rgba(52,199,89,0.55)]">
+                  <Check className="w-9 h-9 text-white" strokeWidth={2.8} aria-hidden="true" />
+                </div>
               </div>
-            )}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] mt-2.5">
-              Scan to open your page
-            </p>
-            <button
-              type="button"
-              onClick={handleDownloadQr}
-              disabled={!qrDataUrl}
-              className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#1C1C1E] hover:bg-black disabled:opacity-50 text-white text-[13px] font-semibold transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              Download QR Code
-            </button>
+
+              <h2
+                id="wizard-live-title"
+                className="mt-6 text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] text-[#1C1C1E] dark:text-white leading-tight"
+              >
+                Your website is live
+              </h2>
+              <p className="mt-2 text-[14.5px] sm:text-[15.5px] leading-[1.45] text-[#6B7280] dark:text-[#98989D] max-w-md mx-auto">
+                <span className="font-semibold text-[#1C1C1E] dark:text-white">{publishedProfile.business_name}</span>
+                {' '}is now live using <span className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA]">{template.name}</span>.
+              </p>
+            </div>
+
+            {/* Live URL Card */}
+            <div className="mt-7 p-2.5 pl-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] flex items-center justify-between gap-2.5 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
+              <span className="text-[13px] sm:text-[14px] font-mono text-[#1C1C1E] dark:text-[#F5F5F7] truncate select-all">
+                {liveUrl}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyUrl}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#007AFF]/10 dark:bg-[#007AFF]/20 hover:bg-[#007AFF]/18 text-[13px] font-semibold text-[#007AFF] dark:text-[#5AC8FA] transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                {copied ? (
+                  <Check className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-4 h-4 text-[#007AFF] dark:text-[#5AC8FA]" aria-hidden="true" />
+                )}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+
+            {/* QR & Share Card */}
+            <div className="mt-3.5 p-4 sm:p-5 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
+              <div className="qr-light-surface shrink-0 w-32 h-32 sm:w-28 sm:h-28 rounded-2xl bg-white p-2 border border-[#E5E5EA] flex items-center justify-center">
+                {qrDataUrl?.trim() ? (
+                  <img
+                    src={qrDataUrl.trim()}
+                    alt={`QR code for ${publishedProfile.business_name}`}
+                    className="w-full h-full object-contain rounded-lg"
+                  />
+                ) : (
+                  <QrIcon className="w-8 h-8 text-[#8E8E93]" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[16px] font-semibold text-[#1C1C1E] dark:text-white tracking-[-0.01em]">
+                  Share &amp; QR Code
+                </h3>
+                <p className="mt-1 text-[13px] leading-[1.4] text-[#6B7280] dark:text-[#98989D]">
+                  Scan with any phone camera or share directly with your customers.
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadQr}
+                    disabled={!qrDataUrl}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] disabled:opacity-50 text-[13px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                  >
+                    <Download className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                    <span>Download QR</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppShare}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34C759]/40"
+                  >
+                    <MessageCircle className="w-4 h-4 text-white" aria-hidden="true" />
+                    <span>WhatsApp</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              style={{ backgroundColor: accentColor }}
-              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl hover:opacity-90 text-white text-[14px] font-semibold transition-opacity shadow-sm"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Dashboard
-            </button>
-            <a
-              href={liveHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-[#D1D1D6] bg-white hover:bg-[#F2F2F7] text-[14px] font-semibold text-[#1C1C1E] transition-colors"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Live Page
-            </a>
+          {/* Bottom Actions */}
+          <div className="pt-3 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="inline-flex items-center justify-center gap-2 h-12 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                <LayoutDashboard className="w-4 h-4 text-white" aria-hidden="true" />
+                <span>Go to Dashboard</span>
+              </button>
+              <a
+                href={liveHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 h-12 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] hover:bg-[#F8F9FB] dark:hover:bg-[#2C2C2E] text-[15px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              >
+                <ExternalLink className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                <span>Open Live Page</span>
+              </a>
+            </div>
+            <p className="text-center text-[12px] leading-[1.35] text-[#8E8E93] dark:text-[#636366]">
+              Edit content, products, branding, and QR codes anytime from your dashboard.
+            </p>
           </div>
-          <p className="mt-3 text-[11px] text-[#8E8E93]">
-            Edit content, products, branding, and QR codes anytime from your dashboard.
-          </p>
         </div>
       </div>,
       document.body

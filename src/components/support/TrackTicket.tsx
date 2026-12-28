@@ -16,28 +16,61 @@ import {
   Tag,
   Ticket,
   UserRound,
-  X,
 } from 'lucide-react';
 import { isTicketLocked, replyToTicket, type SupportTicket, type TicketAttachment, type TicketStatus } from '../../lib/supportTickets';
 import { StorageService } from '../../lib/storage';
 import { SupportSidebar } from './SupportSidebar';
-import { AttachmentModal, formatSize } from './AttachmentModal';
+import { AttachmentModal } from './AttachmentModal';
 import { ReplyAttachments, splitMessageAttachments, type RenderAttachment } from './ReplyAttachments';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
+import UploadThumb from '../UploadThumb';
 
 /** Images up to this size are inlined as data URLs so they render as previews. */
 const INLINE_IMAGE_LIMIT = 2 * 1024 * 1024;
 
-const fileToAttachment = (f: File): Promise<TicketAttachment> =>
-  new Promise((resolve) => {
+interface AttachmentEntry {
+  id: string;
+  file: File;
+  progress: number;
+  error: boolean;
+  payload: TicketAttachment | null;
+}
+
+const makeAttachmentId = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+
+const fileToAttachment = (
+  f: File,
+  onProgress?: (p: number) => void,
+): Promise<TicketAttachment> =>
+  new Promise((resolve, reject) => {
     const base = { name: f.name, size: f.size, type: f.type };
     if (!f.type.startsWith('image/') || f.size > INLINE_IMAGE_LIMIT) {
-      resolve(base);
+      // Non-images or >2MB metadata attachments still read progress smoothly.
+      const reader = new FileReader();
+      reader.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          onProgress?.(Math.min(0.95, ev.loaded / ev.total));
+        }
+      };
+      reader.onload = () => {
+        onProgress?.(1);
+        resolve(base);
+      };
+      reader.onerror = () => reject(new Error(`Could not read "${f.name}".`));
+      reader.readAsArrayBuffer(f);
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => resolve({ ...base, dataUrl: String(reader.result) });
-    reader.onerror = () => resolve(base);
+    reader.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onProgress?.(Math.min(0.95, ev.loaded / ev.total));
+      }
+    };
+    reader.onload = () => {
+      onProgress?.(1);
+      resolve({ ...base, dataUrl: String(reader.result) });
+    };
+    reader.onerror = () => reject(new Error(`Could not read "${f.name}".`));
     reader.readAsDataURL(f);
   });
 
@@ -117,9 +150,71 @@ export const TrackTicket: React.FC<{
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachments, setAttachments] = useState<AttachmentEntry[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
   const attachUp = useUploadProgress();
+
+  const processAttachmentEntry = React.useCallback((id: string, file: File) => {
+    setAttachments((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, progress: 0.08, error: false, payload: null } : item,
+      ),
+    );
+    fileToAttachment(file, (p) => {
+      setAttachments((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, progress: Math.max(item.progress, p) } : item,
+        ),
+      );
+    })
+      .then((payload) => {
+        setAttachments((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, progress: 1, error: false, payload } : item,
+          ),
+        );
+      })
+      .catch(() => {
+        setAttachments((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, error: true, payload: null } : item,
+          ),
+        );
+      });
+  }, []);
+
+  const syncAttachmentsFromModal = React.useCallback(
+    (nextFiles: File[]) => {
+      const toProcess: Array<{ id: string; file: File }> = [];
+      setAttachments((prev) => {
+        const existing = new Map(prev.map((item) => [item.id, item]));
+        const next: AttachmentEntry[] = [];
+        for (const f of nextFiles) {
+          const id = makeAttachmentId(f);
+          const found = existing.get(id);
+          if (found) {
+            next.push(found);
+          } else {
+            next.push({ id, file: f, progress: 0, error: false, payload: null });
+            toProcess.push({ id, file: f });
+          }
+        }
+        return next;
+      });
+      // Kick off real progress read after entry mounts so the pop-out + cream veil animate smoothly.
+      if (toProcess.length > 0) {
+        window.requestAnimationFrame(() => {
+          for (const entry of toProcess) {
+            processAttachmentEntry(entry.id, entry.file);
+          }
+        });
+      }
+    },
+    [processAttachmentEntry],
+  );
+
+  const hasUploadingAttachments = attachments.some((a) => !a.error && a.progress < 1);
+  const hasFailedAttachments = attachments.some((a) => a.error);
 
   // Keep in sync when a freshly submitted ticket arrives from the page.
   React.useEffect(() => {
@@ -196,7 +291,15 @@ export const TrackTicket: React.FC<{
 
   const sendReply = async () => {
     const text = reply.trim();
-    if (locked || (!text && attachments.length === 0) || sending) return;
+    if (
+      locked ||
+      (!text && attachments.length === 0) ||
+      sending ||
+      hasUploadingAttachments ||
+      hasFailedAttachments
+    ) {
+      return;
+    }
     setSending(true);
     setReplyError(null);
     try {
@@ -204,17 +307,18 @@ export const TrackTicket: React.FC<{
       const payload =
         attachments.length > 0
           ? await attachUp.run(
-              `Uploading ${attachments.length} attachment${attachments.length === 1 ? '' : 's'}…`,
+              `Preparing ${attachments.length} attachment${attachments.length === 1 ? '' : 's'}…`,
               async (report) => {
                 const out: TicketAttachment[] = [];
                 for (let i = 0; i < attachments.length; i++) {
-                  const att = await fileToAttachment(attachments[i]);
+                  const entry = attachments[i];
+                  const att = entry.payload ?? (await fileToAttachment(entry.file));
                   out.push(att);
                   report(Math.round(((i + 1) / attachments.length) * 90));
                 }
                 return out;
               },
-              attachments.length === 1 ? attachments[0].name : `${attachments.length} files`,
+              attachments.length === 1 ? attachments[0].file.name : `${attachments.length} files`,
             )
           : [];
       const updated = await replyToTicket(t.ticket_id, {
@@ -412,26 +516,20 @@ export const TrackTicket: React.FC<{
                   </p>
                 )}
                 {attachments.length > 0 && (
-                  <ul className="mb-3 flex flex-wrap gap-2" aria-label="Attached files">
-                    {attachments.map((a, i) => (
-                      <li
-                        key={`${a.name}:${a.size}:${i}`}
-                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 pl-2.5 pr-1.5 py-1.5"
-                      >
-                        <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                        <span className="max-w-[180px] truncate text-[12px] font-semibold text-slate-700">{a.name}</span>
-                        <span className="text-[11px] text-slate-400 shrink-0">{formatSize(a.size)}</span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${a.name}`}
-                          onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors shrink-0"
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      </li>
+                  <div className="mb-3 flex flex-wrap gap-2.5" aria-label="Attached files">
+                    {attachments.map((a) => (
+                      <UploadThumb
+                        key={a.id}
+                        file={a.file}
+                        progress={a.progress}
+                        error={a.error}
+                        onRetry={() => processAttachmentEntry(a.id, a.file)}
+                        onRemove={() =>
+                          setAttachments((prev) => prev.filter((item) => item.id !== a.id))
+                        }
+                      />
                     ))}
-                  </ul>
+                  </div>
                 )}
                 <div className="flex items-center gap-2.5">
                   <button
@@ -460,7 +558,12 @@ export const TrackTicket: React.FC<{
                   <button
                     type="button"
                     onClick={sendReply}
-                    disabled={sending || (reply.trim() === '' && attachments.length === 0)}
+                    disabled={
+                      sending ||
+                      hasUploadingAttachments ||
+                      hasFailedAttachments ||
+                      (reply.trim() === '' && attachments.length === 0)
+                    }
                     className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 transition inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white disabled:opacity-60 shrink-0"
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
@@ -625,8 +728,8 @@ export const TrackTicket: React.FC<{
 
       <AttachmentModal
         open={attachOpen}
-        initialFiles={attachments}
-        onDone={setAttachments}
+        initialFiles={attachments.map((a) => a.file)}
+        onDone={syncAttachmentsFromModal}
         onClose={() => setAttachOpen(false)}
       />
     </div>

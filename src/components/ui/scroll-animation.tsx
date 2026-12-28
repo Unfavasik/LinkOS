@@ -11,27 +11,28 @@ import React, { forwardRef } from 'react';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
+const SMOOTH_IOS_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 const generateVariants = (
   direction: Direction,
-  distance = 100
+  distance = 24
 ): { hidden: TargetAndTransition; visible: TargetAndTransition } => {
   const isHorizontal = direction === 'left' || direction === 'right';
-  const value = direction === 'right' || direction === 'down' ? distance : -distance;
+  const safeDistance = Math.min(distance, 32);
+  const value = direction === 'right' || direction === 'down' ? safeDistance : -safeDistance;
 
   return {
     hidden: isHorizontal
-      ? { filter: 'blur(10px)', opacity: 0, x: value }
-      : { filter: 'blur(10px)', opacity: 0, y: value },
+      ? { opacity: 0, x: value }
+      : { opacity: 0, y: value },
     visible: {
-      filter: 'blur(0px)',
       opacity: 1,
       ...(isHorizontal ? { x: 0 } : { y: 0 }),
       transition: {
-        duration: 0.5,
-        ease: 'easeOut',
+        duration: 0.36,
+        ease: SMOOTH_IOS_EASE,
       },
       transitionEnd: {
-        filter: 'none',
         transform: 'none',
       },
     },

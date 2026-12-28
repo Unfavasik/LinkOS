@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Bell, Moon, Plus, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
 import { useAppTheme } from '../../lib/appTheme';
@@ -44,7 +45,7 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
           <>
             <Link
               to="/dashboard/websites/new"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.97] text-white text-[13px] font-semibold transition-[background-color,transform] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               <span>New Site</span>
@@ -54,11 +55,11 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
               type="button"
               aria-label="Notifications"
               onClick={() => navigate('/dashboard/notifications')}
-              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
               {notifUnread > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-[#1C1C1E]">
                   {notifUnread > 9 ? '9+' : notifUnread}
                 </span>
               )}
@@ -68,12 +69,23 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
 
         <button
           type="button"
-          onClick={toggleTheme}
+          onClick={(e) => toggleTheme(e)}
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+          className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 overflow-hidden"
         >
-          {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={isDark ? 'sun' : 'moon'}
+              initial={{ rotate: -45, scale: 0.65, opacity: 0 }}
+              animate={{ rotate: 0, scale: 1, opacity: 1 }}
+              exit={{ rotate: 45, scale: 0.65, opacity: 0 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="inline-flex"
+            >
+              {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
+            </motion.span>
+          </AnimatePresence>
         </button>
 
         <AccountMenuPopover
@@ -93,6 +105,27 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
 
   return (
     <div className="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={(e) => toggleTheme(e)}
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        data-testid="theme-toggle-btn"
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={isDark ? 'sun' : 'moon'}
+            initial={{ rotate: -45, scale: 0.65, opacity: 0 }}
+            animate={{ rotate: 0, scale: 1, opacity: 1 }}
+            exit={{ rotate: 45, scale: 0.65, opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex"
+          >
+            {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
+          </motion.span>
+        </AnimatePresence>
+      </button>
       <Link
         to="/login"
         className="ios-glass-pill inline-flex !h-9 sm:!h-10 items-center !rounded-xl px-3 sm:px-4 text-[13px] sm:text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"

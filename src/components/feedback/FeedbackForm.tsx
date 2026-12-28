@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ImagePlus, Paperclip, Send, X } from 'lucide-react';
+import { Check, ChevronDown, ImagePlus, Send } from 'lucide-react';
 import { submitFeedback, type FeedbackType } from '../../lib/feedback';
 import { isValidEmailAddress } from '../../lib/emailValidation';
 import { StorageService } from '../../lib/storage';
 import { isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
+import UploadThumb from '../UploadThumb';
 
 const TYPES: { value: FeedbackType; label: string }[] = [
   { value: 'feature_request', label: 'Feature Request' },
@@ -25,13 +26,39 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [screenshot, setScreenshot] = useState('');
   const [screenshotUrl, setScreenshotUrl] = useState('');
   const [screenshotError, setScreenshotError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadFailed, setUploadFailed] = useState(false);
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const screenshotUp = useUploadProgress();
+
+  const uploadScreenshotFile = async (file: File) => {
+    setScreenshotFile(file);
+    setScreenshotUrl('');
+    setScreenshotError('');
+    setUploadFailed(false);
+    setUploadProgress(0.05);
+    try {
+      const uploadedUrl = await screenshotUp.runFile(file, 'Uploading screenshot…', (report) =>
+        StorageService.uploadImage(file, 'products', (pct) => {
+          setUploadProgress((prev) => Math.max(prev, Math.min(0.99, pct / 100)));
+          report(pct);
+        }),
+      );
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'screenshot';
+      setScreenshot(`${baseName}.webp`);
+      setScreenshotUrl(uploadedUrl);
+      setUploadProgress(1);
+    } catch (err: any) {
+      setUploadFailed(true);
+      setScreenshotError(err?.message || 'Could not process this screenshot. Please try another image.');
+    }
+  };
 
   const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -46,20 +73,11 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
       e.target.value = '';
       return;
     }
-    setScreenshotError('');
-    try {
-      const uploadedUrl = await screenshotUp.runFile(file, 'Uploading screenshot…', (report) =>
-        StorageService.uploadImage(file, 'products', report),
-      );
-      const baseName = file.name.replace(/\.[^.]+$/, '') || 'screenshot';
-      setScreenshot(`${baseName}.webp`);
-      setScreenshotUrl(uploadedUrl);
-    } catch (err: any) {
-      setScreenshotError(err?.message || 'Could not process this screenshot. Please try another image.');
-    } finally {
-      e.target.value = '';
-    }
+    e.target.value = '';
+    await uploadScreenshotFile(file);
   };
+
+  const isUploadingScreenshot = Boolean(screenshotFile) && !uploadFailed && uploadProgress < 1;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,23 +207,32 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
                 {screenshotError}
               </p>
             )}
-            {screenshot && !screenshotUp.active && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-600">
-                <span className="flex items-center gap-1.5 min-w-0">
-                  <Paperclip className="w-3 h-3 shrink-0 text-blue-500" aria-hidden="true" />
-                  <span className="truncate">{screenshot}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
+            {screenshotFile && (
+              <div className="mt-2.5 flex items-center gap-3">
+                <UploadThumb
+                  file={screenshotFile}
+                  progress={uploadProgress}
+                  error={uploadFailed}
+                  onRetry={() => void uploadScreenshotFile(screenshotFile)}
+                  onRemove={() => {
+                    setScreenshotFile(null);
                     setScreenshot('');
                     setScreenshotUrl('');
+                    setUploadProgress(0);
+                    setUploadFailed(false);
+                    setScreenshotError('');
                   }}
-                  aria-label="Remove screenshot"
-                  className="text-slate-400 hover:text-slate-600 shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                />
+                <span className="min-w-0 flex-1 text-[11.5px] text-slate-500">
+                  <span className="block font-semibold text-slate-700 truncate">{screenshot || screenshotFile.name}</span>
+                  <span className="block">
+                    {uploadFailed
+                      ? 'Failed — tap Retry'
+                      : isUploadingScreenshot
+                      ? `Uploading ${Math.round(uploadProgress * 100)}%…`
+                      : 'Ready to submit'}
+                  </span>
+                </span>
               </div>
             )}
           </div>
@@ -280,8 +307,8 @@ export const FeedbackForm: React.FC<{ onSuccess: (ticketId: string) => void }> =
 
         <button
           type="submit"
-          disabled={submitting || !consent}
-          aria-disabled={submitting || !consent}
+          disabled={submitting || !consent || isUploadingScreenshot}
+          aria-disabled={submitting || !consent || isUploadingScreenshot}
           className="w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] transition flex items-center justify-center gap-2 text-[14px] font-bold text-white cursor-pointer disabled:opacity-45 disabled:hover:bg-[#007AFF] disabled:active:scale-100 disabled:cursor-not-allowed"
         >
           <Send className="w-4 h-4" aria-hidden="true" />

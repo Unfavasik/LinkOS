@@ -304,9 +304,9 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
 };
 
 const RouteFallback: React.FC = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[#F2F2F7]">
+  <div className="min-h-screen flex items-center justify-center bg-[#F2F2F7] dark:bg-[#0B0B0F]">
     <div
-      className="w-7 h-7 rounded-full border-2 border-[#D1D1D6] border-t-[#007AFF] animate-spin"
+      className="w-7 h-7 rounded-full border-2 border-[#D1D1D6] dark:border-white/20 border-t-[#007AFF] animate-spin"
       aria-label="Loading page"
     />
   </div>

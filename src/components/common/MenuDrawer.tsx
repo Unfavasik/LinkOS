@@ -47,12 +47,16 @@ import {
   Inbox,
   GraduationCap,
   Trash2,
+  Moon,
+  Sun,
+  ExternalLink,
 } from 'lucide-react';
 import { LinkOsLogo } from './LinkOsLogo';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService, useActiveUser } from '../../lib/storage';
 import { getCachedAdmin, useIsAdmin } from '../../lib/adminAuth';
 import { getEffectiveRole, useSupportModeActive } from '../../lib/supportMode';
+import { useAppTheme } from '../../lib/appTheme';
 import { useNavProfile } from '../../hooks/useNavProfile';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import {
@@ -73,11 +77,14 @@ import {
   type PlanTier,
 } from '../../lib/planLimits';
 
-const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const DRAWER_SPRING = { type: 'spring' as const, stiffness: 380, damping: 36, mass: 0.85 };
+const ICON_POP_SPRING = { type: 'spring' as const, stiffness: 460, damping: 28 };
 
 export interface MenuDrawerProps {
   open: boolean;
   onClose: () => void;
+  /** @deprecated Public and workspace sections are now unified in one menu. Kept for backwards compatibility. */
   initialTab?: 'public' | 'workspace';
   pausedWebsiteCount?: number;
   onShare?: () => void;
@@ -97,11 +104,11 @@ interface MenuItem {
 }
 
 const BADGE_STYLES = {
-  red: 'bg-[#FF3B30]/12 text-[#C8231B] border-[#FF3B30]/20',
-  amber: 'bg-[#FF9500]/14 text-[#B45309] border-[#FF9500]/25',
-  green: 'bg-[#34C759]/14 text-[#15803D] border-[#34C759]/25',
-  blue: 'bg-[#007AFF]/12 text-[#007AFF] border-[#007AFF]/20',
-  neutral: 'bg-black/[0.05] text-[#6B7280] border-black/[0.08]',
+  red: 'bg-[#FF3B30]/12 text-[#C8231B] dark:text-[#FF6961] border-[#FF3B30]/20 dark:border-[#FF3B30]/30',
+  amber: 'bg-[#FF9500]/14 text-[#B45309] dark:text-[#FFB845] border-[#FF9500]/25 dark:border-[#FF9500]/30',
+  green: 'bg-[#34C759]/14 text-[#15803D] dark:text-[#4CD964] border-[#34C759]/25 dark:border-[#34C759]/30',
+  blue: 'bg-[#007AFF]/12 text-[#007AFF] dark:text-[#5AC8FA] border-[#007AFF]/20 dark:border-[#007AFF]/30',
+  neutral: 'bg-black/[0.05] dark:bg-white/[0.1] text-[#6B7280] dark:text-[#AEAEB2] border-black/[0.08] dark:border-white/[0.12]',
 } as const;
 
 const PRIMARY_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
@@ -185,10 +192,10 @@ const ItemRow: React.FC<{
             source: 'menu-drawer',
           });
         }}
-        className="group flex items-center gap-3 w-full px-3.5 py-2.5 transition-colors hover:bg-white/75 text-left cursor-pointer active:scale-[0.99]"
+        className="group ios-nav-item flex items-center gap-3 w-full px-3.5 py-2.5 transition-colors hover:bg-white/75 dark:hover:bg-white/[0.08] text-left cursor-pointer"
       >
         <IosIcon icon={item.icon} color={item.color} size="row" />
-        <span className="text-[15px] tracking-normal flex-1 truncate text-[#1C1C1E] font-medium">
+        <span className="text-[14.5px] tracking-normal flex-1 truncate text-[#1C1C1E] dark:text-[#F5F5F7] font-medium">
           {item.label}
         </span>
         <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Upgrade plan required" />
@@ -201,28 +208,32 @@ const ItemRow: React.FC<{
       to={item.to}
       onClick={onClose}
       aria-current={active ? 'page' : undefined}
-      className={`group flex items-center gap-3 w-full px-3.5 py-2.5 transition-colors active:scale-[0.99] ${
-        active ? 'bg-[#007AFF]/10' : 'hover:bg-white/75'
+      className={`group ios-nav-item flex items-center gap-3 w-full px-3.5 py-2.5 transition-colors ${
+        active
+          ? 'bg-[#007AFF]/[0.11] dark:bg-[#007AFF]/20'
+          : 'hover:bg-white/75 dark:hover:bg-white/[0.08]'
       }`}
     >
       <IosIcon icon={item.icon} color={item.color} size="row" />
       <span
-        className={`text-[15px] tracking-normal flex-1 truncate ${
-          active ? 'text-[#007AFF] font-semibold' : 'text-[#1C1C1E] font-medium'
+        className={`text-[14.5px] tracking-normal flex-1 truncate ${
+          active
+            ? 'text-[#007AFF] dark:text-[#5AC8FA] font-semibold'
+            : 'text-[#1C1C1E] dark:text-[#F5F5F7] font-medium'
         }`}
       >
         {item.label}
       </span>
       {item.badgeText ? (
-        <span className="rounded-full bg-[#FF9500]/15 border border-[#FF9500]/25 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] tabular-nums shrink-0">
+        <span className="rounded-full bg-[#FF9500]/15 border border-[#FF9500]/25 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] dark:text-[#FFB845] tabular-nums shrink-0">
           {item.badgeText}
         </span>
       ) : (
         <ChevronRight
-          className={`w-4 h-4 transition-[color,transform] shrink-0 ${
+          className={`w-4 h-4 transition-[color,transform] duration-200 shrink-0 ${
             active
-              ? 'text-[#007AFF]'
-              : 'text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5'
+              ? 'text-[#007AFF] dark:text-[#5AC8FA] translate-x-0.5'
+              : 'text-[#C7C7CC] dark:text-[#636366] group-hover:text-[#007AFF] group-hover:translate-x-0.5'
           }`}
           aria-hidden="true"
         />
@@ -239,14 +250,14 @@ const SectionGroup: React.FC<{
   delay: number;
 }> = ({ label, items, currentPlanId, onClose, delay }) => (
   <motion.div
-    initial={{ opacity: 0, x: 14 }}
-    animate={{ opacity: 1, x: 0 }}
-    transition={{ duration: 0.22, delay, ease: SMOOTH_EASE }}
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.24, delay, ease: SMOOTH_EASE }}
   >
-    <p className="px-2 mb-1.5 text-[11px] font-medium text-[#6B7280]">
+    <p className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#98989D]">
       {label}
     </p>
-    <div className="rounded-2xl bg-white/80 border border-white/90 overflow-hidden divide-y divide-black/[0.06]">
+    <div className="rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.09] overflow-hidden divide-y divide-black/[0.05] dark:divide-white/[0.07]">
       {items.map((item) => (
         <ItemRow
           key={item.to + item.label}
@@ -262,7 +273,6 @@ const SectionGroup: React.FC<{
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   open,
   onClose,
-  initialTab,
   pausedWebsiteCount = 0,
   onShare,
   onRequestLogout,
@@ -272,6 +282,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   const supportMode = useSupportModeActive();
   const activeUser = useActiveUser();
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useAppTheme();
   const role = resolveNavRole(Boolean(activeUser), admin);
   const surface = resolveNavSurface(location.pathname);
   const profile = useNavProfile(activeUser);
@@ -279,10 +290,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
   const effectiveAdminRole = supportMode ? 'support' : getEffectiveRole(getCachedAdmin()?.role);
 
-  const defaultTab: 'public' | 'workspace' =
-    initialTab ?? (surface === 'public' ? 'public' : 'workspace');
-
-  const [activeTab, setActiveTab] = useState<'public' | 'workspace'>(defaultTab);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -292,7 +299,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
       setConfirmLogout(false);
       return;
     }
-    setActiveTab(initialTab ?? (surface === 'public' ? 'public' : 'workspace'));
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
@@ -303,7 +309,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose, initialTab, surface]);
+  }, [open, onClose]);
 
   useEffect(() => {
     return () => {
@@ -328,22 +334,21 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
   };
 
-  const exploreItems: MenuItem[] = [
-    ...PUBLIC_PRIMARY_LINKS.map((l) => ({
-      label: l.label,
-      icon: PRIMARY_META[l.id]?.icon || Home,
-      color: PRIMARY_META[l.id]?.color || 'blue',
-      to: l.to,
-      exact: l.exact,
-    })),
-    ...resourceGroups.learn.map((r) => ({
-      label: r.label,
-      icon: RESOURCE_META[r.id]?.icon || BookOpen,
-      color: RESOURCE_META[r.id]?.color || 'teal',
-      to: r.to,
-      exact: r.exact,
-    })),
-  ];
+  const primaryQuickLinks: MenuItem[] = PUBLIC_PRIMARY_LINKS.map((l) => ({
+    label: l.label,
+    icon: PRIMARY_META[l.id]?.icon || Home,
+    color: PRIMARY_META[l.id]?.color || 'blue',
+    to: l.to,
+    exact: l.exact,
+  }));
+
+  const learnItems: MenuItem[] = resourceGroups.learn.map((r) => ({
+    label: r.label,
+    icon: RESOURCE_META[r.id]?.icon || BookOpen,
+    color: RESOURCE_META[r.id]?.color || 'teal',
+    to: r.to,
+    exact: r.exact,
+  }));
 
   const supportItems: MenuItem[] = resourceGroups.support.map((r) => ({
     label: r.label,
@@ -406,7 +411,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               : 'Unlock more websites, unlimited products, premium templates, and priority support.',
           currentPlan: lifecycle.effectivePlan,
           requiredPlan: badge.recommendedTier,
-          source: 'public-menu-drawer',
+          source: 'unified-menu-drawer',
         });
         return;
       }
@@ -432,8 +437,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     navigate('/');
   };
 
-  const showPublicTab = role === 'guest' || activeTab === 'public';
-
   return (
     <AnimatePresence>
       {open && (
@@ -443,51 +446,59 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           aria-modal="true"
           aria-label="Navigation menu"
         >
+          {/* Frosted Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0B1B36]/32 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#0B1B36]/36 dark:bg-black/58 backdrop-blur-sm"
           />
 
+          {/* Single Unified Slide-Over Glass Sheet */}
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.8 }}
-            className="ios-glass-panel absolute right-0 top-0 h-full w-full max-w-sm border-l overflow-y-auto"
+            transition={DRAWER_SPRING}
+            className="ios-glass-panel absolute right-0 top-0 h-full w-full max-w-sm border-l overflow-y-auto overscroll-contain"
           >
-            <div className="flex flex-col min-h-full px-4 pt-5 pb-8">
+            <div className="flex flex-col min-h-full px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
               {/* Header */}
               <div className="flex items-center justify-between px-1 mb-4">
                 <Link
                   to={role === 'member' && surface === 'dashboard' ? '/dashboard' : '/'}
                   onClick={onClose}
                   aria-label="Linkos home"
+                  className="transition-opacity hover:opacity-80"
                 >
                   <LinkOsLogo size="md" tone="dark" />
                 </Link>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.9 }}
                   onClick={onClose}
                   aria-label="Close menu"
-                  className="w-9 h-9 rounded-full bg-white/80 border border-white/90 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                  className="w-9 h-9 rounded-full bg-white/85 dark:bg-white/[0.1] border border-white/95 dark:border-white/[0.14] hover:bg-white dark:hover:bg-white/[0.18] flex items-center justify-center text-[#1C1C1E] dark:text-[#F5F5F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 >
                   <X className="w-5 h-5" aria-hidden="true" />
                 </motion.button>
               </div>
 
-              {/* Guest: Primary Auth Card at Top */}
+              {/* Guest: Primary Auth Card */}
               {role === 'guest' && (
-                <div className="mb-4 rounded-2xl bg-white/85 border border-white/95 p-3.5 space-y-2.5">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, ease: SMOOTH_EASE }}
+                  className="mb-4 rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.1] p-3.5 space-y-2.5"
+                >
                   <div>
-                    <p className="text-[14.5px] font-semibold text-[#1C1C1E] leading-tight">
+                    <p className="text-[15px] font-semibold text-[#1C1C1E] dark:text-white leading-tight">
                       Welcome to Linkos
                     </p>
-                    <p className="text-[12.5px] text-[#6B7280] mt-0.5 leading-snug">
+                    <p className="text-[12.5px] text-[#6B7280] dark:text-[#98989D] mt-0.5 leading-snug">
                       Build your business page, showcase products, and accept orders in minutes.
                     </p>
                   </div>
@@ -495,7 +506,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     <Link
                       to="/signup"
                       onClick={onClose}
-                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14.5px] font-semibold tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                      className="flex items-center justify-center gap-2 w-full h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.985] text-white text-[14px] font-semibold tracking-normal transition-[background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                     >
                       Create Your Free Page
                       <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
@@ -503,66 +514,96 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     <Link
                       to="/login"
                       onClick={onClose}
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E] text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                      className="flex items-center justify-center gap-2 w-full h-10 rounded-xl bg-[#F2F2F7] dark:bg-white/[0.08] hover:bg-[#E5E5EA] dark:hover:bg-white/[0.14] active:scale-[0.985] text-[#1C1C1E] dark:text-[#F5F5F7] text-[14px] font-semibold transition-[background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                     >
                       <LogIn className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
                       Log In
                     </Link>
                   </div>
-                </div>
+                </motion.div>
               )}
 
-              {/* Signed-In: Clickable Identity Card + Quick Copy Bar + Tabbed Switcher */}
+              {/* Signed-In: Identity Card + Live Link Bar + Quick Actions */}
               {role !== 'guest' && (
-                <div className="mb-4 space-y-2.5">
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, ease: SMOOTH_EASE }}
+                  className="mb-4 space-y-2.5"
+                >
                   <Link
                     to={role === 'admin' ? '/admin' : '/dashboard/profile'}
                     onClick={onClose}
-                    className="group flex items-center gap-3 rounded-2xl bg-white/85 border border-white/95 hover:bg-white px-3.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                    className="group ios-nav-item flex items-center gap-3 rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.1] hover:bg-white dark:hover:bg-white/[0.1] px-3.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                   >
                     <img
                       src={avatarSrc}
                       alt={displayName}
-                      className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] shrink-0"
+                      className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] dark:ring-white/15 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <p className="text-[14.5px] font-semibold text-[#1C1C1E] truncate leading-tight">
+                        <p className="text-[14.5px] font-semibold text-[#1C1C1E] dark:text-white truncate leading-tight">
                           {displayName}
                         </p>
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap shrink-0 ${
                             role === 'admin'
-                              ? 'bg-[#FF9500]/14 text-[#B45309] border-[#FF9500]/25'
+                              ? 'bg-[#FF9500]/14 text-[#B45309] dark:text-[#FFB845] border-[#FF9500]/25'
                               : BADGE_STYLES[badge.tone]
                           }`}
                         >
                           {role === 'admin' ? 'Admin' : badge.label}
                         </span>
                       </div>
-                      <p className="text-[12px] text-[#6B7280] truncate mt-0.5">
+                      <p className="text-[12px] text-[#6B7280] dark:text-[#98989D] truncate mt-0.5">
                         {username ? `@${username}` : email || 'View profile'}
                       </p>
                     </div>
                     <ChevronRight
-                      className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] shrink-0"
+                      className="w-4 h-4 text-[#C7C7CC] dark:text-[#636366] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                       aria-hidden="true"
                     />
                   </Link>
 
                   {role === 'member' && username && (
-                    <div className="flex items-center gap-1.5 rounded-2xl bg-white/85 border border-white/95 pl-3.5 pr-2 py-2">
+                    <div className="flex items-center gap-1.5 rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.1] pl-3.5 pr-2 py-2">
                       <span className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" aria-hidden="true" />
-                      <p className="font-mono text-[12.5px] font-semibold text-[#1C1C1E] truncate flex-1">
+                      <p className="font-mono text-[12px] font-semibold text-[#1C1C1E] dark:text-[#E5E5EA] truncate flex-1">
                         {displaySlugUrl(username)}
                       </p>
                       <button
                         type="button"
                         onClick={handleCopyLink}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 hover:bg-[#007AFF]/16 px-2.5 py-1.5 text-[12px] font-semibold text-[#007AFF] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#007AFF]/10 hover:bg-[#007AFF]/18 active:scale-95 px-2.5 py-1.5 text-[12px] font-semibold text-[#007AFF] dark:text-[#5AC8FA] shrink-0 cursor-pointer transition-[background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                        <span>{copied ? 'Copied' : 'Copy'}</span>
+                        <AnimatePresence mode="wait" initial={false}>
+                          {copied ? (
+                            <motion.span
+                              key="copied"
+                              initial={{ scale: 0.7, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={{ scale: 0.7, opacity: 0 }}
+                              transition={ICON_POP_SPRING}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
+                              <span className="text-[#15803D] dark:text-[#4CD964]">Copied</span>
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="copy"
+                              initial={{ scale: 0.7, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={{ scale: 0.7, opacity: 0 }}
+                              transition={ICON_POP_SPRING}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Copy</span>
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
                       </button>
                       {onShare && (
                         <button
@@ -572,7 +613,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                             onShare();
                           }}
                           aria-label="Share live page"
-                          className="w-8 h-8 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] flex items-center justify-center text-[#3C3C43] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                          className="w-8 h-8 rounded-xl bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] shrink-0 cursor-pointer transition-[background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                         >
                           <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -580,73 +621,67 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     </div>
                   )}
 
-                  {/* True Tabbed Switcher: swaps visible menu group without navigating away */}
-                  <div
-                    role="tablist"
-                    aria-label="Menu section switcher"
-                    className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.05] border border-white/80"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'public'}
-                      onClick={() => setActiveTab('public')}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
-                        activeTab === 'public'
-                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
-                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
-                      }`}
-                    >
-                      <Home className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Public Site</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'workspace'}
-                      onClick={() => setActiveTab('workspace')}
-                      className={`flex items-center justify-center gap-1.5 h-9 rounded-xl text-[13px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
-                        activeTab === 'workspace'
-                          ? 'bg-white font-semibold text-[#007AFF] shadow-2xs'
-                          : 'font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/60'
-                      }`}
-                    >
-                      {role === 'admin' ? (
-                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      ) : (
-                        <LayoutDashboard className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                      <span>{role === 'admin' ? 'Admin Panel' : 'Dashboard'}</span>
-                    </button>
+                  {/* Quick Jump Row (single unified entry to Workspace & Live Page) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {role === 'admin' ? (
+                      <>
+                        <Link
+                          to="/admin"
+                          onClick={onClose}
+                          className="ios-nav-item flex items-center justify-center gap-1.5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+                        >
+                          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                          <span>Admin Panel</span>
+                        </Link>
+                        <Link
+                          to="/"
+                          onClick={onClose}
+                          className="ios-nav-item flex items-center justify-center gap-1.5 h-10 rounded-xl bg-white/88 dark:bg-white/[0.08] border border-white/95 dark:border-white/[0.1] hover:bg-white dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-[#F5F5F7] text-[13px] font-semibold transition-colors"
+                        >
+                          <Home className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                          <span>Public Home</span>
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          to="/dashboard/websites/new"
+                          onClick={onClose}
+                          className="ios-nav-item flex items-center justify-center gap-1.5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+                        >
+                          <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>New Website</span>
+                        </Link>
+                        {username ? (
+                          <a
+                            href={`/${username}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={onClose}
+                            className="ios-nav-item flex items-center justify-center gap-1.5 h-10 rounded-xl bg-white/88 dark:bg-white/[0.08] border border-white/95 dark:border-white/[0.1] hover:bg-white dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-[#F5F5F7] text-[13px] font-semibold transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
+                            <span>Live Page</span>
+                          </a>
+                        ) : (
+                          <Link
+                            to="/dashboard"
+                            onClick={onClose}
+                            className="ios-nav-item flex items-center justify-center gap-1.5 h-10 rounded-xl bg-white/88 dark:bg-white/[0.08] border border-white/95 dark:border-white/[0.1] hover:bg-white dark:hover:bg-white/[0.14] text-[#1C1C1E] dark:text-[#F5F5F7] text-[13px] font-semibold transition-colors"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                            <span>Dashboard</span>
+                          </Link>
+                        )}
+                      </>
+                    )}
                   </div>
-                </div>
+                </motion.div>
               )}
 
-              {/* Active Tab Panel Content */}
+              {/* UNIFIED Menu Sections — Workspace + Public Explore + Support all in ONE list */}
               <div className="space-y-4">
-                {showPublicTab ? (
-                  <>
-                    <nav aria-label="Explore and Learn">
-                      <SectionGroup
-                        label="Explore & Learn"
-                        items={exploreItems}
-                        currentPlanId={entitlements.planId}
-                        onClose={onClose}
-                        delay={0.03}
-                      />
-                    </nav>
-
-                    <nav aria-label="Support and Policies">
-                      <SectionGroup
-                        label="Support"
-                        items={supportItems}
-                        currentPlanId={entitlements.planId}
-                        onClose={onClose}
-                        delay={0.07}
-                      />
-                    </nav>
-                  </>
-                ) : role === 'admin' ? (
+                {role === 'admin' &&
                   adminNavGroups.map((group, idx) => (
                     <nav key={group.title} aria-label={group.title}>
                       <SectionGroup
@@ -654,11 +689,12 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                         items={group.items}
                         currentPlanId={entitlements.planId}
                         onClose={onClose}
-                        delay={0.02 + idx * 0.03}
+                        delay={0.02 + idx * 0.025}
                       />
                     </nav>
-                  ))
-                ) : (
+                  ))}
+
+                {role === 'member' &&
                   memberNavGroups.map((group, idx) => (
                     <nav key={group.title} aria-label={group.title}>
                       <SectionGroup
@@ -666,21 +702,116 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                         items={group.items}
                         currentPlanId={entitlements.planId}
                         onClose={onClose}
-                        delay={0.02 + idx * 0.03}
+                        delay={0.02 + idx * 0.025}
                       />
                     </nav>
-                  ))
-                )}
+                  ))}
+
+                {/* Unified Public Explore Section — Compact 2x2 Quick Grid + Learn Links */}
+                <motion.nav
+                  aria-label="Explore Linkos"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.24,
+                    delay: role === 'guest' ? 0.03 : 0.1,
+                    ease: SMOOTH_EASE,
+                  }}
+                >
+                  <p className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#98989D]">
+                    Explore Linkos
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 mb-2">
+                    {primaryQuickLinks.map((item) => {
+                      const active = isNavPathActive(location.pathname, location.search, item);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={onClose}
+                          aria-current={active ? 'page' : undefined}
+                          className={`group ios-nav-item flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-colors ${
+                            active
+                              ? 'bg-[#007AFF]/[0.12] dark:bg-[#007AFF]/20 border-[#007AFF]/30 text-[#007AFF] dark:text-[#5AC8FA]'
+                              : 'bg-white/85 dark:bg-white/[0.06] border-white/95 dark:border-white/[0.09] hover:bg-white dark:hover:bg-white/[0.1] text-[#1C1C1E] dark:text-[#F5F5F7]'
+                          }`}
+                        >
+                          <IosIcon icon={item.icon} color={item.color} size="compact" />
+                          <span className={`text-[13.5px] truncate ${active ? 'font-semibold' : 'font-medium'}`}>
+                            {item.label}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                  <div className="rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.09] overflow-hidden divide-y divide-black/[0.05] dark:divide-white/[0.07]">
+                    {learnItems.map((item) => (
+                      <ItemRow
+                        key={item.to + item.label}
+                        item={item}
+                        currentPlanId={entitlements.planId}
+                        onClose={onClose}
+                      />
+                    ))}
+                  </div>
+                </motion.nav>
+
+                <nav aria-label="Support and Policies">
+                  <SectionGroup
+                    label="Support & Policies"
+                    items={supportItems}
+                    currentPlanId={entitlements.planId}
+                    onClose={onClose}
+                    delay={role === 'guest' ? 0.06 : 0.13}
+                  />
+                </nav>
+
+                {/* Appearance Row — Accessible on Mobile & Desktop right inside the Unified Menu */}
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: role === 'guest' ? 0.08 : 0.15, ease: SMOOTH_EASE }}
+                  className="rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.09] p-1"
+                >
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isDark}
+                    onClick={(e) => toggleTheme(e)}
+                    className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-white/75 dark:hover:bg-white/[0.08] text-left cursor-pointer"
+                  >
+                    <IosIcon
+                      icon={isDark ? Moon : Sun}
+                      color={isDark ? 'indigo' : 'orange'}
+                      size="row"
+                    />
+                    <span className="flex-1 text-[14.5px] font-medium text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      Dark Mode
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`ios-switch-track shrink-0 ${
+                        isDark ? 'bg-[#34C759]' : 'bg-[#D1D1D6]'
+                      }`}
+                    >
+                      <span
+                        className={`ios-switch-thumb ${
+                          isDark ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </motion.div>
 
                 {/* Lifecycle-Aware Plan Card (Hidden for Admin) */}
                 {role !== 'admin' && (
                   <button
                     type="button"
                     onClick={handlePlanCardClick}
-                    className={`group flex items-center gap-3.5 w-full rounded-2xl border px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                    className={`group ios-nav-item flex items-center gap-3.5 w-full rounded-2xl border px-4 py-3.5 text-left transition-colors cursor-pointer ${
                       badge.needsAttention
-                        ? 'bg-[#FFF7ED] border-[#FDBA74]/70 hover:bg-[#FFEDD5]'
-                        : 'bg-white/80 border-white/90 hover:bg-white'
+                        ? 'bg-[#FFF7ED] dark:bg-[#FF9500]/12 border-[#FDBA74]/70 dark:border-[#FF9500]/30 hover:bg-[#FFEDD5] dark:hover:bg-[#FF9500]/18'
+                        : 'bg-white/85 dark:bg-white/[0.06] border-white/95 dark:border-white/[0.09] hover:bg-white dark:hover:bg-white/[0.1]'
                     }`}
                   >
                     <IosIcon
@@ -695,10 +826,10 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       size="feature"
                     />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[14.5px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+                      <span className="block text-[14.5px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white truncate">
                         {role === 'member' ? badge.label : 'Go Pro'}
                       </span>
-                      <span className="block text-[12.5px] leading-snug text-[#6B7280] mt-0.5">
+                      <span className="block text-[12px] leading-snug text-[#6B7280] dark:text-[#98989D] mt-0.5">
                         {role === 'member'
                           ? badge.needsAttention
                             ? 'Tap to renew and restore full benefits.'
@@ -709,48 +840,65 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       </span>
                     </span>
                     <ChevronRight
-                      className="w-4 h-4 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
+                      className="w-4 h-4 text-[#C7C7CC] dark:text-[#636366] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                       aria-hidden="true"
                     />
                   </button>
                 )}
 
-                {/* Signed-In Sign Out Action (delegates to host modal when provided, else inline confirm) */}
-                {role !== 'guest' &&
-                  (confirmLogout ? (
-                    <div className="rounded-2xl bg-white/90 border border-[#FF3B30]/25 p-3 space-y-2.5">
-                      <p className="text-[13.5px] font-semibold text-[#1C1C1E] px-1">
-                        Sign out of Linkos?
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmLogout(false)}
-                          className="flex-1 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleSignOutConfirm}
-                          className="flex-1 h-9 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[13px] font-semibold text-white cursor-pointer"
-                        >
-                          Sign Out
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl bg-white/80 border border-white/90 p-1.5">
-                      <button
-                        type="button"
-                        onClick={handleSignOutClick}
-                        className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
+                {/* Signed-In Sign Out Action */}
+                {role !== 'guest' && (
+                  <AnimatePresence mode="wait" initial={false}>
+                    {confirmLogout ? (
+                      <motion.div
+                        key="confirm-logout"
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                        className="rounded-2xl bg-white/90 dark:bg-[#2C1A1A]/90 border border-[#FF3B30]/25 p-3 space-y-2.5"
                       >
-                        <IosIcon icon={LogOut} color="red" size="row" />
-                        <span className="flex-1">Sign Out</span>
-                      </button>
-                    </div>
-                  ))}
+                        <p className="text-[13.5px] font-semibold text-[#1C1C1E] dark:text-white px-1">
+                          Sign out of Linkos?
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmLogout(false)}
+                            className="flex-1 h-9 rounded-xl border border-[#E5E5EA] dark:border-white/15 bg-[#F2F2F7] dark:bg-white/10 text-[13px] font-semibold text-[#1C1C1E] dark:text-white cursor-pointer active:scale-[0.98] transition-transform"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSignOutConfirm}
+                            className="flex-1 h-9 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[13px] font-semibold text-white cursor-pointer active:scale-[0.98] transition-[background-color,transform]"
+                          >
+                            Sign Out
+                          </button>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="signout-btn"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.14 }}
+                        className="rounded-2xl bg-white/85 dark:bg-white/[0.06] border border-white/95 dark:border-white/[0.09] p-1"
+                      >
+                        <button
+                          type="button"
+                          onClick={handleSignOutClick}
+                          className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14.5px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors text-left cursor-pointer"
+                        >
+                          <IosIcon icon={LogOut} color="red" size="row" />
+                          <span className="flex-1">Sign Out</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                )}
               </div>
             </div>
           </motion.div>

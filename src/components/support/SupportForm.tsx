@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, Mail, MessageCircle, Paperclip, Send, Tag, User } from 'lucide-react';
 import { submitSupportTicket, type SupportTicket } from '../../lib/supportTickets';
 import { isValidEmailAddress } from '../../lib/emailValidation';
 import { StorageService } from '../../lib/storage';
@@ -12,6 +12,7 @@ import {
 } from '../../lib/authSession';
 import { IosIcon } from '../common/IosIcon';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
+import UploadThumb from '../UploadThumb';
 
 // Values must match the support_tickets.category check constraint in the DB.
 const SUBJECTS = [
@@ -113,6 +114,29 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
   const canSubmit = name.trim() !== '' && email.trim() !== '' && category !== '' && message.trim() !== '';
 
   const [fileUrl, setFileUrl] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState(false);
+
+  const uploadAttachmentFile = async (f: File) => {
+    setFile(f);
+    setFileUrl('');
+    setFileError('');
+    setUploadError(false);
+    setUploadProgress(0.05);
+    try {
+      const uploadedUrl = await attachUp.runFile(f, 'Uploading image…', (report) =>
+        StorageService.uploadImage(f, 'products', (pct) => {
+          setUploadProgress((prev) => Math.max(prev, Math.min(0.99, pct / 100)));
+          report(pct);
+        }),
+      );
+      setUploadProgress(1);
+      setFileUrl(uploadedUrl);
+    } catch (err: any) {
+      setUploadError(true);
+      setFileError(err?.message || 'Could not upload this image. Please try again.');
+    }
+  };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] || null;
@@ -128,20 +152,11 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
       e.target.value = '';
       return;
     }
-    setFileError('');
-    try {
-      const uploadedUrl = await attachUp.runFile(f, 'Uploading image…', (report) =>
-        StorageService.uploadImage(f, 'products', report),
-      );
-      const baseName = f.name.replace(/\.[^.]+$/, '') || 'attachment';
-      setFile(new File([f], `${baseName}.webp`, { type: 'image/webp' }));
-      setFileUrl(uploadedUrl);
-    } catch (err: any) {
-      setFileError(err?.message || 'Could not upload this image. Please try again.');
-    } finally {
-      e.target.value = '';
-    }
+    e.target.value = '';
+    await uploadAttachmentFile(f);
   };
+
+  const isUploadingFile = Boolean(file) && !uploadError && uploadProgress < 1;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -298,23 +313,30 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
           <input id="sup-attachment" type="file" accept="image/*" disabled={attachUp.active} className="sr-only" onChange={handleFile} />
           <UploadProgressBar {...attachUp} tone="light" className="mb-2.5" />
           {file ? (
-            <div className="flex items-center gap-3 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 px-4 py-3">
-              <IosIcon icon={Paperclip} color="blue" size="compact" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold text-[#1C1C1E] truncate">{file.name}</span>
-                <span className="block text-[12px] text-[#6B7280]">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
+            <div className="flex items-center gap-3.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 p-3">
+              <UploadThumb
+                file={file}
+                progress={uploadProgress}
+                error={uploadError}
+                onRetry={() => void uploadAttachmentFile(file)}
+                onRemove={() => {
                   setFile(null);
                   setFileUrl('');
+                  setUploadProgress(0);
+                  setUploadError(false);
+                  setFileError('');
                 }}
-                aria-label="Remove attachment"
-                className="w-7 h-7 rounded-full bg-white border border-[#E5E5EA] flex items-center justify-center text-[#8E8E93] shrink-0"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-[#1C1C1E] truncate">{file.name}</span>
+                <span className="block text-[12px] text-[#6B7280]">
+                  {uploadError
+                    ? 'Upload failed — tap Retry'
+                    : isUploadingFile
+                    ? `Uploading ${Math.round(uploadProgress * 100)}%…`
+                    : `${(file.size / 1024 / 1024).toFixed(1)} MB`}
+                </span>
+              </span>
             </div>
           ) : (
             <label
@@ -344,7 +366,7 @@ export const SupportForm: React.FC<{ onSuccess: (ticket: SupportTicket) => void 
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || isUploadingFile}
           className="w-full h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] transition flex items-center justify-center gap-2 text-[15px] font-semibold text-white disabled:opacity-60"
         >
           <Send className="w-4 h-4" aria-hidden="true" />

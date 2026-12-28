@@ -3,7 +3,7 @@ import {
   SPLASH_SEEN_STORAGE_KEY,
   SPLASH_SKIP_ONCE_STORAGE_KEY,
 } from '../../lib/volatileStorage';
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { LINKOS_LETTER_PATHS, LINKOS_LOGO_DOT } from './LinkOsLogo';
 
@@ -13,11 +13,6 @@ interface LinkosAnimatedLogoProps {
   className?: string;
 }
 
-/**
- * Seamless pre-slice fill bridges inside the wave cutout gaps of L, i, n, k, o, s.
- * Slightly overlapped into the letter interiors so there are zero anti-aliased hairline seams
- * before Phase 3 sweeps the feathered SVG mask left-to-right, leaving the exact top-bar Linkos mark.
- */
 const PRE_SLICE_BRIDGES = {
   l: 'M152 309.3 L187.4 289 L187.4 309.3 Z',
   i: 'M190.8 286 L247.3 272 L247.3 309.3 L190.8 309.3 Z',
@@ -150,15 +145,213 @@ export function shouldShowEntrySplash(
   }
 }
 
+const MIN_VISIBLE_MS = 1800;
+const REVEAL_DURATION_MS = 900;
+
+type SplashPhase = 'loading' | 'revealing' | 'done';
+
 /**
- * Disabled blocking entry splash so the website opens directly to live content
- * without replaying splash posters or artificial full-screen loading overlays.
+ * Full-screen dark intro loader showing "linkos" and a slim loading bar.
+ * Stays visible for at least 1.8s AND until the window finishes loading, then
+ * punches an expanding transparent circle from the center (900ms) and unmounts.
  */
 export const SplashScreen: React.FC = () => {
-  try {
-    browserSessionStorage.setItem(SPLASH_SEEN_STORAGE_KEY, '1');
-  } catch {
-    // Ignore storage access errors in restricted private contexts.
-  }
-  return null;
+  const maskId = `linkos-intro-mask-${useId().replace(/:/g, '')}`;
+  const circleRef = useRef<SVGCircleElement | null>(null);
+
+  const [phase, setPhase] = useState<SplashPhase>(() => {
+    if (typeof window === 'undefined') return 'done';
+    const reduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduced) {
+      try {
+        browserSessionStorage.setItem(SPLASH_SEEN_STORAGE_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+      return 'done';
+    }
+    try {
+      if (browserSessionStorage.getItem(SPLASH_SKIP_ONCE_STORAGE_KEY) === '1') {
+        browserSessionStorage.removeItem(SPLASH_SKIP_ONCE_STORAGE_KEY);
+        return 'done';
+      }
+      if (browserSessionStorage.getItem(SPLASH_SEEN_STORAGE_KEY) === '1') {
+        return 'done';
+      }
+    } catch {
+      return 'done';
+    }
+    return 'loading';
+  });
+
+  const [progress, setProgress] = useState(12);
+  const [viewport, setViewport] = useState<{ w: number; h: number }>(() => {
+    if (typeof window === 'undefined') return { w: 1280, h: 720 };
+    return { w: window.innerWidth, h: window.innerHeight };
+  });
+
+  useEffect(() => {
+    if (phase === 'done') return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    let minElapsed = false;
+    let pageLoaded = document.readyState === 'complete';
+    let revealStarted = false;
+    let revealTimer: number | undefined;
+    let progressRaf: number | undefined;
+    const startTs = performance.now();
+
+    const maybeStartReveal = () => {
+      if (revealStarted || !minElapsed || !pageLoaded) return;
+      revealStarted = true;
+      setProgress(100);
+      setPhase('revealing');
+      try {
+        browserSessionStorage.setItem(SPLASH_SEEN_STORAGE_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+      revealTimer = window.setTimeout(() => {
+        setPhase('done');
+      }, REVEAL_DURATION_MS + 60);
+    };
+
+    const tickProgress = (now: number) => {
+      const elapsed = now - startTs;
+      const ratio = Math.min(elapsed / MIN_VISIBLE_MS, 1);
+      // Smooth progress up to 92% while loading, reaching 100% when ready to reveal
+      const target = pageLoaded ? Math.min(100, ratio * 100) : Math.min(92, ratio * 92);
+      setProgress((prev) => (target > prev ? target : prev));
+      if (!revealStarted) {
+        progressRaf = window.requestAnimationFrame(tickProgress);
+      }
+    };
+    progressRaf = window.requestAnimationFrame(tickProgress);
+
+    const minTimer = window.setTimeout(() => {
+      minElapsed = true;
+      maybeStartReveal();
+    }, MIN_VISIBLE_MS);
+
+    const onLoad = () => {
+      pageLoaded = true;
+      maybeStartReveal();
+    };
+
+    if (!pageLoaded) {
+      window.addEventListener('load', onLoad, { once: true });
+    }
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('load', onLoad);
+      window.clearTimeout(minTimer);
+      if (revealTimer !== undefined) window.clearTimeout(revealTimer);
+      if (progressRaf !== undefined) window.cancelAnimationFrame(progressRaf);
+    };
+  }, [phase === 'done']);
+
+  // Expand the transparent center circle smoothly across all browsers (including Safari/WebView).
+  useEffect(() => {
+    if (phase !== 'revealing') return;
+    const circle = circleRef.current;
+    if (!circle) return;
+
+    const endRadius = Math.hypot(viewport.w / 2, viewport.h / 2) * 1.15;
+    const start = performance.now();
+    let rafId = 0;
+
+    // Standard ease-in-out curve
+    const easeInOut = (t: number) =>
+      t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / REVEAL_DURATION_MS));
+      circle.setAttribute('r', (easeInOut(t) * endRadius).toFixed(2));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [phase, viewport.w, viewport.h]);
+
+  if (phase === 'done') return null;
+
+  const isRevealing = phase === 'revealing';
+  const cx = viewport.w / 2;
+  const cy = viewport.h / 2;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading linkos"
+      data-testid="intro-loader"
+      data-phase={phase}
+      className="fixed inset-0 z-[9999] pointer-events-auto select-none"
+      style={{
+        pointerEvents: isRevealing ? 'none' : 'auto',
+      }}
+    >
+      {/* Full-screen dark overlay with expanding center transparent circle mask */}
+      <svg
+        className="absolute inset-0 w-full h-full block"
+        viewBox={`0 0 ${viewport.w} ${viewport.h}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id={maskId}>
+            <rect x="0" y="0" width={viewport.w} height={viewport.h} fill="white" />
+            <circle ref={circleRef} cx={cx} cy={cy} r={0} fill="black" />
+          </mask>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width={viewport.w}
+          height={viewport.h}
+          fill="#0B0B0F"
+          mask={`url(#${maskId})`}
+        />
+      </svg>
+
+      {/* Center Wordmark & Slim Loading Bar */}
+      <div
+        className={`relative z-10 w-full h-full flex flex-col items-center justify-center px-6 transition-all duration-300 ease-out ${
+          isRevealing ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
+        }`}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center"
+        >
+          <h1 className="text-[36px] sm:text-[52px] font-bold tracking-[-0.04em] text-white leading-none">
+            linkos<span className="text-[#0A84FF]">.</span>
+          </h1>
+          <div className="mt-6 mx-auto w-44 sm:w-56 h-[3px] rounded-full bg-white/12 overflow-hidden relative">
+            <div
+              className="h-full rounded-full bg-[#0A84FF] relative overflow-hidden transition-[width] duration-150 ease-out"
+              style={{ width: `${Math.max(4, Math.min(100, progress))}%` }}
+            >
+              <span className="lk-loader-sheen absolute inset-0" aria-hidden="true" />
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
 };

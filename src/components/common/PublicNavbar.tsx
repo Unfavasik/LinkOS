@@ -128,32 +128,32 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
     role === 'guest' ? (
       <motion.button
         type="button"
-        whileTap={{ scale: 0.92 }}
+        whileTap={{ scale: 0.9 }}
         onClick={() => setMenuOpen(true)}
         aria-label="Open menu"
         aria-expanded={menuOpen}
-        className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 bg-white/70 hover:bg-white/95 flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+        className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 dark:border-white/15 bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#1C1C1E] dark:text-[#F5F5F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
       </motion.button>
     ) : (
       <motion.button
         type="button"
-        whileTap={{ scale: 0.92 }}
+        whileTap={{ scale: 0.9 }}
         onClick={() => setMenuOpen(true)}
         aria-label="Open account and navigation menu"
         aria-expanded={menuOpen}
-        className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 bg-white/85 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+        className="md:hidden relative w-9 h-9 rounded-full overflow-visible border border-white/95 dark:border-white/20 bg-white/85 dark:bg-white/10 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         <img
           src={avatarSrc}
           alt={avatarAlt}
-          className="w-full h-full rounded-full object-cover ring-1 ring-black/[0.06]"
+          className="w-full h-full rounded-full object-cover ring-1 ring-black/[0.06] dark:ring-white/15"
         />
         {role === 'member' && planBadge.needsAttention && (
           <span
             aria-hidden="true"
-            className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white ${
+            className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#1C1C1E] ${
               planBadge.tone === 'red' ? 'bg-[#FF3B30]' : 'bg-[#FF9500]'
             }`}
           />
@@ -171,8 +171,8 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
         onRequestLogout={handleLogoutRequest}
       />
       <header
-        className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-200 ${
-          scrolled ? '!bg-white/88 shadow-[0_1px_0_rgba(0,0,0,0.06)]' : ''
+        className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-250 ease-out ${
+          scrolled ? 'ios-glass-nav--scrolled' : ''
         }`}
       >
         {mobileCentered && (
@@ -224,8 +224,8 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                   aria-current={active ? 'page' : undefined}
                   className={`relative isolate px-3.5 py-2 rounded-xl tracking-normal transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'text-[#007AFF] font-semibold'
-                      : 'text-[#3C3C43] font-medium hover:text-[#111827]'
+                      ? 'text-[#007AFF] dark:text-[#5AC8FA] font-semibold'
+                      : 'text-[#3C3C43] dark:text-[#E5E5EA] font-medium hover:text-[#111827] dark:hover:text-white'
                   }`}
                 >
                   {isHovered && (
@@ -233,7 +233,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                       layoutId="public-nav-hover-pill"
                       transition={SPRING_SLIDE}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-white/80 border border-white/95 -z-10"
+                      className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.1] border border-white/95 dark:border-white/[0.12] -z-10"
                     />
                   )}
                   <span className="relative z-10">{l.label}</span>
@@ -286,8 +286,8 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                 aria-haspopup="true"
                 className={`relative isolate flex items-center gap-1 px-3.5 py-2 rounded-xl text-[14px] tracking-normal transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isResourceActive || resourcesOpen
-                    ? 'text-[#007AFF] font-semibold'
-                    : 'text-[#3C3C43] font-medium hover:text-[#111827]'
+                    ? 'text-[#007AFF] dark:text-[#5AC8FA] font-semibold'
+                    : 'text-[#3C3C43] dark:text-[#E5E5EA] font-medium hover:text-[#111827] dark:hover:text-white'
                 }`}
               >
                 {hoveredNav === 'resources' && (
@@ -295,7 +295,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                     layoutId="public-nav-hover-pill"
                     transition={SPRING_SLIDE}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-xl bg-white/80 border border-white/95 -z-10"
+                    className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.1] border border-white/95 dark:border-white/[0.12] -z-10"
                   />
                 )}
                 <span className="relative z-10">Resources</span>
@@ -319,17 +319,11 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
               <AnimatePresence>
                 {resourcesOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.96, filter: 'blur(4px)' }}
-                    animate={{
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      filter: 'blur(0px)',
-                      transitionEnd: { filter: 'none' },
-                    }}
-                    exit={{ opacity: 0, y: 6, scale: 0.97, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-                    className="absolute left-1/2 -translate-x-1/2 top-full pt-2.5 z-50"
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 5, scale: 0.97 }}
+                    transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                    className="absolute left-1/2 -translate-x-1/2 top-full pt-2.5 z-50 origin-top"
                   >
                     <div
                       onMouseLeave={() => setHoveredResource(null)}
@@ -355,7 +349,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                                   onMouseEnter={() => setHoveredResource(r.to)}
                                   onClick={closeResources}
                                   className={`group relative isolate flex items-center gap-3 rounded-xl px-2.5 py-2 text-[14px] tracking-normal transition-colors ${
-                                    active ? 'text-[#007AFF]' : 'text-[#1C1C1E]'
+                                    active ? 'text-[#007AFF] dark:text-[#5AC8FA]' : 'text-[#1C1C1E] dark:text-[#F5F5F7]'
                                   }`}
                                 >
                                   {isItemHovered && (
@@ -363,32 +357,34 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
                                       layoutId="resources-item-hover"
                                       transition={SPRING_SLIDE}
                                       aria-hidden="true"
-                                      className="absolute inset-0 rounded-xl bg-white/80 border border-white/90 -z-10"
+                                      className="absolute inset-0 rounded-xl bg-white/85 dark:bg-white/[0.09] border border-white/95 dark:border-white/[0.1] -z-10"
                                     />
                                   )}
                                   {active && !isItemHovered && (
                                     <span
                                       aria-hidden="true"
-                                      className="absolute inset-0 rounded-xl bg-[#007AFF]/8 -z-10"
+                                      className="absolute inset-0 rounded-xl bg-[#007AFF]/10 dark:bg-[#007AFF]/20 -z-10"
                                     />
                                   )}
                                   <IosIcon icon={meta.icon} color={meta.color} size="compact" />
                                   <span className="min-w-0 flex-1">
                                     <span
                                       className={`block truncate leading-tight ${
-                                        active ? 'font-semibold text-[#007AFF]' : 'font-medium text-[#111827]'
+                                        active
+                                          ? 'font-semibold text-[#007AFF] dark:text-[#5AC8FA]'
+                                          : 'font-medium text-[#111827] dark:text-white'
                                       }`}
                                     >
                                       {r.label}
                                     </span>
                                     {r.description && (
-                                      <span className="block truncate text-[11.5px] text-[#6B7280] leading-tight mt-0.5">
+                                      <span className="block truncate text-[11.5px] text-[#6B7280] dark:text-[#98989D] leading-tight mt-0.5">
                                         {r.description}
                                       </span>
                                     )}
                                   </span>
                                   <ChevronRight
-                                    className="w-3.5 h-3.5 text-[#C7C7CC] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
+                                    className="w-3.5 h-3.5 text-[#C7C7CC] dark:text-[#636366] group-hover:text-[#007AFF] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                                     aria-hidden="true"
                                   />
                                 </Link>

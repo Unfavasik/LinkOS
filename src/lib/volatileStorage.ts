@@ -42,11 +42,15 @@ export function isPreservedUiSessionKey(key: string): boolean {
   return key === SPLASH_SEEN_STORAGE_KEY || key === SPLASH_SKIP_ONCE_STORAGE_KEY;
 }
 
+export function isPreservedThemeKey(key: string): boolean {
+  return key === 'linkos:app_theme';
+}
+
 export function removeLegacyStorageKeys(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
   const keysToRemove: string[] = [];
   for (let i = 0; i < storage.length; i++) {
     const k = storage.key(i);
-    if (k && !isSupabaseAuthStorageKey(k) && !isPreservedUiSessionKey(k)) {
+    if (k && !isSupabaseAuthStorageKey(k) && !isPreservedUiSessionKey(k) && !isPreservedThemeKey(k)) {
       keysToRemove.push(k);
     }
   }

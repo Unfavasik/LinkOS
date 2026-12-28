@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Linkos — One link. Your whole business.</title>
-    <meta name="theme-color" content="#F2F2F7" />
+    <meta name="theme-color" content="#0B0B0F" />
+    <script>
+      (function(){try{var t=localStorage.getItem('linkos:app_theme');var dark=t==='light'?false:(t==='system'?!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):true);document.documentElement.classList.toggle('dark',dark);document.documentElement.style.colorScheme=dark?'dark':'light';}catch(e){}})();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -19,7 +22,7 @@
     <meta name="twitter:description" content="Create a professional business page, share it anywhere, and turn visitors into customers." />
     <style>@layer reset, theme, base, components, utilities, astryx;</style>
   </head>
-  <body class="bg-[#F2F2F7] text-[#1C1C1E] antialiased selection:bg-[#007AFF] selection:text-white">
+  <body class="bg-[#0B0B0F] text-[#F5F5F7] antialiased selection:bg-[#007AFF] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

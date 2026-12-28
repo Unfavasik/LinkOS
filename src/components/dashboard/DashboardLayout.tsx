@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
   Globe,
@@ -72,7 +72,6 @@ import {
   resolveNavRole,
 } from '../../lib/navigationFlow';
 import { planDrawer } from '../../lib/planDrawerStore';
-import ScrollAnimation from '../ui/scroll-animation';
 
 const SPRING_TAB = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.6 };
 
@@ -673,23 +672,34 @@ export const DashboardLayout: React.FC = () => {
 
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={(e) => toggleTheme(e)}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              className="w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 overflow-hidden"
             >
-              {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isDark ? 'sun' : 'moon'}
+                  initial={{ rotate: -45, scale: 0.65, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 45, scale: 0.65, opacity: 0 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="inline-flex"
+                >
+                  {isDark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
+                </motion.span>
+              </AnimatePresence>
             </button>
 
             <button
               type="button"
               aria-label="Notifications"
               onClick={() => navigate('/dashboard/notifications')}
-              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
               {notifUnread > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-[#1C1C1E]">
                   {notifUnread > 9 ? '9+' : notifUnread}
                 </span>
               )}
@@ -753,7 +763,6 @@ export const DashboardLayout: React.FC = () => {
         <MenuDrawer
           open={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}
-          initialTab="workspace"
           pausedWebsiteCount={pausedWebsiteCount}
           onShare={() => setIsShareOpen(true)}
           onRequestLogout={() => {
@@ -767,14 +776,14 @@ export const DashboardLayout: React.FC = () => {
           {isEditorRoute ? (
             <Outlet context={{ profile, setProfile }} />
           ) : (
-            <ScrollAnimation
+            <motion.div
               key={location.pathname}
-              direction="down"
-              distance={22}
-              viewport={{ once: true, amount: 0.01, margin: '0px 0px 0px 0px' }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
               <Outlet context={{ profile, setProfile }} />
-            </ScrollAnimation>
+            </motion.div>
           )}
         </main>
       </div>
@@ -823,7 +832,9 @@ export const DashboardLayout: React.FC = () => {
                     aria-expanded={mobileMenuOpen}
                     data-testid="dashboard-dock-menu-btn"
                     className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
-                      isMenuDockActive ? 'text-[#007AFF]' : 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                      isMenuDockActive
+                        ? 'text-[#007AFF] dark:text-[#5AC8FA]'
+                        : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
                     }`}
                   >
                     {isMenuDockActive && (
@@ -831,7 +842,7 @@ export const DashboardLayout: React.FC = () => {
                         layoutId="dashboard-dock-active-pill"
                         transition={SPRING_TAB}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] border border-[#007AFF]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                        className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
                       />
                     )}
                     <motion.span
@@ -864,7 +875,9 @@ export const DashboardLayout: React.FC = () => {
                   to={to}
                   aria-current={active ? 'page' : undefined}
                   className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
-                    active ? 'text-[#007AFF]' : 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                    active
+                      ? 'text-[#007AFF] dark:text-[#5AC8FA]'
+                      : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
                   }`}
                 >
                   {active && (
@@ -872,7 +885,7 @@ export const DashboardLayout: React.FC = () => {
                       layoutId="dashboard-dock-active-pill"
                       transition={SPRING_TAB}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] border border-[#007AFF]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                      className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
                     />
                   )}
                   <motion.span

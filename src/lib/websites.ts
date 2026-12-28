@@ -585,7 +585,11 @@ export async function updateWebsite(
     profile || StorageService.getActiveUser()?.plan || 'free',
   );
 
-  const safePatch = { ...patch };
+  const safePatch: Partial<Pick<WebsiteRecord, 'name' | 'slug' | 'status' | 'content'>> = {};
+  if (patch.name !== undefined) safePatch.name = patch.name;
+  if (patch.slug !== undefined) safePatch.slug = patch.slug;
+  if (patch.status !== undefined) safePatch.status = patch.status;
+  if (patch.content !== undefined) safePatch.content = patch.content;
   if (safePatch.slug !== undefined) {
     const cleanSlug = slugify(safePatch.slug);
     const existingSlug = existing?.slug?.trim().toLowerCase() || '';

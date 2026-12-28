@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CloudUpload, FileText, FileVideo, Paperclip, Plus, X } from 'lucide-react';
 import { useUploadProgress, UploadProgressBar } from '../UploadProgressBar';
+import UploadThumb from '../UploadThumb';
 import { ensureWebp, isSupportedImageFile, getMaxRawImageBytes } from '../../lib/imageConvert';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB per non-image file
@@ -20,29 +21,15 @@ export const formatSize = (bytes: number) => {
   return `${bytes} B`;
 };
 
-const FileImageThumbnail: React.FC<{ file: File }> = ({ file }) => {
-  const [src, setSrc] = useState<string>('');
+interface ModalFileItem {
+  id: string;
+  file: File;
+  rawFile: File;
+  progress: number;
+  error: boolean;
+}
 
-  useEffect(() => {
-    const url = URL.createObjectURL(file);
-    setSrc(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [file]);
-
-  if (!src) {
-    return <span className="w-12 h-12 rounded-lg bg-slate-100 shrink-0" />;
-  }
-
-  return (
-    <img
-      src={src}
-      alt=""
-      className="w-12 h-12 rounded-lg object-cover border border-slate-100 shrink-0"
-    />
-  );
-};
+const makeModalFileId = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 /**
  * "Add Attachment" dialog for the ticket reply box — drag & drop or pick a
@@ -54,7 +41,9 @@ export const AttachmentModal: React.FC<{
   onDone: (files: File[]) => void;
   onClose: () => void;
 }> = ({ open, initialFiles, onDone, onClose }) => {
-  const [files, setFiles] = useState<File[]>(initialFiles);
+  const [items, setItems] = useState<ModalFileItem[]>(() =>
+    initialFiles.map((f) => ({ id: makeModalFileId(f), file: f, rawFile: f, progress: 1, error: false })),
+  );
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,7 +53,15 @@ export const AttachmentModal: React.FC<{
   // Reset state when opening
   useEffect(() => {
     if (open) {
-      setFiles(initialFiles);
+      setItems(
+        initialFiles.map((f) => ({
+          id: makeModalFileId(f),
+          file: f,
+          rawFile: f,
+          progress: 1,
+          error: false,
+        })),
+      );
       setError('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,10 +69,61 @@ export const AttachmentModal: React.FC<{
 
   if (!open) return null;
 
+  const processModalItem = async (itemId: string, rawFile: File) => {
+    setItems((prev) =>
+      prev.map((it) => (it.id === itemId ? { ...it, progress: 0.12, error: false } : it)),
+    );
+    if (isSupportedImageFile(rawFile)) {
+      try {
+        setItems((prev) =>
+          prev.map((it) => (it.id === itemId ? { ...it, progress: 0.55 } : it)),
+        );
+        const webpFile = await ensureWebp(rawFile);
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === itemId ? { ...it, file: webpFile, progress: 1, error: false } : it,
+          ),
+        );
+      } catch (err: any) {
+        setError(err?.message || `Could not process "${rawFile.name}".`);
+        setItems((prev) =>
+          prev.map((it) => (it.id === itemId ? { ...it, error: true } : it)),
+        );
+      }
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      const reader = new FileReader();
+      reader.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          const p = Math.min(0.95, ev.loaded / ev.total);
+          setItems((prev) =>
+            prev.map((it) => (it.id === itemId ? { ...it, progress: Math.max(it.progress, p) } : it)),
+          );
+        }
+      };
+      reader.onload = () => {
+        setItems((prev) =>
+          prev.map((it) => (it.id === itemId ? { ...it, progress: 1, error: false } : it)),
+        );
+        resolve();
+      };
+      reader.onerror = () => {
+        setError(`Could not read "${rawFile.name}".`);
+        setItems((prev) =>
+          prev.map((it) => (it.id === itemId ? { ...it, error: true } : it)),
+        );
+        resolve();
+      };
+      reader.readAsArrayBuffer(rawFile);
+    });
+  };
+
   const addFiles = async (incoming: FileList | File[] | null) => {
     if (!incoming) return;
     const rawFiles: File[] = [];
-    let count = files.length;
+    let count = items.length;
     for (const f of Array.from(incoming)) {
       if (count >= MAX_FILES) {
         setError(`You can attach up to ${MAX_FILES} files at a time.`);
@@ -96,44 +144,27 @@ export const AttachmentModal: React.FC<{
     }
     if (rawFiles.length) {
       setError('');
-      const converted: File[] = [];
+      const pending: ModalFileItem[] = rawFiles.map((f) => ({
+        id: makeModalFileId(f),
+        file: f,
+        rawFile: f,
+        progress: 0,
+        error: false,
+      }));
+      setItems((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...pending.filter((n) => !seen.has(n.id))];
+      });
       await up.run(
         `Processing ${rawFiles.length} file${rawFiles.length === 1 ? '' : 's'}…`,
         async (report) => {
-          for (let i = 0; i < rawFiles.length; i++) {
-            const file = rawFiles[i];
-            if (isSupportedImageFile(file)) {
-              try {
-                const webpFile = await ensureWebp(file);
-                converted.push(webpFile);
-              } catch (err: any) {
-                setError(err?.message || `Could not process "${file.name}".`);
-              }
-            } else {
-              await new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                reader.onprogress = (ev) => {
-                  if (ev.lengthComputable) {
-                    report(Math.round(((i + ev.loaded / ev.total) / rawFiles.length) * 95));
-                  }
-                };
-                reader.onload = () => resolve();
-                reader.onerror = () => resolve();
-                reader.readAsArrayBuffer(file);
-              });
-              converted.push(file);
-            }
-            report(Math.round(((i + 1) / rawFiles.length) * 95));
+          for (let i = 0; i < pending.length; i++) {
+            await processModalItem(pending[i].id, pending[i].rawFile);
+            report(Math.round(((i + 1) / pending.length) * 95));
           }
         },
         rawFiles.length === 1 ? rawFiles[0].name : `${rawFiles.length} files`,
       );
-      if (converted.length) {
-        setFiles((prev) => {
-          const seen = new Set(prev.map((p) => `${p.name}:${p.size}`));
-          return [...prev, ...converted.filter((n) => !seen.has(`${n.name}:${n.size}`))];
-        });
-      }
     }
   };
 
@@ -144,7 +175,9 @@ export const AttachmentModal: React.FC<{
     requestAnimationFrame(() => inputRef.current?.click());
   };
 
-  const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+  const files = items.filter((it) => !it.error).map((it) => it.file);
+  const totalSize = items.reduce((sum, it) => sum + it.file.size, 0);
+  const hasUploading = items.some((it) => !it.error && it.progress < 1);
 
   return (
     <div
@@ -180,7 +213,7 @@ export const AttachmentModal: React.FC<{
         </div>
 
         <div className="px-5 pb-5">
-          {files.length === 0 ? (
+          {items.length === 0 ? (
             /* Empty state — drop zone + file type shortcuts */
             <>
               <div
@@ -238,31 +271,29 @@ export const AttachmentModal: React.FC<{
             /* Files selected — list + add more */
             <>
               <ul className="space-y-2.5">
-                {files.map((f, i) => (
+                {items.map((it) => (
                   <li
-                    key={`${f.name}:${f.size}:${i}`}
+                    key={it.id}
                     className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3"
                   >
-                    {f.type.startsWith('image/') ? (
-                      <FileImageThumbnail file={f} />
-                    ) : (
-                      <span className="flex w-12 h-12 rounded-lg bg-slate-100 items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5 text-slate-500" aria-hidden="true" />
-                      </span>
-                    )}
+                    <UploadThumb
+                      file={it.file}
+                      progress={it.progress}
+                      error={it.error}
+                      size="sm"
+                      rounded="xl"
+                      onRetry={() => void processModalItem(it.id, it.rawFile)}
+                      onRemove={() => setItems((prev) => prev.filter((item) => item.id !== it.id))}
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-bold text-slate-900 truncate">{f.name}</p>
-                      <p className="text-[11.5px] text-slate-400">{formatSize(f.size)}</p>
+                      <p className="text-[13px] font-bold text-slate-900 truncate">{it.file.name}</p>
+                      <p className="text-[11.5px] text-slate-400">
+                        {it.error ? 'Failed — tap Retry' : formatSize(it.file.size)}
+                      </p>
                     </div>
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" aria-hidden="true" />
-                    <button
-                      type="button"
-                      aria-label={`Remove ${f.name}`}
-                      onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors shrink-0"
-                    >
-                      <X className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    {it.progress >= 1 && !it.error && (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" aria-hidden="true" />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -307,9 +338,9 @@ export const AttachmentModal: React.FC<{
           {/* Footer */}
           <div className="mt-5 flex items-center justify-between gap-3">
             <p className="text-[12px] text-slate-500">
-              {files.length > 0 && (
+              {items.length > 0 && (
                 <>
-                  {files.length} file{files.length > 1 ? 's' : ''} selected
+                  {items.length} file{items.length > 1 ? 's' : ''} selected
                   {totalSize > 0 && ` (${formatSize(totalSize)})`}
                 </>
               )}
@@ -324,7 +355,7 @@ export const AttachmentModal: React.FC<{
               </button>
               <button
                 type="button"
-                disabled={up.active}
+                disabled={up.active || hasUploading}
                 onClick={() => {
                   onDone(files);
                   onClose();
