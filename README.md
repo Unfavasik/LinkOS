@@ -1,4 +1,15 @@
+<div align="center">
+
 # LinkOS
+
+**Build a mobile-first business presence with an AI-assisted workflow.**
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+
+</div>
 
 LinkOS is a React + Vite web application with Supabase Auth/Database/Storage and a serverless AI assistant endpoint (`api/needle.js`) for building and managing mobile-first business pages.
 
