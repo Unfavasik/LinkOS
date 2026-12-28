@@ -476,7 +476,7 @@ export const SettingsPage: React.FC = () => {
               value={activeSection}
               onChange={handleSelectSection}
               size="sm"
-              edge="bleed"
+              isFullBleed
               hasDivider={false}
             >
               <Tab value="all" label="All Settings" />
