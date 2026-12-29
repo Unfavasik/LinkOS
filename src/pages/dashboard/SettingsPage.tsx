@@ -86,6 +86,7 @@ import {
 import { playPublishSuccessSound } from '../../lib/successSound';
 import { showUndoToast } from '../../lib/undoStore';
 import { TwoFactorSettingsCard } from '../../components/auth/TwoFactorSettingsCard';
+import { PasskeySettingsCard } from '../../components/auth/PasskeySettingsCard';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import { DeleteAccountSheet } from '../../components/common/DeleteAccountSheet';
 import { StorageService } from '../../lib/storage';
@@ -1704,6 +1705,7 @@ export const SettingsPage: React.FC = () => {
               Two-Factor Authentication
             </h2>
             <TwoFactorSettingsCard onStatusChange={setMfaEnabled} />
+            <PasskeySettingsCard />
           </section>
 
           {/* Group 3: Sessions & Device Activity */}
