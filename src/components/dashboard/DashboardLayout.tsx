@@ -306,6 +306,18 @@ export const DashboardLayout: React.FC = () => {
             hadNetworkError = true;
           }
           if (sessionRes.data.session?.user) {
+            const { data: aal } = await supabase.auth.mfa
+              .getAuthenticatorAssuranceLevel()
+              .catch(() => ({ data: null }));
+            if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+              if (isMounted) {
+                navigate(
+                  buildLoginRedirectUrl(locationRef.current.pathname, locationRef.current.search),
+                  { replace: true },
+                );
+              }
+              return;
+            }
             const su = sessionRes.data.session.user;
             sessionUser = mergeActiveUserIdentity(StorageService.getActiveUser(), {
               id: su.id,

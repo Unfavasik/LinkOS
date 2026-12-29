@@ -210,24 +210,48 @@ export const AuthPage: React.FC = () => {
   }, [step]);
 
   useEffect(() => {
-    if (step === 'onboarding' || step === 'ready' || loading) return;
+    if (step === 'mfa' || step === 'onboarding' || step === 'ready' || loading) return;
     const active =
       StorageService.getActiveUser() ||
       readPersistedSupabaseSessionUser(supabaseAuthStorage);
     if (!active?.id) return;
     let cancelled = false;
-    void verifyAdmin(active.email, active.id)
-      .then((adminRoute) => {
+
+    const redirectIfAuthenticated = async () => {
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+            const { data: factors } = await supabase.auth.mfa.listFactors();
+            const totp = factors?.totp?.find((f) => f.status === 'verified');
+            if (!cancelled && totp) {
+              setMfaFactorId(totp.id);
+              setMfaCode('');
+              setEmail(active.email || '');
+              setStep('mfa');
+              setInfo('Enter the 6-digit code from your authenticator app to finish signing in.');
+              return;
+            }
+          }
+        } catch {
+          // Fall through to admin verification if MFA check fails transiently
+        }
+      }
+
+      try {
+        const adminRoute = await verifyAdmin(active.email, active.id);
         if (cancelled) return;
         navigate(resolveAuthRedirect(redirectParam, Boolean(adminRoute)), {
           replace: true,
         });
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
           navigate(resolveAuthRedirect(redirectParam, false), { replace: true });
         }
-      });
+      }
+    };
+
+    void redirectIfAuthenticated();
     return () => {
       cancelled = true;
     };
@@ -339,10 +363,14 @@ export const AuthPage: React.FC = () => {
         let exists = typeof fnData?.exists === 'boolean' ? fnData.exists : null;
         if (fnErr || exists === null) {
           // Reuse existing username availability check if Edge Function is unavailable.
-          const available = await StorageService.checkAccountUsernameAvailabilityFast(
-            parsed.value,
-          );
-          exists = !available;
+          if (!validateAccountUsername(parsed.value).ok) {
+            exists = false;
+          } else {
+            const available = await StorageService.checkAccountUsernameAvailabilityFast(
+              parsed.value,
+            );
+            exists = !available;
+          }
         }
 
         if (!exists) {

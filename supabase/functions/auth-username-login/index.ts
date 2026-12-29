@@ -32,6 +32,10 @@ function normalizeEmail(raw: unknown): string {
   return raw.trim().toLowerCase();
 }
 
+function escapeIlike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS });
@@ -66,7 +70,7 @@ Deno.serve(async (req: Request) => {
     const { data: profileRow } = await adminClient
       .from('user_profiles')
       .select('user_id')
-      .ilike('email', email)
+      .ilike('email', escapeIlike(email))
       .limit(1)
       .maybeSingle();
     if (profileRow?.user_id) {
@@ -83,7 +87,7 @@ Deno.serve(async (req: Request) => {
     const { data: profileRow } = await adminClient
       .from('user_profiles')
       .select('user_id')
-      .ilike('username', username)
+      .ilike('username', escapeIlike(username))
       .limit(1)
       .maybeSingle();
     return jsonResponse({ exists: Boolean(profileRow?.user_id) });
@@ -102,7 +106,7 @@ Deno.serve(async (req: Request) => {
   const { data: profileRow, error: lookupError } = await adminClient
     .from('user_profiles')
     .select('user_id, email')
-    .ilike('username', username)
+    .ilike('username', escapeIlike(username))
     .limit(1)
     .maybeSingle();
 

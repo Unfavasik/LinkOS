@@ -85,6 +85,20 @@ export const AdminRoute: React.FC = () => {
           return;
         }
 
+        if (isSupabaseConfigured && supabase) {
+          const { data: aal } = await supabase.auth.mfa
+            .getAuthenticatorAssuranceLevel()
+            .catch(() => ({ data: null }));
+          if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+            if (alive) {
+              verifiedUserIdRef.current = null;
+              setDeniedPath('/login');
+              setStatus('denied');
+            }
+            return;
+          }
+        }
+
         const result = await verifyAdminDetailed(user.email, user.id);
         if (!alive) return;
         if (result.status === 'error') {
