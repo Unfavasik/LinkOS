@@ -75,6 +75,20 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ exists: false });
   }
 
+  if (payload.action === 'check_username') {
+    const username = normalizeUsername(payload.username);
+    if (!username || !/^[a-z0-9][a-z0-9-]{2,28}[a-z0-9]$/.test(username)) {
+      return jsonResponse({ exists: false });
+    }
+    const { data: profileRow } = await adminClient
+      .from('user_profiles')
+      .select('user_id')
+      .ilike('username', username)
+      .limit(1)
+      .maybeSingle();
+    return jsonResponse({ exists: Boolean(profileRow?.user_id) });
+  }
+
   const username = normalizeUsername(payload.username);
   const password = typeof payload.password === 'string' ? payload.password : '';
 

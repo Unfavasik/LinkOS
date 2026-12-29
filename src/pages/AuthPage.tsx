@@ -9,6 +9,7 @@ import {
   Briefcase,
   Building2,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   Code2,
@@ -53,7 +54,7 @@ import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { AnimatedSuccessCheckmark } from '../components/auth/AnimatedSuccessCheckmark';
 import { classifyAuthIdentifier } from '../lib/universalAuth';
 
-type AuthStep = 'auth' | 'mfa' | 'username' | 'onboarding' | 'ready';
+type AuthStep = 'identifier' | 'password' | 'mfa' | 'details' | 'onboarding' | 'ready';
 
 const PERSONAS: Array<{
   id: string;
@@ -143,17 +144,21 @@ export const AuthPage: React.FC = () => {
 
   const initialQueryUsername = sanitizeAccountUsernameInput(searchParams.get('username') || '');
 
-  const [step, setStep] = useState<AuthStep>('auth');
+  const [step, setStep] = useState<AuthStep>('identifier');
   const [identifier, setIdentifier] = useState('');
+  const [identifierKind, setIdentifierKind] = useState<'email' | 'username'>('email');
   const [email, setEmail] = useState('');
+  const [loginUsername, setLoginUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // MFA state
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
 
-  // New-user username/onboarding state
+  // New-user signup & onboarding state
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState(initialQueryUsername);
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
@@ -169,6 +174,7 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [stage, setStage] = useState<'signing' | 'verifying'>('signing');
 
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const mfaInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -179,7 +185,7 @@ export const AuthPage: React.FC = () => {
   const signupsClosedMessage = getSignupsClosedMessage(systemSettings);
 
   const usernameAvailability = useAccountUsernameAvailability(username, {
-    enabled: step === 'username' && signupsAllowed,
+    enabled: step === 'details' && signupsAllowed,
   });
   const usernameStatus = usernameAvailability.status;
 
@@ -188,11 +194,15 @@ export const AuthPage: React.FC = () => {
   const redirectBanner = getAuthRedirectBanner(redirectParam);
 
   useEffect(() => {
+    if (step === 'password') {
+      const t = window.setTimeout(() => passwordInputRef.current?.focus(), 60);
+      return () => window.clearTimeout(t);
+    }
     if (step === 'mfa') {
       const t = window.setTimeout(() => mfaInputRef.current?.focus(), 60);
       return () => window.clearTimeout(t);
     }
-    if (step === 'username') {
+    if (step === 'details') {
       const t = window.setTimeout(() => nameInputRef.current?.focus(), 60);
       return () => window.clearTimeout(t);
     }
@@ -200,7 +210,7 @@ export const AuthPage: React.FC = () => {
   }, [step]);
 
   useEffect(() => {
-    if (step === 'username' || step === 'onboarding' || step === 'ready' || loading) return;
+    if (step === 'onboarding' || step === 'ready' || loading) return;
     const active =
       StorageService.getActiveUser() ||
       readPersistedSupabaseSessionUser(supabaseAuthStorage);
@@ -224,7 +234,7 @@ export const AuthPage: React.FC = () => {
   }, [step, loading, navigate, redirectParam]);
 
   useEffect(() => {
-    if (step !== 'username' || usernameStatus !== 'taken') {
+    if (step !== 'details' || usernameStatus !== 'taken') {
       setUsernameSuggestions([]);
       return;
     }
@@ -241,6 +251,12 @@ export const AuthPage: React.FC = () => {
       cancelled = true;
     };
   }, [step, usernameStatus, usernameAvailability.normalizedUsername]);
+
+  const pwChecks = [
+    { ok: password.length >= 8, label: '8+ chars' },
+    { ok: /[a-zA-Z]/.test(password) && /\d/.test(password), label: 'Letter & number' },
+    { ok: confirmPassword.length > 0 && password === confirmPassword, label: 'Match' },
+  ];
 
   const finishExistingUserLogin = async (user: SupabaseAuthUser, fallbackEmail: string) => {
     if (!supabase) return;
@@ -288,28 +304,10 @@ export const AuthPage: React.FC = () => {
     navigate(resolveAuthRedirect(redirectParam, Boolean(admin)));
   };
 
-  const checkEmailExistsOnServer = async (cleanEmail: string): Promise<boolean | null> => {
-    if (!supabase) return null;
-    try {
-      const { data, error: fnErr } = await supabase.functions.invoke('auth-username-login', {
-        body: { action: 'check_email', email: cleanEmail },
-      });
-      if (fnErr || typeof data?.exists !== 'boolean') return null;
-      return data.exists;
-    } catch {
-      return null;
-    }
-  };
-
-  const handleAuthSubmit = async (e: React.FormEvent) => {
+  const handleIdentifierContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfo(null);
-
-    if (!isSupabaseConfigured || !supabase) {
-      setError('Authentication is temporarily unavailable. Please try again later.');
-      return;
-    }
 
     const parsed = classifyAuthIdentifier(identifier);
     if (parsed.kind === 'empty') {
@@ -320,13 +318,13 @@ export const AuthPage: React.FC = () => {
       setError(parsed.error);
       return;
     }
-    if (!password) {
-      setError('Please enter your password.');
+
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Authentication is temporarily unavailable. Please try again later.');
       return;
     }
 
     setLoading(true);
-    setStage('signing');
     triggerHaptic('selection');
 
     try {
@@ -334,25 +332,93 @@ export const AuthPage: React.FC = () => {
         const { data: fnData, error: fnErr } = await supabase.functions.invoke(
           'auth-username-login',
           {
-            body: { username: parsed.value, password },
+            body: { action: 'check_username', username: parsed.value },
           },
         );
 
-        if (fnErr) {
-          // Reuse existing username availability check to distinguish non-existent username.
-          try {
-            const available = await StorageService.checkAccountUsernameAvailabilityFast(
-              parsed.value,
-            );
-            if (available) {
-              setError('No account found. Enter your email to sign up.');
-              return;
-            }
-          } catch {
-            // Fall through to generic network error
-          }
-          throw fnErr;
+        let exists = typeof fnData?.exists === 'boolean' ? fnData.exists : null;
+        if (fnErr || exists === null) {
+          // Reuse existing username availability check if Edge Function is unavailable.
+          const available = await StorageService.checkAccountUsernameAvailabilityFast(
+            parsed.value,
+          );
+          exists = !available;
         }
+
+        if (!exists) {
+          setError('No account found. Enter your email to sign up.');
+          return;
+        }
+
+        setIdentifierKind('username');
+        setLoginUsername(parsed.value);
+        setEmail('');
+        setPassword('');
+        setStep('password');
+        return;
+      }
+
+      // Email flow: check whether an account already exists
+      const cleanEmail = parsed.value;
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+        'auth-username-login',
+        {
+          body: { action: 'check_email', email: cleanEmail },
+        },
+      );
+
+      if (fnErr || typeof fnData?.exists !== 'boolean') {
+        throw fnErr || new Error('Could not verify your email. Please try again.');
+      }
+
+      setIdentifierKind('email');
+      setEmail(cleanEmail);
+      setLoginUsername('');
+      setPassword('');
+      setConfirmPassword('');
+
+      if (fnData.exists) {
+        setStep('password');
+      } else {
+        if (!signupsAllowed) {
+          setError(signupsClosedMessage);
+          return;
+        }
+        setStep('details');
+      }
+    } catch {
+      setError('Network problem. Please check your internet connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Login is temporarily unavailable. Please try again later.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
+    setLoading(true);
+    setStage('signing');
+
+    try {
+      if (identifierKind === 'username') {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+          'auth-username-login',
+          {
+            body: { username: loginUsername, password },
+          },
+        );
+        if (fnErr) throw fnErr;
 
         const status = (fnData as { status?: string } | null)?.status;
         if (status === 'not_found') {
@@ -397,109 +463,22 @@ export const AuthPage: React.FC = () => {
           await finishExistingUserLogin(sessionData.user, sessionData.user.email || '');
           return;
         }
-
-        throw new Error(
-          (fnData as { message?: string } | null)?.message ||
-            'Failed to sign in. Please try again.',
-        );
+        throw new Error('Failed to sign in. Please try again.');
       }
 
-      // Email flow: try signing in first
-      const cleanEmail = parsed.value;
-      const { data: signInData, error: signInError } =
-        await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-
-      if (!signInError && signInData?.user) {
-        await finishExistingUserLogin(signInData.user, cleanEmail);
-        return;
-      }
-
-      const signInMsg = signInError?.message || '';
-      if (/email not confirmed/i.test(signInMsg)) {
-        setError(
-          'Your email is not confirmed yet. Please check your inbox for the confirmation link.',
-        );
-        return;
-      }
-      if (/rate limit|too many/i.test(signInMsg)) {
-        setError('Too many attempts. Please wait a minute and try again.');
-        return;
-      }
-      if (/network|fetch/i.test(signInMsg)) {
-        setError('Network problem. Please check your internet connection and try again.');
-        return;
-      }
-      if (!/invalid login credentials/i.test(signInMsg) && signInError) {
-        throw signInError;
-      }
-
-      // Invalid login credentials: distinguish existing user (wrong password) vs new email
-      if (password.length < 8) {
-        const exists = await checkEmailExistsOnServer(cleanEmail);
-        if (exists) {
-          setError('Wrong password');
-          return;
-        }
-        if (!signupsAllowed) {
-          setError(signupsClosedMessage);
-          return;
-        }
-        setError('Password must be at least 8 characters.');
-        return;
-      }
-
-      if (!signupsAllowed) {
-        const exists = await checkEmailExistsOnServer(cleanEmail);
-        if (exists) {
-          setError('Wrong password');
-        } else {
-          setError(signupsClosedMessage);
-        }
-        return;
-      }
-
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+      const cleanEmail = email.toLowerCase().trim();
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });
+      if (authError) throw authError;
 
-      if (signUpError) {
-        if (/already registered|already exists|already been/i.test(signUpError.message)) {
-          setError('Wrong password');
-          return;
-        }
-        throw signUpError;
-      }
-
-      // When email confirmation is enabled, Supabase returns an obfuscated user with empty identities
-      if (
-        signUpData?.user &&
-        Array.isArray(signUpData.user.identities) &&
-        signUpData.user.identities.length === 0
-      ) {
-        setError('Wrong password');
+      if (data?.user) {
+        await finishExistingUserLogin(data.user, cleanEmail);
         return;
       }
 
-      if (!signUpData?.user) {
-        throw new Error('Account creation failed. Please try again.');
-      }
-
-      triggerHaptic('success');
-
-      if (!signUpData.session) {
-        setInfo(
-          `Account created. Check ${cleanEmail} for the confirmation link, then sign in.`,
-        );
-        return;
-      }
-
-      setEmail(signUpData.user.email || cleanEmail);
-      setSignedUpUserId(signUpData.user.id);
-      setStep('username');
+      throw new Error('Sign-in did not return a user. Please try again.');
     } catch (err: unknown) {
       setError(friendlyLoginError(err));
     } finally {
@@ -507,11 +486,15 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleUsernameContinue = async (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfo(null);
 
+    if (!signupsAllowed) {
+      setError(signupsClosedMessage);
+      return;
+    }
     if (!isSupabaseConfigured || !supabase) {
       setError('Sign up is temporarily unavailable. Please try again later.');
       return;
@@ -539,10 +522,21 @@ export const AuthPage: React.FC = () => {
       return;
     }
 
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please double-check both fields.');
+      return;
+    }
+
     setLoading(true);
     triggerHaptic('medium');
 
     try {
+      const cleanEmail = email.toLowerCase().trim();
       const stillAvailable = await usernameAvailability.recheck();
       if (!stillAvailable) {
         setError(
@@ -551,51 +545,70 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      const { data: updatedData, error: updateErr } = await supabase.auth.updateUser({
-        data: {
-          full_name: fullName.trim(),
-          username: cleanedInputUsername || undefined,
+      const { data, error: authError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            username: cleanedInputUsername || undefined,
+          },
         },
       });
 
-      if (updateErr) {
+      if (authError) {
+        if (/already registered|already exists|already been/i.test(authError.message)) {
+          throw new Error('This email is already registered. Please sign in instead.');
+        }
         if (
-          updateErr.code === '23505' ||
-          /duplicate key|user_profiles_username_lower_uidx/i.test(updateErr.message)
+          authError.code === '23505' ||
+          /duplicate key|user_profiles_username_lower_uidx/i.test(authError.message)
         ) {
           throw new Error('This username was just claimed. Please choose another one.');
         }
-        throw updateErr;
+        throw authError;
+      }
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        throw new Error('This email is already registered. Please sign in instead.');
+      }
+      if (!data.user) throw new Error('Account creation failed. Please try again.');
+
+      triggerHaptic('success');
+
+      if (!data.session) {
+        setInfo(
+          `Account created. Check ${cleanEmail} for the confirmation link, then sign in.`,
+        );
+        setStep('identifier');
+        return;
       }
 
-      const userId = updatedData?.user?.id || signedUpUserId;
-      const resolvedEmail = updatedData?.user?.email || email.toLowerCase().trim();
-      if (!userId) throw new Error('Account session was lost. Please sign in again.');
-
+      const resolvedEmail = data.user.email || cleanEmail;
       StorageService.setActiveUser({
-        id: userId,
+        id: data.user.id,
         email: resolvedEmail,
         business_name: fullName.trim() || 'My Business',
         username: cleanedInputUsername,
       });
       void StorageService.syncSignupDetails({
-        userId,
+        userId: data.user.id,
         email: resolvedEmail,
         displayName: fullName.trim() || undefined,
         username: cleanedInputUsername,
       });
-      setSignedUpUserId(userId);
-
-      const adminRoute = await verifyAdmin(resolvedEmail, userId);
+      setSignedUpUserId(data.user.id);
+      const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
       if (adminRoute) {
         navigate(resolveAuthRedirect(redirectParam, true));
         return;
       }
-
-      triggerHaptic('success');
       setStep('onboarding');
     } catch (err: unknown) {
-      setError((err as { message?: string } | null)?.message || 'Failed to save your username.');
+      setError((err as { message?: string } | null)?.message || 'Failed to create account.');
     } finally {
       setLoading(false);
     }
@@ -642,8 +655,8 @@ export const AuthPage: React.FC = () => {
   };
 
   const handleForgotPassword = async () => {
-    const parsed = classifyAuthIdentifier(identifier);
-    if (parsed.kind !== 'email') {
+    const cleanEmail = email.toLowerCase().trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Enter your email address first, then tap "Forgot password?".');
       return;
     }
@@ -651,14 +664,14 @@ export const AuthPage: React.FC = () => {
     setInfo(null);
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.auth.resetPasswordForEmail(parsed.value, {
+        await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${appUrl}/reset-password`,
         });
       } catch {
         // Keep message consistent to avoid leaking account existence.
       }
       setInfo(
-        `If an account exists for ${parsed.value}, a password reset link is on its way. Check your inbox.`,
+        `If an account exists for ${cleanEmail}, a password reset link is on its way. Check your inbox.`,
       );
     } else {
       setInfo('Password reset works once you are online.');
@@ -681,14 +694,14 @@ export const AuthPage: React.FC = () => {
       });
       if (oauthErr) {
         setError(
-          oauthErr.message || `Could not continue with ${provider}. Please try again.`,
+          oauthErr.message || `Could not sign in with ${provider}. Please try again.`,
         );
       }
     } catch (err) {
       console.warn('OAuth error:', err);
       setError(
         (err as { message?: string } | null)?.message ||
-          `Could not continue with ${provider}. Please try again.`,
+          `Could not sign in with ${provider}. Please try again.`,
       );
     }
   };
@@ -728,6 +741,9 @@ export const AuthPage: React.FC = () => {
     ? 'border-white/[0.08] bg-[#161618]'
     : 'border-black/[0.07] bg-white shadow-[0_8px_28px_rgba(0,0,0,0.05)]';
 
+  const summaryDisplay =
+    identifierKind === 'username' ? `@${loginUsername}` : email;
+
   return (
     <div
       className={`relative flex min-h-svh w-full flex-col transition-colors ${pageClass}`}
@@ -737,8 +753,14 @@ export const AuthPage: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            if (step === 'mfa') {
-              setStep('auth');
+            if (step === 'password' || step === 'details') {
+              setStep('identifier');
+              setPassword('');
+              setConfirmPassword('');
+              setError(null);
+              setInfo(null);
+            } else if (step === 'mfa') {
+              setStep('password');
               setMfaFactorId(null);
               setMfaCode('');
               setError(null);
@@ -1048,11 +1070,11 @@ export const AuthPage: React.FC = () => {
                 isDark ? 'text-white' : 'text-[#111113]'
               }`}
             >
-              {step === 'username' ? 'Claim your username' : 'Continue to Linkos'}
+              {step === 'details' ? 'Create your account' : 'Sign in to Linkos'}
             </h1>
 
             {/* Optional redirect notice */}
-            {redirectBanner && step === 'auth' && (
+            {redirectBanner && (
               <div className="mt-5 flex w-full items-start gap-2.5 rounded-2xl border border-[#0088FF]/25 bg-[#0088FF]/10 px-3.5 py-2.5 text-left">
                 <Sparkles
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#0088FF]"
@@ -1108,14 +1130,13 @@ export const AuthPage: React.FC = () => {
               </div>
             )}
 
-            {step === 'auth' && (
+            {step !== 'details' && (
               <>
                 {/* Continue with Google Pill Button */}
                 <button
                   type="button"
-                  disabled={loading}
                   onClick={() => void handleSocial('google')}
-                  className={`mt-8 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border text-[15.5px] font-medium transition-colors active:scale-[0.99] disabled:opacity-60 cursor-pointer ${googlePillClass}`}
+                  className={`mt-8 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full border text-[15.5px] font-medium transition-colors active:scale-[0.99] cursor-pointer ${googlePillClass}`}
                 >
                   <GoogleMark />
                   <span>Continue with Google</span>
@@ -1132,24 +1153,24 @@ export const AuthPage: React.FC = () => {
               </>
             )}
 
-            <div className={`w-full ${step === 'auth' ? '' : 'mt-7'}`}>
+            {/* Pill Flow */}
+            <div className={`w-full ${step === 'details' ? 'mt-7' : ''}`}>
               <AnimatePresence mode="wait" initial={false}>
-                {step === 'auth' && (
+                {step === 'identifier' && (
                   <motion.form
-                    key="step-auth"
-                    onSubmit={handleAuthSubmit}
+                    key="step-identifier"
+                    onSubmit={handleIdentifierContinue}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="w-full space-y-3"
+                    className="w-full"
                   >
-                    {/* Email or Username Pill */}
                     <div
-                      className={`flex h-[52px] w-full items-center rounded-full border px-5 transition-colors ${inputPillClass}`}
+                      className={`flex h-[56px] w-full items-center rounded-full border pl-5 pr-1.5 transition-colors ${inputPillClass}`}
                     >
                       <label htmlFor="auth-identifier" className="sr-only">
-                        Email or Username
+                        Email or username
                       </label>
                       <input
                         id="auth-identifier"
@@ -1161,18 +1182,64 @@ export const AuthPage: React.FC = () => {
                         placeholder="Email or username"
                         autoComplete="username"
                         disabled={loading}
-                        className={`min-w-0 flex-1 bg-transparent text-[15.5px] focus:outline-none disabled:opacity-60 ${inputTextClass}`}
+                        className={`min-w-0 flex-1 bg-transparent pr-2 text-[15.5px] focus:outline-none disabled:opacity-60 ${inputTextClass}`}
                       />
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="d21-btn-primary inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-6 text-[15px] font-semibold text-white disabled:opacity-60 cursor-pointer"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <span>Checking</span>
+                          </>
+                        ) : (
+                          <span>Continue</span>
+                        )}
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+
+                {step === 'password' && (
+                  <motion.form
+                    key="step-password"
+                    onSubmit={handlePasswordSubmit}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    className="w-full space-y-3"
+                  >
+                    {/* Selected email/username summary row */}
+                    <div
+                      className={`flex h-[42px] w-full items-center justify-between gap-2 rounded-full border px-4 text-[13.5px] ${emailSummaryClass}`}
+                    >
+                      <span className="truncate">{summaryDisplay}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep('identifier');
+                          setPassword('');
+                          setError(null);
+                          setInfo(null);
+                        }}
+                        className="shrink-0 font-medium text-[#0088FF] hover:underline cursor-pointer"
+                      >
+                        Change
+                      </button>
                     </div>
 
-                    {/* Password Pill */}
+                    {/* Password Pill Input + Embedded Sign in Button */}
                     <div
-                      className={`flex h-[52px] w-full items-center rounded-full border pl-5 pr-2 transition-colors ${inputPillClass}`}
+                      className={`flex h-[56px] w-full items-center rounded-full border pl-5 pr-1.5 transition-colors ${inputPillClass}`}
                     >
                       <label htmlFor="auth-password" className="sr-only">
                         Password
                       </label>
                       <input
+                        ref={passwordInputRef}
                         id="auth-password"
                         type={showPassword ? 'text' : 'password'}
                         required
@@ -1180,14 +1247,13 @@ export const AuthPage: React.FC = () => {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
                         autoComplete="current-password"
-                        disabled={loading}
-                        className={`min-w-0 flex-1 bg-transparent pr-1 text-[15.5px] focus:outline-none disabled:opacity-60 ${inputTextClass}`}
+                        className={`min-w-0 flex-1 bg-transparent pr-1 text-[15.5px] focus:outline-none ${inputTextClass}`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${eyeBtnClass}`}
+                        className={`mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${eyeBtnClass}`}
                       >
                         {showPassword ? (
                           <EyeOff className="h-[17px] w-[17px]" aria-hidden="true" />
@@ -1195,33 +1261,30 @@ export const AuthPage: React.FC = () => {
                           <Eye className="h-[17px] w-[17px]" aria-hidden="true" />
                         )}
                       </button>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="d21-btn-primary inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-semibold text-white disabled:opacity-60 cursor-pointer"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                            <span>{stage === 'verifying' ? 'Checking' : 'Wait'}</span>
+                          </>
+                        ) : (
+                          <span>Sign in</span>
+                        )}
+                      </button>
                     </div>
 
-                    {/* Single Continue Button with Loading State */}
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="d21-btn-primary mt-1 flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold text-white disabled:opacity-60 cursor-pointer"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          <span>
-                            {stage === 'verifying' ? 'Checking...' : 'Continuing...'}
-                          </span>
-                        </>
-                      ) : (
-                        <span>Continue</span>
-                      )}
-                    </button>
-
-                    {/* Forgot password? link */}
                     <div className="flex justify-center pt-0.5">
                       <button
                         type="button"
-                        disabled={loading}
                         onClick={() => void handleForgotPassword()}
-                        className={`text-[13px] font-medium transition-colors disabled:opacity-60 cursor-pointer ${mutedBtnClass}`}
+                        className={`text-[13px] font-medium transition-colors cursor-pointer ${mutedBtnClass}`}
                       >
                         Forgot password?
                       </button>
@@ -1229,43 +1292,49 @@ export const AuthPage: React.FC = () => {
                   </motion.form>
                 )}
 
-                {step === 'username' && (
+                {step === 'details' && (
                   <motion.form
-                    key="step-username"
-                    onSubmit={handleUsernameContinue}
+                    key="step-details"
+                    onSubmit={handleSignupSubmit}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     className="w-full space-y-3"
                   >
-                    {/* Created account email summary row */}
+                    {/* Selected email summary row */}
                     <div
                       className={`flex h-[42px] w-full items-center justify-between gap-2 rounded-full border px-4 text-[13.5px] ${emailSummaryClass}`}
                     >
                       <span className="truncate">{email}</span>
-                      <span className="shrink-0 font-medium text-[#34C759]">
-                        Account created
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep('identifier');
+                          setError(null);
+                        }}
+                        className="shrink-0 font-medium text-[#0088FF] hover:underline cursor-pointer"
+                      >
+                        Change
+                      </button>
                     </div>
 
                     {/* Full Name Pill */}
                     <div
                       className={`flex h-[52px] w-full items-center rounded-full border px-5 transition-colors ${inputPillClass}`}
                     >
-                      <label htmlFor="auth-full-name" className="sr-only">
+                      <label htmlFor="signup-name" className="sr-only">
                         Full name
                       </label>
                       <input
                         ref={nameInputRef}
-                        id="auth-full-name"
+                        id="signup-name"
                         type="text"
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Full name"
                         autoComplete="name"
-                        disabled={loading}
                         className={`min-w-0 flex-1 bg-transparent text-[15px] focus:outline-none ${inputTextClass}`}
                       />
                     </div>
@@ -1283,7 +1352,7 @@ export const AuthPage: React.FC = () => {
                               : ''
                         }`}
                       >
-                        <label htmlFor="auth-username" className="sr-only">
+                        <label htmlFor="signup-username" className="sr-only">
                           Username
                         </label>
                         <span
@@ -1293,7 +1362,7 @@ export const AuthPage: React.FC = () => {
                           @
                         </span>
                         <input
-                          id="auth-username"
+                          id="signup-username"
                           type="text"
                           required
                           maxLength={30}
@@ -1304,7 +1373,6 @@ export const AuthPage: React.FC = () => {
                           }}
                           placeholder="username"
                           autoComplete="username"
-                          disabled={loading}
                           className={`min-w-0 flex-1 bg-transparent pr-2 text-[15px] focus:outline-none ${inputTextClass}`}
                         />
                         {usernameStatus === 'checking' && (
@@ -1386,6 +1454,99 @@ export const AuthPage: React.FC = () => {
                       )}
                     </div>
 
+                    {/* Password Pill */}
+                    <div
+                      className={`flex h-[52px] w-full items-center rounded-full border pl-5 pr-2 transition-colors ${inputPillClass}`}
+                    >
+                      <label htmlFor="signup-password" className="sr-only">
+                        Password
+                      </label>
+                      <input
+                        id="signup-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Password"
+                        autoComplete="new-password"
+                        className={`min-w-0 flex-1 bg-transparent pr-1 text-[15px] focus:outline-none ${inputTextClass}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${eyeBtnClass}`}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-[17px] w-[17px]" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-[17px] w-[17px]" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Confirm Password Pill */}
+                    <div
+                      className={`flex h-[52px] w-full items-center rounded-full border pl-5 pr-2 transition-colors ${inputPillClass}`}
+                    >
+                      <label htmlFor="signup-confirm-password" className="sr-only">
+                        Confirm password
+                      </label>
+                      <input
+                        id="signup-confirm-password"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        required
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Confirm password"
+                        autoComplete="new-password"
+                        className={`min-w-0 flex-1 bg-transparent pr-1 text-[15px] focus:outline-none ${inputTextClass}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={
+                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                        }
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${eyeBtnClass}`}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-[17px] w-[17px]" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-[17px] w-[17px]" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Compact inline password checks */}
+                    <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 pt-0.5">
+                      {pwChecks.map((check) => (
+                        <span
+                          key={check.label}
+                          className={`inline-flex items-center gap-1 text-[11.5px] transition-colors ${
+                            check.ok
+                              ? isDark
+                                ? 'font-medium text-[#30D158]'
+                                : 'font-medium text-[#15803D]'
+                              : footerTextClass
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`h-3.5 w-3.5 shrink-0 ${
+                              check.ok
+                                ? 'text-[#30D158]'
+                                : isDark
+                                  ? 'text-[#52525B]'
+                                  : 'text-[#AEAEB2]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          {check.label}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Primary Create Account Pill Button */}
                     <button
                       type="submit"
                       disabled={loading || usernameStatus !== 'available'}
@@ -1394,10 +1555,10 @@ export const AuthPage: React.FC = () => {
                       {loading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          <span>Saving...</span>
+                          <span>Creating account...</span>
                         </>
                       ) : (
-                        <span>Continue</span>
+                        <span>Create account</span>
                       )}
                     </button>
                   </motion.form>
@@ -1453,7 +1614,7 @@ export const AuthPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          setStep('auth');
+                          setStep('password');
                           setMfaFactorId(null);
                           setMfaCode('');
                           setError(null);
@@ -1461,7 +1622,7 @@ export const AuthPage: React.FC = () => {
                         }}
                         className={`text-[13px] font-medium transition-colors cursor-pointer ${mutedBtnClass}`}
                       >
-                        Back to sign-in
+                        Back to password sign-in
                       </button>
                     </div>
                   </motion.form>
@@ -1469,12 +1630,11 @@ export const AuthPage: React.FC = () => {
               </AnimatePresence>
             </div>
 
-            {step === 'auth' && (
+            {step !== 'details' && (
               <button
                 type="button"
-                disabled={loading}
                 onClick={() => void handleSocial('github')}
-                className={`mt-6 text-[15.5px] font-medium transition-colors disabled:opacity-60 cursor-pointer ${mutedBtnClass}`}
+                className={`mt-6 text-[15.5px] font-medium transition-colors cursor-pointer ${mutedBtnClass}`}
               >
                 Continue with GitHub
               </button>
