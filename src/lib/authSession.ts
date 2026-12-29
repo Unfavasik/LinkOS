@@ -171,7 +171,7 @@ export function shouldRedirectDashboardToLogin(params: {
   return true;
 }
 
-const AUTH_ROUTE_PREFIXES = ['/login', '/signup', '/reset-password'];
+const AUTH_ROUTE_PREFIXES = ['/auth', '/login', '/signup', '/reset-password'];
 
 export function safePostAuthPath(value: string | null, fallback: string): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {

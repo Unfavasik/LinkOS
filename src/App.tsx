@@ -65,8 +65,7 @@ const DeleteAccountPage = lazyNamed(() => import('./pages/DeleteAccountPage'), '
 const MyWebsitesPage = lazyNamed(() => import('./pages/dashboard/MyWebsitesPage'), 'MyWebsitesPage');
 const CreateWebsitePage = lazyNamed(() => import('./pages/dashboard/CreateWebsitePage'), 'CreateWebsitePage');
 const WebsiteManagePage = lazyNamed(() => import('./pages/dashboard/WebsiteManagePage'), 'WebsiteManagePage');
-const LoginPage = lazyNamed(() => import('./pages/LoginPage'), 'LoginPage');
-const SignupPage = lazyNamed(() => import('./pages/SignupPage'), 'SignupPage');
+const AuthPage = lazyNamed(() => import('./pages/AuthPage'), 'AuthPage');
 const ResetPasswordPage = lazyNamed(() => import('./pages/ResetPasswordPage'), 'ResetPasswordPage');
 const DashboardLayout = lazyNamed(() => import('./components/dashboard/DashboardLayout'), 'DashboardLayout');
 const OverviewPage = lazyNamed(() => import('./pages/dashboard/OverviewPage'), 'OverviewPage');
@@ -195,6 +194,11 @@ const LEGACY_HELP_SLUGS: Record<string, string> = {
   'billing-and-payments': '10-ways-to-get-more-customers-online',
 };
 
+function AuthLegacyRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/auth${search}`} replace />;
+}
+
 function HelpSlugRedirect() {
   const { slug } = useParams();
   const mapped = LEGACY_HELP_SLUGS[slug ?? ''];
@@ -240,7 +244,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
-const MAINTENANCE_EXEMPT_PATHS = ['/admin', '/login', '/signup', '/reset-password', '/delete-account'];
+const MAINTENANCE_EXEMPT_PATHS = ['/admin', '/auth', '/login', '/signup', '/reset-password', '/delete-account'];
 
 const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
@@ -408,8 +412,9 @@ export default function App() {
           <Route path="/templates/preview/:templateId" element={<TemplatePreviewPage />} />
 
           {/* Auth & Onboarding */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/login" element={<AuthLegacyRedirect />} />
+          <Route path="/signup" element={<AuthLegacyRedirect />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* The old onboarding wizard was removed; old links now lead to the
               Create Website flow. */}
