@@ -799,22 +799,30 @@ const AccountProfileForm: React.FC<{
                     }}
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
-                    <label
-                      htmlFor="profile-username-input"
-                      className={`shrink-0 text-[15.5px] font-medium ${bodyTextCls}`}
-                    >
-                      Username
-                    </label>
+                    <div className="min-w-0 shrink-0">
+                      <label
+                        htmlFor="profile-username-input"
+                        className={`block text-[15.5px] font-medium ${bodyTextCls}`}
+                      >
+                        Username
+                      </label>
+                      {username.trim().length === 0 && (
+                        <p className="mt-0.5 text-[13px] font-medium text-[#FF453A]">
+                          Username is required
+                        </p>
+                      )}
+                    </div>
                     <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                      {usernameState === 'checking' && (
+                      {username.trim().length > 0 && usernameState === 'checking' && (
                         <Loader2 className={`h-3.5 w-3.5 shrink-0 animate-spin ${mutedTextCls}`} />
                       )}
-                      {usernameState === 'available' && (
+                      {username.trim().length > 0 && usernameState === 'available' && (
                         <Check className="h-3.5 w-3.5 shrink-0 text-[#34C759]" strokeWidth={2.5} />
                       )}
-                      {(usernameState === 'taken' || usernameState === 'invalid') && (
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FF453A]" />
-                      )}
+                      {username.trim().length > 0 &&
+                        (usernameState === 'taken' || usernameState === 'invalid') && (
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FF453A]" />
+                        )}
                       <input
                         ref={usernameInputRef}
                         id="profile-username-input"
@@ -822,7 +830,11 @@ const AccountProfileForm: React.FC<{
                         value={username}
                         onChange={(e) => {
                           usernameTouchedRef.current = true;
-                          setUsername(sanitizeAccountUsernameInput(e.target.value));
+                          const next = sanitizeAccountUsernameInput(e.target.value);
+                          setUsername(next);
+                          if (next.trim().length > 0) {
+                            setError(null);
+                          }
                         }}
                         onBlur={() => {
                           if (usernameSuggestions.length === 0) {
@@ -838,11 +850,18 @@ const AccountProfileForm: React.FC<{
                             setError(null);
                           }
                         }}
-                        placeholder="yourhandle"
+                        placeholder=""
                         autoComplete="username"
                         spellCheck={false}
                         className={`min-w-0 flex-1 bg-transparent text-right text-[15.5px] focus:outline-none ${titleTextCls}`}
                       />
+                      {username.trim().length === 0 && (
+                        <X
+                          className="h-3.5 w-3.5 shrink-0 text-[#FF453A]"
+                          strokeWidth={2.25}
+                          aria-hidden="true"
+                        />
+                      )}
                     </div>
                   </form>
                 ) : (
