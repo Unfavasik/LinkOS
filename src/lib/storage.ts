@@ -458,7 +458,7 @@ export const StorageService = {
           // Keep active user's plan aligned with the authoritative database plan.
           const remotePlan = normalizePlanTier(merged.plan);
           merged.plan = remotePlan;
-          if (user.plan !== remotePlan) {
+          if (user.plan !== remotePlan && this.getActiveUser()?.id === user.id) {
             this.setActiveUser({ ...user, plan: remotePlan });
           }
           // Overlay the user_profiles row (account username, avatar, role, location, social links).
@@ -467,7 +467,11 @@ export const StorageService = {
           if (!hydrated.account_username && user.username) {
             hydrated.account_username = normalizeAccountUsername(user.username) || undefined;
           }
-          if (hydrated.account_username && hydrated.account_username !== user.username) {
+          if (
+            hydrated.account_username &&
+            hydrated.account_username !== user.username &&
+            this.getActiveUser()?.id === user.id
+          ) {
             this.setActiveUser({ ...user, plan: remotePlan, username: hydrated.account_username });
           }
           return hydrated;
@@ -480,15 +484,15 @@ export const StorageService = {
     try {
       const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [DEMO_PROFILE];
-      const match = profiles.find((p) => p.user_id === user.id || (user.username && p.username === user.username));
+      const match = profiles.find((p) => p.user_id === user.id);
       if (match) {
-        if (isSupabaseConfigured && supabase && match.user_id === user.id) {
+        if (isSupabaseConfigured && supabase) {
           void this.saveProfile(match, { skipExistingLookup: true }).catch(() => undefined);
         }
         return match;
       }
 
-      const isDemoUser = user.id === 'user_anant_1' || user.username === 'anant';
+      const isDemoUser = user.id === 'user_anant_1';
       if (isDemoUser) return DEMO_PROFILE;
 
       // Auto-initialize profile for authenticated user so they aren't booted out
@@ -526,7 +530,7 @@ export const StorageService = {
       }
       return defaultProfile;
     } catch {
-      return user.username === 'anant' ? DEMO_PROFILE : null;
+      return user.id === 'user_anant_1' ? DEMO_PROFILE : null;
     }
   },
 
@@ -534,7 +538,7 @@ export const StorageService = {
     try {
       const profilesStr = volatileStorage.getItem(STORAGE_KEYS.PROFILES);
       const profiles: Profile[] = profilesStr ? JSON.parse(profilesStr) : [];
-      return profiles.find((p) => p.user_id === user.id || p.username === user.username) || null;
+      return profiles.find((p) => p.user_id === user.id) || null;
     } catch {
       return null;
     }
