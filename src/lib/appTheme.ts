@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { getAppPreferences } from './appPreferences';
+import { triggerHaptic } from './haptics';
 
 export type AppThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedAppTheme = 'light' | 'dark';
@@ -10,17 +12,21 @@ export interface ThemeTransitionOrigin {
   currentTarget?: EventTarget | null;
 }
 
-const STORAGE_KEY = 'linkos:app_theme';
+const STORAGE_KEY = 'linkos:app_theme_v2';
+const LEGACY_STORAGE_KEY = 'linkos:app_theme';
 
 function readStoredPreference(): AppThemePreference {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'system';
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+    if (window.localStorage.getItem(LEGACY_STORAGE_KEY) !== null) {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
   } catch {
     // ignore storage access errors
   }
-  return 'dark';
+  return 'system';
 }
 
 function resolveTheme(pref: AppThemePreference): ResolvedAppTheme {
@@ -43,7 +49,7 @@ function applyDomTheme(resolved: ResolvedAppTheme): void {
   root.style.colorScheme = resolved;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', resolved === 'dark' ? '#0B0B0F' : '#F2F2F7');
+    themeMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#f7f8fa');
   }
 }
 
@@ -60,7 +66,7 @@ export function initAppTheme(): ResolvedAppTheme {
   return currentResolved;
 }
 
-export function setAppTheme(pref: AppThemePreference): void {
+function applyThemeImmediate(pref: AppThemePreference): ResolvedAppTheme {
   currentPreference = pref;
   currentResolved = resolveTheme(pref);
   if (typeof window !== 'undefined') {
@@ -72,6 +78,7 @@ export function setAppTheme(pref: AppThemePreference): void {
   }
   applyDomTheme(currentResolved);
   emit();
+  return currentResolved;
 }
 
 function getTransitionCoordinates(origin?: ThemeTransitionOrigin): { x: number; y: number } {
@@ -111,19 +118,33 @@ export function registerThemeInkTransition(
   inkTransitionRunner = runner;
 }
 
-export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme {
-  const next: AppThemePreference = currentResolved === 'dark' ? 'light' : 'dark';
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
-    setAppTheme(next);
-    return currentResolved;
+export function setAppTheme(
+  pref: AppThemePreference,
+  origin?: ThemeTransitionOrigin,
+): ResolvedAppTheme {
+  if (pref !== currentPreference) {
+    triggerHaptic('selection');
+  }
+  const nextResolved = resolveTheme(pref);
+
+  // If the visual mode does not change (e.g. Dark -> System while OS is dark),
+  // persist preference immediately without playing a full-screen wipe.
+  if (
+    nextResolved === currentResolved ||
+    typeof document === 'undefined' ||
+    typeof window === 'undefined'
+  ) {
+    return applyThemeImmediate(pref);
   }
 
+  const prefs = getAppPreferences();
   const prefersReducedMotion =
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    prefs.reduceMotion ||
+    !prefs.themeAnimation ||
+    (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
   if (prefersReducedMotion) {
-    setAppTheme(next);
-    return currentResolved;
+    return applyThemeImmediate(pref);
   }
 
   const { x, y } = getTransitionCoordinates(origin);
@@ -132,22 +153,21 @@ export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme
     void inkTransitionRunner(
       () => {
         flushSync(() => {
-          setAppTheme(next);
+          applyThemeImmediate(pref);
         });
       },
       {
         x,
         y,
-        color: next === 'dark' ? '#0b0b0f' : '#f2f2f7',
+        color: nextResolved === 'dark' ? '#000000' : '#f7f8fa',
       },
     );
-    return next;
+    return nextResolved;
   }
 
   const doc = document as ViewTransitionDoc;
   if (typeof doc.startViewTransition !== 'function') {
-    setAppTheme(next);
-    return currentResolved;
+    return applyThemeImmediate(pref);
   }
 
   const endRadius = Math.hypot(
@@ -158,7 +178,7 @@ export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme
   try {
     const transition = doc.startViewTransition(() => {
       flushSync(() => {
-        setAppTheme(next);
+        applyThemeImmediate(pref);
       });
     });
 
@@ -182,17 +202,22 @@ export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme
         // Fallback already applied inside startViewTransition callback.
       });
   } catch {
-    setAppTheme(next);
+    return applyThemeImmediate(pref);
   }
 
-  return currentResolved;
+  return nextResolved;
+}
+
+export function toggleAppTheme(origin?: ThemeTransitionOrigin): ResolvedAppTheme {
+  const next: AppThemePreference = currentResolved === 'dark' ? 'light' : 'dark';
+  return setAppTheme(next, origin);
 }
 
 export function useAppTheme(): {
   preference: AppThemePreference;
   resolved: ResolvedAppTheme;
   isDark: boolean;
-  setTheme: (pref: AppThemePreference) => void;
+  setTheme: (pref: AppThemePreference, origin?: ThemeTransitionOrigin) => void;
   toggleTheme: (origin?: ThemeTransitionOrigin) => void;
 } {
   const [, setTick] = useState(0);

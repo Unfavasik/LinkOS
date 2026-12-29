@@ -6,6 +6,8 @@ export type IosIconColor =
   | 'purple'
   | 'indigo'
   | 'orange'
+  | 'yellow'
+  | 'pink'
   | 'teal'
   | 'red'
   | 'gray';
@@ -26,6 +28,8 @@ const COLOR_CLASS: Record<IosIconColor, string> = {
   purple: 'ios-icon-tile--purple',
   indigo: 'ios-icon-tile--indigo',
   orange: 'ios-icon-tile--orange',
+  yellow: 'ios-icon-tile--yellow',
+  pink: 'ios-icon-tile--pink',
   teal: 'ios-icon-tile--teal',
   red: 'ios-icon-tile--red',
   gray: 'ios-icon-tile--gray',

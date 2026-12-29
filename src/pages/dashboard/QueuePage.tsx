@@ -12,6 +12,7 @@ import {
   MessageCircle,
   X,
 } from 'lucide-react';
+import { Heading } from '@astryxdesign/core/Heading';
 import { Profile, QueueEntry } from '../../types';
 import { StorageService } from '../../lib/storage';
 import { fetchMyWebsites, type WebsiteRecord } from '../../lib/websites';
@@ -21,10 +22,11 @@ import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { PlanFeatureLock } from '../../components/common/PlanUpgradeGate';
 import { Skeleton, SkeletonListRows, SkeletonStatGrid } from '../../components/common/Skeleton';
+import { triggerHaptic } from '../../lib/haptics';
 
 const statusStyles: Record<QueueEntry['status'], string> = {
-  waiting: 'text-[#FF9500]',
-  serving: 'text-[#34C759]',
+  waiting: 'text-[#FF9500] dark:text-[#FF9F0A]',
+  serving: 'text-[#34C759] dark:text-[#30D158]',
   done: 'text-[#8E8E93]',
   skipped: 'text-[#8E8E93]',
 };
@@ -116,6 +118,7 @@ export const QueuePage: React.FC = () => {
 
   const handleServeNext = async () => {
     if (!profile || !canManageQueue) return;
+    triggerHaptic('success');
     setActionError(null);
     const next = waiting[0];
     const currentServing = next
@@ -137,6 +140,7 @@ export const QueuePage: React.FC = () => {
 
   const handleStatus = async (entryId: string, status: QueueEntry['status']) => {
     if (!profile || !canManageQueue) return;
+    triggerHaptic(status === 'skipped' ? 'warning' : 'selection');
     setActionError(null);
     const target = entries.find((e) => e.id === entryId);
     try {
@@ -150,16 +154,16 @@ export const QueuePage: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="p-4 sm:p-6 max-w-6xl mx-auto w-full space-y-5" role="status" aria-label="Loading queue">
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] p-5 flex items-center gap-3.5">
-          <Skeleton className="w-12 h-12 rounded-2xl shrink-0" />
+      <div className="max-w-6xl space-y-5" role="status" aria-label="Loading queue">
+        <div className="d21-settings-card rounded-[20px] bg-white dark:bg-[#141416] p-5 flex items-center gap-3.5">
+          <Skeleton className="w-12 h-12 rounded-[14px] shrink-0" />
           <div className="space-y-2 flex-1">
             <Skeleton className="h-6 w-52 rounded-lg" />
             <Skeleton className="h-3.5 w-72 max-w-full rounded-md" />
           </div>
         </div>
         <SkeletonStatGrid count={4} />
-        <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
+        <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
           <SkeletonListRows rows={4} withAvatar />
         </div>
       </div>
@@ -168,14 +172,17 @@ export const QueuePage: React.FC = () => {
 
   if (!canManageQueue) {
     return (
-      <div className="p-4 sm:p-6 max-w-4xl mx-auto w-full space-y-5">
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] flex items-center gap-3.5">
+      <div className="max-w-4xl space-y-5">
+        <div className="d21-settings-card bg-white dark:bg-[#141416] p-5 rounded-[20px] flex items-center gap-3.5">
           <IosIcon icon={Ticket} color="green" size="feature" />
           <div>
-            <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+            <Heading
+              level={1}
+              className="d21-display text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-[#17181c] dark:text-white"
+            >
               Live Queue &amp; Booking
-            </h1>
-            <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+            </Heading>
+            <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.45]">
               Manage walk-in tokens and online customer bookings directly from your page.
             </p>
           </div>
@@ -198,17 +205,20 @@ export const QueuePage: React.FC = () => {
     websites.some((w) => Boolean(w.content?.queue_enabled) || w.template_id === 'salon-pro');
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto w-full rounded-2xl bg-[#F2F2F7] space-y-5">
+    <div className="max-w-6xl space-y-5">
       {/* Header */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="d21-settings-card flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-[#141416] p-5 rounded-[20px]">
           <div className="flex items-center gap-3.5">
             <IosIcon icon={Ticket} color="green" size="feature" />
             <div>
-              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              <Heading
+                level={1}
+                className="d21-display text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-[#17181c] dark:text-white"
+              >
                 Live Queue &amp; Chair Bookings
-              </h1>
-              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45]">
+              </Heading>
+              <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.45]">
                 {queueOn
                   ? 'Customer bookings, photos, and live turn numbers sync here automatically.'
                   : 'Live queue is off. Apply the Salon template or enable Queue in My Page.'}
@@ -220,8 +230,11 @@ export const QueuePage: React.FC = () => {
               <select
                 aria-label="Filter queue by website"
                 value={selectedSiteId}
-                onChange={(e) => setSelectedSiteId(e.target.value)}
-                className="h-10 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF]"
+                onChange={(e) => {
+                  triggerHaptic('selection');
+                  setSelectedSiteId(e.target.value);
+                }}
+                className="h-10 px-3 rounded-[12px] border border-[#e5e8ed] dark:border-white/[0.1] bg-[#f7f8fa] dark:bg-[#1c1c1e] text-[13px] font-medium text-[#17181c] dark:text-white outline-none focus:border-[#007AFF] cursor-pointer"
               >
                 <option value="all">All Sites</option>
                 {activeSiteOptions.map((opt) => (
@@ -233,17 +246,20 @@ export const QueuePage: React.FC = () => {
             )}
             <button
               type="button"
-              onClick={() => loadQueue(false)}
-              className="p-2.5 rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              onClick={() => {
+                triggerHaptic('selection');
+                void loadQueue(false);
+              }}
+              className="p-2.5 rounded-[12px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
               aria-label="Refresh queue"
             >
-              <RefreshCw className={`w-4 h-4 text-[#007AFF] ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 text-[#007AFF] dark:text-[#0A84FF] ${refreshing ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={handleServeNext}
               disabled={!waiting.length}
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-40 text-white text-[14px] font-semibold transition-colors"
+              className="d21-btn-primary inline-flex items-center gap-2 px-4 h-10 rounded-[12px] disabled:opacity-40 text-white text-[13.5px] font-semibold cursor-pointer"
             >
               <Play className="w-4 h-4 text-white" />
               Serve Next
@@ -253,13 +269,13 @@ export const QueuePage: React.FC = () => {
       </ScrollReveal>
 
       {actionError && (
-        <div role="alert" className="rounded-xl border border-[#FF3B30]/30 bg-[#FFF5F5] px-4 py-2.5 text-[13px] font-medium text-[#C81E1E]">
+        <div role="alert" className="rounded-[14px] border border-[#FF3B30]/30 bg-[#FFF5F5] dark:bg-[#2C1416] px-4 py-2.5 text-[13px] font-medium text-[#C81E1E] dark:text-[#FCA5A5]">
           {actionError}
         </div>
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {stats.map(({ label, value, icon, color }, idx) => (
           <ScrollReveal
             key={label}
@@ -269,14 +285,14 @@ export const QueuePage: React.FC = () => {
             amount={0.1}
             margin="0px 0px 0px 0px"
           >
-            <div className="p-4 rounded-2xl bg-white border border-[#E5E5EA] h-full">
+            <div className="d21-settings-card p-4 rounded-[18px] bg-white dark:bg-[#141416] h-full">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#6B7280]">
+                <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#646b78] dark:text-[#8e8e93]">
                   {label}
                 </span>
                 <IosIcon icon={icon} color={color} size="compact" />
               </div>
-              <div className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#111827] tabular-nums">
+              <div className="d21-display mt-2 text-[24px] font-bold tracking-[-0.025em] text-[#17181c] dark:text-white tabular-nums">
                 {value}
               </div>
             </div>
@@ -287,37 +303,37 @@ export const QueuePage: React.FC = () => {
       {/* Queue list */}
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
         {scopedEntries.length === 0 ? (
-          <div className="p-12 rounded-2xl border border-[#E5E5EA] bg-white text-center">
+          <div className="d21-settings-card p-12 rounded-[18px] bg-white dark:bg-[#141416] text-center">
             <div className="flex justify-center mb-3">
               <IosIcon icon={ListOrdered} color="blue" size="feature" />
             </div>
-            <p className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            <p className="d21-display text-[16px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
               No one in the queue yet
             </p>
-            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
+            <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] mt-1 leading-[1.45]">
               When customers book a service on your page, their name, phone, photo, and token appear here live.
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl bg-white border border-[#E5E5EA] overflow-hidden">
-            <div className="divide-y divide-[#E5E5EA]">
-              {scopedEntries.map((e) => {
+          <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
+            <div>
+              {scopedEntries.map((e, idx) => {
                 const lineIndex =
                   e.status === 'waiting' ? waiting.findIndex((w) => w.id === e.id) + 1 : null;
                 const sourceName = siteNameById.get(e.profile_id);
                 return (
                   <div
                     key={e.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center gap-3.5 hover:bg-[#F9F9FB] transition-colors"
+                    className="relative p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-3.5 hover:bg-[#f7f8fa]/70 dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
                       {/* Token badge */}
                       <div
-                        className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-xl text-[14px] font-bold tabular-nums ${
+                        className={`w-12 h-12 shrink-0 flex flex-col items-center justify-center rounded-[12px] text-[14px] font-bold tabular-nums ${
                           e.status === 'serving'
                             ? 'bg-[#34C759] text-white'
                             : e.status === 'done' || e.status === 'skipped'
-                              ? 'bg-[#F2F2F7] text-[#8E8E93]'
+                              ? 'bg-[#f7f8fa] dark:bg-white/[0.08] text-[#8e8e93]'
                               : 'bg-[#007AFF] text-white'
                         }`}
                       >
@@ -329,15 +345,16 @@ export const QueuePage: React.FC = () => {
                       {e.customer_photo && (
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            triggerHaptic('selection');
                             setPhotoPreview({
                               src: e.customer_photo!,
                               name: e.customer_name,
                               service: e.service_name,
                               token: e.token,
-                            })
-                          }
-                          className="w-12 h-12 rounded-xl overflow-hidden border border-[#E5E5EA] shrink-0 hover:opacity-85 transition-opacity"
+                            });
+                          }}
+                          className="w-12 h-12 rounded-[12px] overflow-hidden border border-[#e5e8ed] dark:border-white/[0.1] shrink-0 hover:opacity-85 transition-opacity cursor-pointer"
                           title="View customer photo"
                         >
                           <img
@@ -351,31 +368,31 @@ export const QueuePage: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p
-                            className={`text-[15px] font-semibold tracking-[-0.01em] truncate ${
+                            className={`d21-display text-[15px] font-semibold tracking-[-0.015em] truncate ${
                               e.status === 'done' || e.status === 'skipped'
-                                ? 'text-[#8E8E93] line-through'
-                                : 'text-[#1C1C1E]'
+                                ? 'text-[#8e8e93] line-through'
+                                : 'text-[#17181c] dark:text-white'
                             }`}
                           >
                             {e.customer_name}
                           </p>
                           {lineIndex !== null && (
-                            <span className="text-[11px] font-bold text-[#007AFF] bg-[#007AFF]/10 px-2 py-0.5 rounded-md tabular-nums">
+                            <span className="text-[11px] font-bold text-[#007AFF] dark:text-[#0A84FF] bg-[#007AFF]/10 dark:bg-[#0A84FF]/15 px-2 py-0.5 rounded-[7px] tabular-nums">
                               {lineIndex === 1 ? 'Next in Line' : `Turn #${lineIndex}`}
                             </span>
                           )}
                           {sourceName && activeSiteOptions.length > 1 && (
-                            <span className="text-[11px] font-medium text-[#6B7280] bg-[#F2F2F7] px-2 py-0.5 rounded-md truncate max-w-[160px]">
+                            <span className="text-[11px] font-medium text-[#646b78] dark:text-[#8e8e93] bg-[#f7f8fa] dark:bg-white/[0.06] px-2 py-0.5 rounded-[7px] truncate max-w-[160px]">
                               {sourceName}
                             </span>
                           )}
                           {e.status === 'serving' && (
-                            <span className="text-[11px] font-bold text-[#34C759] bg-[#34C759]/12 px-2 py-0.5 rounded-md">
+                            <span className="text-[11px] font-bold text-[#34C759] dark:text-[#30D158] bg-[#34C759]/12 px-2 py-0.5 rounded-[7px]">
                               In Chair Now
                             </span>
                           )}
                         </div>
-                        <p className="text-[13px] text-[#6B7280] truncate mt-0.5">
+                        <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] truncate mt-0.5">
                           {e.service_name}
                           {typeof e.service_price === 'number' && e.service_price > 0
                             ? ` · ₹${e.service_price}`
@@ -386,7 +403,7 @@ export const QueuePage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F2F2F7]">
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#e5e8ed] dark:border-white/[0.07]">
                       <span
                         className={`inline-flex items-center gap-1 text-[12px] font-semibold capitalize ${statusStyles[e.status]}`}
                       >
@@ -400,7 +417,8 @@ export const QueuePage: React.FC = () => {
                             <a
                               href={`tel:${e.customer_phone.replace(/[^0-9+]/g, '')}`}
                               aria-label="Call customer"
-                              className="w-8 h-8 rounded-lg border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F2F2F7]"
+                              onClick={() => triggerHaptic('selection')}
+                              className="w-8 h-8 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] flex items-center justify-center text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] transition-colors"
                             >
                               <Phone className="w-3.5 h-3.5" />
                             </a>
@@ -411,7 +429,8 @@ export const QueuePage: React.FC = () => {
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label="WhatsApp customer"
-                              className="w-8 h-8 rounded-lg bg-[#34C759]/12 text-[#34C759] flex items-center justify-center hover:bg-[#34C759]/20"
+                              onClick={() => triggerHaptic('selection')}
+                              className="w-8 h-8 rounded-[10px] bg-[#34C759]/12 text-[#34C759] dark:text-[#30D158] flex items-center justify-center hover:bg-[#34C759]/20 transition-colors"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                             </a>
@@ -422,7 +441,7 @@ export const QueuePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleStatus(e.id, 'serving')}
-                            className="px-3.5 h-8 rounded-lg bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors"
+                            className="px-3.5 h-8 rounded-[10px] bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors cursor-pointer"
                           >
                             Serve
                           </button>
@@ -431,7 +450,7 @@ export const QueuePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleStatus(e.id, 'done')}
-                            className="px-3.5 h-8 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors"
+                            className="d21-btn-primary px-3.5 h-8 rounded-[10px] text-white text-[13px] font-semibold cursor-pointer"
                           >
                             Done
                           </button>
@@ -440,13 +459,20 @@ export const QueuePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleStatus(e.id, 'skipped')}
-                            className="px-3 h-8 rounded-lg border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7] text-[13px] font-medium transition-colors"
+                            className="px-3 h-8 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] text-[#454a54] dark:text-[#d4d4d8] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium transition-colors cursor-pointer"
                           >
                             Skip
                           </button>
                         )}
                       </div>
                     </div>
+
+                    {idx < scopedEntries.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 right-0 left-[76px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -465,21 +491,24 @@ export const QueuePage: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Customer photo preview"
-            className="bg-white rounded-2xl overflow-hidden max-w-sm w-full shadow-2xl"
+            className="d21-settings-card ios-modal-solid bg-white dark:bg-[#141416] rounded-[22px] overflow-hidden max-w-sm w-full shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E5EA]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#e5e8ed] dark:border-white/[0.08]">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#1C1C1E] truncate">
+                <p className="d21-display text-sm font-bold text-[#17181c] dark:text-white truncate">
                   Token #{photoPreview.token} · {photoPreview.name}
                 </p>
-                <p className="text-xs text-[#6B7280] truncate">{photoPreview.service}</p>
+                <p className="text-xs text-[#646b78] dark:text-[#8e8e93] truncate">{photoPreview.service}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setPhotoPreview(null)}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setPhotoPreview(null);
+                }}
                 aria-label="Close photo preview"
-                className="p-1.5 rounded-lg hover:bg-[#F2F2F7] text-[#6B7280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="p-1.5 rounded-[10px] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] text-[#646b78] dark:text-[#8e8e93] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -340,7 +340,7 @@ export const LandingPage: React.FC = () => {
                       transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
                       className="mt-7 max-w-xl"
                     >
-                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#D1D1D6] dark:border-white/[0.12] bg-[#F7F7FA] dark:bg-[#18181B] focus-within:bg-white dark:focus-within:bg-[#18181B] focus-within:border-[#007AFF] focus-within:ring-2 focus-within:ring-[#007AFF]/18 transition-colors">
+                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#d8dde6] dark:border-white/[0.12] bg-white dark:bg-[#141416] shadow-[0_0_0_1px_rgba(16,21,36,0.04),0_2px_6px_rgba(17,27,51,0.05)] dark:shadow-none focus-within:border-[#2b8cf2] focus-within:ring-2 focus-within:ring-[#2b8cf2]/20 transition-colors">
                         <BorderBeam duration={8} />
                         <label htmlFor="hero-handle" className="relative z-10 flex-1 min-w-0 overflow-hidden flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
                           <span className="text-[13px] font-mono font-medium text-[#6B7280] dark:text-[#8E8E93] select-none shrink-0 max-w-[60%] truncate">

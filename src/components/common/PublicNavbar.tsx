@@ -23,6 +23,7 @@ import { IosIcon, type IosIconColor } from './IosIcon';
 import { ShareModal } from '../profile/ShareModal';
 import { ConfirmDialog } from '../ui/Modal';
 import { StorageService, useActiveUser } from '../../lib/storage';
+import { resolveAvatarUrl } from '../../lib/avatars';
 import { useIsAdmin } from '../../lib/adminAuth';
 import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
 import {
@@ -124,7 +125,8 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
     isNavPathActive(location.pathname, location.search, item);
 
   const isResourceActive = allResources.some((r) => isActive(r));
-  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+  const avatarSeed = profile?.user_id || profile?.email || profile?.username || activeUser?.id || activeUser?.email || activeUser?.username || '';
+  const avatarSrc = resolveAvatarUrl(profile?.avatar_url, avatarSeed);
   const avatarAlt = profile?.business_name?.trim() || profile?.username || activeUser?.username || 'Account menu';
 
   const mobileMenuTrigger =

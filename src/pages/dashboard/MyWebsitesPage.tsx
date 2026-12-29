@@ -21,7 +21,6 @@ import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
 import {
   fetchMyWebsites,
   deleteWebsite,
@@ -47,8 +46,10 @@ import {
   type PlanTier,
 } from '../../lib/planLimits';
 import { summarizePlanWebsiteUsage } from '../../lib/planLifecycle';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { displaySlugUrl } from '../../lib/siteConfig';
 import { iosToast } from '../../lib/iosToastStore';
+import { triggerHaptic } from '../../lib/haptics';
 import type { Profile } from '../../types';
 
 const timeAgo = (iso: string) => {
@@ -130,7 +131,7 @@ const WebsiteCard: React.FC<{
       `Suspended website: ${site.name} (/${site.slug})`,
     )}`;
     return (
-      <div className="group relative rounded-2xl border border-[#FF3B30]/45 dark:border-[#FF453A]/50 bg-[#FFF5F5] dark:bg-[#2C1416] overflow-hidden shadow-[0_1px_4px_rgba(255,59,48,0.08)]">
+      <div className="d21-settings-card group relative rounded-[18px] ring-1 ring-[#FF3B30]/40 bg-[#FFF5F5] dark:bg-[#2C1416] overflow-hidden">
         <div className="relative h-36 overflow-hidden bg-[#FFE4E6] dark:bg-[#3A1A1D]">
           <img
             src={site.cover}
@@ -149,7 +150,7 @@ const WebsiteCard: React.FC<{
 
         <div className="p-4">
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#991B1B] dark:text-[#FCA5A5]">
+            <p className="d21-display truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[#991B1B] dark:text-[#FCA5A5]">
               {site.name}
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#B91C1C]/80 dark:text-[#FCA5A5]/80 truncate">
@@ -161,7 +162,7 @@ const WebsiteCard: React.FC<{
             </p>
           </div>
 
-          <div className="mt-2.5 rounded-xl border border-[#FF3B30]/25 dark:border-[#FF453A]/35 bg-white/85 dark:bg-[#1C1C1E]/90 px-3 py-2 text-[12px] leading-[1.4] text-[#991B1B] dark:text-[#FCA5A5]">
+          <div className="mt-2.5 rounded-[12px] border border-[#FF3B30]/25 dark:border-[#FF453A]/35 bg-white/85 dark:bg-[#141416]/90 px-3 py-2 text-[12px] leading-[1.4] text-[#991B1B] dark:text-[#FCA5A5]">
             This website has been suspended by administration and is offline.
             {site.suspended_at ? ` (${timeAgo(site.suspended_at)})` : ''}
           </div>
@@ -171,18 +172,24 @@ const WebsiteCard: React.FC<{
               <>
                 <button
                   type="button"
-                  onClick={handleConfirmDelete}
+                  onClick={() => {
+                    triggerHaptic('warning');
+                    void handleConfirmDelete();
+                  }}
                   disabled={deleting}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {deleting ? 'Deleting...' : 'Confirm Delete'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmingDelete(false)}
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setConfirmingDelete(false);
+                  }}
                   disabled={deleting}
-                  className="inline-flex items-center justify-center h-9 px-3.5 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                  className="inline-flex items-center justify-center h-9 px-3.5 rounded-[11px] bg-white dark:bg-white/[0.1] d21-settings-card text-[13px] font-medium text-[#17181c] dark:text-white hover:bg-[#f7f8fa] dark:hover:bg-white/[0.16] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   Cancel
                 </button>
@@ -191,15 +198,19 @@ const WebsiteCard: React.FC<{
               <>
                 <Link
                   to={supportHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                  onClick={() => triggerHaptic('selection')}
+                  className="d21-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] text-[13px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <LifeBuoy className="w-3.5 h-3.5" aria-hidden="true" />
                   Contact Support
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl border border-[#FF3B30]/35 bg-white text-[13px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
+                  onClick={() => {
+                    triggerHaptic('warning');
+                    setConfirmingDelete(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[11px] border border-[#FF3B30]/35 bg-white dark:bg-[#141416] text-[13px] font-semibold text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Delete
@@ -217,7 +228,7 @@ const WebsiteCard: React.FC<{
     return (
       <div
         data-testid="website-card-plan-paused"
-        className="group relative rounded-2xl border border-[#FF9500]/45 dark:border-[#FF9F0A]/50 bg-[#FFFBF2] dark:bg-[#2B2110] overflow-hidden"
+        className="d21-settings-card group relative rounded-[18px] ring-1 ring-[#FF9500]/40 bg-[#FFFBF2] dark:bg-[#241B0E] overflow-hidden"
       >
         <div className="relative h-36 overflow-hidden bg-[#FEF3C7] dark:bg-[#3A2B12]">
           <img
@@ -237,14 +248,14 @@ const WebsiteCard: React.FC<{
 
         <div className="p-4">
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-[#F5F5F7]">
+            <p className="d21-display truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
               {site.name}
             </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] dark:text-[#98989D] truncate">
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate">
               <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {site.template_name}
             </p>
-            <p className="mt-1 font-mono text-[12px] text-[#92400E] dark:text-[#FCD34D] truncate">
+            <p className="mt-1 font-mono text-[12px] text-[#92400E] dark:text-[#FBBF24] truncate">
               {displaySlugUrl(site.slug)}
             </p>
           </div>
@@ -257,18 +268,24 @@ const WebsiteCard: React.FC<{
             <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleConfirmDelete}
+                onClick={() => {
+                  triggerHaptic('warning');
+                  void handleConfirmDelete();
+                }}
                 disabled={deleting}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 {deleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmingDelete(false)}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setConfirmingDelete(false);
+                }}
                 disabled={deleting}
-                className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                className="inline-flex items-center justify-center h-9 px-3 rounded-[11px] bg-white dark:bg-white/[0.1] d21-settings-card text-[13px] font-medium text-[#17181c] dark:text-white hover:bg-[#f7f8fa] dark:hover:bg-white/[0.16] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
                 Cancel
               </button>
@@ -278,16 +295,20 @@ const WebsiteCard: React.FC<{
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleMakeActive}
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    void handleMakeActive();
+                  }}
                   disabled={swapping}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                  className="d21-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[11px] text-[13px] font-semibold text-white disabled:opacity-60 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                   {swapping ? 'Switching...' : 'Make Active Site'}
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    triggerHaptic('selection');
                     planDrawer.open({
                       title: `Renew ${renewalLabel} to Restore "${site.name}"`,
                       description: `Renewing ${renewalLabel} automatically unpauses all your websites and restores full features without losing any data.`,
@@ -299,25 +320,29 @@ const WebsiteCard: React.FC<{
                         renewalTargetPlan === 'pro' ? 'Up to 5 live websites' : 'Up to 3 live websites',
                       ],
                       source: 'paused-website-card',
-                    })
-                  }
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#FF9500]/45 dark:border-[#FF9F0A]/50 bg-white dark:bg-[#1C1C1E] hover:bg-[#FEF3C7] dark:hover:bg-[#3A2B12] text-[13px] font-semibold text-[#B45309] dark:text-[#FCD34D] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
+                    });
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[11px] border border-[#FF9500]/45 dark:border-[#FF9F0A]/50 bg-white dark:bg-[#141416] hover:bg-[#FEF3C7] dark:hover:bg-[#3A2B12] text-[13px] font-semibold text-[#B45309] dark:text-[#FBBF24] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
                 >
                   <Crown className="w-3.5 h-3.5" aria-hidden="true" />
                   Renew
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12px] font-medium text-[#646b78] dark:text-[#8e8e93]">
                 <Link
                   to={`/dashboard/websites/${site.slug || site.id}/edit`}
-                  className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md hover:text-[#007AFF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                  onClick={() => triggerHaptic('selection')}
+                  className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md hover:text-[#007AFF] dark:hover:text-[#0A84FF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   <Pencil className="w-3 h-3" aria-hidden="true" />
                   Edit draft
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setConfirmingDelete(true)}
+                  onClick={() => {
+                    triggerHaptic('warning');
+                    setConfirmingDelete(true);
+                  }}
                   className="inline-flex items-center gap-1 min-h-[28px] px-1 rounded-md text-[#FF3B30] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
@@ -332,12 +357,12 @@ const WebsiteCard: React.FC<{
   }
 
   return (
-    <div className="group relative rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden">
-      <Link to={`/dashboard/websites/${site.slug || site.id}`} className="block">
-        <div className="relative h-36 overflow-hidden bg-[#F2F2F7]">
-          <img src={site.cover} alt={`${site.name} preview`} className="w-full h-full object-cover" />
+    <div className="d21-settings-card group relative rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
+      <Link to={`/dashboard/websites/${site.slug || site.id}`} onClick={() => triggerHaptic('selection')} className="block">
+        <div className="relative h-36 overflow-hidden bg-[#f7f8fa] dark:bg-[#1c1c1e]">
+          <img src={site.cover} alt={`${site.name} preview`} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />
           <span
-            className={`absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+            className={`absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold shadow-xs ${
               site.status === 'live' ? 'bg-[#34C759] text-white' : 'bg-[#FF9500] text-white'
             }`}
           >
@@ -348,30 +373,38 @@ const WebsiteCard: React.FC<{
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link to={`/dashboard/websites/${site.slug || site.id}`} className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] hover:text-[#007AFF]">
+            <Link
+              to={`/dashboard/websites/${site.slug || site.id}`}
+              onClick={() => triggerHaptic('selection')}
+              className="d21-display block truncate text-[15.5px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white hover:text-[#007AFF] dark:hover:text-[#0A84FF] transition-colors"
+            >
               {site.name}
             </Link>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#6B7280] truncate">
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate">
               <LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {site.template_name}
             </p>
-            <p className="mt-1 font-mono text-[12px] text-[#007AFF] truncate">{displaySlugUrl(site.slug)}</p>
+            <p className="mt-1 font-mono text-[12px] text-[#007AFF] dark:text-[#0A84FF] truncate">{displaySlugUrl(site.slug)}</p>
           </div>
           <div className="relative shrink-0">
             <button
               type="button"
               aria-label="More actions"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="min-w-[28px] min-h-[28px] p-1.5 rounded-lg text-[#8E8E93] hover:bg-[#F2F2F7] hover:text-[#1C1C1E] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              onClick={() => {
+                triggerHaptic('selection');
+                setMenuOpen((v) => !v);
+              }}
+              className="min-w-[30px] min-h-[30px] p-1.5 rounded-lg text-[#646b78] dark:text-[#8e8e93] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] hover:text-[#17181c] dark:hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
               <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-9 z-10 w-48 rounded-2xl border border-[#E5E5EA] bg-white py-1.5 text-[14px] font-medium text-[#1C1C1E] divide-y divide-[#E5E5EA] shadow-lg">
+              <div className="d21-settings-card ios-modal-solid absolute right-0 top-9 z-20 w-48 rounded-[16px] bg-white dark:bg-[#1c1c1e] overflow-hidden text-[13.5px] font-medium text-[#17181c] dark:text-[#f4f4f5] shadow-xl">
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5"
+                  className="relative w-full px-3.5 py-2.5 text-left hover:bg-[#f7f8fa] dark:hover:bg-white/[0.06] flex items-center gap-2.5 cursor-pointer"
                   onClick={async () => {
+                    triggerHaptic('selection');
                     setMenuOpen(false);
                     const nextStatus = site.status === 'live' ? 'draft' : 'live';
                     try {
@@ -404,22 +437,26 @@ const WebsiteCard: React.FC<{
                 >
                   <IosIcon icon={Globe} color={site.status === 'live' ? 'red' : 'green'} size="compact" />
                   <span>{site.status === 'live' ? 'Unpublish' : 'Publish'}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[46px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
                 </button>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5"
+                  className="relative w-full px-3.5 py-2.5 text-left hover:bg-[#f7f8fa] dark:hover:bg-white/[0.06] flex items-center gap-2.5 cursor-pointer"
                   onClick={() => {
+                    triggerHaptic('selection');
                     setMenuOpen(false);
                     navigate(`/dashboard/websites/${site.slug || site.id}/edit`);
                   }}
                 >
                   <IosIcon icon={Pencil} color="blue" size="compact" />
                   <span>Edit website</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[46px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
                 </button>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left hover:bg-[#F2F2F7] flex items-center gap-2.5 text-[#FF3B30]"
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-[#FF3B30]/[0.08] flex items-center gap-2.5 text-[#FF3B30] dark:text-[#FF453A] cursor-pointer"
                   onClick={() => {
+                    triggerHaptic('warning');
                     setMenuOpen(false);
                     setConfirmingDelete(true);
                   }}
@@ -432,49 +469,60 @@ const WebsiteCard: React.FC<{
           </div>
         </div>
 
-        <p className="mt-2 text-[12px] text-[#6B7280]">Updated {timeAgo(site.updated_at)}</p>
+        <p className="mt-2 text-[12px] text-[#646b78] dark:text-[#8e8e93]">Updated {timeAgo(site.updated_at)}</p>
 
         {confirmingDelete ? (
           <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
-              onClick={handleConfirmDelete}
+              onClick={() => {
+                triggerHaptic('warning');
+                void handleConfirmDelete();
+              }}
               disabled={deleting}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] bg-[#FF3B30] text-[13px] font-semibold text-white hover:bg-[#e0332a] disabled:opacity-60 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {deleting ? 'Deleting...' : 'Confirm Delete'}
             </button>
             <button
               type="button"
-              onClick={() => setConfirmingDelete(false)}
+              onClick={() => {
+                triggerHaptic('selection');
+                setConfirmingDelete(false);
+              }}
               disabled={deleting}
-              className="inline-flex items-center justify-center h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              className="inline-flex items-center justify-center h-9 px-3 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
             >
               Cancel
             </button>
           </div>
         ) : (
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex items-center gap-1.5">
             <Link
               to={`/dashboard/websites/${site.slug || site.id}`}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#007AFF] text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+              onClick={() => triggerHaptic('selection')}
+              className="d21-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] text-[13px] font-semibold text-white"
             >
               Manage
             </Link>
             <button
               type="button"
-              onClick={() => setPreviewOpen(true)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              onClick={() => {
+                triggerHaptic('selection');
+                setPreviewOpen(true);
+              }}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-[#007AFF]" />
+              <Eye className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#0A84FF]" />
               Preview
             </button>
             <Link
               to={`/dashboard/websites/${site.slug || site.id}/edit`}
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+              onClick={() => triggerHaptic('selection')}
+              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors"
             >
-              <Pencil className="w-3.5 h-3.5 text-[#007AFF]" />
+              <Pencil className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#0A84FF]" />
               Edit
             </Link>
             {site.status === 'live' && (
@@ -482,7 +530,8 @@ const WebsiteCard: React.FC<{
                 href={`/site/${site.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] text-[13px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                onClick={() => triggerHaptic('selection')}
+                className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-[#30B0C7]" />
                 Visit
@@ -536,67 +585,50 @@ export const MyWebsitesPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto rounded-2xl bg-[var(--ios-background)]">
+    <div className="max-w-6xl space-y-5">
       <ScrollReveal direction="left" distance={34} amount={0.1}>
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="d21-settings-card flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-[#141416] p-5 rounded-[20px]">
+          <div className="flex items-center gap-3.5">
             <IosIcon icon={Globe} color="teal" size="feature" />
             <div>
-              <Heading level={1} className="ios-page-title">
+              <Heading level={1} className="d21-display text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-[#17181c] dark:text-white">
                 My Websites
               </Heading>
-              <Text type="supporting" color="secondary" as="p" hasTabularNumbers className="mt-0.5">
+              <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] tabular-nums mt-0.5">
                 {entitlements.websiteLimit === null
                   ? `${list.length} website${list.length === 1 ? '' : 's'} · Unlimited on ${entitlements.planName} plan`
                   : `${list.length} of ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'} used on ${entitlements.planName} plan`}
-              </Text>
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             {list.length > 0 && (
-              <div
-                role="tablist"
-                aria-label="Filter websites by status"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#E5E5EA] bg-white p-1 overflow-x-auto max-w-full"
-              >
-                {filterOptions.map((opt) => {
-                  const active = statusFilter === opt.value;
-                  const isSuspendedTab = opt.value === 'suspended';
-                  const isPausedTab = opt.value === 'paused';
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setStatusFilter(opt.value)}
-                      className={`shrink-0 whitespace-nowrap rounded-lg min-h-[28px] px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
-                        active
-                          ? isSuspendedTab
-                            ? 'bg-[#FF3B30] text-white'
-                            : isPausedTab
-                            ? 'bg-[#FF9500] text-white'
-                            : 'bg-[#007AFF] text-white'
-                          : isSuspendedTab
-                          ? 'text-[#FF3B30] hover:bg-[#FFF5F5] dark:hover:bg-[#2C1416]'
-                          : isPausedTab
-                          ? 'text-[#B45309] dark:text-[#FCD34D] hover:bg-[#FFFBF2] dark:hover:bg-[#2B2110]'
-                          : 'text-[#3C3C43] hover:bg-[#F2F2F7]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+              <div className="overflow-x-auto max-w-full">
+                <SegmentedControl
+                  label="Filter websites by status"
+                  value={statusFilter}
+                  onChange={(val) => {
+                    triggerHaptic('selection');
+                    setStatusFilter(val as typeof statusFilter);
+                  }}
+                >
+                  {filterOptions.map((opt) => (
+                    <SegmentedControlItem key={opt.value} value={opt.value} label={opt.label} />
+                  ))}
+                </SegmentedControl>
               </div>
             )}
-            <Button
-              variant="secondary"
-              size="sm"
-              label="Refresh"
-              icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-              onClick={() => mutate()}
-            />
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                void mutate();
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              Refresh
+            </button>
           </div>
         </div>
       </ScrollReveal>
@@ -608,78 +640,80 @@ export const MyWebsitesPage: React.FC = () => {
         pausedWebsiteCount={pausedCount}
         totalWebsiteCount={list.length}
         hideManageSitesLink
-        className="mt-4"
       />
 
       {atWebsiteLimit && pausedCount === 0 && !lifecycle.isExpired && (
-        <div className="mt-4">
-          <PlanLimitBanner
-            title="Website limit reached"
-            usageText={`${list.length} / ${entitlements.websiteLimit} websites`}
-            description={`Your ${entitlements.planName} plan supports up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Delete an existing site or upgrade to ${planDisplayName(upgradeTarget)} to create more.`}
-            currentPlan={entitlements.planId}
-            requiredPlan={upgradeTarget}
-          />
-        </div>
+        <PlanLimitBanner
+          title="Website limit reached"
+          usageText={`${list.length} / ${entitlements.websiteLimit} websites`}
+          description={`Your ${entitlements.planName} plan supports up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Delete an existing site or upgrade to ${planDisplayName(upgradeTarget)} to create more.`}
+          currentPlan={entitlements.planId}
+          requiredPlan={upgradeTarget}
+        />
       )}
 
       {isLoading ? (
-        <SkeletonCardGrid count={3} className="mt-8" />
+        <SkeletonCardGrid count={3} className="mt-4" />
       ) : list.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-12 text-center px-4">
+        <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] py-12 text-center px-4">
           <HairlineAccent
             figure="exploded"
             surface="white"
             label="Layered storefront builder"
             className="mx-auto max-w-[200px]"
           />
-          <Heading level={2} className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+          <Heading level={2} className="d21-display mt-3 text-[17px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
             Your websites will appear here
           </Heading>
-          <Text type="supporting" color="secondary" as="p" className="mt-1 max-w-sm mx-auto">
+          <p className="mt-1 max-w-sm mx-auto text-[13.5px] text-[#646b78] dark:text-[#8e8e93]">
             Create your first website using one of our ready-made templates.
-          </Text>
-          <div className="mt-5 flex items-center justify-center gap-3">
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <Link
               to="/dashboard/websites/new"
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#007AFF] text-[14px] font-semibold text-white hover:bg-[#0066D6] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              onClick={() => triggerHaptic('medium')}
+              className="d21-btn-primary whitespace-nowrap inline-flex items-center gap-2 px-4 sm:px-5 h-10 rounded-[13px] text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <Plus className="w-4 h-4 text-white" aria-hidden="true" />
+              <Plus className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
               Create Website
             </Link>
             <Link
               to="/dashboard/templates"
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl border border-[#E5E5EA] bg-white text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              onClick={() => triggerHaptic('selection')}
+              className="whitespace-nowrap inline-flex items-center gap-2 px-4 sm:px-5 h-10 rounded-[13px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
               Browse Templates
             </Link>
           </div>
         </div>
       ) : filteredList.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-[#E5E5EA] bg-white py-12 text-center px-4">
+        <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] py-12 text-center px-4">
           <HairlineAccent
             figure="exploded"
             surface="white"
             label="No matching websites"
             className="mx-auto max-w-[180px]"
           />
-          <Heading level={2} className="mt-3 text-[16px] font-semibold text-[#1C1C1E]">
+          <Heading level={2} className="d21-display mt-3 text-[16px] font-semibold text-[#17181c] dark:text-white">
             No {statusFilter} websites right now
           </Heading>
-          <Text type="supporting" color="secondary" as="p" className="mt-1">
+          <p className="mt-1 text-[13.5px] text-[#646b78] dark:text-[#8e8e93]">
             Switch back to view all sites or publish a draft when it is ready.
-          </Text>
+          </p>
           <div className="mt-4 flex justify-center">
             <Button
               variant="secondary"
               size="sm"
               label="Show all websites"
-              onClick={() => setStatusFilter('all')}
+              onClick={() => {
+                triggerHaptic('selection');
+                setStatusFilter('all');
+              }}
             />
           </div>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredList.map((site, idx) => (
             <ScrollReveal
               key={site.id}
@@ -703,7 +737,8 @@ export const MyWebsitesPage: React.FC = () => {
             {atWebsiteLimit ? (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  triggerHaptic('selection');
                   planDrawer.open({
                     title: 'Website limit reached',
                     description: `Your ${entitlements.planName} plan supports up to ${entitlements.websiteLimit} website${entitlements.websiteLimit === 1 ? '' : 's'}. Upgrade to ${planDisplayName(upgradeTarget)} to create more websites.`,
@@ -711,24 +746,25 @@ export const MyWebsitesPage: React.FC = () => {
                     requiredPlan: upgradeTarget === 'starter' ? 'starter' : 'pro',
                     highlights: ['Up to 3 websites on Starter', 'Up to 5 websites on Pro', 'Instant publishing'],
                     source: 'my-websites-limit-card',
-                  })
-                }
-                className="w-full flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#FF9500]/50 dark:border-[#FF9F0A]/50 bg-[#FFFBF2] dark:bg-[#2B2110] px-5 text-center text-[#1C1C1E] dark:text-[#F5F5F7] hover:border-[#FF9500] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
+                  });
+                }}
+                className="w-full flex min-h-[260px] flex-col items-center justify-center gap-2.5 rounded-[18px] border border-dashed border-[#FF9500]/50 dark:border-[#FF9F0A]/50 bg-[#FFFBF2] dark:bg-[#241B0E] px-5 text-center text-[#17181c] dark:text-[#f4f4f5] hover:border-[#FF9500] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9500]"
               >
                 <IosIcon icon={Lock} color="orange" size="feature" />
-                <span className="text-[15px] font-semibold">Website Limit Reached</span>
-                <span className="text-[13px] text-[#6B7280] dark:text-[#FDE68A] max-w-[220px] leading-[1.45]">
+                <span className="d21-display text-[15px] font-semibold">Website Limit Reached</span>
+                <span className="text-[13px] text-[#646b78] dark:text-[#FDE68A] max-w-[220px] leading-[1.45]">
                   Upgrade to {planDisplayName(upgradeTarget)} to create more websites.
                 </span>
               </button>
             ) : (
               <Link
                 to="/dashboard/websites/new"
-                className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#C7C7CC] bg-white text-[#1C1C1E] hover:border-[#007AFF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                onClick={() => triggerHaptic('medium')}
+                className="d21-settings-card flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-[#d8dde6] dark:border-white/[0.14] bg-white dark:bg-[#141416] text-[#17181c] dark:text-white hover:border-[#007AFF] dark:hover:border-[#0A84FF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
                 <IosIcon icon={Plus} color="blue" size="feature" />
-                <span className="text-[15px] font-semibold">Create New Website</span>
-                <span className="text-[13px] text-[#6B7280]">Pick a template and make it yours</span>
+                <span className="d21-display text-[15px] font-semibold">Create New Website</span>
+                <span className="text-[13px] text-[#646b78] dark:text-[#8e8e93]">Pick a template and make it yours</span>
               </Link>
             )}
           </ScrollReveal>

@@ -376,7 +376,7 @@ export async function createRoleSession(
         category: 'Cafe & Bakery',
         description: 'Specialty coffee and fresh pastries.',
         logo_url: '/images/cafe/logo.webp',
-        avatar_url: '/images/default-avatar.png',
+        avatar_url: '/images/avatars/jonna-01.svg',
         phone: '+91 9876543210',
         whatsapp: '+91 9876543210',
         email: idSource.email,
@@ -407,7 +407,7 @@ export async function createRoleSession(
         display_name: activeIdentity.displayName,
         email: activeIdentity.email,
         role: activeIdentity.isAdmin ? activeIdentity.adminRole : 'user',
-        avatar_url: '/images/default-avatar.png',
+        avatar_url: '/images/avatars/jonna-01.svg',
       };
       return fulfillJson(route, wantsObject ? row : [row]);
     }

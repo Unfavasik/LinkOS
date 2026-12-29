@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ShieldCheck, ShieldAlert, KeyRound, Loader2, Check, Copy } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -13,7 +13,11 @@ interface EnrolledTotpFactor {
   status: string;
 }
 
-export const TwoFactorSettingsCard: React.FC = () => {
+interface TwoFactorSettingsCardProps {
+  onStatusChange?: (enabled: boolean) => void;
+}
+
+export const TwoFactorSettingsCard: React.FC<TwoFactorSettingsCardProps> = ({ onStatusChange }) => {
   const [loading, setLoading] = useState(true);
   const [factors, setFactors] = useState<EnrolledTotpFactor[]>([]);
   const [enrolling, setEnrolling] = useState(false);
@@ -26,8 +30,13 @@ export const TwoFactorSettingsCard: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const onStatusChangeRef = useRef(onStatusChange);
 
-  const loadFactors = async () => {
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
+
+  const loadFactors = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
@@ -38,16 +47,17 @@ export const TwoFactorSettingsCard: React.FC = () => {
       if (listErr) throw listErr;
       const totp = (data?.totp ?? []).filter((f) => f.status === 'verified');
       setFactors(totp);
+      onStatusChangeRef.current?.(totp.length > 0);
     } catch {
       // Ignore if user has no active Supabase session
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void loadFactors();
-  }, []);
+  }, [loadFactors]);
 
   const startEnrollment = async () => {
     if (!supabase) return;
@@ -189,18 +199,29 @@ export const TwoFactorSettingsCard: React.FC = () => {
   const activeFactor = factors[0];
 
   return (
-    <div className="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] space-y-4">
+    <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <IosIcon icon={activeFactor ? ShieldCheck : ShieldAlert} color={activeFactor ? 'green' : 'blue'} size="row" />
-          <div>
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
-              Two-Factor Authentication (2FA)
-            </h3>
-            <p className="text-[13px] text-[#6B7280] dark:text-[#98989D] mt-0.5 leading-[1.45]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-[15px] font-semibold tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]">
+                Authenticator App (2FA)
+              </h3>
+              <span
+                className={`text-[11.5px] font-semibold px-2 py-0.5 rounded-full ${
+                  activeFactor
+                    ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]'
+                    : 'bg-[#e5e8ed]/70 dark:bg-white/[0.08] text-[#646b78] dark:text-[#8e8e93]'
+                }`}
+              >
+                {activeFactor ? 'Active' : 'Off'}
+              </span>
+            </div>
+            <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.45]">
               {activeFactor
-                ? 'Protected with an authenticator app (TOTP). A 6-digit code is required at sign-in.'
-                : 'Add an extra layer of security with Google Authenticator, 1Password, or Apple Passwords.'}
+                ? 'A 6-digit verification code is required when signing in.'
+                : 'Protect your account with Google Authenticator, 1Password, or Apple Passwords.'}
             </p>
           </div>
         </div>
@@ -232,7 +253,7 @@ export const TwoFactorSettingsCard: React.FC = () => {
       </div>
 
       {disablingFactorId && (
-        <form onSubmit={confirmDisableFactor} className="pt-3 border-t border-[#E5E5EA] dark:border-[#2C2C2E] space-y-3">
+        <form onSubmit={confirmDisableFactor} className="pt-3 border-t border-[#e5e8ed] dark:border-white/[0.07] space-y-3">
           <p className="text-[13px] text-[#3C3C43] dark:text-[#E5E5EA]">
             Enter the 6-digit code from your authenticator app to confirm disabling 2FA.
           </p>

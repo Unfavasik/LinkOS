@@ -1,3 +1,6 @@
+import { getAppPreferences } from './appPreferences';
+import { triggerHaptic } from './haptics';
+
 export type IosToastTone = 'success' | 'info' | 'warning' | 'error' | 'neutral';
 
 export type IosToastIconKey =
@@ -108,6 +111,9 @@ export function createIosToastStore(nowFn: () => number = () => Date.now()): Ios
     const now = nowFn();
     const tone: IosToastTone = input.tone ?? 'success';
     const persistent = Boolean(input.persistent);
+    if (!persistent && tone !== 'error' && !getAppPreferences().toastAlerts) {
+      return '';
+    }
     const durationMs = persistent ? 0 : (input.durationMs ?? DEFAULT_DURATION_MS);
     const icon: IosToastIconKey = input.icon ?? defaultIconForTone(tone);
     const title = input.title.trim();
@@ -194,6 +200,15 @@ export function createIosToastStore(nowFn: () => number = () => Date.now()): Ios
 
     items = next;
     emit();
+    const hapticStyle =
+      tone === 'error'
+        ? 'error'
+        : tone === 'warning'
+          ? 'warning'
+          : tone === 'success'
+            ? 'success'
+            : 'light';
+    triggerHaptic(hapticStyle);
     return id;
   };
 

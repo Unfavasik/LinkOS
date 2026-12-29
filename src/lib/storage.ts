@@ -13,6 +13,7 @@ import {
   isSupportedImageFile,
 } from './imageConvert';
 import { toUserProfilesRow, applyUserProfilesRow, type UserProfileRow } from './userProfiles';
+import { getDeterministicJonnaAvatar } from './avatars';
 import { clearAdminCache } from './adminCache';
 import {
   getLivePlanEntitlements,
@@ -343,7 +344,7 @@ export const StorageService = {
       category: 'General Business',
       description: `Welcome to ${businessName}.`,
       logo_url: '/images/cafe/logo.webp',
-      avatar_url: '/images/default-avatar.png',
+      avatar_url: getDeterministicJonnaAvatar(user.id || user.email || cleanUsername),
       phone: !cleanId.includes('@') ? cleanId : '',
       whatsapp: !cleanId.includes('@') ? cleanId : '',
       email: user.email,
@@ -499,7 +500,7 @@ export const StorageService = {
         category: 'General Business',
         description: `Welcome to ${user.business_name || 'our business'}.`,
         logo_url: '/images/cafe/logo.webp',
-        avatar_url: '/images/default-avatar.png',
+        avatar_url: getDeterministicJonnaAvatar(user.id || user.email || user.username),
         phone: '',
         whatsapp: '',
         email: user.email || '',

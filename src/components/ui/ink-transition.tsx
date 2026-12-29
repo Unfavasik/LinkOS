@@ -59,7 +59,10 @@ export function InkTransition({
 
   useImperativeHandle(ref, () => ({
     run: async (swap, options = {}) => {
-      if (busy.current) return;
+      if (busy.current) {
+        await swap();
+        return;
+      }
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (

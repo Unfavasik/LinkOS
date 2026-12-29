@@ -31,6 +31,7 @@ import { IosIcon } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { iosToast } from '../../lib/iosToastStore';
+import { triggerHaptic } from '../../lib/haptics';
 import {
   addCafeTable,
   deleteCafeTable,
@@ -89,6 +90,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
   }, [tableUrl]);
 
   const handleDownloadPoster = async () => {
+    triggerHaptic('selection');
     setDownloading(true);
     try {
       const poster = await renderTableQrPosterDataUrl({
@@ -102,6 +104,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      triggerHaptic('success');
       iosToast.saved('QR Downloaded', `${table.label} print-ready card saved.`);
     } catch {
       iosToast.error('Download Failed', 'Could not generate table QR PNG.');
@@ -111,6 +114,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
   };
 
   const handleCopy = () => {
+    triggerHaptic('selection');
     navigator.clipboard?.writeText(tableUrl).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -130,8 +134,8 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
 
   return (
     <div
-      className={`bg-white rounded-2xl border p-4 flex flex-col items-center text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)] break-inside-avoid transition-opacity ${
-        table.is_active ? 'border-[#E5E5EA]' : 'border-dashed border-[#C7C7CC] opacity-70 print:hidden'
+      className={`d21-settings-card bg-white dark:bg-[#141416] rounded-[18px] p-4 flex flex-col items-center text-center break-inside-avoid transition-opacity ${
+        table.is_active ? '' : 'border border-dashed border-[#c7c7cc] dark:border-white/20 opacity-75 print:hidden'
       }`}
     >
       {editing ? (
@@ -143,7 +147,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
             onChange={(e) => setDraftLabel(e.target.value)}
             maxLength={40}
             aria-label="Edit table name"
-            className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-[#007AFF] text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+            className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] border border-[#007AFF] bg-[#f7f8fa] dark:bg-[#1c1c1e] text-[#17181c] dark:text-white text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
           />
           <Button type="submit" variant="primary" size="sm" isDisabled={busy} label="Save" />
         </form>
@@ -156,20 +160,23 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
           />
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              triggerHaptic('selection');
+              setEditing(true);
+            }}
             aria-label={`Rename ${table.label}`}
-            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#007AFF] hover:bg-[#F2F2F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] cursor-pointer print:hidden"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-[8px] text-[#8e8e93] hover:text-[#007AFF] dark:hover:text-[#0A84FF] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] cursor-pointer print:hidden"
           >
             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <p className="text-[13px] font-semibold text-[#1C1C1E] mt-1.5 truncate max-w-full">
+      <p className="d21-display text-[13px] font-semibold text-[#17181c] dark:text-white mt-1.5 truncate max-w-full">
         {businessName}
       </p>
 
-      <div className="qr-light-surface my-3 p-2 bg-white rounded-xl border border-[#E5E5EA]">
+      <div className="qr-light-surface my-3 p-2.5 bg-white dark:bg-white rounded-[14px] border border-[#e5e8ed]">
         {qrUrl ? (
           <img
             src={qrUrl}
@@ -177,11 +184,11 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
             className="w-32 h-32 mx-auto"
           />
         ) : (
-          <div className="w-32 h-32 rounded-lg bg-[#F2F2F7] animate-pulse" />
+          <div className="w-32 h-32 rounded-lg bg-[#f7f8fa] animate-pulse" />
         )}
       </div>
 
-      <p className="text-[11px] font-medium text-[#6B7280] mb-3">
+      <p className="text-[11px] font-medium text-[#646b78] dark:text-[#8e8e93] mb-3">
         {table.is_active ? 'Scan to open menu & order' : 'Hidden from menu picker'}
       </p>
 
@@ -190,7 +197,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
           type="button"
           onClick={handleCopy}
           aria-label={`Copy ${table.label} URL`}
-          className="flex-1 h-8 rounded-lg border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[11.5px] font-semibold text-[#1C1C1E] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+          className="flex-1 h-8 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[11.5px] font-semibold text-[#17181c] dark:text-[#f4f4f5] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
           {copied ? <Check className="w-3 h-3 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
           {copied ? 'Copied' : 'Link'}
@@ -201,7 +208,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
           disabled={!qrUrl || downloading}
           title="Download printable Table Tent PNG"
           aria-label={`Download printable QR for ${table.label}`}
-          className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#1C1C1E] inline-flex items-center justify-center cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+          className="w-8 h-8 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[#17181c] dark:text-[#f4f4f5] inline-flex items-center justify-center cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
           {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Download className="w-3.5 h-3.5" aria-hidden="true" />}
         </button>
@@ -211,18 +218,22 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
           rel="noopener noreferrer"
           title="Test table menu link"
           aria-label={`Open ${table.label} menu`}
-          className="w-8 h-8 rounded-lg border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[#007AFF] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+          onClick={() => triggerHaptic('selection')}
+          className="w-8 h-8 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[#007AFF] dark:text-[#0A84FF] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
       </div>
 
-      <div className="flex items-center justify-between gap-1.5 w-full mt-2 pt-2 border-t border-[#E5E5EA]/70 print:hidden">
+      <div className="flex items-center justify-between gap-1.5 w-full mt-2.5 pt-2.5 border-t border-[#e5e8ed] dark:border-white/[0.08] print:hidden">
         <button
           type="button"
           disabled={busy}
-          onClick={() => onToggleActive(table)}
-          className="min-h-[28px] px-1.5 rounded-md text-[11.5px] font-medium text-[#6B7280] hover:text-[#1C1C1E] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+          onClick={() => {
+            triggerHaptic('selection');
+            void onToggleActive(table);
+          }}
+          className="min-h-[28px] px-1.5 rounded-md text-[11.5px] font-medium text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
         >
           {table.is_active ? <Eye className="w-3 h-3" aria-hidden="true" /> : <EyeOff className="w-3 h-3" aria-hidden="true" />}
           {table.is_active ? 'Active' : 'Paused'}
@@ -233,7 +244,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="min-h-[28px] px-2 rounded-md text-[11px] font-semibold text-[#6B7280] hover:text-[#1C1C1E] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              className="min-h-[28px] px-2 rounded-md text-[11px] font-semibold text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
               No
             </button>
@@ -241,6 +252,7 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
               type="button"
               disabled={busy}
               onClick={async () => {
+                triggerHaptic('warning');
                 await onDelete(table);
                 setConfirmDelete(false);
               }}
@@ -253,9 +265,12 @@ const TableQrTile: React.FC<TableQrTileProps> = ({
           <button
             type="button"
             disabled={busy}
-            onClick={() => setConfirmDelete(true)}
+            onClick={() => {
+              triggerHaptic('warning');
+              setConfirmDelete(true);
+            }}
             aria-label={`Remove ${table.label}`}
-            className="min-h-[28px] px-1.5 rounded-md text-[11.5px] font-medium text-[#FF3B30] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
+            className="min-h-[28px] px-1.5 rounded-md text-[11.5px] font-medium text-[#FF3B30] dark:text-[#FF453A] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]"
           >
             <Trash2 className="w-3 h-3" aria-hidden="true" />
             Remove
@@ -291,7 +306,7 @@ export const QrCodePage: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="p-8 text-center text-[14px] text-[#6B7280]">
+      <div className="p-8 text-center text-[14px] text-[#646b78] dark:text-[#8e8e93]">
         Loading QR Code generator...
       </div>
     );
@@ -317,6 +332,7 @@ export const QrCodePage: React.FC = () => {
 
   const handleCopy = () => {
     if (!fullUrl) return;
+    triggerHaptic('selection');
     navigator.clipboard?.writeText(fullUrl).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -324,11 +340,13 @@ export const QrCodePage: React.FC = () => {
 
   const handlePrint = () => {
     if (!hasUsername) return;
+    triggerHaptic('selection');
     window.print();
   };
 
   const handleAddTable = async (labelOverride?: string) => {
     if (!ownerId || !profileId) return;
+    triggerHaptic('selection');
     setBusy(true);
     try {
       const nextNum = getNextAvailableTableNumber(tables);
@@ -336,6 +354,7 @@ export const QrCodePage: React.FC = () => {
       await addCafeTable({ ownerId, profileId, tableNumber: nextNum, label });
       setCustomLabel('');
       await mutateTables();
+      triggerHaptic('success');
       iosToast.saved('Table Added', `${label} QR code is ready to print.`);
     } catch (err) {
       iosToast.error('Could Not Add Table', err instanceof Error ? err.message : 'Please try again.');
@@ -346,10 +365,12 @@ export const QrCodePage: React.FC = () => {
 
   const handleSetTableCount = async (targetCount: number) => {
     if (!ownerId || !profileId) return;
+    triggerHaptic('selection');
     setBusy(true);
     try {
       await syncCafeTableCount({ ownerId, profileId, targetCount, existing: tables });
       await mutateTables();
+      triggerHaptic('success');
       iosToast.saved('Tables Updated', `Active tables set to ${Math.max(0, targetCount)}.`);
     } catch (err) {
       iosToast.error('Update Failed', err instanceof Error ? err.message : 'Please try again.');
@@ -363,6 +384,7 @@ export const QrCodePage: React.FC = () => {
     try {
       await updateCafeTable(table.id, { label: nextLabel });
       await mutateTables();
+      triggerHaptic('success');
       iosToast.saved('Table Renamed', `Updated to "${nextLabel}".`);
     } catch (err) {
       iosToast.error('Rename Failed', err instanceof Error ? err.message : 'Please try again.');
@@ -397,39 +419,44 @@ export const QrCodePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-6xl space-y-6">
       {/* Header */}
       <ScrollReveal direction="down" distance={28} amount={0.1}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA] print:hidden">
+        <div className="d21-settings-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#141416] p-5 rounded-[20px] print:hidden">
           <div className="flex items-center gap-3.5">
             <IosIcon icon={QrCode} color="teal" size="feature" />
             <div>
-              <Heading level={1} className="ios-page-title">
+              <Heading
+                level={1}
+                className="d21-display text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-[#17181c] dark:text-white"
+              >
                 QR Code &amp; Table Manager
               </Heading>
-              <Text type="supporting" color="secondary" as="p" className="mt-0.5">
+              <Text type="supporting" color="secondary" as="p" className="mt-0.5 text-[13.5px] text-[#646b78] dark:text-[#8e8e93]">
                 Add, rename, or remove tables anytime — download or print scannable Table Tent QR codes.
               </Text>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="secondary"
-              size="md"
-              isDisabled={!hasUsername}
-              label={copied ? 'Copied' : 'Copy URL'}
-              icon={copied ? <Check className="w-4 h-4 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              disabled={!hasUsername}
               onClick={handleCopy}
-            />
-            <Button
-              variant="primary"
-              size="md"
-              isDisabled={!hasUsername}
-              label="Print All Tables"
-              icon={<Printer className="w-4 h-4" aria-hidden="true" />}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-[12px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13.5px] font-medium text-[#17181c] dark:text-[#f4f4f5] whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {copied ? <Check className="w-4 h-4 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-4 h-4 text-[#646b78] dark:text-[#8e8e93]" aria-hidden="true" />}
+              <span>{copied ? 'Copied' : 'Copy URL'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={!hasUsername}
               onClick={handlePrint}
-            />
+              className="d21-btn-primary inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-[12px] text-[13.5px] font-semibold text-white whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              <Printer className="w-4 h-4 text-white" aria-hidden="true" />
+              <span>Print All Tables</span>
+            </button>
           </div>
         </div>
       </ScrollReveal>
@@ -443,14 +470,14 @@ export const QrCodePage: React.FC = () => {
                 <QrCodeCard profile={profile} />
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-dashed border-[#C7C7CC] p-8 text-center">
+              <div className="d21-settings-card bg-white dark:bg-[#141416] rounded-[18px] border border-dashed border-[#c7c7cc] dark:border-white/20 p-8 text-center">
                 <div className="flex justify-center mb-3">
                   <IosIcon icon={QrCode} color="teal" size="feature" />
                 </div>
-                <Heading level={2} className="text-[16px] font-semibold text-[#1C1C1E]">
+                <Heading level={2} className="d21-display text-[16px] font-semibold text-[#17181c] dark:text-white">
                   Set your page address first
                 </Heading>
-                <Text type="supporting" color="secondary" as="p" className="mt-1">
+                <Text type="supporting" color="secondary" as="p" className="mt-1 text-[13.5px] text-[#646b78] dark:text-[#8e8e93]">
                   Choose a public username in Settings to generate a scannable QR standee for your business.
                 </Text>
               </div>
@@ -460,30 +487,30 @@ export const QrCodePage: React.FC = () => {
 
         <div className="lg:col-span-5 space-y-4">
           <ScrollReveal direction="right" distance={34} amount={0.12}>
-            <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="d21-settings-card bg-white dark:bg-[#141416] p-5 rounded-[18px]">
               <div className="flex items-center gap-3 mb-3.5">
                 <IosIcon icon={Sparkles} color="orange" size="row" />
-                <Heading level={2} className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                <Heading level={2} className="d21-display text-[16px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
                   How Table QR Ordering Works
                 </Heading>
               </div>
-              <ol className="space-y-3 text-[14px] text-[#3C3C43] leading-[1.45]">
+              <ol className="space-y-3 text-[13.5px] text-[#454a54] dark:text-[#d4d4d8] leading-[1.45]">
                 <li className="flex items-start gap-2.5">
-                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">01.</span>
+                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] mt-0.5 shrink-0">01.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Add or Remove Tables:</strong> Every table is saved to your account — add a rooftop seat or remove a closed table anytime.
+                    <strong className="font-semibold text-[#17181c] dark:text-white">Add or Remove Tables:</strong> Every table is saved to your account — add a rooftop seat or remove a closed table anytime.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">02.</span>
+                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] mt-0.5 shrink-0">02.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Download &amp; Print:</strong> Tap the download icon on any card for a print-ready Table Tent PNG, or press Print All Tables.
+                    <strong className="font-semibold text-[#17181c] dark:text-white">Download &amp; Print:</strong> Tap the download icon on any card for a print-ready Table Tent PNG, or press Print All Tables.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] mt-0.5 shrink-0">03.</span>
+                  <span className="font-mono text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] mt-0.5 shrink-0">03.</span>
                   <span>
-                    <strong className="font-semibold text-[#1C1C1E]">Instant Orders:</strong> Scanning a table QR opens the menu with that exact table selected and sends orders straight to Dashboard → Orders.
+                    <strong className="font-semibold text-[#17181c] dark:text-white">Instant Orders:</strong> Scanning a table QR opens the menu with that exact table selected and sends orders straight to Dashboard → Orders.
                   </span>
                 </li>
               </ol>
@@ -491,14 +518,14 @@ export const QrCodePage: React.FC = () => {
           </ScrollReveal>
 
           <ScrollReveal direction="right" distance={34} delay={0.08} amount={0.1} margin="0px 0px 0px 0px">
-            <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+            <div className="d21-settings-card bg-white dark:bg-[#141416] p-5 rounded-[18px]">
               <div className="flex items-center gap-3 mb-3">
                 <IosIcon icon={Link2} color="blue" size="row" />
-                <Heading level={2} className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                <Heading level={2} className="d21-display text-[16px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
                   Direct Link
                 </Heading>
               </div>
-              <div className="p-3.5 bg-[#F2F2F7] rounded-xl border border-[#E5E5EA] font-mono text-[13px] text-[#1C1C1E] break-all select-all">
+              <div className="p-3.5 bg-[#f7f8fa] dark:bg-[#1c1c1e] rounded-[12px] border border-[#e5e8ed] dark:border-white/[0.08] font-mono text-[13px] text-[#17181c] dark:text-white break-all select-all">
                 {hasUsername ? fullUrl : 'Not set yet — configure your page URL in Settings'}
               </div>
               <HairlineAccent
@@ -507,7 +534,7 @@ export const QrCodePage: React.FC = () => {
                 showReadout
                 caption="Counter & table QR routing"
                 label="Interactive QR routing hub"
-                className="mt-4 rounded-xl border border-[#E5E5EA] p-3"
+                className="mt-4 rounded-[14px] border border-[#e5e8ed] dark:border-white/[0.08] p-3"
               />
             </div>
           </ScrollReveal>
@@ -517,15 +544,15 @@ export const QrCodePage: React.FC = () => {
       {/* Persistent Owner Table QR Manager */}
       {hasUsername && (
         <section className="space-y-4">
-          <div className="bg-white p-5 rounded-2xl border border-[#E5E5EA] space-y-4 print:hidden">
+          <div className="d21-settings-card bg-white dark:bg-[#141416] p-5 rounded-[18px] space-y-4 print:hidden">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <IosIcon icon={UtensilsCrossed} color="orange" size="feature" />
                 <div>
-                  <Heading level={2} className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">
+                  <Heading level={2} className="d21-display text-[18px] font-bold tracking-[-0.015em] text-[#17181c] dark:text-white">
                     Your Café Tables ({activeTablesCount} active / {tables.length} total)
                   </Heading>
-                  <Text type="supporting" color="secondary" as="p">
+                  <Text type="supporting" color="secondary" as="p" className="text-[13px] text-[#646b78] dark:text-[#8e8e93]">
                     Only active tables appear on your public menu — adjust table count or hide individual tables anytime.
                   </Text>
                 </div>
@@ -533,17 +560,17 @@ export const QrCodePage: React.FC = () => {
 
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Exact Table Count Stepper */}
-                <div className="inline-flex items-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] p-1 gap-1">
+                <div className="inline-flex items-center rounded-[12px] border border-[#e5e8ed] dark:border-white/[0.08] bg-[#f7f8fa] dark:bg-[#1c1c1e] p-1 gap-1">
                   <button
                     type="button"
                     disabled={busy || activeTablesCount <= 0}
                     onClick={() => handleSetTableCount(Math.max(0, activeTablesCount - 1))}
                     aria-label="Decrease active tables"
-                    className="w-7 h-7 rounded-lg bg-white border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F9F9FB] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                    className="w-7 h-7 rounded-[9px] bg-white dark:bg-[#2c2c2e] border border-[#e5e8ed] dark:border-white/[0.08] flex items-center justify-center text-[#17181c] dark:text-white hover:bg-[#ebedf2] dark:hover:bg-white/[0.15] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                   >
                     <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
-                  <span className="px-2.5 text-[12.5px] font-semibold text-[#1C1C1E] tabular-nums">
+                  <span className="px-2.5 text-[12.5px] font-semibold text-[#17181c] dark:text-white tabular-nums">
                     {activeTablesCount} {activeTablesCount === 1 ? 'Table' : 'Tables'}
                   </span>
                   <button
@@ -551,7 +578,7 @@ export const QrCodePage: React.FC = () => {
                     disabled={busy}
                     onClick={() => handleSetTableCount(activeTablesCount + 1)}
                     aria-label="Increase active tables"
-                    className="w-7 h-7 rounded-lg bg-white border border-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] hover:bg-[#F9F9FB] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                    className="w-7 h-7 rounded-[9px] bg-white dark:bg-[#2c2c2e] border border-[#e5e8ed] dark:border-white/[0.08] flex items-center justify-center text-[#17181c] dark:text-white hover:bg-[#ebedf2] dark:hover:bg-white/[0.15] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -563,10 +590,10 @@ export const QrCodePage: React.FC = () => {
                     type="button"
                     disabled={busy}
                     onClick={() => handleSetTableCount(n)}
-                    className={`h-9 px-3 rounded-xl border text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
+                    className={`h-9 px-3 rounded-[11px] border text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
                       activeTablesCount === n
-                        ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]'
-                        : 'border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#1C1C1E]'
+                        ? 'border-[#007AFF] bg-[#007AFF]/12 text-[#007AFF] dark:text-[#0A84FF]'
+                        : 'border-[#e5e8ed] dark:border-white/[0.08] bg-[#f7f8fa] dark:bg-[#1c1c1e] hover:bg-[#ebedf2] dark:hover:bg-white/[0.1] text-[#17181c] dark:text-[#f4f4f5]'
                     }`}
                   >
                     {n} Tables
@@ -576,16 +603,19 @@ export const QrCodePage: React.FC = () => {
             </div>
 
             {myWebsites.length > 0 && (
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#E5E5EA]">
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3C3C43] shrink-0">
-                  <Globe className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-3 border-t border-[#e5e8ed] dark:border-white/[0.08]">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#454a54] dark:text-[#d4d4d8] shrink-0">
+                  <Globe className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#0A84FF]" aria-hidden="true" />
                   QR Destination Website:
                 </span>
                 <select
                   value={resolvedSite ? resolvedSite.id : 'profile'}
-                  onChange={(e) => setSelectedTargetId(e.target.value)}
+                  onChange={(e) => {
+                    triggerHaptic('selection');
+                    setSelectedTargetId(e.target.value);
+                  }}
                   aria-label="Select QR destination website"
-                  className="h-9 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[13px] font-medium text-[#1C1C1E] outline-none focus:border-[#007AFF] focus-visible:ring-2 focus-visible:ring-[#007AFF]/30"
+                  className="h-9.5 px-3 rounded-[11px] border border-[#e5e8ed] dark:border-white/[0.1] bg-[#f7f8fa] dark:bg-[#1c1c1e] text-[13px] font-medium text-[#17181c] dark:text-white outline-none focus:border-[#007AFF] focus-visible:ring-2 focus-visible:ring-[#007AFF]/30 cursor-pointer"
                 >
                   {myWebsites.map((site) => (
                     <option key={site.id} value={site.id}>
@@ -616,7 +646,7 @@ export const QrCodePage: React.FC = () => {
                 maxLength={40}
                 placeholder={`Optional name (e.g. Window Seat, Rooftop 1) — defaults to Table ${getNextAvailableTableNumber(tables)}`}
                 aria-label="New table label"
-                className="flex-1 h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] focus:bg-white focus:border-[#007AFF] text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#007AFF]/30"
+                className="flex-1 h-10 px-3.5 rounded-[12px] border border-[#e5e8ed] dark:border-white/[0.1] bg-[#f7f8fa] dark:bg-[#1c1c1e] text-[#17181c] dark:text-white placeholder:text-[#9aa1ad] dark:placeholder:text-[#636366] focus:border-[#007AFF] text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#007AFF]/30"
               />
               <Button
                 type="submit"
@@ -632,15 +662,15 @@ export const QrCodePage: React.FC = () => {
           {tablesLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-64 rounded-2xl bg-white border border-[#E5E5EA] animate-pulse" />
+                <div key={i} className="d21-settings-card h-64 rounded-[18px] bg-white dark:bg-[#141416] animate-pulse" />
               ))}
             </div>
           ) : tables.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-dashed border-[#C7C7CC] p-10 text-center space-y-2 print:hidden">
+            <div className="d21-settings-card bg-white dark:bg-[#141416] rounded-[18px] border border-dashed border-[#c7c7cc] dark:border-white/20 p-10 text-center space-y-2 print:hidden">
               <UtensilsCrossed className="w-7 h-7 text-[#C26D3A] mx-auto opacity-80" />
-              <p className="text-[15px] font-semibold text-[#1C1C1E]">No tables added yet</p>
-              <p className="text-[13.5px] text-[#6B7280] max-w-md mx-auto">
-                Click <strong>Add Table</strong> or use <strong>Quick Setup: 6 Tables</strong> above to generate persistent QR standees you can download and print for each table.
+              <p className="d21-display text-[15px] font-semibold text-[#17181c] dark:text-white">No tables added yet</p>
+              <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] max-w-md mx-auto">
+                Click <strong>Add Table</strong> or use <strong>4 Tables</strong> above to generate persistent QR standees you can download and print for each table.
               </p>
             </div>
           ) : (

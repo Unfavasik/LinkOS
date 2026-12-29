@@ -9,6 +9,7 @@ import {
   isRouteInPublicDockTab,
   resolveNavRole,
 } from '../../lib/navigationFlow';
+import { triggerHaptic } from '../../lib/haptics';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
@@ -45,8 +46,8 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
       aria-label="Primary"
       className="fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[28px] p-1.5">
-        <div className="grid grid-cols-5 items-center gap-0.5">
+      <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[24px] p-1.5">
+        <div className="grid grid-cols-5 items-center gap-1">
           {tabs.map((tab) => {
             const Icon = TAB_ICONS[tab.id] || Home;
             const isActive =
@@ -59,17 +60,20 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                 <Link
                   key={tab.id}
                   to={to}
+                  onClick={() => triggerHaptic('medium')}
                   aria-current={isActive ? 'page' : undefined}
                   aria-label={tab.label}
-                  className="relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                  className="relative flex flex-col items-center justify-center min-h-[48px] rounded-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 >
                   <motion.span
-                    whileTap={{ scale: 0.88 }}
-                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.9 }}
+                    whileHover={{ scale: 1.04 }}
                     transition={SPRING_DOCK}
-                    className="ios-dock-create-btn inline-flex items-center justify-center w-12 h-11 rounded-[18px] text-white"
+                    className={`inline-flex items-center justify-center w-11 h-10 rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-[0_6px_16px_-4px_rgba(0,122,255,0.48),inset_0_1px_0_rgba(255,255,255,0.28)] ${
+                      isActive ? 'ring-2 ring-[#007AFF]/45 ring-offset-2 ring-offset-white dark:ring-offset-[#141416]' : ''
+                    }`}
                   >
-                    <Icon className="w-[22px] h-[22px] text-white" strokeWidth={2.6} />
+                    <Icon className="w-[20px] h-[20px] text-white" strokeWidth={2.5} />
                   </motion.span>
                 </Link>
               );
@@ -79,11 +83,12 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
               <Link
                 key={tab.id}
                 to={to}
+                onClick={() => triggerHaptic('selection')}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-[18px] px-1 py-1 text-[10.5px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
                   isActive
-                    ? 'text-[#007AFF] dark:text-[#5AC8FA]'
-                    : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
+                    ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                    : 'text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white'
                 }`}
               >
                 {isActive && (
@@ -91,20 +96,20 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                     layoutId="mobile-dock-active-pill"
                     transition={SPRING_DOCK}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
+                    className="absolute inset-0 rounded-[18px] bg-[#007AFF]/[0.09] dark:bg-[#0A84FF]/[0.18]"
                   />
                 )}
                 <motion.span
-                  animate={{ y: isActive ? -1 : 0, scale: isActive ? 1.04 : 1 }}
-                  whileTap={{ scale: 0.88 }}
+                  animate={{ y: isActive ? -0.5 : 0, scale: isActive ? 1.03 : 1 }}
+                  whileTap={{ scale: 0.9 }}
                   transition={SPRING_DOCK}
                   className="relative z-10 inline-flex flex-col items-center gap-0.5"
                 >
                   <Icon
-                    className="w-[21px] h-[21px]"
+                    className="w-[20px] h-[20px]"
                     strokeWidth={isActive ? 2.2 : 1.8}
                     fill={isActive ? 'currentColor' : 'none'}
-                    fillOpacity={isActive ? 0.16 : 0}
+                    fillOpacity={isActive ? 0.14 : 0}
                   />
                   <span className={`whitespace-nowrap leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
                     {tab.label}

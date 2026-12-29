@@ -43,7 +43,7 @@ export function isPreservedUiSessionKey(key: string): boolean {
 }
 
 export function isPreservedThemeKey(key: string): boolean {
-  return key === 'linkos:app_theme';
+  return key === 'linkos:app_theme_v2' || key === 'linkos:app_prefs_v1';
 }
 
 export function removeLegacyStorageKeys(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {

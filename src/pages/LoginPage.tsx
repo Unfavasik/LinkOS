@@ -514,7 +514,7 @@ export const LoginPage: React.FC = () => {
                     />
                     <button
                       type="submit"
-                      className="inline-flex h-[44px] shrink-0 items-center justify-center rounded-full bg-[#0088FF] px-6 text-[15px] font-semibold text-white transition-all hover:bg-[#0077E6] active:scale-[0.98] cursor-pointer"
+                      className="d21-btn-primary inline-flex h-[44px] shrink-0 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white cursor-pointer"
                     >
                       Continue
                     </button>
@@ -583,7 +583,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0088FF] px-5 text-[15px] font-semibold text-white transition-all hover:bg-[#0077E6] active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                      className="d21-btn-primary inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-semibold text-white disabled:opacity-60 cursor-pointer"
                     >
                       {loading ? (
                         <>
@@ -644,7 +644,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="inline-flex h-[44px] shrink-0 items-center justify-center rounded-full bg-[#0088FF] px-6 text-[15px] font-semibold text-white transition-all hover:bg-[#0077E6] active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                      className="d21-btn-primary inline-flex h-[44px] shrink-0 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white disabled:opacity-60 cursor-pointer"
                     >
                       {loading ? (
                         <Loader2

@@ -65,20 +65,20 @@ export const WebsitePreviewModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#E5E5EA] overflow-hidden flex flex-col max-h-[92vh]"
+        className="d21-settings-card ios-modal-solid relative w-full max-w-md bg-white dark:bg-[#141416] rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Toolbar */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#E5E5EA] bg-white shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#e5e8ed] dark:border-white/[0.08] bg-white dark:bg-[#141416] shrink-0">
           <div className="min-w-0">
-            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">{site?.name || 'Preview'}</p>
-            <p className="text-[12px] text-[#007AFF] font-mono truncate">{site?.slug ? displaySlugUrl(site.slug) : ''}</p>
+            <p className="d21-display text-[15px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white truncate">{site?.name || 'Preview'}</p>
+            <p className="text-[12px] text-[#007AFF] dark:text-[#0A84FF] font-mono truncate">{site?.slug ? displaySlugUrl(site.slug) : ''}</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {site && (
               <Link
                 to={`/dashboard/websites/${site.id}/edit`}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-[#007AFF] text-[12px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
+                className="d21-btn-primary inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] text-[12px] font-semibold text-white"
               >
                 <Pencil className="w-3.5 h-3.5 text-white" />
                 Edit
@@ -89,9 +89,9 @@ export const WebsitePreviewModal: React.FC<{
                 href={`/site/${site.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-[#E5E5EA] bg-white text-[12px] font-semibold text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[12px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-[#007AFF]" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#0A84FF]" />
                 Visit
               </a>
             )}
@@ -99,7 +99,7 @@ export const WebsitePreviewModal: React.FC<{
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="p-2 rounded-xl text-[#8E8E93] hover:bg-[#F2F2F7] hover:text-[#1C1C1E] transition-colors"
+              className="p-2 rounded-full text-[#646b78] dark:text-[#8e8e93] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] hover:text-[#17181c] dark:hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -107,11 +107,11 @@ export const WebsitePreviewModal: React.FC<{
         </div>
 
         {/* Phone-frame preview */}
-        <div className="flex-1 overflow-y-auto bg-[#F2F2F7] p-4">
+        <div className="flex-1 overflow-y-auto bg-[#f7f8fa] dark:bg-[#000000] p-4">
           {loading ? (
             <SkeletonPublicSite compact />
           ) : profile ? (
-            <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-[6px] border-[#1C1C1E] overflow-hidden shadow-xl bg-white">
+            <div className="mx-auto w-full max-w-[390px] rounded-[2rem] border-[6px] border-[#17181c] dark:border-[#2c2c2e] overflow-hidden shadow-xl bg-white">
               <div
                 style={{
                   ...(getProfileThemeVars(profile) as React.CSSProperties),
@@ -129,7 +129,7 @@ export const WebsitePreviewModal: React.FC<{
               </div>
             </div>
           ) : (
-            <div className="h-full min-h-[420px] flex items-center justify-center text-sm text-zinc-500">
+            <div className="h-full min-h-[420px] flex items-center justify-center text-sm text-[#646b78] dark:text-[#8e8e93]">
               Preview unavailable.
             </div>
           )}

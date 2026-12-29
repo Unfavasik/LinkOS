@@ -10,6 +10,7 @@ import {
   PULL_TRIGGER_THRESHOLD,
   type PullToRefreshPhase,
 } from '../lib/pullToRefresh';
+import { triggerHaptic as emitHaptic } from '../lib/haptics';
 
 interface PullToRefreshProps {
   onRefresh: () => Promise<void> | void;
@@ -46,9 +47,8 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, disable
 
   useEffect(() => {
     if (disabled || typeof window === 'undefined') return;
-    const triggerHaptic = (duration: number) => {
-      if (!hapticsRef.current || typeof navigator.vibrate !== 'function') return;
-      try { navigator.vibrate(duration); } catch { /* unsupported devices */ }
+    const triggerHaptic = (style: 'light' | 'selection') => {
+      emitHaptic(style, { enabled: hapticsRef.current });
     };
     const reset = () => {
       activeRef.current = false;
@@ -81,7 +81,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, disable
       if (distance <= 0) { updatePullDistance(0); updatePhase('idle'); return; }
       if (event.cancelable) event.preventDefault();
       const ready = isPullThresholdMet(distance);
-      if (ready && !crossedThresholdRef.current) { crossedThresholdRef.current = true; triggerHaptic(12); }
+      if (ready && !crossedThresholdRef.current) { crossedThresholdRef.current = true; triggerHaptic('light'); }
       if (!ready) crossedThresholdRef.current = false;
       updatePullDistance(distance);
       updatePhase(ready ? 'ready' : 'pulling');
@@ -101,7 +101,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, disable
         minSpinnerTimerRef.current = window.setTimeout(() => {
           setRefreshedCount((count) => count + 1);
           updatePhase('done');
-          triggerHaptic(8);
+          triggerHaptic('selection');
           doneTimerRef.current = window.setTimeout(() => { updatePullDistance(0); updatePhase('idle'); }, DONE_HOLD_MS);
         }, remaining);
       });

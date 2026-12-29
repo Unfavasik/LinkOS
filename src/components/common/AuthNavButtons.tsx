@@ -8,6 +8,7 @@ import { useAppTheme } from '../../lib/appTheme';
 import { useUserNotifications } from '../../lib/userNotifications';
 import { resolveNavRole } from '../../lib/navigationFlow';
 import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
+import { resolveAvatarUrl } from '../../lib/avatars';
 import { AccountMenuPopover } from './AccountMenuPopover';
 
 export interface AuthNavButtonsProps {
@@ -100,7 +101,10 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
             className="relative w-9 h-9 rounded-full overflow-visible border border-black/[0.08] dark:border-white/[0.18] bg-white/85 dark:bg-white/10 p-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] hover:ring-2 hover:ring-[#0A84FF]/35 transition-[box-shadow,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45"
           >
             <img
-              src={profile?.avatar_url?.trim() || '/images/default-avatar.png'}
+              src={resolveAvatarUrl(
+                profile?.avatar_url,
+                profile?.user_id || profile?.email || profile?.username || user?.id || user?.email || user?.username,
+              )}
               alt={profile?.business_name?.trim() || profile?.username || user?.username || 'Account'}
               className="w-full h-full rounded-full object-cover"
             />

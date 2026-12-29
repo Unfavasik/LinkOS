@@ -1,13 +1,11 @@
 import React from 'react';
 
-const GLASS_BG_POSTER = '/assets/aistudio/auth-bg-poster.webp';
 
 /**
  * Returns true when the current pathname belongs to a LinkOS platform page
- * that should render the global Apple iOS Classic Glass theme backdrop.
- * Auth pages (/login, /signup, /reset-password) provide their own full-bleed
- * motion video backdrop, and customer-facing microsites (/site/:slug,
- * /templates/preview/:id, /:username) preserve their merchant template theme.
+ * that should render the global 21st.dev matte canvas & token system.
+ * Customer-facing microsites (/site/:slug, /templates/preview/:id, /:username)
+ * preserve their merchant template theme.
  */
 export function isPlatformGlassRoute(pathname: string): boolean {
   if (pathname === '/') return true;
@@ -27,7 +25,8 @@ export function isPlatformGlassRoute(pathname: string): boolean {
 
   if (
     pathname.startsWith('/templates/preview/') ||
-    pathname === '/dashboard/settings'
+    pathname === '/dashboard/settings' ||
+    pathname === '/dashboard/delete-account'
   ) {
     return false;
   }
@@ -38,22 +37,13 @@ export function isPlatformGlassRoute(pathname: string): boolean {
 }
 
 /**
- * Fixed ambient Apple iOS Classic Glass wallpaper layer shared across all
- * LinkOS platform pages and responsive modes (mobile, tablet, desktop).
- * Matches the sky-and-meadow visual DNA of the Login/Signup glass experience
- * while maintaining a serene frosted daylight veil for crisp text contrast.
+ * Fixed matte 21st.dev canvas backdrop shared across all LinkOS platform pages
+ * (pure #000000 in dark mode, crisp #f7f8fa in light mode — zero blurry wallpaper).
  */
 export const IosGlassBackdrop: React.FC = () => (
-  <div className="ios-glass-global-backdrop" aria-hidden="true">
-    <img
-      src={GLASS_BG_POSTER}
-      alt=""
-      decoding="async"
-      className="ios-glass-global-photo"
-    />
-    <div className="ios-glass-global-veil" />
-    <div className="ios-glass-global-orb ios-glass-global-orb--sky" />
-    <div className="ios-glass-global-orb ios-glass-global-orb--aqua" />
-    <div className="ios-glass-global-orb ios-glass-global-orb--meadow" />
-  </div>
+  <div
+    className="fixed inset-0 z-0 pointer-events-none bg-[#f7f8fa] dark:bg-[#000000]"
+    aria-hidden="true"
+  />
 );
+

@@ -42,6 +42,7 @@ import { AccountMenuPopover } from '../common/AccountMenuPopover';
 import { MenuDrawer } from '../common/MenuDrawer';
 import { navProfileKey } from '../../hooks/useNavProfile';
 import { StorageService } from '../../lib/storage';
+import { getDeterministicJonnaAvatar } from '../../lib/avatars';
 import { extractMetadataUsername } from '../../lib/accountUsername';
 import {
   buildLoginRedirectUrl,
@@ -72,6 +73,13 @@ import {
   resolveNavRole,
 } from '../../lib/navigationFlow';
 import { planDrawer } from '../../lib/planDrawerStore';
+import { triggerHaptic } from '../../lib/haptics';
+import {
+  shouldTriggerNotificationFeedback,
+  useNotificationSettings,
+} from '../../lib/notificationSettings';
+import { playNotificationSound } from '../../lib/notificationSounds';
+import { iosToast } from '../../lib/iosToastStore';
 
 const SPRING_TAB = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.6 };
 
@@ -124,7 +132,8 @@ export const DashboardLayout: React.FC = () => {
   const isEditorRoute = location.pathname.startsWith('/dashboard/editor');
   const isProfileRoute = location.pathname === '/dashboard/profile';
   const isSettingsRoute = location.pathname === '/dashboard/settings';
-  const isStandaloneMobileSheet = isProfileRoute || isSettingsRoute;
+  const isDeleteAccountRoute = location.pathname === '/dashboard/delete-account';
+  const isStandaloneMobileSheet = isProfileRoute || isSettingsRoute || isDeleteAccountRoute;
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [copied, setCopied] = useState(false);
@@ -136,11 +145,38 @@ export const DashboardLayout: React.FC = () => {
     else updated.delete('modal');
     setSearchParams(updated, { replace: true });
   };
-  const { unread: notifUnread } = useUserNotifications();
+  const { items: notifItems, unread: notifUnread } = useUserNotifications();
+  const { settings: notifSettings } = useNotificationSettings();
+  const showUnreadBadge = notifSettings.enabled && notifSettings.unreadBadge && notifUnread > 0;
+  const prevNotifCountRef = useRef<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const isVerifiedAdmin = useIsAdmin();
   const { isDark, toggleTheme } = useAppTheme();
+
+  useEffect(() => {
+    if (prevNotifCountRef.current === null) {
+      prevNotifCountRef.current = notifUnread;
+      return;
+    }
+    if (notifUnread > prevNotifCountRef.current) {
+      const newest = notifItems[0];
+      const decision = shouldTriggerNotificationFeedback(
+        newest?.kind === 'announcement' ? 'announcement' : 'general',
+        notifSettings,
+      );
+      if (decision.playSound) {
+        playNotificationSound(notifSettings.soundType);
+      }
+      if (decision.vibrate) {
+        triggerHaptic('light');
+      }
+      if (decision.showBanner && newest?.title) {
+        iosToast.info(newest.title, newest.body || undefined);
+      }
+    }
+    prevNotifCountRef.current = notifUnread;
+  }, [notifUnread, notifItems, notifSettings]);
 
   const { mutate: globalMutate } = useSWRConfig();
   const { data: announcements } = useSWR('dashboard-announcements', loadPublishedAnnouncements, {
@@ -212,7 +248,7 @@ export const DashboardLayout: React.FC = () => {
       category: 'General Business',
       description: '',
       logo_url: '',
-      avatar_url: '/images/default-avatar.png',
+      avatar_url: getDeterministicJonnaAvatar(u.id || u.email || u.username),
       phone: '',
       whatsapp: '',
       email: u.email || '',
@@ -364,11 +400,13 @@ export const DashboardLayout: React.FC = () => {
   const handleCopyLink = () => {
     if (!username) return;
     navigator.clipboard.writeText(fullPageUrl);
+    triggerHaptic('success');
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   };
 
   const handleLogout = () => {
+    triggerHaptic('warning');
     StorageService.logout();
     navigate('/');
   };
@@ -386,7 +424,7 @@ export const DashboardLayout: React.FC = () => {
       const badgeText =
         item.id === 'websites' && pausedWebsiteCount > 0
           ? `${pausedWebsiteCount} paused`
-          : item.id === 'notifications' && notifUnread > 0
+          : item.id === 'notifications' && showUnreadBadge
             ? `${notifUnread > 99 ? '99+' : notifUnread} new`
             : undefined;
       return {
@@ -421,28 +459,35 @@ export const DashboardLayout: React.FC = () => {
   const announcementCard = latestAnnouncement ? (
     <Link
       to="/announcements"
-      className="block p-3.5 rounded-2xl bg-white border border-[#E5E5EA] hover:border-[#C7C7CC] transition-colors"
+      onClick={() => triggerHaptic('selection')}
+      className="d21-settings-card group block p-3.5 rounded-[18px] bg-white dark:bg-[#141416] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.04] transition-colors"
     >
       <div className="flex items-center gap-2 mb-1.5">
         <IosIcon icon={Megaphone} color="orange" size="compact" />
-        <span className="text-[12px] font-semibold text-[#6B7280]">What&apos;s New</span>
+        <span className="text-[12px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
+          What&apos;s New
+        </span>
       </div>
-      <p className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#1C1C1E] leading-snug line-clamp-2">
+      <p className="d21-display text-[14px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white leading-snug line-clamp-2">
         {latestAnnouncement.title}
       </p>
-      <p className="text-[12px] text-[#6B7280] mt-1 line-clamp-2">{latestAnnouncement.body}</p>
-      <span className="inline-block mt-1.5 text-[12px] font-semibold text-[#007AFF]">Read more →</span>
+      <p className="text-[12px] text-[#646b78] dark:text-[#8e8e93] mt-1 line-clamp-2 leading-relaxed">
+        {latestAnnouncement.body}
+      </p>
+      <span className="inline-flex items-center gap-1 mt-2 text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] group-hover:translate-x-0.5 transition-transform">
+        Read more <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
     </Link>
   ) : null;
 
   const renderNavGroups = (onItemClick?: () => void) => (
     <div className="space-y-4">
       {navGroups.map((group) => (
-        <div key={group.title}>
-          <p className="px-2.5 mb-1.5 text-[12px] font-medium text-[#6B7280]">
+        <div key={group.title} className="space-y-1.5">
+          <p className="px-3 text-[12.5px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
             {group.title}
           </p>
-          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
+          <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
             {group.items.map((item) => {
               const active = isActive(item);
               if (item.locked && item.lockedFeatureKey) {
@@ -452,17 +497,22 @@ export const DashboardLayout: React.FC = () => {
                     key={item.path}
                     type="button"
                     onClick={() => {
+                      triggerHaptic('selection');
                       onItemClick?.();
                       planDrawer.openForFeature(featureKey, {
                         currentPlan: entitlements.planId,
                         source: 'dashboard-sidebar',
                       });
                     }}
-                    className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] text-[#1C1C1E] font-medium hover:bg-[#F2F2F7] transition-colors text-left cursor-pointer"
+                    className="group relative w-full flex items-center gap-3 px-3.5 py-2.5 text-[14px] text-[#17181c] dark:text-[#f4f4f5] font-medium hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors text-left cursor-pointer last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
                   >
                     <IosIcon icon={item.icon} color={item.color} size="row" />
                     <span className="flex-1 truncate">{item.label}</span>
                     <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Upgrade plan required" />
+                    <span
+                      aria-hidden="true"
+                      className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                    />
                   </button>
                 );
               }
@@ -470,25 +520,34 @@ export const DashboardLayout: React.FC = () => {
                 <Link
                   key={item.path}
                   to={item.path}
-                  onClick={onItemClick}
-                  className={`ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] transition-colors ${
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    onItemClick?.();
+                  }}
+                  className={`group relative flex items-center gap-3 px-3.5 py-2.5 text-[14px] transition-colors last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50 ${
                     active
-                      ? 'bg-[#007AFF]/10 text-[#007AFF] font-semibold'
-                      : 'text-[#1C1C1E] font-medium hover:bg-[#F2F2F7]'
+                      ? 'bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16] text-[#007AFF] dark:text-[#0A84FF] font-semibold'
+                      : 'text-[#17181c] dark:text-[#f4f4f5] font-medium hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045]'
                   }`}
                 >
                   <IosIcon icon={item.icon} color={item.color} size="row" />
                   <span className="flex-1 truncate">{item.label}</span>
                   {item.badgeText ? (
-                    <span className="rounded-full bg-[#FF9500]/15 border border-[#FF9500]/25 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] tabular-nums shrink-0">
+                    <span className="rounded-full bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums shrink-0">
                       {item.badgeText}
                     </span>
                   ) : (
                     <ChevronRight
-                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#007AFF]' : 'text-[#C7C7CC]'}`}
+                      className={`w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform ${
+                        active ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-[#9aa1ad] dark:text-[#52525b]'
+                      }`}
                       aria-hidden="true"
                     />
                   )}
+                  <span
+                    aria-hidden="true"
+                    className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                  />
                 </Link>
               );
             })}
@@ -504,10 +563,10 @@ export const DashboardLayout: React.FC = () => {
 
     return (
       <div
-        className={`p-4 rounded-2xl border text-left ${
+        className={`d21-settings-card p-4 rounded-[18px] text-left ${
           isAttention
-            ? 'bg-[#FFF7ED] border-[#FDBA74]/80'
-            : 'bg-white border-[#E5E5EA]'
+            ? 'bg-[#FFFBF2] dark:bg-[#241B0E] ring-1 ring-[#FF9500]/35'
+            : 'bg-white dark:bg-[#141416]'
         }`}
       >
         <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -517,16 +576,16 @@ export const DashboardLayout: React.FC = () => {
               color={isAttention ? 'orange' : entitlements.planId === 'pro' ? 'green' : 'blue'}
               size="row"
             />
-            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
+            <span className="d21-display text-[14.5px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white truncate">
               {isAttention ? planBadge.label : (
                 <>
-                  <LinkosBrand tone="dark" /> {entitlements.planName}
+                  <LinkosBrand tone={isDark ? 'light' : 'dark'} /> {entitlements.planName}
                 </>
               )}
             </span>
           </div>
         </div>
-        <p className="text-[12.5px] text-[#6B7280] mb-3 leading-[1.45] tabular-nums">
+        <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] mb-3 leading-[1.45] tabular-nums">
           {isAttention && pausedWebsiteCount > 0
             ? `${pausedWebsiteCount} website${pausedWebsiteCount === 1 ? '' : 's'} safely paused. Renew to restore instantly.`
             : `${entitlements.websiteLimit === null ? 'Unlimited websites' : `${entitlements.websiteLimit} live site${entitlements.websiteLimit === 1 ? '' : 's'}`} · ${entitlements.productLimit === null ? 'Unlimited products' : `Up to ${entitlements.productLimit} products`}`}
@@ -535,6 +594,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              triggerHaptic('selection');
               onLinkClick?.();
               planDrawer.open({
                 title:
@@ -552,10 +612,10 @@ export const DashboardLayout: React.FC = () => {
                 source: 'dashboard-plan-card',
               });
             }}
-            className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-white text-[13.5px] font-semibold transition-colors cursor-pointer ${
+            className={`w-full inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-[13px] text-white text-[13.5px] font-semibold transition-all cursor-pointer ${
               isAttention
-                ? 'bg-[#FF9500] hover:bg-[#e68600]'
-                : 'bg-[#007AFF] hover:bg-[#0066D6]'
+                ? 'bg-[#FF9500] hover:bg-[#e68600] shadow-xs'
+                : 'd21-btn-primary'
             }`}
           >
             <CreditCard className="w-4 h-4 text-white" />
@@ -564,8 +624,11 @@ export const DashboardLayout: React.FC = () => {
         ) : (
           <Link
             to="/dashboard/settings"
-            onClick={onLinkClick}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[13px] font-semibold transition-colors"
+            onClick={() => {
+              triggerHaptic('selection');
+              onLinkClick?.();
+            }}
+            className="w-full inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[12px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[#17181c] dark:text-[#f4f4f5] text-[13px] font-semibold transition-colors"
           >
             <span>All Pro features unlocked</span>
           </Link>
@@ -585,15 +648,7 @@ export const DashboardLayout: React.FC = () => {
   return (
     <div
       className={`ios-dashboard min-h-screen flex flex-col selection:bg-[#0079ea] selection:text-white ${
-        isSettingsRoute && isDark
-          ? 'bg-[#000000] text-white'
-          : isSettingsRoute && !isDark
-            ? 'bg-[#f7f8fa] text-[#17181c]'
-            : isProfileRoute && isDark
-              ? 'bg-[#0A0A0A] text-white'
-              : isProfileRoute && !isDark
-                ? 'bg-[#F2F2F7] text-[#111113]'
-                : 'bg-[var(--ios-background)] text-[#1C1C1E]'
+        isDark ? 'bg-[#000000] text-white' : 'bg-[#f7f8fa] text-[#17181c]'
       }`}
     >
       {/* 1. TOP HEADER — Unified Website & Workspace Utility Bar */}
@@ -606,32 +661,35 @@ export const DashboardLayout: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <Link to="/dashboard" aria-label="Linkos dashboard home" className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 rounded-lg">
-                <LinkOsLogo size="md" tone="dark" />
+                <LinkOsLogo size="md" tone={isDark ? 'light' : 'dark'} />
               </Link>
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8E93] min-w-0">
-                <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
-                <span className="font-semibold text-[#1C1C1E] truncate max-w-[120px] sm:max-w-[180px]">
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[#646b78] dark:text-[#8e8e93] min-w-0">
+                <span aria-hidden="true" className="text-[#9aa1ad] dark:text-[#52525b]">/</span>
+                <span className="d21-display font-semibold text-[#17181c] dark:text-white truncate max-w-[120px] sm:max-w-[180px]">
                   {currentSectionLabel}
                 </span>
               </span>
             </div>
 
-            <nav aria-label="Public site shortcuts" className="hidden md:flex items-center gap-0.5 pl-2 border-l border-black/[0.08]">
+            <nav aria-label="Public site shortcuts" className="hidden md:flex items-center gap-0.5 pl-2.5 border-l border-[#e5e8ed] dark:border-white/[0.1]">
               <Link
                 to="/templates"
-                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                onClick={() => triggerHaptic('selection')}
+                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#646b78] dark:text-[#a1a1aa] hover:text-[#17181c] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 Templates
               </Link>
               <Link
                 to="/resources"
-                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                onClick={() => triggerHaptic('selection')}
+                className="px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#646b78] dark:text-[#a1a1aa] hover:text-[#17181c] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 Resources
               </Link>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#3C3C43] hover:text-[#111827] hover:bg-white/75 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                onClick={() => triggerHaptic('selection')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[13px] font-medium text-[#646b78] dark:text-[#a1a1aa] hover:text-[#17181c] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <Home className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Visit Site</span>
@@ -641,25 +699,28 @@ export const DashboardLayout: React.FC = () => {
 
           {/* Center (Desktop xl+): Live Page Pill with inline Copy & Share */}
           {username && (
-            <div className="hidden xl:flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-white/75 border border-white/95 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-w-md">
+            <div className="d21-settings-card hidden xl:flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-[14px] bg-white dark:bg-[#141416] max-w-md">
               <span className="w-2 h-2 rounded-full bg-[#34C759] shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[12.5px] font-semibold text-[#1C1C1E] truncate max-w-[180px]">
+              <span className="font-mono text-[12.5px] font-semibold text-[#17181c] dark:text-white truncate max-w-[180px]">
                 {displaySlugUrl(username)}
               </span>
-              <div className="h-4 w-px bg-black/[0.08] mx-1 shrink-0" aria-hidden="true" />
+              <div className="h-4 w-px bg-[#e5e8ed] dark:bg-white/[0.1] mx-1 shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#F2F2F7] text-[12px] font-semibold text-[#007AFF] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsShareOpen(true)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setIsShareOpen(true);
+                }}
                 aria-label="Share live page"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[#F2F2F7] text-[#3C3C43] hover:text-[#1C1C1E] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                 title="Share & QR Code"
               >
                 <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -671,7 +732,8 @@ export const DashboardLayout: React.FC = () => {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/dashboard/websites/new"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              onClick={() => triggerHaptic('medium')}
+              className="d21-btn-primary hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-[12px] text-white text-[13px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <Plus className="w-4 h-4 text-white" aria-hidden="true" />
               <span>New Site</span>
@@ -680,9 +742,12 @@ export const DashboardLayout: React.FC = () => {
             {username && (
               <button
                 type="button"
-                onClick={() => setIsShareOpen(true)}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setIsShareOpen(true);
+                }}
                 aria-label="Share live page"
-                className="xl:hidden w-9 h-9 rounded-xl border border-white/85 bg-white/70 hover:bg-white flex items-center justify-center text-[#1C1C1E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="xl:hidden w-9 h-9 rounded-xl border border-black/[0.07] dark:border-white/15 bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 flex items-center justify-center text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <Share2 className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -712,11 +777,14 @@ export const DashboardLayout: React.FC = () => {
             <button
               type="button"
               aria-label="Notifications"
-              onClick={() => navigate('/dashboard/notifications')}
+              onClick={() => {
+                triggerHaptic('light');
+                navigate('/dashboard/notifications');
+              }}
               className="relative w-9 h-9 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
             >
               <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
-              {notifUnread > 0 && (
+              {showUnreadBadge && (
                 <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF3B30] text-[10px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-[#1C1C1E]">
                   {notifUnread > 9 ? '9+' : notifUnread}
                 </span>
@@ -749,27 +817,34 @@ export const DashboardLayout: React.FC = () => {
           {planCard()}
 
           {/* Subtle Utilities Footer */}
-          <div className="rounded-2xl bg-white border border-[#E5E5EA] p-1.5 space-y-0.5">
+          <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
             <Link
               to="/"
-              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              onClick={() => triggerHaptic('selection')}
+              className="group relative flex items-center gap-3 px-3.5 py-2.5 text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
             >
               <IosIcon icon={Home} color="blue" size="row" />
               <span className="flex-1">Visit Public Site</span>
-              <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
             </Link>
             <Link
               to="/help"
-              className="ios-nav-item flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              onClick={() => triggerHaptic('selection')}
+              className="group relative flex items-center gap-3 px-3.5 py-2.5 text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
             >
               <IosIcon icon={HelpCircle} color="teal" size="row" />
               <span className="flex-1">Help &amp; Support</span>
-              <ChevronRight className="w-4 h-4 text-[#C7C7CC]" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
             </Link>
             <button
               type="button"
-              onClick={() => setConfirmLogout(true)}
-              className="ios-nav-item w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/8 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+              onClick={() => {
+                triggerHaptic('selection');
+                setConfirmLogout(true);
+              }}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[14px] font-medium text-[#FF3B30] dark:text-[#FF453A] hover:bg-[#FF3B30]/[0.06] dark:hover:bg-[#FF453A]/[0.12] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF3B30]/50"
             >
               <IosIcon icon={LogOut} color="red" size="row" />
               <span className="flex-1">Sign Out</span>
@@ -806,14 +881,14 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — Symmetric 5-Slot Apple iOS Floating Glass Dock */}
+      {/* Mobile Bottom Navigation Bar — Unified Apple iOS Settings Surface Dock */}
       <nav
         hidden={isEditorRoute || isStandaloneMobileSheet}
         aria-label="Dashboard primary"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[28px] p-1.5">
-          <div className="grid grid-cols-5 items-center gap-0.5">
+        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[420px] rounded-[24px] p-1.5">
+          <div className="grid grid-cols-5 items-center gap-1">
             {dockTabs.map((tab) => {
               const Icon = DOCK_ICONS[tab.id] || LayoutDashboard;
 
@@ -823,19 +898,20 @@ export const DashboardLayout: React.FC = () => {
                   <Link
                     key={tab.id}
                     to={tab.to}
+                    onClick={() => triggerHaptic('medium')}
                     aria-current={isCreateActive ? 'page' : undefined}
                     aria-label={tab.label}
-                    className="relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                    className="relative flex flex-col items-center justify-center min-h-[48px] rounded-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                   >
                     <motion.span
-                      whileTap={{ scale: 0.88 }}
-                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.9 }}
+                      whileHover={{ scale: 1.04 }}
                       transition={SPRING_TAB}
-                      className={`ios-dock-create-btn inline-flex items-center justify-center w-12 h-11 rounded-[18px] text-white ${
-                        isCreateActive ? 'ring-2 ring-[#007AFF]/40 ring-offset-2 ring-offset-white/80' : ''
+                      className={`inline-flex items-center justify-center w-11 h-10 rounded-[14px] bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-[0_6px_16px_-4px_rgba(0,122,255,0.48),inset_0_1px_0_rgba(255,255,255,0.28)] ${
+                        isCreateActive ? 'ring-2 ring-[#007AFF]/45 ring-offset-2 ring-offset-white dark:ring-offset-[#141416]' : ''
                       }`}
                     >
-                      <Icon className="w-[22px] h-[22px] text-white" strokeWidth={2.6} />
+                      <Icon className="w-[20px] h-[20px] text-white" strokeWidth={2.5} />
                     </motion.span>
                   </Link>
                 );
@@ -846,13 +922,16 @@ export const DashboardLayout: React.FC = () => {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setMobileMenuOpen((prev) => !prev)}
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setMobileMenuOpen((prev) => !prev);
+                    }}
                     aria-expanded={mobileMenuOpen}
                     data-testid="dashboard-dock-menu-btn"
-                    className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                    className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-[18px] px-1 py-1 text-[10.5px] tracking-[-0.01em] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
                       isMenuDockActive
-                        ? 'text-[#007AFF] dark:text-[#5AC8FA]'
-                        : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
+                        ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                        : 'text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white'
                     }`}
                   >
                     {isMenuDockActive && (
@@ -860,21 +939,29 @@ export const DashboardLayout: React.FC = () => {
                         layoutId="dashboard-dock-active-pill"
                         transition={SPRING_TAB}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
+                        className="absolute inset-0 rounded-[18px] bg-[#007AFF]/[0.09] dark:bg-[#0A84FF]/[0.18]"
                       />
                     )}
                     <motion.span
-                      animate={{ y: isMenuDockActive ? -1 : 0, scale: isMenuDockActive ? 1.04 : 1 }}
-                      whileTap={{ scale: 0.88 }}
+                      animate={{ y: isMenuDockActive ? -0.5 : 0, scale: isMenuDockActive ? 1.03 : 1 }}
+                      whileTap={{ scale: 0.9 }}
                       transition={SPRING_TAB}
                       className="relative z-10 inline-flex flex-col items-center gap-0.5"
                     >
-                      <Icon
-                        className="w-[21px] h-[21px]"
-                        strokeWidth={isMenuDockActive ? 2.2 : 1.8}
-                        fill={isMenuDockActive ? 'currentColor' : 'none'}
-                        fillOpacity={isMenuDockActive ? 0.16 : 0}
-                      />
+                      <span className="relative">
+                        <Icon
+                          className="w-[20px] h-[20px]"
+                          strokeWidth={isMenuDockActive ? 2.2 : 1.8}
+                          fill={isMenuDockActive ? 'currentColor' : 'none'}
+                          fillOpacity={isMenuDockActive ? 0.14 : 0}
+                        />
+                        {showUnreadBadge && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white dark:ring-[#141416]"
+                          />
+                        )}
+                      </span>
                       <span className={`whitespace-nowrap leading-none ${isMenuDockActive ? 'font-semibold' : 'font-medium'}`}>
                         {tab.label}
                       </span>
@@ -891,11 +978,12 @@ export const DashboardLayout: React.FC = () => {
                 <Link
                   key={tab.id}
                   to={to}
+                  onClick={() => triggerHaptic('selection')}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex flex-col items-center justify-center min-h-[54px] rounded-[22px] px-1 py-1.5 text-[10px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                  className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-[18px] px-1 py-1 text-[10.5px] tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
                     active
-                      ? 'text-[#007AFF] dark:text-[#5AC8FA]'
-                      : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1C1C1E] dark:hover:text-white'
+                      ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                      : 'text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white'
                   }`}
                 >
                   {active && (
@@ -903,26 +991,26 @@ export const DashboardLayout: React.FC = () => {
                       layoutId="dashboard-dock-active-pill"
                       transition={SPRING_TAB}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[22px] bg-[#007AFF]/[0.12] dark:bg-[#0A84FF]/[0.24] border border-[#007AFF]/15 dark:border-[#5AC8FA]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-none"
+                      className="absolute inset-0 rounded-[18px] bg-[#007AFF]/[0.09] dark:bg-[#0A84FF]/[0.18]"
                     />
                   )}
                   <motion.span
-                    animate={{ y: active ? -1 : 0, scale: active ? 1.04 : 1 }}
-                    whileTap={{ scale: 0.88 }}
+                    animate={{ y: active ? -0.5 : 0, scale: active ? 1.03 : 1 }}
+                    whileTap={{ scale: 0.9 }}
                     transition={SPRING_TAB}
                     className="relative z-10 inline-flex flex-col items-center gap-0.5"
                   >
                     <span className="relative">
                       <Icon
-                        className="w-[21px] h-[21px]"
+                        className="w-[20px] h-[20px]"
                         strokeWidth={active ? 2.2 : 1.8}
                         fill={active ? 'currentColor' : 'none'}
-                        fillOpacity={active ? 0.16 : 0}
+                        fillOpacity={active ? 0.14 : 0}
                       />
                       {showPausedDot && (
                         <span
                           aria-hidden="true"
-                          className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#FF9500] ring-2 ring-white"
+                          className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#FF9500] ring-2 ring-white dark:ring-[#141416]"
                         />
                       )}
                     </span>
@@ -940,38 +1028,41 @@ export const DashboardLayout: React.FC = () => {
       {/* Logout Confirmation — Proper iOS Destructive Action Hierarchy */}
       {confirmLogout && (
         <div
-          className="fixed inset-0 z-[110] bg-[#0B1B36]/35 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setConfirmLogout(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Confirm sign out"
         >
           <div
-            className="ios-glass-popover w-full max-w-xs rounded-2xl p-5"
+            className="d21-settings-card ios-modal-solid w-full max-w-xs rounded-[22px] bg-white dark:bg-[#141416] p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3">
               <IosIcon icon={LogOut} color="red" size="feature" />
             </div>
-            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+            <h3 className="d21-display text-[17px] font-semibold tracking-[-0.02em] text-[#17181c] dark:text-white">
               Sign out of Linkos?
             </h3>
-            <p className="text-[14px] text-[#6B7280] mt-1 leading-[1.45]">
+            <p className="text-[14px] text-[#646b78] dark:text-[#8e8e93] mt-1 leading-[1.45]">
               You will need to sign in again to manage your pages and websites.
             </p>
             <div className="flex gap-2.5 mt-5">
               <button
                 type="button"
-                onClick={() => setConfirmLogout(false)}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setConfirmLogout(false);
+                }}
                 autoFocus
-                className="flex-1 h-11 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#1C1C1E] transition-colors cursor-pointer"
+                className="flex-1 h-11 rounded-[13px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[14px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex-1 h-11 rounded-xl bg-[#FF3B30] hover:bg-[#e0332a] text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer"
+                className="flex-1 h-11 rounded-[13px] bg-[#FF3B30] hover:bg-[#e0332a] text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer"
               >
                 Sign Out
               </button>

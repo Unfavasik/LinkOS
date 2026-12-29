@@ -15,6 +15,7 @@ import {
   Loader2,
   Lock,
   MapPin,
+  Smile,
   Trash2,
   X,
   Youtube,
@@ -38,6 +39,13 @@ import { getMaxRawImageBytes } from '../../lib/imageConvert';
 import { validateAvatarCandidate } from '../../lib/avatarCropMath';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { useAppTheme } from '../../lib/appTheme';
+import {
+  JONNA_AVATARS,
+  getDeterministicJonnaAvatar,
+  isLegacyDefaultAvatar,
+  isPresetAvatarUrl,
+  resolveAvatarUrl,
+} from '../../lib/avatars';
 
 const COUNTRY_CODES = [
   { code: '+91', flag: '🇮🇳', label: 'India' },
@@ -112,6 +120,7 @@ const AccountProfileForm: React.FC<{
   const [view, setView] = useState<AccountView>('account');
   const [editingField, setEditingField] = useState<'fullName' | 'username' | null>(null);
   const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showEmailSheet, setShowEmailSheet] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
 
@@ -444,11 +453,22 @@ const AccountProfileForm: React.FC<{
     }
   };
 
-  const handleRemoveAvatar = async () => {
+  const handleSelectPresetAvatar = async (url: string) => {
+    setShowAvatarPicker(false);
     setShowPhotoMenu(false);
-    setAvatarUrl('');
-    const ok = await persistProfileFields({ avatarUrl: '' });
-    if (ok) iosToast.saved('Photo removed', 'Default initials restored.');
+    setAvatarLoadError(false);
+    setAvatarUrl(url);
+    const ok = await persistProfileFields({ avatarUrl: url });
+    if (ok) iosToast.saved('Avatar updated', 'Your new avatar is live.');
+  };
+
+  const handleRemoveAvatar = async () => {
+    const fallback = getDeterministicJonnaAvatar(profile.user_id || email || savedUsername || fullName);
+    setShowPhotoMenu(false);
+    setAvatarLoadError(false);
+    setAvatarUrl(fallback);
+    const ok = await persistProfileFields({ avatarUrl: fallback });
+    if (ok) iosToast.saved('Photo removed', 'Default Jonna avatar restored.');
   };
 
   const handleSendPasswordReset = async () => {
@@ -485,7 +505,14 @@ const AccountProfileForm: React.FC<{
   };
 
   const previewHandle = normalizeAccountUsername(username) || savedUsername || profile.username || '';
-  const showAvatarImage = Boolean(avatarUrl && !avatarLoadError);
+  const resolvedAvatarUrl = resolveAvatarUrl(
+    avatarUrl,
+    profile.user_id || email || previewHandle || fullName,
+  );
+  const hasCustomUploadedPhoto = Boolean(
+    avatarUrl.trim() && !isLegacyDefaultAvatar(avatarUrl) && !isPresetAvatarUrl(avatarUrl),
+  );
+  const showAvatarImage = Boolean(resolvedAvatarUrl && !avatarLoadError);
 
   // Reactive theme palette (avoids repo-wide .lk-dark Tailwind custom-variant mismatch)
   const cardCls = isDark
@@ -645,10 +672,8 @@ const AccountProfileForm: React.FC<{
                     <button
                       type="button"
                       disabled={uploading}
-                      onClick={() => {
-                        if (showAvatarImage) setShowPhotoMenu(true);
-                        else fileInputRef.current?.click();
-                      }}
+                      onClick={() => setShowPhotoMenu(true)}
+                      data-testid="change-avatar-btn"
                       className={`inline-flex h-9 items-center justify-center rounded-full px-4 text-[14px] font-medium transition-colors disabled:opacity-50 cursor-pointer ${pillBtnCls}`}
                     >
                       {uploading ? (
@@ -661,16 +686,13 @@ const AccountProfileForm: React.FC<{
                     <button
                       type="button"
                       disabled={uploading}
-                      onClick={() => {
-                        if (showAvatarImage) setShowPhotoMenu(true);
-                        else fileInputRef.current?.click();
-                      }}
+                      onClick={() => setShowPhotoMenu(true)}
                       aria-label="Profile picture options"
-                      className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0088FF]"
+                      className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-black/[0.08] dark:ring-white/[0.14] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0088FF]"
                     >
                       {showAvatarImage ? (
                         <img
-                          src={avatarUrl}
+                          src={resolvedAvatarUrl}
                           alt={fullName || 'Profile picture'}
                           referrerPolicy="no-referrer"
                           onError={() => setAvatarLoadError(true)}
@@ -1141,6 +1163,19 @@ const AccountProfileForm: React.FC<{
                 type="button"
                 onClick={() => {
                   setShowPhotoMenu(false);
+                  setShowAvatarPicker(true);
+                }}
+                data-testid="choose-jonna-avatar-btn"
+                className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${rowHoverCls}`}
+              >
+                <Smile className="h-4.5 w-4.5 text-[#0088FF]" aria-hidden="true" />
+                <span>Choose avatar</span>
+              </button>
+              <div className={`border-t ${dividerCls}`} />
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPhotoMenu(false);
                   fileInputRef.current?.click();
                 }}
                 className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${rowHoverCls}`}
@@ -1148,17 +1183,21 @@ const AccountProfileForm: React.FC<{
                 <Camera className="h-4.5 w-4.5 text-[#0088FF]" aria-hidden="true" />
                 <span>Upload new photo</span>
               </button>
-              <div className={`border-t ${dividerCls}`} />
-              <button
-                type="button"
-                onClick={() => void handleRemoveAvatar()}
-                className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${
-                  isDark ? 'text-[#FF6B63] hover:bg-[#FF453A]/[0.08]' : 'text-[#DC2626] hover:bg-[#FF3B30]/[0.05]'
-                }`}
-              >
-                <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
-                <span>Remove photo</span>
-              </button>
+              {hasCustomUploadedPhoto && (
+                <>
+                  <div className={`border-t ${dividerCls}`} />
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveAvatar()}
+                    className={`flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-medium transition-colors cursor-pointer ${
+                      isDark ? 'text-[#FF6B63] hover:bg-[#FF453A]/[0.08]' : 'text-[#DC2626] hover:bg-[#FF3B30]/[0.05]'
+                    }`}
+                  >
+                    <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
+                    <span>Remove custom photo</span>
+                  </button>
+                </>
+              )}
               <div className={`border-t ${dividerCls}`} />
               <button
                 type="button"
@@ -1167,6 +1206,88 @@ const AccountProfileForm: React.FC<{
               >
                 Cancel
               </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Jonna Kids Avatar Picker Sheet */}
+      <AnimatePresence>
+        {showAvatarPicker && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setShowAvatarPicker(false)}
+            className="fixed inset-0 z-[125] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="avatar-picker-title"
+            data-testid="jonna-avatar-picker"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[440px] rounded-t-[26px] sm:rounded-[26px] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] ${sheetBgCls}`}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 id="avatar-picker-title" className={`d21-display text-[18px] font-semibold tracking-[-0.02em] ${titleTextCls}`}>
+                    Choose an avatar
+                  </h2>
+                  <p className={`mt-0.5 text-[12.5px] ${mutedTextCls}`}>
+                    Tap any Jonna Kids avatar to update your profile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAvatarPicker(false)}
+                  aria-label="Close avatar picker"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${pillBtnCls}`}
+                >
+                  <X className="h-4.5 w-4.5" strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid max-h-[52vh] grid-cols-4 gap-3 overflow-y-auto p-1.5">
+                {JONNA_AVATARS.map((preset) => {
+                  const selected = resolvedAvatarUrl === preset.url;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => void handleSelectPresetAvatar(preset.url)}
+                      aria-label={`Select ${preset.label} avatar`}
+                      aria-pressed={selected}
+                      data-testid={`avatar-option-${preset.id}`}
+                      className={`group relative aspect-square overflow-hidden rounded-full transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2] ${
+                        selected
+                          ? 'ring-[3px] ring-[#2b8cf2] ring-offset-2 ring-offset-white dark:ring-offset-[#18181B]'
+                          : 'ring-1 ring-black/[0.08] dark:ring-white/[0.12] hover:scale-[1.04]'
+                      }`}
+                    >
+                      <img
+                        src={preset.url}
+                        alt={preset.label}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                      {selected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#2b8cf2] text-white shadow-sm ring-2 ring-white dark:ring-[#18181B]"
+                        >
+                          <Check className="h-3 w-3" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </motion.div>
           </motion.div>
         )}

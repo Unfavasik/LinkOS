@@ -10,6 +10,7 @@ import {
   Search,
   Lock,
 } from 'lucide-react';
+import { Heading } from '@astryxdesign/core/Heading';
 import { StorageService } from '../../lib/storage';
 import { useUploadProgress, UploadProgressBar } from '../../components/UploadProgressBar';
 import { SkeletonListRows } from '../../components/common/Skeleton';
@@ -23,6 +24,7 @@ import { iosToast } from '../../lib/iosToastStore';
 import { showUndoToast } from '../../lib/undoStore';
 import { reportError } from '../../lib/reportError';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { triggerHaptic } from '../../lib/haptics';
 
 export const ProductsPage: React.FC = () => {
   const { profile } = useOutletContext<{ profile: Profile | null }>();
@@ -100,6 +102,7 @@ export const ProductsPage: React.FC = () => {
 
   const handleOpenCreate = () => {
     if (atProductLimit) return;
+    triggerHaptic('selection');
     setEditingProduct(null);
     setUploadError('');
     setSaveError('');
@@ -109,8 +112,7 @@ export const ProductsPage: React.FC = () => {
       price: '',
       offer_price: '',
       currency: '₹',
-      image_url:
-        'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=600&auto=format&fit=crop&q=80',
+      image_url: '',
       category: profile?.category || 'General',
       available: true,
       featured: false,
@@ -119,6 +121,7 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleOpenEdit = (p: Product) => {
+    triggerHaptic('selection');
     setEditingProduct(p);
     setUploadError('');
     setSaveError('');
@@ -145,6 +148,7 @@ export const ProductsPage: React.FC = () => {
   const [deletingProduct, setDeletingProduct] = useState(false);
 
   const handleDelete = (id: string) => {
+    triggerHaptic('warning');
     setDeleteProductId(id);
   };
 
@@ -180,6 +184,7 @@ export const ProductsPage: React.FC = () => {
   };
 
   const handleToggleAvailability = async (p: Product) => {
+    triggerHaptic('selection');
     const updated: Product = { ...p, available: !p.available };
     try {
       await StorageService.saveProduct(updated);
@@ -208,6 +213,7 @@ export const ProductsPage: React.FC = () => {
           StorageService.uploadImage(file, 'products', report)
         );
         setFormData((prev) => ({ ...prev, image_url: url }));
+        triggerHaptic('success');
       } catch (err: any) {
         setUploadError(err.message || 'Image upload failed');
       }
@@ -249,6 +255,7 @@ export const ProductsPage: React.FC = () => {
 
     try {
       await StorageService.saveProduct(productPayload);
+      triggerHaptic('success');
       setIsModalOpen(false);
       iosToast.saved(
         editingProduct ? 'Item Updated' : 'Item Saved',
@@ -275,18 +282,24 @@ export const ProductsPage: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
+  const inputCls =
+    'w-full px-3.5 h-10 text-[14px] text-[#17181c] dark:text-white placeholder:text-[#9aa1ad] dark:placeholder:text-[#636366] border border-[#e5e8ed] dark:border-white/[0.1] rounded-[12px] focus:ring-2 focus:ring-[#2b8cf2]/30 focus:border-[#007AFF] outline-hidden bg-[#f7f8fa] dark:bg-[#1c1c1e] transition-colors';
+
   return (
-    <div className="space-y-5">
+    <div className="max-w-6xl space-y-5">
       {/* Header */}
       <ScrollReveal direction="down" distance={28} amount={0.1} margin="0px 0px 0px 0px">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#E5E5EA]">
+        <div className="d21-settings-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#141416] p-5 rounded-[20px]">
           <div className="flex items-center gap-3.5">
             <IosIcon icon={Package} color="blue" size="feature" />
             <div>
-              <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] text-[#111827]">
+              <Heading
+                level={1}
+                className="d21-display text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-[#17181c] dark:text-white"
+              >
                 Product &amp; Service Catalog
-              </h1>
-              <p className="text-[14px] text-[#6B7280] mt-0.5 leading-[1.45] tabular-nums">
+              </Heading>
+              <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.45] tabular-nums">
                 {entitlements.productLimit === null
                   ? `${products.length} item${products.length === 1 ? '' : 's'} · Unlimited on ${entitlements.planName} plan`
                   : `${products.length} of ${entitlements.productLimit} items used on ${entitlements.planName} plan`}
@@ -298,6 +311,7 @@ export const ProductsPage: React.FC = () => {
             type="button"
             onClick={() => {
               if (atProductLimit) {
+                triggerHaptic('selection');
                 planDrawer.open({
                   title: 'Product limit reached',
                   description: `Your ${entitlements.planName} plan allows up to ${entitlements.productLimit} products or services. Upgrade to Starter or Pro for unlimited catalog items.`,
@@ -310,10 +324,10 @@ export const ProductsPage: React.FC = () => {
               }
               handleOpenCreate();
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl text-white text-[14px] font-semibold transition-colors shrink-0 cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-[12px] text-white text-[13.5px] font-semibold transition-all shrink-0 cursor-pointer ${
               atProductLimit
-                ? 'bg-[#FF9500] hover:bg-[#e68600]'
-                : 'bg-[#007AFF] hover:bg-[#0066D6]'
+                ? 'bg-[#FF9500] hover:bg-[#e68600] shadow-xs'
+                : 'd21-btn-primary'
             }`}
           >
             {atProductLimit ? (
@@ -339,203 +353,225 @@ export const ProductsPage: React.FC = () => {
       {/* Filter & Search Bar */}
       <ScrollReveal direction="left" distance={28} delay={0.05} amount={0.1} margin="0px 0px 0px 0px">
         <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search items by name or description..."
-            className="w-full pl-10 pr-4 h-10 text-[14px] text-[#1C1C1E] placeholder:text-[#8E8E93] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
-          />
-        </div>
-
-        {categories.length > 2 && (
-          <div className="flex gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-            {categories.map((c, idx) => (
-              <button
-                key={`${c}-${idx}`}
-                type="button"
-                onClick={() => setSelectedCategory(c)}
-                className={`px-3.5 h-9 rounded-xl text-[13px] font-semibold capitalize whitespace-nowrap transition-colors ${
-                  selectedCategory === c
-                    ? 'bg-[#007AFF] text-white'
-                    : 'bg-white border border-[#E5E5EA] text-[#3C3C43] hover:bg-[#F2F2F7]'
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          <div className="relative flex-1 w-full">
+            <Search className="w-4 h-4 text-[#646b78] dark:text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search items by name or description..."
+              className="d21-settings-card w-full pl-10 pr-4 h-10.5 text-[14px] text-[#17181c] dark:text-white placeholder:text-[#8e8e93] rounded-[14px] border border-transparent focus:border-[#007AFF] focus:ring-2 focus:ring-[#2b8cf2]/25 outline-hidden bg-white dark:bg-[#141416] transition-colors"
+            />
           </div>
-        )}
+
+          {categories.length > 2 && (
+            <div className="flex gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+              {categories.map((c, idx) => (
+                <button
+                  key={`${c}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setSelectedCategory(c);
+                  }}
+                  className={`px-3.5 h-9.5 rounded-[12px] text-[13px] font-semibold capitalize whitespace-nowrap transition-all cursor-pointer ${
+                    selectedCategory === c
+                      ? 'd21-btn-primary text-white'
+                      : 'd21-settings-card bg-white dark:bg-[#141416] text-[#454a54] dark:text-[#d4d4d8] hover:bg-[#ebedf2] dark:hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </ScrollReveal>
 
       {/* Products List */}
       <ScrollReveal direction="down" distance={32} delay={0.08} amount={0.05} margin="0px 0px 0px 0px">
-        <div className="bg-white rounded-2xl border border-[#E5E5EA] overflow-hidden">
-        {loading ? (
-          <SkeletonListRows rows={5} withThumbnail />
-        ) : error ? (
-          <div role="alert" className="p-8 text-center">
-            <p className="text-[15px] font-semibold text-[#111827]">Could not load products</p>
-            <p className="mt-1 text-[13px] text-[#6B7280]">{error}</p>
-            <button
-              type="button"
-              onClick={() => void loadProducts()}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#0066D6] transition-colors"
-            >
-              Retry
-            </button>
-          </div>
-        ) : filteredProducts.length > 0 ? (
-          <div className="divide-y divide-[#E5E5EA]">
-            {filteredProducts.map((product) => (
-              <div
-                key={product.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F2F2F7]/50 transition-colors"
+        <div className="d21-settings-card bg-white dark:bg-[#141416] rounded-[18px] overflow-hidden">
+          {loading ? (
+            <SkeletonListRows rows={5} withThumbnail />
+          ) : error ? (
+            <div role="alert" className="p-8 text-center">
+              <p className="text-[15px] font-semibold text-[#17181c] dark:text-white">
+                Could not load products
+              </p>
+              <p className="mt-1 text-[13px] text-[#646b78] dark:text-[#8e8e93]">{error}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  void loadProducts();
+                }}
+                className="d21-btn-primary mt-4 inline-flex items-center gap-1.5 rounded-[12px] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
               >
-                <div className="flex items-center gap-4 min-w-0">
-                  {product.image_url?.trim() ? (
-                    <img
-                      src={product.image_url.trim()}
-                      alt={product.name}
-                      className="w-16 h-16 rounded-xl object-cover border border-[#E5E5EA] shrink-0 bg-[#F2F2F7]"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] shrink-0 flex items-center justify-center">
-                      <IosIcon icon={Package} color="blue" size="row" />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate">
-                        {product.name}
-                      </h3>
-                      {product.featured && (
-                        <span className="text-[12px] font-semibold text-[#FF9500]">
-                          · Featured
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[13px] text-[#6B7280] line-clamp-1 mt-0.5">
-                      {product.description}
-                    </p>
-                    <div className="flex items-center gap-2.5 mt-1.5 text-[13px]">
-                      {entitlements.canUseDiscounts &&
-                      typeof product.offer_price === 'number' &&
-                      product.offer_price > 0 &&
-                      product.offer_price < product.price ? (
-                        <span className="inline-flex items-baseline gap-1.5 font-semibold text-[#111827] tabular-nums">
-                          <span>
-                            {product.currency}
-                            {product.offer_price.toLocaleString()}
+                Retry
+              </button>
+            </div>
+          ) : filteredProducts.length > 0 ? (
+            <div>
+              {filteredProducts.map((product, idx) => (
+                <div
+                  key={product.id}
+                  className="relative p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#f7f8fa]/70 dark:hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="flex items-center gap-4 min-w-0">
+                    {product.image_url?.trim() ? (
+                      <img
+                        src={product.image_url.trim()}
+                        alt={product.name}
+                        className="w-15 h-15 sm:w-16 sm:h-16 rounded-[14px] object-cover border border-[#e5e8ed] dark:border-white/[0.1] shrink-0 bg-[#f7f8fa] dark:bg-[#1c1c1e]"
+                      />
+                    ) : (
+                      <div className="w-15 h-15 sm:w-16 sm:h-16 rounded-[14px] bg-[#f7f8fa] dark:bg-white/[0.06] border border-[#e5e8ed] dark:border-white/[0.08] shrink-0 flex items-center justify-center">
+                        <IosIcon icon={Package} color="blue" size="row" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="d21-display text-[15px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white truncate">
+                          {product.name}
+                        </h3>
+                        {product.featured && (
+                          <span className="text-[12px] font-semibold text-[#FF9500] dark:text-[#FF9F0A]">
+                            · Featured
                           </span>
-                          <span className="text-[12px] text-[#8E8E93] line-through font-normal">
+                        )}
+                      </div>
+                      {product.description && (
+                        <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] line-clamp-1 mt-0.5">
+                          {product.description}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2.5 mt-1.5 text-[13px]">
+                        {entitlements.canUseDiscounts &&
+                        typeof product.offer_price === 'number' &&
+                        product.offer_price > 0 &&
+                        product.offer_price < product.price ? (
+                          <span className="inline-flex items-baseline gap-1.5 font-semibold text-[#17181c] dark:text-white tabular-nums">
+                            <span>
+                              {product.currency}
+                              {product.offer_price.toLocaleString()}
+                            </span>
+                            <span className="text-[12px] text-[#8e8e93] line-through font-normal">
+                              {product.currency}
+                              {product.price.toLocaleString()}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-[#17181c] dark:text-white tabular-nums">
                             {product.currency}
                             {product.price.toLocaleString()}
                           </span>
-                        </span>
-                      ) : (
-                        <span className="font-semibold text-[#111827] tabular-nums">
-                          {product.currency}
-                          {product.price.toLocaleString()}
-                        </span>
-                      )}
-                      {product.category && (
-                        <span className="text-[12px] text-[#6B7280]">
-                          · {product.category}
-                        </span>
-                      )}
+                        )}
+                        {product.category && (
+                          <span className="text-[12px] text-[#646b78] dark:text-[#8e8e93]">
+                            · {product.category}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Status & Actions */}
-                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E5E5EA]">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleAvailability(product)}
-                    className={`px-3 h-8 rounded-lg text-[13px] font-semibold border transition-colors ${
-                      product.available
-                        ? 'bg-[#34C759]/10 text-[#1F7A36] border-[#34C759]/30'
-                        : 'bg-[#F2F2F7] text-[#6B7280] border-[#E5E5EA]'
-                    }`}
-                  >
-                    {product.available ? 'Available' : 'Hidden'}
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
+                  {/* Status & Actions */}
+                  <div className="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#e5e8ed] dark:border-white/[0.07]">
                     <button
                       type="button"
-                      onClick={() => handleOpenEdit(product)}
-                      className="p-2 rounded-lg text-[#007AFF] hover:bg-[#007AFF]/10 transition-colors"
-                      title="Edit Item"
+                      onClick={() => handleToggleAvailability(product)}
+                      className={`px-3 h-8 rounded-[10px] text-[12.5px] font-semibold border transition-colors cursor-pointer ${
+                        product.available
+                          ? 'bg-[#34C759]/12 text-[#1F7A36] dark:text-[#30D158] border-[#34C759]/30'
+                          : 'bg-[#f7f8fa] dark:bg-white/[0.06] text-[#646b78] dark:text-[#8e8e93] border-[#e5e8ed] dark:border-white/[0.08]'
+                      }`}
                     >
-                      <Edit2 className="w-4 h-4" />
+                      {product.available ? 'Available' : 'Hidden'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(product.id)}
-                      className="p-2 rounded-lg text-[#FF3B30] hover:bg-[#FF3B30]/10 transition-colors"
-                      title="Delete Item"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(product)}
+                        className="p-2 rounded-[10px] text-[#007AFF] dark:text-[#0A84FF] hover:bg-[#007AFF]/10 transition-colors cursor-pointer"
+                        title="Edit Item"
+                        aria-label={`Edit ${product.name}`}
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(product.id)}
+                        className="p-2 rounded-[10px] text-[#FF3B30] dark:text-[#FF453A] hover:bg-[#FF3B30]/10 transition-colors cursor-pointer"
+                        title="Delete Item"
+                        aria-label={`Delete ${product.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
+
+                  {idx < filteredProducts.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 right-0 left-[76px] sm:left-[92px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                    />
+                  )}
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 px-4">
-            <div className="flex justify-center mb-3">
-              <IosIcon icon={Package} color="blue" size="feature" />
+              ))}
             </div>
-            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
-              No items found
-            </h3>
-            <p className="text-[14px] text-[#6B7280] mt-1 max-w-sm mx-auto leading-[1.45]">
-              Add your best-selling products or services so customers can see pricing and inquire on WhatsApp.
-            </p>
-            <button
-              type="button"
-              onClick={handleOpenCreate}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#007AFF] text-white text-[14px] font-semibold hover:bg-[#0066D6] transition-colors"
-            >
-              <Plus className="w-4 h-4 text-white" />
-              <span>Add Your First Item</span>
-            </button>
-          </div>
-        )}
+          ) : (
+            <div className="text-center py-16 px-4">
+              <div className="flex justify-center mb-3">
+                <IosIcon icon={Package} color="blue" size="feature" />
+              </div>
+              <h3 className="d21-display text-[16px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
+                No items found
+              </h3>
+              <p className="text-[13.5px] text-[#646b78] dark:text-[#8e8e93] mt-1 max-w-sm mx-auto leading-[1.45]">
+                Add your best-selling products or services so customers can see pricing and inquire on WhatsApp.
+              </p>
+              <button
+                type="button"
+                onClick={handleOpenCreate}
+                className="d21-btn-primary mt-4 inline-flex items-center gap-1.5 px-4 h-10 rounded-[12px] text-white text-[13.5px] font-semibold cursor-pointer"
+              >
+                <Plus className="w-4 h-4 text-white" />
+                <span>Add Your First Item</span>
+              </button>
+            </div>
+          )}
         </div>
       </ScrollReveal>
 
       {/* CREATE / EDIT MODAL */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setIsModalOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={editingProduct ? 'Edit Catalog Item' : 'Add Catalog Item'}
-            className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-xl border border-[#E5E5EA]"
+            className="d21-settings-card ios-modal-solid bg-white dark:bg-[#141416] max-w-lg w-full rounded-[22px] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E5EA] mb-4">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#e5e8ed] dark:border-white/[0.08] mb-4">
               <div className="flex items-center gap-2.5">
                 <IosIcon icon={Package} color="blue" size="row" />
-                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">
+                <h2 className="d21-display text-[17px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">
                   {editingProduct ? 'Edit Catalog Item' : 'Add Catalog Item'}
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setIsModalOpen(false);
+                }}
                 aria-label="Close modal"
-                className="p-1.5 text-[#8E8E93] hover:text-[#1C1C1E] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="p-1.5 text-[#8e8e93] hover:text-[#17181c] dark:hover:text-white hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] rounded-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -543,7 +579,7 @@ export const ProductsPage: React.FC = () => {
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
               <div>
-                <label htmlFor="product-name-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                <label htmlFor="product-name-input" className="block text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                   Product / Service Name
                 </label>
                 <input
@@ -553,13 +589,13 @@ export const ProductsPage: React.FC = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Leatherette Car Seat Covers"
-                  className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                  className={inputCls}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="product-price-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-price-input" className="block text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                     Price (INR ₹)
                   </label>
                   <input
@@ -569,21 +605,22 @@ export const ProductsPage: React.FC = () => {
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                     placeholder="4500"
-                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label htmlFor="product-offer-price-input" className="flex items-center justify-between gap-1.5 text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-offer-price-input" className="flex items-center justify-between gap-1.5 text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                     <span>Offer Price (₹)</span>
                     {!entitlements.canUseDiscounts && (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          triggerHaptic('selection');
                           planDrawer.openForFeature('discounts_offers', {
                             currentPlan: entitlements.planId,
                             source: 'products-offer-price',
-                          })
-                        }
+                          });
+                        }}
                         className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FF9500] hover:text-[#D97706] cursor-pointer"
                       >
                         <Lock className="w-3 h-3" /> Pro
@@ -597,18 +634,19 @@ export const ProductsPage: React.FC = () => {
                       value={formData.offer_price}
                       onChange={(e) => setFormData({ ...formData, offer_price: e.target.value })}
                       placeholder="Optional"
-                      className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                      className={inputCls}
                     />
                   ) : (
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        triggerHaptic('selection');
                         planDrawer.openForFeature('discounts_offers', {
                           currentPlan: entitlements.planId,
                           source: 'products-offer-price-input',
-                        })
-                      }
-                      className="w-full px-3.5 h-10 text-left text-[13px] font-medium text-[#8E8E93] border border-[#E5E5EA] rounded-xl bg-[#F2F2F7] hover:border-[#FF9500]/60 hover:text-[#1C1C1E] transition-colors flex items-center justify-between cursor-pointer"
+                        });
+                      }}
+                      className="w-full px-3.5 h-10 text-left text-[13px] font-medium text-[#8e8e93] border border-[#e5e8ed] dark:border-white/[0.1] rounded-[12px] bg-[#f7f8fa] dark:bg-[#1c1c1e] hover:border-[#FF9500]/60 hover:text-[#17181c] dark:hover:text-white transition-colors flex items-center justify-between cursor-pointer"
                     >
                       <span>Pro plan</span>
                       <Lock className="w-3.5 h-3.5 text-[#FF9500]" />
@@ -616,7 +654,7 @@ export const ProductsPage: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="product-category-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                  <label htmlFor="product-category-input" className="block text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                     Category Tag
                   </label>
                   <input
@@ -625,13 +663,13 @@ export const ProductsPage: React.FC = () => {
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     placeholder="e.g. Shirts / Covers"
-                    className="w-full px-3.5 h-10 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="product-description-input" className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                <label htmlFor="product-description-input" className="block text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                   Description
                 </label>
                 <textarea
@@ -640,13 +678,13 @@ export const ProductsPage: React.FC = () => {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Key features, warranty, material quality..."
-                  className="w-full px-3.5 py-2.5 text-[14px] text-[#1C1C1E] border border-[#E5E5EA] rounded-xl focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] outline-hidden bg-white"
+                  className="w-full px-3.5 py-2.5 text-[14px] text-[#17181c] dark:text-white placeholder:text-[#9aa1ad] dark:placeholder:text-[#636366] border border-[#e5e8ed] dark:border-white/[0.1] rounded-[12px] focus:ring-2 focus:ring-[#2b8cf2]/30 focus:border-[#007AFF] outline-hidden bg-[#f7f8fa] dark:bg-[#1c1c1e] transition-colors"
                 />
               </div>
 
               {/* Photo */}
               <div>
-                <label className="block text-[13px] font-medium text-[#3C3C43] mb-1">
+                <label className="block text-[13px] font-medium text-[#454a54] dark:text-[#d4d4d8] mb-1">
                   Product Image
                 </label>
                 <div className="flex items-center gap-3">
@@ -654,11 +692,11 @@ export const ProductsPage: React.FC = () => {
                     <img
                       src={formData.image_url}
                       alt="Preview"
-                      className="w-12 h-12 rounded-xl object-cover border border-[#E5E5EA] shrink-0"
+                      className="w-12 h-12 rounded-[12px] object-cover border border-[#e5e8ed] dark:border-white/[0.1] shrink-0"
                     />
                   )}
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 text-[13px] font-medium text-[#1C1C1E] transition-colors">
-                    <Upload className="w-4 h-4 text-[#007AFF]" />
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 h-9.5 rounded-[11px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13px] font-medium text-[#17181c] dark:text-[#f4f4f5] transition-colors">
+                    <Upload className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF]" />
                     <span>Upload Image</span>
                     <input
                       type="file"
@@ -670,48 +708,51 @@ export const ProductsPage: React.FC = () => {
                   <UploadProgressBar {...up} tone="light" className="w-full" />
                 </div>
                 {uploadError && (
-                  <p className="text-[12px] text-[#FF3B30] mt-1">{uploadError}</p>
+                  <p className="text-[12px] text-[#FF3B30] dark:text-[#FF453A] mt-1">{uploadError}</p>
                 )}
               </div>
 
               {/* Toggles */}
               <div className="flex items-center gap-6 pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#1C1C1E]">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5]">
                   <input
                     type="checkbox"
                     checked={formData.available}
                     onChange={(e) => setFormData({ ...formData, available: e.target.checked })}
-                    className="w-4 h-4 rounded-sm border-[#E5E5EA] text-[#007AFF] focus:ring-[#007AFF]"
+                    className="w-4 h-4 rounded-sm border-[#e5e8ed] dark:border-white/20 text-[#007AFF] focus:ring-[#007AFF]"
                   />
                   <span>Active &amp; In Stock</span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#1C1C1E]">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5]">
                   <input
                     type="checkbox"
                     checked={formData.featured}
                     onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                    className="w-4 h-4 rounded-sm border-[#E5E5EA] text-[#007AFF] focus:ring-[#007AFF]"
+                    className="w-4 h-4 rounded-sm border-[#e5e8ed] dark:border-white/20 text-[#007AFF] focus:ring-[#007AFF]"
                   />
                   <span>Feature on Top</span>
                 </label>
               </div>
 
               {saveError && (
-                <p className="text-[13px] font-medium text-[#FF3B30]">{saveError}</p>
+                <p className="text-[13px] font-medium text-[#FF3B30] dark:text-[#FF453A]">{saveError}</p>
               )}
 
-              <div className="pt-4 border-t border-[#E5E5EA] flex justify-end gap-2">
+              <div className="pt-4 border-t border-[#e5e8ed] dark:border-white/[0.08] flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 h-10 rounded-xl border border-[#E5E5EA] text-[14px] font-semibold text-[#3C3C43] hover:bg-[#F2F2F7]"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setIsModalOpen(false);
+                  }}
+                  className="px-4 h-10 rounded-[12px] bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] text-[13.5px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 h-10 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors"
+                  className="d21-btn-primary px-5 h-10 rounded-[12px] text-white text-[13.5px] font-semibold cursor-pointer"
                 >
                   Save Item
                 </button>

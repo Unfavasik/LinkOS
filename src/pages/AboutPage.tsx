@@ -37,6 +37,7 @@ import {
   getTeamMemberInitials,
 } from '../lib/aboutTeam';
 import { fetchPublicTeamMembers } from '../lib/aboutTeamService';
+import { triggerHaptic } from '../lib/haptics';
 
 const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -295,25 +296,49 @@ const MILESTONES: Milestone[] = [
   },
   {
     year: '2026',
-    chapter: 'Next Chapter',
-    headline: 'A complete operating layer for local commerce',
+    chapter: 'Linkos 2.4',
+    headline: 'A complete operating layer for neighborhood commerce',
     summary:
-      'Today our focus is helping independent teams turn walk-in curiosity and social clicks into repeat regulars—with custom domains, richer interactive catalogs, and faster tools every month.',
+      'Today independent teams run everything from one workspace—adaptive Light & Dark themes, live visual studio edits, queue booking tokens, custom domains, offline-ready alerts, and counter QR standees.',
     proofMetric: '< 5 min',
-    proofLabel: 'Median time from account signup to a live storefront',
+    proofLabel: 'Median time from signup to a live storefront with custom QR',
     highlights: [
-      'Custom domains and multi-page support for growing brands',
-      'Streamlined queue, booking, and WhatsApp checkout workflows',
-      'Community-driven template releases shaped directly by merchants',
+      'Custom domains, multi-currency pricing, and adaptive timezone formatting',
+      'Streamlined queue tokens, bookings, and zero-commission WhatsApp carts',
+      'Offline-ready alert chimes, tactile mobile haptics, and System Dark Mode',
     ],
     figure: 'terrain',
     figureCaption: 'Scalable local storefront infrastructure',
   },
 ];
 
+const PLATFORM_DELIVERABLES = [
+  {
+    index: '01.',
+    kicker: 'Design & Studio',
+    title: 'Storefronts tailored to your trade',
+    summary:
+      '50+ tested layouts for cafés, salons, clinics, garages, and showrooms—editable right from your phone with instant System, Light, and Dark appearance modes.',
+  },
+  {
+    index: '02.',
+    kicker: 'Orders & Queues',
+    title: 'Direct WhatsApp carts with 0% fees',
+    summary:
+      'Let regulars pick menu items or service slots and send structured orders straight to your counter phone, backed by live token queues and printable QR standees.',
+  },
+  {
+    index: '03.',
+    kicker: 'Speed & Reliability',
+    title: 'Built for everyday mobile networks',
+    summary:
+      'Lightweight storefront pages load in under a second over 4G, paired with offline-synthesized notification chimes, account security posture checks, and 2FA protection.',
+  },
+];
+
 export default function AboutPage() {
   const [spotlightId, setSpotlightId] = useState<SpotlightId>('cafe');
-  const [activeYear, setActiveYear] = useState<Milestone['year']>('2025');
+  const [activeYear, setActiveYear] = useState<Milestone['year']>('2026');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const { data: teamData, isLoading: teamLoading } = useSWR(
@@ -326,10 +351,10 @@ export default function AboutPage() {
   const founderMember = getPublicFounderMember(visibleTeam);
 
   const spotlight = MERCHANT_SPOTLIGHTS[spotlightId];
-  const milestone = MILESTONES.find((m) => m.year === activeYear) ?? MILESTONES[1];
+  const milestone = MILESTONES.find((m) => m.year === activeYear) ?? MILESTONES[2];
 
   return (
-    <div className="min-h-screen bg-[#F7F7FA] text-[#1C1C1E] font-sans pb-20 md:pb-0">
+    <div className="min-h-screen bg-[#f7f8fa] dark:bg-[#000000] text-[#17181c] dark:text-white font-sans pb-20 md:pb-0">
       <SeoHead
         title="About Linkos — Built for Real Local Businesses"
         description="Meet the team and story behind Linkos. We build fast, mobile-first business pages, menus, WhatsApp ordering, and QR standees for neighborhood shops."
@@ -340,15 +365,15 @@ export default function AboutPage() {
 
       <main className="overflow-x-clip">
         {/* ── 1. EDITORIAL HERO + INTERACTIVE MERCHANT SPOTLIGHT ── */}
-        <section className="bg-white border-b border-[#E5E5EA]">
+        <section className="bg-white dark:bg-[#141416] border-b border-[#E5E5EA] dark:border-white/[0.08]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-12 lg:pt-8 lg:pb-16">
             {/* Breadcrumb */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#6B7280]">
-              <Link to="/" className="hover:text-[#111827] transition-colors">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#6B7280] dark:text-[#8E8E93]">
+              <Link to="/" className="hover:text-[#111827] dark:hover:text-white transition-colors">
                 Home
               </Link>
-              <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC]" />
-              <span className="text-[#111827] font-medium">About</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#C7C7CC] dark:text-[#52525B]" />
+              <span className="text-[#111827] dark:text-white font-medium">About</span>
             </nav>
 
             <div className="mt-7 grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
@@ -358,9 +383,9 @@ export default function AboutPage() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, ease: SMOOTH_EASE }}
-                  className="text-[13px] font-medium text-[#6B7280] flex flex-wrap items-center gap-x-2 gap-y-1"
+                  className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93] flex flex-wrap items-center gap-x-2 gap-y-1"
                 >
-                  <span className="text-[#111827] font-semibold">About Linkos</span>
+                  <span className="text-[#111827] dark:text-white font-semibold">About Linkos</span>
                   <span aria-hidden="true">·</span>
                   <span>Founded 2024</span>
                   <span aria-hidden="true">·</span>
@@ -371,7 +396,7 @@ export default function AboutPage() {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.48, delay: 0.05, ease: SMOOTH_EASE }}
-                  className="mt-4 text-[34px] sm:text-[44px] lg:text-[52px] font-bold leading-[1.06] tracking-[-0.03em] text-[#111827] text-balance max-w-2xl"
+                  className="mt-4 text-[34px] sm:text-[44px] lg:text-[52px] font-bold leading-[1.06] tracking-[-0.03em] text-[#111827] dark:text-white text-balance max-w-2xl"
                 >
                   Built for neighborhood shops, cafés, and local teams.
                 </motion.h1>
@@ -380,7 +405,7 @@ export default function AboutPage() {
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.48, delay: 0.11, ease: SMOOTH_EASE }}
-                  className="mt-5 text-[16px] sm:text-[17px] leading-[1.58] text-[#3C3C43] max-w-xl text-pretty"
+                  className="mt-5 text-[16px] sm:text-[17px] leading-[1.58] text-[#3C3C43] dark:text-[#B0B0B8] max-w-xl text-pretty"
                 >
                   Every independent business deserves a fast, trustworthy home on the web—without paying agency retainers or sending customers blurry PDF menus. Linkos puts your catalog, WhatsApp orders, directions, and counter QR code behind one clean link.
                 </motion.p>
@@ -394,6 +419,7 @@ export default function AboutPage() {
                   <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
                     <Link
                       to="/signup"
+                      onClick={() => triggerHaptic('medium')}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-6 h-12 text-[15px] font-semibold text-white transition-colors whitespace-nowrap"
                     >
                       Create Your Free Page
@@ -403,15 +429,15 @@ export default function AboutPage() {
 
                   <Link
                     to="/templates"
-                    className="inline-flex items-center gap-1.5 px-2 py-2 text-[14px] font-semibold text-[#111827] hover:text-[#007AFF] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-2 py-2 text-[14px] font-semibold text-[#111827] dark:text-white hover:text-[#007AFF] dark:hover:text-[#0A84FF] transition-colors whitespace-nowrap"
                   >
                     Explore 50+ templates
-                    <ChevronRight className="w-4 h-4 text-[#007AFF]" />
+                    <ChevronRight className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF]" />
                   </Link>
 
                   <Link
                     to="/features"
-                    className="inline-flex items-center gap-1.5 px-2 py-2 text-[14px] font-medium text-[#6B7280] hover:text-[#111827] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-2 py-2 text-[14px] font-medium text-[#6B7280] dark:text-[#8E8E93] hover:text-[#111827] dark:hover:text-white transition-colors whitespace-nowrap"
                   >
                     Platform features
                   </Link>
@@ -426,14 +452,17 @@ export default function AboutPage() {
                 className="lg:col-span-5 flex flex-col"
               >
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <span className="text-[12px] font-medium text-[#6B7280]">
+                  <span className="text-[12px] font-medium text-[#6B7280] dark:text-[#8E8E93]">
                     Real shops running on Linkos
                   </span>
                   <SegmentedControl
                     label="Switch featured local business story"
                     size="sm"
                     value={spotlightId}
-                    onChange={(val) => setSpotlightId(val as SpotlightId)}
+                    onChange={(val) => {
+                      triggerHaptic('selection');
+                      setSpotlightId(val as SpotlightId);
+                    }}
                   >
                     <SegmentedControlItem value="cafe" label="Café" />
                     <SegmentedControlItem value="salon" label="Salon" />
@@ -441,7 +470,7 @@ export default function AboutPage() {
                   </SegmentedControl>
                 </div>
 
-                <div className="relative flex-1 min-h-[370px] rounded-2xl border border-[#E5E5EA] overflow-hidden bg-[#111827]">
+                <div className="relative flex-1 min-h-[370px] rounded-2xl border border-[#E5E5EA] dark:border-white/[0.12] overflow-hidden bg-[#111827]">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={spotlight.id}
@@ -478,7 +507,7 @@ export default function AboutPage() {
                         <p className="text-[12px] font-medium text-white/80">
                           {spotlight.category} · {spotlight.location} · {spotlight.since}
                         </p>
-                        <h2 className="mt-1.5 text-[22px] font-bold tracking-[-0.02em] leading-tight flex items-center gap-1.5">
+                        <h2 className="mt-1.5 text-[22px] font-bold tracking-[-0.02em] leading-tight !text-white flex items-center gap-1.5">
                           {spotlight.name}
                           <BadgeCheck className="w-4 h-4 text-[#34C759] shrink-0" aria-label="Verified merchant" />
                         </h2>
@@ -506,8 +535,8 @@ export default function AboutPage() {
           </div>
 
           {/* ── 2. EDITORIAL METRICS PROOF STRIP (COUNTS FROM 0 ON SCROLL) ── */}
-          <div className="border-t border-[#E5E5EA] bg-[#FAFAFC]">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E5E5EA]">
+          <div className="border-t border-[#E5E5EA] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-[#0D0D0F]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E5E5EA] dark:lg:divide-white/[0.08]">
               {ABOUT_METRICS.map((m, idx) => (
                 <ScrollReveal
                   key={m.label}
@@ -523,7 +552,7 @@ export default function AboutPage() {
                         : 'lg:px-6'
                   }
                 >
-                  <p className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] text-[#111827] leading-none tabular-nums">
+                  <p className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] text-[#111827] dark:text-white leading-none tabular-nums">
                     <ScrollCountUp
                       from={0}
                       to={m.to}
@@ -535,8 +564,8 @@ export default function AboutPage() {
                       amount={0.45}
                     />
                   </p>
-                  <p className="mt-2 text-[14px] font-semibold text-[#1C1C1E]">{m.label}</p>
-                  <p className="mt-0.5 text-[13px] text-[#6B7280]">{m.context}</p>
+                  <p className="mt-2 text-[14px] font-semibold text-[#1C1C1E] dark:text-[#F4F4F5]">{m.label}</p>
+                  <p className="mt-0.5 text-[13px] text-[#6B7280] dark:text-[#8E8E93]">{m.context}</p>
                 </ScrollReveal>
               ))}
             </div>
@@ -548,15 +577,15 @@ export default function AboutPage() {
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Left narrative + Hairline visual */}
             <ScrollReveal direction="left" distance={44} className="lg:col-span-5">
-              <p className="text-[13px] font-medium text-[#6B7280]">Why we built Linkos</p>
-              <h2 className="mt-2 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+              <p className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">Why we built Linkos</p>
+              <h2 className="mt-2 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] dark:text-white text-balance">
                 Simple tools that respect a shop owner&apos;s time
               </h2>
-              <p className="mt-4 text-[15px] leading-[1.6] text-[#3C3C43] text-pretty">
+              <p className="mt-4 text-[15px] leading-[1.6] text-[#3C3C43] dark:text-[#B0B0B8] text-pretty">
                 Running a local café, salon, clinic, or repair bay leaves zero extra hours for fighting website builders, hosting renewals, or broken menu links. We designed Linkos around what actually brings customers through your door: clear offerings, upfront prices, instant directions, and one-tap WhatsApp messaging.
               </p>
 
-              <div className="mt-7 rounded-2xl border border-[#E5E5EA] bg-white p-5">
+              <div className="mt-7 rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5">
                 <HairlineAccent
                   figure="settle"
                   surface="white"
@@ -581,16 +610,16 @@ export default function AboutPage() {
                   <motion.div
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                    className="h-full rounded-2xl border border-[#E5E5EA] bg-white p-6 hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,box-shadow] flex flex-col justify-between"
+                    className="h-full rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-6 hover:border-[#C7C7CC] dark:hover:border-white/[0.16] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.12)] transition-[border-color,box-shadow] flex flex-col justify-between"
                   >
                     <div>
-                      <span className="font-mono text-[13px] font-semibold text-[#007AFF] tabular-nums">
+                      <span className="font-mono text-[13px] font-semibold text-[#007AFF] dark:text-[#0A84FF] tabular-nums">
                         {item.number}
                       </span>
-                      <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827] leading-snug">
+                      <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white leading-snug">
                         {item.title}
                       </h3>
-                      <p className="mt-2.5 text-[14px] leading-[1.58] text-[#3C3C43] text-pretty">
+                      <p className="mt-2.5 text-[14px] leading-[1.58] text-[#3C3C43] dark:text-[#B0B0B8] text-pretty">
                         {item.description}
                       </p>
                     </div>
@@ -599,16 +628,53 @@ export default function AboutPage() {
               ))}
             </div>
           </div>
+
+          {/* What Linkos Delivers Today (2026) */}
+          <div className="mt-14 pt-12 border-t border-[#E5E5EA] dark:border-white/[0.08]">
+            <ScrollReveal distance={20}>
+              <div className="max-w-2xl">
+                <p className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">
+                  Linkos 2.4 · Platform Architecture
+                </p>
+                <h2 className="mt-1.5 text-[24px] sm:text-[30px] font-bold tracking-[-0.025em] leading-[1.15] text-[#111827] dark:text-white text-balance">
+                  Everything a growing shop runs in one place
+                </h2>
+              </div>
+            </ScrollReveal>
+
+            <div className="mt-8 grid md:grid-cols-3 gap-6">
+              {PLATFORM_DELIVERABLES.map((block, idx) => (
+                <ScrollReveal key={block.index} delay={idx * 0.07} distance={24}>
+                  <div className="h-full rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-6 flex flex-col justify-between">
+                    <div>
+                      <p className="text-[12px] font-medium text-[#6B7280] dark:text-[#8E8E93]">
+                        <span className="font-mono font-semibold text-[#007AFF] dark:text-[#0A84FF] tabular-nums">
+                          {block.index}
+                        </span>{' '}
+                        · {block.kicker}
+                      </p>
+                      <h3 className="mt-2.5 text-[18px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white">
+                        {block.title}
+                      </h3>
+                      <p className="mt-2.5 text-[14px] leading-[1.58] text-[#3C3C43] dark:text-[#B0B0B8]">
+                        {block.summary}
+                      </p>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* ── 4. INTERACTIVE JOURNEY TIMELINE (2024 → 2026) ── */}
-        <section className="bg-white border-y border-[#E5E5EA]">
+        <section className="bg-white dark:bg-[#141416] border-y border-[#E5E5EA] dark:border-white/[0.08]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
             <ScrollReveal distance={24}>
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                 <div className="max-w-xl">
-                  <p className="text-[13px] font-medium text-[#6B7280]">Our Journey</p>
-                  <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                  <p className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">Our Journey</p>
+                  <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] dark:text-white text-balance">
                     From a single storefront link to a neighborhood platform
                   </h2>
                 </div>
@@ -617,7 +683,7 @@ export default function AboutPage() {
                 <div
                   role="tablist"
                   aria-label="Select a Linkos milestone year"
-                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F2F2F7] border border-[#E5E5EA] self-start md:self-auto"
+                  className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F2F2F7] dark:bg-[#1C1C1F] border border-[#E5E5EA] dark:border-white/[0.08] self-start md:self-auto"
                 >
                   {MILESTONES.map((m) => {
                     const isActive = m.year === activeYear;
@@ -627,11 +693,14 @@ export default function AboutPage() {
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        onClick={() => setActiveYear(m.year)}
-                        className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setActiveYear(m.year);
+                        }}
+                        className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
                           isActive
-                            ? 'bg-white text-[#111827] shadow-sm'
-                            : 'text-[#6B7280] hover:text-[#111827]'
+                            ? 'bg-white dark:bg-[#2C2C2E] text-[#111827] dark:text-white shadow-sm'
+                            : 'text-[#6B7280] dark:text-[#8E8E93] hover:text-[#111827] dark:hover:text-white'
                         }`}
                       >
                         {m.year} · {m.chapter}
@@ -647,7 +716,7 @@ export default function AboutPage() {
               <div className="hidden md:grid grid-cols-3 gap-6 relative pb-6">
                 <div
                   aria-hidden="true"
-                  className="absolute top-[11px] left-3 right-3 h-px bg-[#E5E5EA]"
+                  className="absolute top-[11px] left-3 right-3 h-px bg-[#E5E5EA] dark:bg-white/[0.1]"
                 />
                 {MILESTONES.map((m) => {
                   const isActive = m.year === activeYear;
@@ -655,24 +724,27 @@ export default function AboutPage() {
                     <button
                       key={m.year}
                       type="button"
-                      onClick={() => setActiveYear(m.year)}
-                      className="relative text-left group focus-visible:outline-none"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setActiveYear(m.year);
+                      }}
+                      className="relative text-left group focus-visible:outline-none cursor-pointer"
                     >
                       <span
                         className={`inline-block w-[22px] h-[22px] rounded-full border-2 transition-colors ${
                           isActive
                             ? 'bg-[#007AFF] border-[#007AFF] ring-4 ring-[#007AFF]/15'
-                            : 'bg-white border-[#C7C7CC] group-hover:border-[#007AFF]'
+                            : 'bg-white dark:bg-[#141416] border-[#C7C7CC] dark:border-white/[0.25] group-hover:border-[#007AFF]'
                         }`}
                       />
                       <p
                         className={`mt-2.5 font-mono text-[13px] font-semibold tabular-nums transition-colors ${
-                          isActive ? 'text-[#007AFF]' : 'text-[#6B7280] group-hover:text-[#111827]'
+                          isActive ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-[#6B7280] dark:text-[#8E8E93] group-hover:text-[#111827] dark:group-hover:text-white'
                         }`}
                       >
                         {m.year}
                       </p>
-                      <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+                      <p className="mt-0.5 text-[15px] font-semibold text-[#111827] dark:text-white">
                         {m.chapter}
                       </p>
                     </button>
@@ -681,7 +753,7 @@ export default function AboutPage() {
               </div>
 
               {/* Active Milestone Detail Surface */}
-              <div className="rounded-2xl border border-[#E5E5EA] bg-[#FAFAFC] p-6 sm:p-8 lg:p-10">
+              <div className="rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-[#FAFAFC] dark:bg-[#111113] p-6 sm:p-8 lg:p-10">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={milestone.year}
@@ -692,23 +764,23 @@ export default function AboutPage() {
                     className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center"
                   >
                     <div className="lg:col-span-7">
-                      <p className="font-mono text-[13px] font-semibold text-[#007AFF] tabular-nums">
+                      <p className="font-mono text-[13px] font-semibold text-[#007AFF] dark:text-[#0A84FF] tabular-nums">
                         {milestone.year} · {milestone.chapter}
                       </p>
-                      <h3 className="mt-2 text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827] text-balance">
+                      <h3 className="mt-2 text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.18] text-[#111827] dark:text-white text-balance">
                         {milestone.headline}
                       </h3>
-                      <p className="mt-3 text-[15px] leading-[1.6] text-[#3C3C43] max-w-xl text-pretty">
+                      <p className="mt-3 text-[15px] leading-[1.6] text-[#3C3C43] dark:text-[#B0B0B8] max-w-xl text-pretty">
                         {milestone.summary}
                       </p>
 
-                      <ul className="mt-6 space-y-2.5 border-t border-[#E5E5EA] pt-5">
+                      <ul className="mt-6 space-y-2.5 border-t border-[#E5E5EA] dark:border-white/[0.08] pt-5">
                         {milestone.highlights.map((item, i) => (
                           <li
                             key={item}
-                            className="flex items-start gap-3 text-[14px] text-[#1C1C1E] leading-[1.5]"
+                            className="flex items-start gap-3 text-[14px] text-[#1C1C1E] dark:text-[#E4E4E7] leading-[1.5]"
                           >
-                            <span className="font-mono text-[12px] font-semibold text-[#007AFF] pt-0.5 tabular-nums shrink-0">
+                            <span className="font-mono text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] pt-0.5 tabular-nums shrink-0">
                               0{i + 1}.
                             </span>
                             <span>{item}</span>
@@ -718,7 +790,7 @@ export default function AboutPage() {
                     </div>
 
                     <div className="lg:col-span-5 flex flex-col gap-5">
-                      <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5">
+                      <div className="rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-5">
                         <HairlineAccent
                           figure={milestone.figure}
                           surface="white"
@@ -729,10 +801,10 @@ export default function AboutPage() {
                         />
                       </div>
                       <div className="px-1">
-                        <p className="text-[28px] font-bold tracking-[-0.025em] text-[#111827] leading-none tabular-nums">
+                        <p className="text-[28px] font-bold tracking-[-0.025em] text-[#111827] dark:text-white leading-none tabular-nums">
                           {milestone.proofMetric}
                         </p>
-                        <p className="mt-1.5 text-[13px] text-[#6B7280] leading-[1.45]">
+                        <p className="mt-1.5 text-[13px] text-[#6B7280] dark:text-[#8E8E93] leading-[1.45]">
                           {milestone.proofLabel}
                         </p>
                       </div>
@@ -749,11 +821,11 @@ export default function AboutPage() {
           <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
             <ScrollReveal distance={24}>
               <div className="max-w-xl">
-                <p className="text-[13px] font-medium text-[#6B7280]">Meet the team</p>
-                <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
+                <p className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">Meet the team</p>
+                <h2 className="mt-1.5 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] dark:text-white text-balance">
                   The people building Linkos
                 </h2>
-                <p className="mt-2.5 text-[15px] leading-[1.55] text-[#6B7280]">
+                <p className="mt-2.5 text-[15px] leading-[1.55] text-[#6B7280] dark:text-[#8E8E93]">
                   A focused product, design, and merchant support team dedicated to keeping local storefronts fast, personal, and dependable.
                 </p>
               </div>
@@ -764,14 +836,14 @@ export default function AboutPage() {
                 {[0, 1, 2, 3].map((slot) => (
                   <div
                     key={slot}
-                    className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden animate-pulse"
+                    className="rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] overflow-hidden animate-pulse"
                   >
-                    <div className="aspect-[4/4.3] bg-[#ECEEF2]" />
+                    <div className="aspect-[4/4.3] bg-[#ECEEF2] dark:bg-white/[0.06]" />
                     <div className="p-5 space-y-2.5">
-                      <div className="h-3 w-24 rounded bg-[#ECEEF2]" />
-                      <div className="h-5 w-36 rounded bg-[#ECEEF2]" />
-                      <div className="h-3 w-full rounded bg-[#F2F2F7]" />
-                      <div className="h-3 w-4/5 rounded bg-[#F2F2F7]" />
+                      <div className="h-3 w-24 rounded bg-[#ECEEF2] dark:bg-white/[0.08]" />
+                      <div className="h-5 w-36 rounded bg-[#ECEEF2] dark:bg-white/[0.08]" />
+                      <div className="h-3 w-full rounded bg-[#F2F2F7] dark:bg-white/[0.05]" />
+                      <div className="h-3 w-4/5 rounded bg-[#F2F2F7] dark:bg-white/[0.05]" />
                     </div>
                   </div>
                 ))}
@@ -791,9 +863,9 @@ export default function AboutPage() {
                       <motion.article
                         whileHover={{ y: -3 }}
                         transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                        className="h-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col"
+                        className="h-full rounded-2xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] overflow-hidden hover:border-[#C7C7CC] dark:hover:border-white/[0.16] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col"
                       >
-                        <div className="aspect-[4/4.3] bg-[#F2F2F7] overflow-hidden flex items-center justify-center">
+                        <div className="aspect-[4/4.3] bg-[#F2F2F7] dark:bg-[#1C1C1F] overflow-hidden flex items-center justify-center">
                           {hasWorkingPhoto && member.image_url ? (
                             <img
                               src={member.image_url}
@@ -807,7 +879,7 @@ export default function AboutPage() {
                             />
                           ) : (
                             <div className="flex flex-col items-center justify-center text-center px-4">
-                              <div className="w-20 h-20 rounded-full bg-white border border-[#E5E5EA] shadow-xs flex items-center justify-center text-[24px] font-bold tracking-[-0.03em] text-[#1C1C1E]">
+                              <div className="w-20 h-20 rounded-full bg-white dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-white/[0.1] shadow-xs flex items-center justify-center text-[24px] font-bold tracking-[-0.03em] text-[#1C1C1E] dark:text-white">
                                 {getTeamMemberInitials(member.name)}
                               </div>
                               <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E8E93]">
@@ -818,18 +890,18 @@ export default function AboutPage() {
                         </div>
                         <div className="p-5 flex-1 flex flex-col justify-between">
                           <div>
-                            <p className="text-[12px] font-medium text-[#007AFF]">{member.role}</p>
-                            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.015em] text-[#111827]">
+                            <p className="text-[12px] font-medium text-[#007AFF] dark:text-[#0A84FF]">{member.role}</p>
+                            <h3 className="mt-1 text-[17px] font-bold tracking-[-0.015em] text-[#111827] dark:text-white">
                               {member.name}
                             </h3>
                             {member.bio && (
-                              <p className="mt-2 text-[13px] leading-[1.5] text-[#3C3C43]">
+                              <p className="mt-2 text-[13px] leading-[1.5] text-[#3C3C43] dark:text-[#B0B0B8]">
                                 {member.bio}
                               </p>
                             )}
                           </div>
                           {member.focus && (
-                            <p className="mt-4 pt-3 border-t border-[#E5E5EA] text-[12px] text-[#6B7280]">
+                            <p className="mt-4 pt-3 border-t border-[#E5E5EA] dark:border-white/[0.08] text-[12px] text-[#6B7280] dark:text-[#8E8E93]">
                               {member.focus}
                             </p>
                           )}
@@ -844,10 +916,10 @@ export default function AboutPage() {
             {/* Editorial Founder Note (hidden automatically if founder is hidden in Admin Panel) */}
             {founderMember && (
               <ScrollReveal distance={36} delay={0.06} className="mt-8">
-                <figure className="rounded-3xl border border-[#E5E5EA] bg-white p-7 sm:p-10 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+                <figure className="rounded-3xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-7 sm:p-10 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
                   <div className="lg:col-span-8">
-                    <p className="text-[13px] font-medium text-[#6B7280]">A note from our founder</p>
-                    <blockquote className="mt-3 text-[20px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.35] text-[#111827] text-pretty">
+                    <p className="text-[13px] font-medium text-[#6B7280] dark:text-[#8E8E93]">A note from our founder</p>
+                    <blockquote className="mt-3 text-[20px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.35] text-[#111827] dark:text-white text-pretty">
                       “{founderMember.founder_quote || DEFAULT_FOUNDER_QUOTE}”
                     </blockquote>
                   </div>
@@ -861,16 +933,16 @@ export default function AboutPage() {
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [founderMember.id]: true }))
                         }
-                        className="w-14 h-14 rounded-full object-cover object-top border border-[#E5E5EA] shrink-0"
+                        className="w-14 h-14 rounded-full object-cover object-top border border-[#E5E5EA] dark:border-white/[0.1] shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-full bg-[#F2F2F7] border border-[#E5E5EA] shrink-0 flex items-center justify-center text-[16px] font-bold text-[#1C1C1E]">
+                      <div className="w-14 h-14 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-white/[0.1] shrink-0 flex items-center justify-center text-[16px] font-bold text-[#1C1C1E] dark:text-white">
                         {getTeamMemberInitials(founderMember.name)}
                       </div>
                     )}
                     <div>
-                      <p className="text-[15px] font-bold text-[#111827]">{founderMember.name}</p>
-                      <p className="text-[13px] text-[#6B7280]">{founderMember.role}, Linkos</p>
+                      <p className="text-[15px] font-bold text-[#111827] dark:text-white">{founderMember.name}</p>
+                      <p className="text-[13px] text-[#6B7280] dark:text-[#8E8E93]">{founderMember.role}, Linkos</p>
                     </div>
                   </figcaption>
                 </figure>
@@ -882,12 +954,12 @@ export default function AboutPage() {
         {/* ── 6. SINGLE FOCUSED CONVERSION BANNER ── */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 lg:pb-16">
           <ScrollReveal distance={40} amount={0.14} margin="0px 0px -10px 0px">
-            <div className="rounded-3xl border border-[#E5E5EA] bg-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
+            <div className="rounded-3xl border border-[#E5E5EA] dark:border-white/[0.08] bg-white dark:bg-[#141416] p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
               <div className="max-w-xl">
-                <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] text-[#111827] text-balance">
+                <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] text-[#111827] dark:text-white text-balance">
                   Put your business online before your next customer walks in.
                 </h2>
-                <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.55]">
+                <p className="mt-3 text-[15px] text-[#3C3C43] dark:text-[#B0B0B8] leading-[1.55]">
                   Start on the Free forever plan with zero credit card required. Publish your catalog, WhatsApp order link, and printable QR code in minutes.
                 </p>
               </div>
@@ -895,6 +967,7 @@ export default function AboutPage() {
                 <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
                   <Link
                     to="/signup"
+                    onClick={() => triggerHaptic('medium')}
                     className="w-full inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap"
                   >
                     Create Your Free Page
@@ -904,7 +977,7 @@ export default function AboutPage() {
                 <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
                   <Link
                     to="/help/contact"
-                    className="w-full inline-flex items-center justify-center px-5 h-12 rounded-xl border border-[#E5E5EA] bg-[#F7F7FA] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[15px] font-medium transition-colors whitespace-nowrap"
+                    className="w-full inline-flex items-center justify-center px-5 h-12 rounded-xl border border-[#E5E5EA] dark:border-white/[0.12] bg-[#F7F7FA] dark:bg-white/[0.06] hover:bg-[#E5E5EA]/70 dark:hover:bg-white/[0.1] text-[#1C1C1E] dark:text-white text-[15px] font-medium transition-colors whitespace-nowrap"
                   >
                     Talk to Our Team
                   </Link>

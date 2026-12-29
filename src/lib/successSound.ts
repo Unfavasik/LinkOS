@@ -4,6 +4,8 @@
  * and degrades silently when audio is unavailable or autoplay-blocked.
  */
 
+import { getAppPreferences } from './appPreferences';
+
 let sharedCtx: AudioContext | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -27,7 +29,10 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-export function playPublishSuccessSound(): boolean {
+export function playPublishSuccessSound(options?: { force?: boolean }): boolean {
+  if (!options?.force && !getAppPreferences().soundEffects) {
+    return false;
+  }
   const ctx = getAudioContext();
   if (!ctx) return false;
 

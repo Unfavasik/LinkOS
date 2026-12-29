@@ -20,6 +20,7 @@ import { buildNavPlanBadge, type NavViewerRole } from '../../lib/navigationFlow'
 import { planDrawer } from '../../lib/planDrawerStore';
 import { planDisplayName } from '../../lib/planLimits';
 import { StorageService } from '../../lib/storage';
+import { resolveAvatarUrl } from '../../lib/avatars';
 import type { Profile } from '../../types';
 
 const SHEET_SPRING = { type: 'spring' as const, stiffness: 390, damping: 36, mass: 0.85 };
@@ -78,7 +79,7 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
   onRequestLogout,
 }) => {
   const navigate = useNavigate();
-  const { preference, resolved, setTheme, toggleTheme } = useAppTheme();
+  const { preference, setTheme } = useAppTheme();
   const { lifecycle, badge } = buildNavPlanBadge(profile, pausedWebsiteCount);
 
   useEffect(() => {
@@ -107,7 +108,10 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
       : lifecycle.effectivePlan === 'free'
         ? 'Personal'
         : `${planDisplayName(lifecycle.effectivePlan)} plan`;
-  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+  const avatarSrc = resolveAvatarUrl(
+    profile?.avatar_url,
+    profile?.user_id || email || username || displayName,
+  );
   const settingsPath = role === 'admin' ? '/admin/settings' : '/dashboard/settings';
   const profilePath = role === 'admin' ? '/admin' : '/dashboard/profile';
 
@@ -149,15 +153,7 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
     next: AppThemePreference,
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
-    if (next === 'system') {
-      setTheme('system');
-      return;
-    }
-    if (next !== resolved) {
-      toggleTheme(e);
-      return;
-    }
-    setTheme(next);
+    setTheme(next, e);
   };
 
   const handleLogoutClick = () => {

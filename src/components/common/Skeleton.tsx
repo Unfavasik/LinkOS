@@ -29,7 +29,7 @@ export const SkeletonStatGrid: React.FC<{ count?: number; className?: string }> 
     {Array.from({ length: count }).map((_, i) => (
       <div
         key={i}
-        className="rounded-2xl border border-[#E5E5EA] bg-white p-4 sm:p-5 space-y-3"
+        className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-4 sm:p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-3.5 w-20 rounded-md" />
@@ -55,7 +55,7 @@ export const SkeletonCardGrid: React.FC<{ count?: number; className?: string }> 
     {Array.from({ length: count }).map((_, i) => (
       <div
         key={i}
-        className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden"
+        className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden"
       >
         <Skeleton className="h-36 w-full rounded-none" />
         <div className="p-4 space-y-3">
@@ -64,7 +64,7 @@ export const SkeletonCardGrid: React.FC<{ count?: number; className?: string }> 
             <Skeleton className="h-5 w-14 rounded-full" />
           </div>
           <Skeleton className="h-3.5 w-44 rounded-md" />
-          <div className="pt-2 border-t border-[#E5E5EA]/70 flex items-center gap-2">
+          <div className="pt-2 border-t border-[#e5e8ed] dark:border-white/[0.08] flex items-center gap-2">
             <Skeleton className="h-9 flex-1 rounded-xl" />
             <Skeleton className="h-9 flex-1 rounded-xl" />
             <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
@@ -92,7 +92,7 @@ export const SkeletonListRows: React.FC<{
   <div
     role="status"
     aria-label="Loading list"
-    className={`divide-y divide-[#E5E5EA] ${className}`}
+    className={`divide-y divide-[#e5e8ed] dark:divide-white/[0.07] ${className}`}
   >
     {Array.from({ length: rows }).map((_, i) => (
       <div
@@ -239,13 +239,13 @@ export const SkeletonWebsiteManage: React.FC = () => (
       </div>
     </div>
     <div className="grid lg:grid-cols-[220px_minmax(0,1fr)] gap-5">
-      <div className="rounded-2xl border border-[#E5E5EA] bg-white p-3 space-y-2">
+      <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-3 space-y-2">
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-10 w-full rounded-xl" />
         ))}
       </div>
       <div className="space-y-4">
-        <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 space-y-4">
+        <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-5 space-y-4">
           <Skeleton className="h-5 w-40 rounded-md" />
           <div className="grid sm:grid-cols-2 gap-4">
             <Skeleton className="h-11 w-full rounded-xl" />
@@ -264,7 +264,7 @@ export const SkeletonAnalyticsDashboard: React.FC = () => (
   <div role="status" aria-label="Loading analytics" className="space-y-5">
     <SkeletonStatGrid count={4} />
     <div className="grid lg:grid-cols-3 gap-4">
-      <div className="lg:col-span-2 rounded-2xl border border-[#E5E5EA] bg-white p-5 space-y-4">
+      <div className="lg:col-span-2 d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-40 rounded-md" />
           <Skeleton className="h-4 w-24 rounded-md" />
@@ -278,7 +278,7 @@ export const SkeletonAnalyticsDashboard: React.FC = () => (
           ))}
         </div>
       </div>
-      <div className="rounded-2xl border border-[#E5E5EA] bg-white p-5 space-y-4">
+      <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-5 space-y-4">
         <Skeleton className="h-5 w-36 rounded-md" />
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="space-y-2">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -6,42 +7,89 @@ import {
   Bell,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Coins,
+  Copy,
   CreditCard,
   Crown,
+  Download,
   Eye,
   EyeOff,
+  Fingerprint,
   Folder,
+  Gauge,
   Globe,
+  HardDrive,
   Headset,
+  Info,
   KeyRound,
+  Laptop,
+  LayoutGrid,
   LifeBuoy,
   Loader2,
   Lock,
   LogOut,
   Mail,
-  MessageSquareHeart,
+  MessageSquareText,
+  Monitor,
+  Moon,
   Palette,
   PieChart,
+  RefreshCw,
   RotateCcw,
   Save,
   Scale,
   Settings,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
+  Smartphone,
+  Sparkles,
+  Sun,
   Trash2,
+  Volume2,
   AtSign,
   X,
 } from 'lucide-react';
 import useSWR from 'swr';
 import { Button } from '@astryxdesign/core/Button';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Switch } from '@astryxdesign/core/Switch';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { useAppTheme, type AppThemePreference } from '../../lib/appTheme';
+import { useAppTheme } from '../../lib/appTheme';
+import {
+  TIMEZONE_OPTIONS,
+  clearLocalUiCache,
+  formatTimeWithPreference,
+  getDetectedTimeZone,
+  resolveEffectiveTimeZone,
+  useAppPreferences,
+  type AppCurrency,
+  type AppTimeFormat,
+} from '../../lib/appPreferences';
+import { triggerHaptic } from '../../lib/haptics';
+import {
+  summarizeNotificationStatus,
+  useNotificationSettings,
+} from '../../lib/notificationSettings';
+import {
+  buildAccountExportData,
+  computeSecurityStatus,
+  getPasswordStrength,
+  parseDeviceSessionLabel,
+  validatePasswordChange,
+} from '../../lib/securityOverview';
+import { playPublishSuccessSound } from '../../lib/successSound';
+import { showUndoToast } from '../../lib/undoStore';
 import { TwoFactorSettingsCard } from '../../components/auth/TwoFactorSettingsCard';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { DeleteAccountSheet } from '../../components/common/DeleteAccountSheet';
 import { StorageService } from '../../lib/storage';
+import { resolveAvatarUrl } from '../../lib/avatars';
 import { fetchMyWebsites } from '../../lib/websites';
 import { Profile } from '../../types';
 import { IosIcon } from '../../components/common/IosIcon';
@@ -59,6 +107,7 @@ import {
   DELETION_GRACE_DAYS,
   getDeletionCountdown,
   getMyAccountDeletionRequest,
+  submitAccountDeletionRequest,
   type AccountDeletionRequest,
 } from '../../lib/accountDeletion';
 
@@ -94,26 +143,6 @@ interface WebsiteDomainRow {
   verified: boolean;
   status: string;
 }
-
-const PetalIcon: React.FC = () => (
-  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" aria-hidden="true">
-    <circle cx="12" cy="7.2" r="3.4" fill="#FF453A" />
-    <circle cx="16.4" cy="10.2" r="3.4" fill="#FF9F0A" />
-    <circle cx="14.7" cy="15.4" r="3.4" fill="#30D158" />
-    <circle cx="9.3" cy="15.4" r="3.4" fill="#0A84FF" />
-    <circle cx="7.6" cy="10.2" r="3.4" fill="#BF5AF2" />
-    <circle cx="12" cy="12" r="2.1" fill="#FFD60A" />
-  </svg>
-);
-
-const RowIcon: React.FC<{ bg: string; children: React.ReactNode }> = ({ bg, children }) => (
-  <span
-    className={`w-[28px] h-[28px] rounded-[8px] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] ${bg}`}
-    aria-hidden="true"
-  >
-    {children}
-  </span>
-);
 
 interface SettingsRowProps {
   icon: React.ReactNode;
@@ -151,26 +180,37 @@ const SettingsRow: React.FC<SettingsRowProps> = ({ icon, label, value, to, onCli
       )}
       <span
         aria-hidden="true"
-        className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+        className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
       />
     </>
   );
 
   if (to) {
     return (
-      <Link to={to} className={cls}>
+      <Link to={to} onClick={() => triggerHaptic('selection')} className={cls}>
         {content}
       </Link>
     );
   }
   return (
-    <button type="button" onClick={onClick} className={cls}>
+    <button
+      type="button"
+      onClick={() => {
+        triggerHaptic('selection');
+        onClick?.();
+      }}
+      className={cls}
+    >
       {content}
     </button>
   );
 };
 
-const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = ({ title, children }) => (
+const SettingsGroup: React.FC<{ title?: string; footer?: string; children: React.ReactNode }> = ({
+  title,
+  footer,
+  children,
+}) => (
   <section className="space-y-1.5">
     {title && (
       <h2 className="px-4 text-[13px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
@@ -180,7 +220,66 @@ const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (
     <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
       {children}
     </div>
+    {footer && (
+      <p className="px-4 text-[12px] leading-[1.4] text-[#646b78] dark:text-[#8e8e93]">
+        {footer}
+      </p>
+    )}
   </section>
+);
+
+interface SettingsToggleRowProps {
+  icon: React.ReactNode;
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  testId?: string;
+}
+
+const SettingsToggleRow: React.FC<SettingsToggleRowProps> = ({
+  icon,
+  label,
+  description,
+  checked,
+  onChange,
+  disabled = false,
+  testId,
+}) => (
+  <div
+    data-testid={testId}
+    className="relative flex items-center gap-3 px-4 py-[11px] last:[&>.d21-row-sep]:hidden"
+  >
+    {icon}
+    <div className="flex-1 min-w-0">
+      <div className="text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] leading-snug">
+        {label}
+      </div>
+      {description && (
+        <div className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] leading-snug mt-0.5">
+          {description}
+        </div>
+      )}
+    </div>
+    <div className="shrink-0 d21-ios-switch">
+      <Switch
+        label={label}
+        isLabelHidden
+        value={checked}
+        isDisabled={disabled}
+        onChange={(next) => {
+          triggerHaptic('selection');
+          onChange(next);
+        }}
+        size="md"
+      />
+    </div>
+    <span
+      aria-hidden="true"
+      className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+    />
+  </div>
 );
 
 export const SettingsPage: React.FC = () => {
@@ -208,14 +307,28 @@ export const SettingsPage: React.FC = () => {
   };
 
   const { entitlements, lifecycle } = usePlanEntitlements(profile);
-  const { preference: themePref, setTheme: setAppThemePref } = useAppTheme();
+  const { preference: themePref, resolved: resolvedTheme, setTheme: setAppThemePref } = useAppTheme();
+  const { preferences: appPrefs, updatePreferences: updateAppPrefs, resetPreferences: resetAppPrefs } = useAppPreferences();
+  const { settings: notifSettings } = useNotificationSettings();
+  const detectedTimeZone = useMemo(() => getDetectedTimeZone(), []);
+  const effectiveTimeZone = useMemo(
+    () => resolveEffectiveTimeZone(appPrefs.timeZone),
+    [appPrefs.timeZone],
+  );
+  const notifStatusSummary = useMemo(
+    () => summarizeNotificationStatus(notifSettings),
+    [notifSettings],
+  );
   const { data: myWebsites = [] } = useSWR('my-websites', fetchMyWebsites);
   const websiteUsage = summarizePlanWebsiteUsage(myWebsites, entitlements.websiteLimit);
 
   const activeEmail = profile?.email || StorageService.getActiveUser()?.email || '';
   const displayName =
     profile?.business_name?.trim() || profile?.username?.trim() || activeEmail.split('@')[0] || 'My Account';
-  const avatarSrc = profile?.avatar_url?.trim() || '/images/default-avatar.png';
+  const avatarSrc = resolveAvatarUrl(
+    profile?.avatar_url,
+    profile?.user_id || activeEmail || profile?.username || displayName,
+  );
   const websiteCountLabel = `${myWebsites.length} ${myWebsites.length === 1 ? 'website' : 'websites'}`;
   const themeLabel =
     themePref === 'light' ? 'Light' : themePref === 'dark' ? 'Dark' : 'System';
@@ -238,9 +351,36 @@ export const SettingsPage: React.FC = () => {
   const [domainNotice, setDomainNotice] = useState<string | null>(null);
   const [confirmDisconnectDomain, setConfirmDisconnectDomain] = useState(false);
   const [deletionReq, setDeletionReq] = useState<AccountDeletionRequest | null>(null);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteSheetError, setDeleteSheetError] = useState<string | null>(null);
   const [brandingSaving, setBrandingSaving] = useState(false);
   const [brandingSaved, setBrandingSaved] = useState(false);
   const [brandingError, setBrandingError] = useState<string | null>(null);
+
+  // Security & Session state
+  const [mfaEnabled, setMfaEnabled] = useState(false);
+  const [authMeta, setAuthMeta] = useState<{
+    emailVerified: boolean;
+    lastSignInAt: string | null;
+    providers: string[];
+    hasSession: boolean;
+  }>({
+    emailVerified: Boolean(activeEmail),
+    lastSignInAt: null,
+    providers: ['email'],
+    hasSession: false,
+  });
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [resetEmailSending, setResetEmailSending] = useState(false);
+  const [signingOutOthers, setSigningOutOthers] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
 
   const isBrandingShown = shouldShowLinkosBranding(profile, entitlements);
 
@@ -321,9 +461,167 @@ export const SettingsPage: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (activeSection !== 'security') return;
+    let alive = true;
+    async function loadSecurityMeta() {
+      if (!isSupabaseConfigured || !supabase) return;
+      try {
+        const [{ data: userData }, { data: factorData }] = await Promise.all([
+          supabase.auth.getUser(),
+          supabase.auth.mfa.listFactors(),
+        ]);
+        if (!alive) return;
+        const user = userData.user;
+        if (user) {
+          const providers = Array.isArray(user.app_metadata?.providers)
+            ? (user.app_metadata.providers as string[])
+            : [typeof user.app_metadata?.provider === 'string' ? user.app_metadata.provider : 'email'];
+          setAuthMeta({
+            emailVerified: Boolean(user.email_confirmed_at || user.confirmed_at),
+            lastSignInAt: user.last_sign_in_at ?? null,
+            providers: providers.length > 0 ? providers : ['email'],
+            hasSession: true,
+          });
+        }
+        const verifiedTotp = (factorData?.totp ?? []).filter((f) => f.status === 'verified');
+        setMfaEnabled(verifiedTotp.length > 0);
+      } catch {
+        // Keep local fallback values when session metadata isn't reachable
+      }
+    }
+    void loadSecurityMeta();
+    return () => {
+      alive = false;
+    };
+  }, [activeSection]);
+
   const deletionCountdown = deletionReq
     ? getDeletionCountdown(deletionReq.scheduled_purge_at)
     : null;
+
+  const deviceLabel = useMemo(
+    () => (typeof navigator !== 'undefined' ? parseDeviceSessionLabel(navigator.userAgent) : 'Current Browser'),
+    [],
+  );
+
+  const securityStatus = useMemo(
+    () =>
+      computeSecurityStatus({
+        emailVerified: authMeta.emailVerified,
+        mfaEnabled,
+        hasPasswordProvider: authMeta.providers.includes('email'),
+        deletionPending: Boolean(deletionReq),
+      }),
+    [authMeta.emailVerified, authMeta.providers, deletionReq, mfaEnabled],
+  );
+
+  const passwordStrength = useMemo(() => getPasswordStrength(newPassword), [newPassword]);
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    const check = validatePasswordChange(newPassword, confirmPassword);
+    if (!check.ok) {
+      setPasswordError(check.error);
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setPasswordError('Password updates require an active live authentication session.');
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        setPasswordError('Sign in again or use “Send Reset Email” to change your password.');
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordOpen(false);
+      iosToast.success('Password Updated', 'Your account password has been changed.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to update password right now.';
+      setPasswordError(msg);
+      iosToast.error('Password Update Failed', msg);
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  const handleSendResetEmail = async () => {
+    if (!activeEmail) {
+      navigate('/reset-password');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      navigate('/reset-password');
+      return;
+    }
+    setResetEmailSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(activeEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      iosToast.success('Reset Link Sent', `Check ${activeEmail} for your password reset link.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not send reset email.';
+      iosToast.error('Reset Email Error', msg);
+    } finally {
+      setResetEmailSending(false);
+    }
+  };
+
+  const handleSignOutOtherDevices = async () => {
+    if (signingOutOthers) return;
+    setSigningOutOthers(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session) {
+          const { error } = await supabase.auth.signOut({ scope: 'others' });
+          if (error) throw error;
+        }
+      }
+      iosToast.success('Other Devices Signed Out', 'All other active sessions were closed.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not close other sessions.';
+      iosToast.error('Session Error', msg);
+    } finally {
+      setSigningOutOthers(false);
+    }
+  };
+
+  const handleExportAccountData = () => {
+    if (exportingData) return;
+    setExportingData(true);
+    try {
+      const payload = buildAccountExportData({
+        email: activeEmail,
+        profile,
+        websites: myWebsites,
+        preferences: appPrefs,
+      });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `linkos-account-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      iosToast.saved('Account Data Exported', 'Your JSON export download has started.');
+    } catch {
+      iosToast.error('Export Failed', 'Could not prepare your account data download.');
+    } finally {
+      setExportingData(false);
+    }
+  };
 
   // Debounced live Supabase check whenever the user edits their public page handle
   useEffect(() => {
@@ -616,39 +914,23 @@ export const SettingsPage: React.FC = () => {
           {/* Group 1: Account */}
           <SettingsGroup title="Account">
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#F5B700]">
-                  <KeyRound className="w-[16px] h-[16px] text-white" strokeWidth={2.2} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={KeyRound} color="yellow" size="row" />}
               label="Security"
               onClick={() => handleSelectSection('security')}
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#6E56CF]">
-                  <CreditCard className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={CreditCard} color="indigo" size="row" />}
               label="Billing"
               value={entitlements.planName}
               onClick={() => handleSelectSection('billing')}
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#0A84FF]">
-                  <PieChart className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={PieChart} color="blue" size="row" />}
               label="Usage & Analytics"
               to="/dashboard/analytics"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#D946EF]">
-                  <ShoppingBag className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={ShoppingBag} color="pink" size="row" />}
               label="Orders"
               to="/dashboard/orders"
             />
@@ -657,30 +939,18 @@ export const SettingsPage: React.FC = () => {
           {/* Group 2: Projects / Websites */}
           <SettingsGroup title="Websites">
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#0A84FF]">
-                  <Globe className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Globe} color="blue" size="row" />}
               label="Domains & Page URL"
               onClick={() => handleSelectSection('domains')}
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#30D158]">
-                  <Folder className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Folder} color="green" size="row" />}
               label="My Websites"
               value={myWebsites.length}
               to="/dashboard/websites"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-white border border-black/[0.08] dark:border-white/[0.12]">
-                  <PetalIcon />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={LayoutGrid} color="purple" size="row" />}
               label="Templates"
               to="/templates"
             />
@@ -689,79 +959,48 @@ export const SettingsPage: React.FC = () => {
           {/* Group 3: App */}
           <SettingsGroup title="App">
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#8E8E93]">
-                  <Settings className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Settings} color="gray" size="row" />}
               label="General"
               onClick={() => handleSelectSection('preferences')}
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#38BDF8]">
-                  <Palette className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Palette} color="teal" size="row" />}
               label="Appearance"
               value={themeLabel}
               onClick={() => handleSelectSection('preferences')}
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#FF5E57]">
-                  <Bell className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Bell} color="red" size="row" />}
               label="Notifications"
-              to="/dashboard/notifications"
+              value={notifStatusSummary}
+              to="/dashboard/notifications?tab=settings"
             />
           </SettingsGroup>
 
           {/* Group 4: Support & Help */}
           <SettingsGroup title="Support">
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#30D158]">
-                  <Headset className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Headset} color="green" size="row" />}
               label="Contact Support"
               to="/help/contact"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#06B6D4]">
-                  <BookOpen className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={BookOpen} color="teal" size="row" />}
               label="Help Center"
               to="/help"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#6366F1]">
-                  <LifeBuoy className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={LifeBuoy} color="indigo" size="row" />}
               label="Support Tickets"
               to="/help/tickets"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#FF9F0A]">
-                  <MessageSquareHeart className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={MessageSquareText} color="orange" size="row" />}
               label="Feedback"
               to="/help/feedback"
             />
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#636366]">
-                  <Scale className="w-[16px] h-[16px] text-white" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={Scale} color="gray" size="row" />}
               label="Legal & Policies"
               to="/legal"
             />
@@ -770,11 +1009,7 @@ export const SettingsPage: React.FC = () => {
           {/* Group 5: Sign Out */}
           <SettingsGroup>
             <SettingsRow
-              icon={
-                <RowIcon bg="bg-[#FF3B30]/12 dark:bg-[#FF453A]/15">
-                  <LogOut className="w-[16px] h-[16px] text-[#FF3B30] dark:text-[#FF453A]" strokeWidth={2.1} />
-                </RowIcon>
-              }
+              icon={<IosIcon icon={LogOut} color="red" size="row" />}
               label="Sign out"
               danger
               onClick={() => setSignOutOpen(true)}
@@ -820,7 +1055,7 @@ export const SettingsPage: React.FC = () => {
             {entitlements.planId === 'pro' ? (
               <Link
                 to="/pricing"
-                className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-full bg-[#0A84FF] hover:bg-[#007AFF] text-white text-[14.5px] font-semibold transition-colors"
+                className="d21-btn-primary w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-full text-white text-[14.5px] font-semibold"
               >
                 View Plans
                 <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
@@ -839,7 +1074,7 @@ export const SettingsPage: React.FC = () => {
                     source: 'settings-subscription-card',
                   });
                 }}
-                className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-full bg-[#0A84FF] hover:bg-[#007AFF] text-white text-[14.5px] font-semibold transition-colors cursor-pointer"
+                className="d21-btn-primary w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-full text-white text-[14.5px] font-semibold cursor-pointer"
               >
                 Upgrade Plan
                 <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
@@ -1195,104 +1430,836 @@ export const SettingsPage: React.FC = () => {
 
       {/* SUB-VIEW: Security */}
       {activeSection === 'security' && (
-        <section id="security" className="space-y-4">
-          <div className={`${cardSurfaceCls} p-5 space-y-4`}>
+        <section id="security" className="space-y-5">
+          {/* Security Health Posture Card */}
+          <div className={`${cardSurfaceCls} p-4 sm:p-5 space-y-3.5`}>
             <div className="flex items-start gap-3">
-              <IosIcon icon={Mail} color="blue" size="row" />
-              <div className="min-w-0">
-                <h2 className="text-[15.5px] font-semibold text-[#111827] dark:text-white">
-                  Account Credentials
-                </h2>
-                <p className="text-[13px] text-[#6B7280] dark:text-[#8E8E93] mt-0.5 truncate">
-                  Signed in as{' '}
-                  <span className="font-mono font-medium text-[#111827] dark:text-white">
-                    {activeEmail || 'your account'}
+              <IosIcon
+                icon={securityStatus.tier === 'strong' ? ShieldCheck : ShieldAlert}
+                color={
+                  securityStatus.tier === 'strong'
+                    ? 'green'
+                    : securityStatus.tier === 'good'
+                      ? 'blue'
+                      : 'orange'
+                }
+                size="row"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="d21-display text-[15.5px] font-semibold tracking-[-0.018em] text-[#17181c] dark:text-white truncate">
+                    {securityStatus.headline}
+                  </h2>
+                  <span
+                    className={`text-[12.5px] font-semibold tabular-nums shrink-0 ${
+                      securityStatus.tier === 'strong'
+                        ? 'text-[#248A3D] dark:text-[#30D158]'
+                        : securityStatus.tier === 'good'
+                          ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                          : 'text-[#C93400] dark:text-[#FF9F0A]'
+                    }`}
+                  >
+                    {securityStatus.score}%
                   </span>
+                </div>
+                <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.4]">
+                  {securityStatus.subtitle}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                to="/reset-password"
-                className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-[#F2F2F7] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] text-[13.5px] font-semibold text-[#111827] dark:text-white transition-colors"
-              >
-                <KeyRound className="w-4 h-4 text-[#0A84FF]" aria-hidden="true" />
-                <span>Reset Password</span>
-              </Link>
+
+            <div className="h-1.5 w-full rounded-full bg-[#e5e8ed] dark:bg-white/[0.08] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  securityStatus.tier === 'strong'
+                    ? 'bg-[#34C759] dark:bg-[#30D158]'
+                    : securityStatus.tier === 'good'
+                      ? 'bg-[#007AFF] dark:bg-[#0A84FF]'
+                      : 'bg-[#FF9500]'
+                }`}
+                style={{ width: `${securityStatus.score}%` }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {securityStatus.checks.map((item) => (
+                <span
+                  key={item.id}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium ${
+                    item.passed
+                      ? 'bg-[#34C759]/12 text-[#248A3D] dark:text-[#30D158]'
+                      : 'bg-[#e5e8ed]/75 dark:bg-white/[0.07] text-[#646b78] dark:text-[#8e8e93]'
+                  }`}
+                >
+                  {item.passed ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{item.label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Group 1: Sign-In & Credentials */}
+          <SettingsGroup title="Sign-In & Credentials">
+            <div className="relative flex items-center gap-3 px-4 py-[13px]">
+              <IosIcon icon={Mail} color="blue" size="row" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]">
+                    Account Email
+                  </span>
+                  {authMeta.emailVerified && (
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">
+                      Verified
+                    </span>
+                  )}
+                </div>
+                <p className="text-[12.5px] font-mono text-[#646b78] dark:text-[#8e8e93] truncate mt-0.5">
+                  {activeEmail || 'Not set'}
+                </p>
+              </div>
+              {activeEmail && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(activeEmail);
+                    setCopiedEmail(true);
+                    iosToast.copied('Email Copied', activeEmail);
+                    window.setTimeout(() => setCopiedEmail(false), 1600);
+                  }}
+                  aria-label="Copy account email"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#646b78] dark:text-[#8e8e93] hover:bg-[#f2f4f7] dark:hover:bg-white/[0.08] hover:text-[#17181c] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  {copiedEmail ? (
+                    <Check className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+              <span
+                aria-hidden="true"
+                className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+              />
+            </div>
+
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setSignOutOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-[#F2F2F7] dark:bg-white/[0.08] hover:bg-[#FF3B30]/10 hover:border-[#FF3B30]/35 hover:text-[#FF3B30] text-[13.5px] font-semibold text-[#111827] dark:text-white transition-colors cursor-pointer"
+                aria-expanded={passwordOpen}
+                data-testid="security-password-toggle"
+                onClick={() => {
+                  setPasswordOpen((prev) => !prev);
+                  setPasswordError(null);
+                }}
+                className="group relative flex items-center gap-3 w-full px-4 py-[13px] text-left transition-colors duration-150 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] active:bg-[#eff1f5] dark:active:bg-white/[0.07] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
               >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                <span>Sign Out</span>
+                <IosIcon icon={KeyRound} color="yellow" size="row" />
+                <span className="flex-1 min-w-0 truncate text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]">
+                  Password
+                </span>
+                <span className="text-[13.5px] font-normal text-[#646b78] dark:text-[#8e8e93] shrink-0">
+                  {passwordOpen ? 'Close' : 'Change'}
+                </span>
+                <ChevronRight
+                  className={`w-[16px] h-[16px] text-[#9aa1ad] dark:text-[#52525b] transition-transform shrink-0 ${
+                    passwordOpen ? 'rotate-90' : 'group-hover:translate-x-0.5'
+                  }`}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
               </button>
+
+              {passwordOpen && (
+                <form
+                  onSubmit={handleUpdatePassword}
+                  className="px-4 pb-4 pt-1 space-y-3 border-t border-[#e5e8ed] dark:border-white/[0.07] bg-[#f8f9fb]/70 dark:bg-white/[0.02]"
+                >
+                  <div className="space-y-1.5 pt-2">
+                    <label
+                      htmlFor="sec-new-password"
+                      className="block text-[12px] font-medium text-[#646b78] dark:text-[#8e8e93]"
+                    >
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="sec-new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => {
+                          setNewPassword(e.target.value);
+                          setPasswordError(null);
+                        }}
+                        placeholder="At least 8 chars with letters & numbers"
+                        className="w-full h-10 pl-3 pr-10 rounded-xl border border-[#d8dde6] dark:border-white/[0.12] bg-white dark:bg-[#1c1c1f] text-[14px] text-[#17181c] dark:text-white outline-none focus:border-[#007AFF]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#646b78] dark:text-[#8e8e93] p-1 cursor-pointer"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    {newPassword.length > 0 && (
+                      <div className="space-y-1 pt-0.5">
+                        <div className="grid grid-cols-4 gap-1">
+                          {[1, 2, 3, 4].map((step) => (
+                            <span
+                              key={step}
+                              className={`h-1 rounded-full transition-colors ${
+                                passwordStrength.score >= step
+                                  ? passwordStrength.score >= 3
+                                    ? 'bg-[#34C759]'
+                                    : passwordStrength.score === 2
+                                      ? 'bg-[#FF9500]'
+                                      : 'bg-[#FF3B30]'
+                                  : 'bg-[#e5e8ed] dark:bg-white/[0.1]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <p className="text-[11.5px] text-[#646b78] dark:text-[#8e8e93]">
+                          Strength: <span className="font-medium text-[#17181c] dark:text-white">{passwordStrength.label}</span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="sec-confirm-password"
+                      className="block text-[12px] font-medium text-[#646b78] dark:text-[#8e8e93]"
+                    >
+                      Confirm New Password
+                    </label>
+                    <input
+                      id="sec-confirm-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setPasswordError(null);
+                      }}
+                      placeholder="Repeat new password"
+                      className="w-full h-10 px-3 rounded-xl border border-[#d8dde6] dark:border-white/[0.12] bg-white dark:bg-[#1c1c1f] text-[14px] text-[#17181c] dark:text-white outline-none focus:border-[#007AFF]"
+                    />
+                  </div>
+
+                  {passwordError && (
+                    <p className="text-[12.5px] font-medium text-[#FF3B30]">{passwordError}</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      label={passwordSaving ? 'Updating…' : 'Update Password'}
+                      isDisabled={passwordSaving}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      label={resetEmailSending ? 'Sending…' : 'Email Reset Link'}
+                      isDisabled={resetEmailSending}
+                      onClick={handleSendResetEmail}
+                    />
+                  </div>
+                </form>
+              )}
+
+              <span
+                aria-hidden="true"
+                className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+              />
             </div>
-          </div>
 
-          <TwoFactorSettingsCard />
+            <div className="relative flex items-center gap-3 px-4 py-[13px]">
+              <IosIcon icon={Fingerprint} color="teal" size="row" />
+              <span className="flex-1 min-w-0 truncate text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]">
+                Sign-In Methods
+              </span>
+              <span className="text-[13.5px] font-normal text-[#646b78] dark:text-[#8e8e93] capitalize truncate max-w-[170px]">
+                {authMeta.providers
+                  .map((p) => (p === 'email' ? 'Email & Password' : p))
+                  .join(', ')}
+              </span>
+            </div>
+          </SettingsGroup>
 
-          <div className={`${cardSurfaceCls} !border-[#FF3B30]/30 dark:!border-[#FF453A]/35 p-5 space-y-4`}>
-            <div className="flex items-start gap-3">
-              <IosIcon icon={Trash2} color="red" size="row" />
-              <div>
-                <h2 className="text-[15.5px] font-semibold text-[#111827] dark:text-white">
-                  Delete Account Permanently
-                </h2>
-                <p className="text-[13px] text-[#6B7280] dark:text-[#8E8E93] mt-0.5 leading-relaxed">
-                  Apply to permanently remove your account, websites, products, and all stored data within {DELETION_GRACE_DAYS} days.
+          {/* Group 2: Two-Factor Authentication */}
+          <section className="space-y-1.5">
+            <h2 className="px-4 text-[13px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
+              Two-Factor Authentication
+            </h2>
+            <TwoFactorSettingsCard onStatusChange={setMfaEnabled} />
+          </section>
+
+          {/* Group 3: Sessions & Device Activity */}
+          <SettingsGroup
+            title="Sessions & Activity"
+            footer="Sign out other devices if you recently used Linkos on a shared computer or phone."
+          >
+            <div className="relative flex items-center gap-3 px-4 py-[13px]">
+              <IosIcon icon={Laptop} color="indigo" size="row" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">
+                    {deviceLabel}
+                  </span>
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] shrink-0">
+                    Active
+                  </span>
+                </div>
+                <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 tabular-nums">
+                  {authMeta.lastSignInAt
+                    ? `Last sign-in at ${formatTimeWithPreference(new Date(authMeta.lastSignInAt), appPrefs.timeFormat)}`
+                    : 'Current browser session'}
                 </p>
-                {deletionCountdown && (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#FF3B30] tabular-nums">
-                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      {deletionCountdown.isDue
-                        ? 'Scheduled for permanent deletion'
-                        : `Deletion scheduled · ${deletionCountdown.daysRemaining}d ${deletionCountdown.hoursRemaining}h remaining (${deletionCountdown.formattedDate})`}
-                    </span>
-                  </p>
-                )}
               </div>
+              <span
+                aria-hidden="true"
+                className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+              />
             </div>
-            <Link
-              to="/dashboard/delete-account"
-              className="w-full inline-flex items-center justify-center gap-2 h-11 rounded-full bg-[#FF3B30] hover:bg-[#E02E24] text-white text-[14.5px] font-semibold transition-colors"
-            >
-              <Trash2 className="w-4 h-4 text-white" aria-hidden="true" />
-              <span>{deletionReq ? 'Manage Deletion Request' : 'Delete Account'}</span>
-            </Link>
-          </div>
+
+            <SettingsRow
+              icon={<IosIcon icon={LogOut} color="orange" size="row" />}
+              label={signingOutOthers ? 'Closing Other Sessions…' : 'Sign Out Other Devices'}
+              value={signingOutOthers ? 'Working' : undefined}
+              onClick={handleSignOutOtherDevices}
+            />
+            <SettingsRow
+              icon={<IosIcon icon={LogOut} color="red" size="row" />}
+              label="Sign Out This Device"
+              danger
+              onClick={() => setSignOutOpen(true)}
+            />
+          </SettingsGroup>
+
+          {/* Group 4: Privacy & Account Data */}
+          <SettingsGroup title="Privacy & Data">
+            <SettingsRow
+              icon={<IosIcon icon={Download} color="green" size="row" />}
+              label="Download My Data"
+              value={exportingData ? 'Preparing…' : 'JSON'}
+              onClick={handleExportAccountData}
+            />
+            <SettingsRow
+              icon={<IosIcon icon={Shield} color="gray" size="row" />}
+              label="Privacy Policy"
+              to="/legal?policy=privacy"
+            />
+          </SettingsGroup>
+
+          {/* Group 5: Danger Zone */}
+          <section className="space-y-1.5">
+            <h2 className="px-4 text-[13px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
+              Danger Zone
+            </h2>
+            <div className={`${cardSurfaceCls} !ring-1 !ring-[#FF3B30]/25 dark:!ring-[#FF453A]/30 p-4 sm:p-5 space-y-4`}>
+              <div className="flex items-start gap-3">
+                <IosIcon icon={Trash2} color="red" size="row" />
+                <div>
+                  <h3 className="text-[15.5px] font-semibold text-[#17181c] dark:text-white">
+                    Delete Account Permanently
+                  </h3>
+                  <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-relaxed">
+                    Apply to permanently remove your account, websites, products, and all stored data within {DELETION_GRACE_DAYS} days.
+                  </p>
+                  {deletionCountdown && (
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#FF3B30] tabular-nums">
+                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {deletionCountdown.isDue
+                          ? 'Scheduled for permanent deletion'
+                          : `Deletion scheduled · ${deletionCountdown.daysRemaining}d ${deletionCountdown.hoursRemaining}h remaining (${deletionCountdown.formattedDate})`}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              </div>
+              {deletionReq ? (
+                <Link
+                  to="/dashboard/delete-account"
+                  className="w-full inline-flex items-center justify-center gap-2 h-11 rounded-full bg-[#d9363e] hover:bg-[#c52d35] dark:bg-[#d9464b] dark:hover:bg-[#c43a3f] text-white text-[14.5px] font-semibold transition-colors"
+                >
+                  <Trash2 className="w-4 h-4 text-white" aria-hidden="true" />
+                  <span>Manage Deletion Request</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteSheetError(null);
+                    setDeleteSheetOpen(true);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 h-11 rounded-full bg-[#d9363e] hover:bg-[#c52d35] dark:bg-[#d9464b] dark:hover:bg-[#c43a3f] text-white text-[14.5px] font-semibold transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 text-white" aria-hidden="true" />
+                  <span>Delete account</span>
+                </button>
+              )}
+            </div>
+          </section>
+
+          <DeleteAccountSheet
+            open={deleteSheetOpen}
+            onClose={() => {
+              if (!deletingAccount) setDeleteSheetOpen(false);
+            }}
+            confirmValue={activeEmail || 'DELETE'}
+            submitting={deletingAccount}
+            error={deleteSheetError}
+            onConfirm={async () => {
+              setDeleteSheetError(null);
+              setDeletingAccount(true);
+              try {
+                const req = await submitAccountDeletionRequest({
+                  reason: 'Requested from account settings',
+                });
+                setDeletionReq(req);
+                setDeleteSheetOpen(false);
+                iosToast.success(
+                  `Deletion scheduled. Data will be removed within ${DELETION_GRACE_DAYS} days.`,
+                );
+              } catch (err) {
+                setDeleteSheetError(
+                  err instanceof Error ? err.message : 'Unable to submit deletion request.',
+                );
+              } finally {
+                setDeletingAccount(false);
+              }
+            }}
+          />
         </section>
       )}
 
       {/* SUB-VIEW: General & Appearance */}
       {activeSection === 'preferences' && (
-        <section id="preferences" className="space-y-4">
-          <div className={`${cardSurfaceCls} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
-            <div className="flex items-start gap-3">
-              <IosIcon icon={Palette} color="indigo" size="row" />
-              <div>
-                <h2 className="text-[15.5px] font-semibold text-[#111827] dark:text-white">
-                  Appearance
-                </h2>
-                <p className="text-[13px] text-[#6B7280] dark:text-[#8E8E93] mt-0.5">
-                  Choose Light, Dark, or follow your device system theme.
+        <section id="preferences" className="space-y-5">
+          {/* Appearance Card */}
+          <SettingsGroup title="Appearance">
+            <div className="flex items-start gap-3 px-5 pt-4 pb-3.5">
+              <IosIcon icon={Palette} color="teal" size="row" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="d21-display text-[15.5px] font-semibold tracking-[-0.018em] text-[#17181c] dark:text-white">
+                    Theme
+                  </h3>
+                  <span className="text-[12.5px] font-medium text-[#646b78] dark:text-[#8e8e93] tabular-nums">
+                    {themeLabel}
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] mt-0.5 leading-[1.4]">
+                  Choose Light, Dark, or match your device automatically.
                 </p>
               </div>
             </div>
-            <div className="shrink-0">
-              <SegmentedControl
-                value={themePref}
-                onChange={(val) => setAppThemePref(val as AppThemePreference)}
-                label="App appearance theme"
-                size="sm"
-              >
-                <SegmentedControlItem value="light" label="Light" />
-                <SegmentedControlItem value="dark" label="Dark" />
-                <SegmentedControlItem value="system" label="System" />
-              </SegmentedControl>
+
+            {/* Interactive Apple iOS-style theme preview cards */}
+            <div
+              role="group"
+              aria-label="App appearance theme"
+              className="grid grid-cols-3 gap-2.5 sm:gap-3 px-4 sm:px-5 pb-4"
+            >
+              {(
+                [
+                  { id: 'light', label: 'Light', icon: Sun },
+                  { id: 'dark', label: 'Dark', icon: Moon },
+                  { id: 'system', label: 'System', icon: Monitor },
+                ] as const
+              ).map(({ id, label, icon: OptionIcon }) => {
+                const isSelected = themePref === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-testid={`appearance-option-${id}`}
+                    onClick={(e) => setAppThemePref(id, e)}
+                    className="group relative flex flex-col items-center gap-2.5 rounded-[14px] p-1 text-center cursor-pointer active:scale-[0.97] transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/60"
+                  >
+                    {/* Mini device screen preview */}
+                    <span
+                      className={`relative block w-full aspect-[4/3] rounded-[12px] overflow-hidden border transition-all duration-200 ${
+                        isSelected
+                          ? 'border-[#007AFF]/60 ring-2 ring-[#007AFF] ring-offset-2 ring-offset-white dark:ring-offset-[#141416]'
+                          : 'border-[#e5e8ed] dark:border-white/[0.1] group-hover:border-[#cbd1dc] dark:group-hover:border-white/[0.2]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {id === 'light' && (
+                        <span className="linkos-keep-light absolute inset-0 bg-[#f2f4f7] p-2 flex flex-col gap-1.5">
+                          <span className="flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-[#ff5f57]" />
+                            <span className="w-2 h-2 rounded-full bg-[#febc2e]" />
+                            <span className="w-2 h-2 rounded-full bg-[#28c840]" />
+                          </span>
+                          <span className="linkos-keep-light flex-1 rounded-[7px] bg-white shadow-[0_1px_2px_rgba(16,21,36,0.06)] p-1.5 flex flex-col justify-between">
+                            <span className="space-y-1">
+                              <span className="block h-1.5 w-3/4 rounded-full bg-[#17181c]/75" />
+                              <span className="block h-1 w-1/2 rounded-full bg-[#8e95a2]/60" />
+                            </span>
+                            <span className="block h-2 w-2/5 rounded-full bg-[#007AFF]" />
+                          </span>
+                        </span>
+                      )}
+                      {id === 'dark' && (
+                        <span className="absolute inset-0 bg-[#070709] p-2 flex flex-col gap-1.5">
+                          <span className="flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full bg-[#ff5f57]/90" />
+                            <span className="w-2 h-2 rounded-full bg-[#febc2e]/90" />
+                            <span className="w-2 h-2 rounded-full bg-[#28c840]/90" />
+                          </span>
+                          <span className="flex-1 rounded-[7px] bg-[#1c1c1f] ring-1 ring-white/[0.08] p-1.5 flex flex-col justify-between">
+                            <span className="space-y-1">
+                              <span className="block h-1.5 w-3/4 rounded-full bg-white/80" />
+                              <span className="block h-1 w-1/2 rounded-full bg-white/30" />
+                            </span>
+                            <span className="block h-2 w-2/5 rounded-full bg-[#0A84FF]" />
+                          </span>
+                        </span>
+                      )}
+                      {id === 'system' && (
+                        <span className="absolute inset-0 flex">
+                          <span className="linkos-keep-light relative w-1/2 h-full bg-[#f2f4f7] p-2 pr-0 flex flex-col gap-1.5 overflow-hidden">
+                            <span className="flex items-center gap-1">
+                              <span className="w-2 h-2 rounded-full bg-[#ff5f57]" />
+                              <span className="w-2 h-2 rounded-full bg-[#febc2e]" />
+                            </span>
+                            <span className="linkos-keep-light flex-1 rounded-l-[7px] bg-white shadow-[0_1px_2px_rgba(16,21,36,0.06)] p-1.5 pr-0 flex flex-col justify-between">
+                              <span className="space-y-1">
+                                <span className="block h-1.5 w-full rounded-l-full bg-[#17181c]/75" />
+                                <span className="block h-1 w-4/5 rounded-l-full bg-[#8e95a2]/60" />
+                              </span>
+                              <span className="block h-2 w-4/5 rounded-l-full bg-[#007AFF]" />
+                            </span>
+                          </span>
+                          <span className="relative w-1/2 h-full bg-[#070709] p-2 pl-0 flex flex-col gap-1.5 overflow-hidden">
+                            <span className="flex items-center justify-end gap-1">
+                              <span className="w-2 h-2 rounded-full bg-[#28c840]/90" />
+                            </span>
+                            <span className="flex-1 rounded-r-[7px] bg-[#1c1c1f] ring-1 ring-white/[0.08] p-1.5 pl-0 flex flex-col justify-between">
+                              <span className="space-y-1">
+                                <span className="block h-1.5 w-4/5 rounded-r-full bg-white/80" />
+                                <span className="block h-1 w-1/2 rounded-r-full bg-white/30" />
+                              </span>
+                              <span className="block h-2 w-1/2 rounded-r-full bg-[#0A84FF]" />
+                            </span>
+                          </span>
+                          <span className="absolute inset-y-0 left-1/2 -translate-x-px w-px bg-black/10 dark:bg-white/15" />
+                        </span>
+                      )}
+
+                      {isSelected && (
+                        <motion.span
+                          layoutId="appearance-active-ring"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="pointer-events-none absolute inset-0 rounded-[11px]"
+                        />
+                      )}
+                    </span>
+
+                    {/* Label + animated iOS radio check */}
+                    <span className="flex flex-col items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[13.5px] font-medium tracking-[-0.01em] transition-colors ${
+                          isSelected
+                            ? 'text-[#17181c] dark:text-white'
+                            : 'text-[#646b78] dark:text-[#8e8e93] group-hover:text-[#17181c] dark:group-hover:text-white'
+                        }`}
+                      >
+                        <OptionIcon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                        {label}
+                      </span>
+                      <span
+                        className={`w-[18px] h-[18px] rounded-full flex items-center justify-center transition-colors duration-200 ${
+                          isSelected
+                            ? 'bg-[#007AFF] text-white shadow-[0_2px_6px_-1px_rgba(0,122,255,0.5)]'
+                            : 'border-[1.5px] border-[#cfd4dd] dark:border-white/[0.22]'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId="appearance-check-dot"
+                            initial={{ scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                            className="flex items-center justify-center"
+                          >
+                            <Check className="w-[11px] h-[11px]" strokeWidth={3} />
+                          </motion.span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+
+            {/* Subtle status footer */}
+            <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-[#e5e8ed] dark:border-white/[0.07] bg-[#f8f9fb]/70 dark:bg-white/[0.02]">
+              <span className="inline-flex items-center gap-2 text-[12.5px] text-[#646b78] dark:text-[#8e8e93]">
+                {resolvedTheme === 'dark' ? (
+                  <Moon className="w-3.5 h-3.5 text-[#0A84FF]" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Sun className="w-3.5 h-3.5 text-[#FF9500]" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span>
+                  {themePref === 'system'
+                    ? `Following device theme · Currently ${resolvedTheme === 'dark' ? 'Dark' : 'Light'}`
+                    : `Always using ${resolvedTheme === 'dark' ? 'Dark' : 'Light'} mode`}
+                </span>
+              </span>
+            </div>
+          </SettingsGroup>
+
+          {/* Display & Motion */}
+          <SettingsGroup
+            title="Display & Motion"
+            footer="Theme ink animation plays a radial sweep when switching between Light and Dark."
+          >
+            <SettingsToggleRow
+              icon={<IosIcon icon={Sparkles} color="blue" size="row" />}
+              label="Theme Ink Animation"
+              description="Animate light/dark mode transitions"
+              checked={appPrefs.themeAnimation}
+              testId="pref-theme-animation"
+              onChange={(checked) =>
+                updateAppPrefs(
+                  checked
+                    ? { themeAnimation: true, reduceMotion: false }
+                    : { themeAnimation: false },
+                )
+              }
+            />
+            <SettingsToggleRow
+              icon={<IosIcon icon={Gauge} color="indigo" size="row" />}
+              label="Reduce Motion"
+              description="Minimize screen transitions and animations"
+              checked={appPrefs.reduceMotion}
+              testId="pref-reduce-motion"
+              onChange={(checked) =>
+                updateAppPrefs(
+                  checked
+                    ? { reduceMotion: true, themeAnimation: false }
+                    : { reduceMotion: false },
+                )
+              }
+            />
+            <SettingsToggleRow
+              icon={<IosIcon icon={Volume2} color="pink" size="row" />}
+              label="Publish Sound Chime"
+              description="Play subtle chime when a website goes live"
+              checked={appPrefs.soundEffects}
+              testId="pref-sound-effects"
+              onChange={(checked) => {
+                updateAppPrefs({ soundEffects: checked });
+                if (checked) playPublishSuccessSound({ force: true });
+              }}
+            />
+          </SettingsGroup>
+
+          {/* Gestures & Alerts */}
+          <SettingsGroup title="Gestures & Alerts">
+            <SettingsToggleRow
+              icon={<IosIcon icon={RefreshCw} color="teal" size="row" />}
+              label="Pull to Refresh"
+              description="Swipe down anywhere to reload latest data"
+              checked={appPrefs.pullToRefresh}
+              testId="pref-pull-to-refresh"
+              onChange={(checked) => updateAppPrefs({ pullToRefresh: checked })}
+            />
+            <SettingsToggleRow
+              icon={<IosIcon icon={Smartphone} color="purple" size="row" />}
+              label="Haptic Feedback"
+              description="Subtle vibration on supported mobile devices"
+              checked={appPrefs.haptics}
+              testId="pref-haptics"
+              onChange={(checked) => {
+                updateAppPrefs({ haptics: checked });
+                if (checked) {
+                  triggerHaptic('success', { force: true });
+                }
+              }}
+            />
+            <SettingsToggleRow
+              icon={<IosIcon icon={Bell} color="blue" size="row" />}
+              label="Status Banners"
+              description="Show confirmation toasts after actions"
+              checked={appPrefs.toastAlerts}
+              testId="pref-toast-alerts"
+              onChange={(checked) => {
+                updateAppPrefs({ toastAlerts: checked });
+                if (checked) {
+                  iosToast.info('Status Banners Enabled', 'Action confirmations are now visible.');
+                }
+              }}
+            />
+          </SettingsGroup>
+
+          {/* Region & Format */}
+          <SettingsGroup title="Region & Format">
+            <div className="relative flex items-center justify-between gap-2.5 px-4 py-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <IosIcon icon={Coins} color="green" size="row" />
+                <div className="min-w-0">
+                  <div className="text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">
+                    Default Currency
+                  </div>
+                  <div className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] truncate">
+                    Items & pricing
+                  </div>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <SegmentedControl
+                  value={appPrefs.defaultCurrency}
+                  onChange={(val) => {
+                    triggerHaptic('selection');
+                    updateAppPrefs({ defaultCurrency: val as AppCurrency });
+                  }}
+                  label="Default currency"
+                  size="sm"
+                >
+                  <SegmentedControlItem value="INR" label="₹" />
+                  <SegmentedControlItem value="USD" label="$" />
+                  <SegmentedControlItem value="EUR" label="€" />
+                  <SegmentedControlItem value="GBP" label="£" />
+                </SegmentedControl>
+              </div>
+              <span
+                aria-hidden="true"
+                className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+              />
+            </div>
+
+            <div className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <IosIcon icon={Clock} color="orange" size="row" />
+                <div className="min-w-0">
+                  <div className="text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]">
+                    Time Format
+                  </div>
+                  <div
+                    data-testid="pref-time-preview"
+                    className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] tabular-nums"
+                  >
+                    Preview: {formatTimeWithPreference(new Date(), appPrefs.timeFormat, appPrefs.timeZone)} · {effectiveTimeZone}
+                  </div>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <SegmentedControl
+                  value={appPrefs.timeFormat}
+                  onChange={(val) => {
+                    triggerHaptic('selection');
+                    updateAppPrefs({ timeFormat: val as AppTimeFormat });
+                  }}
+                  label="Time format"
+                  size="sm"
+                >
+                  <SegmentedControlItem value="12h" label="12h" />
+                  <SegmentedControlItem value="24h" label="24h" />
+                </SegmentedControl>
+              </div>
+              <span
+                aria-hidden="true"
+                className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+              />
+            </div>
+
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <IosIcon icon={Globe} color="teal" size="row" />
+                <div className="min-w-0">
+                  <label
+                    htmlFor="pref-timezone-select"
+                    className="block text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5]"
+                  >
+                    Time Zone
+                  </label>
+                  <div className="text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate">
+                    {appPrefs.timeZone === 'auto' ? `Device · ${detectedTimeZone}` : appPrefs.timeZone}
+                  </div>
+                </div>
+              </div>
+              <div className="pl-[52px] sm:pl-0 shrink-0">
+                <select
+                  id="pref-timezone-select"
+                  data-testid="pref-timezone-select"
+                  aria-label="Time Zone"
+                  value={appPrefs.timeZone}
+                  onChange={(e) => {
+                    triggerHaptic('selection');
+                    updateAppPrefs({ timeZone: e.target.value });
+                  }}
+                  className="w-full sm:w-[235px] h-9 px-3 rounded-xl border border-[#e5e8ed] dark:border-white/[0.12] bg-[#f7f8fa] dark:bg-[#1c1c1f] text-[13px] font-medium text-[#17181c] dark:text-white outline-hidden focus:border-[#007AFF] cursor-pointer truncate"
+                >
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.value === 'auto' ? `Auto (${detectedTimeZone})` : tz.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </SettingsGroup>
+
+          {/* Storage, Defaults & About */}
+          <SettingsGroup title="System & Storage">
+            <SettingsRow
+              icon={<IosIcon icon={HardDrive} color="gray" size="row" />}
+              label="Clear Local Cache"
+              value="Safe"
+              onClick={() => {
+                const count = clearLocalUiCache();
+                iosToast.saved(
+                  'Cache Cleared',
+                  count > 0
+                    ? `Removed ${count} temporary navigation cache ${count === 1 ? 'entry' : 'entries'}.`
+                    : 'Temporary UI cache is already clean.',
+                );
+              }}
+            />
+            <SettingsRow
+              icon={<IosIcon icon={RotateCcw} color="orange" size="row" />}
+              label="Reset General Settings"
+              onClick={() => {
+                const prevSnapshot = { prefs: { ...appPrefs }, theme: themePref };
+                resetAppPrefs();
+                setAppThemePref('system');
+                showUndoToast({
+                  title: 'General Settings Reset',
+                  description: 'Restored System theme and default General preferences.',
+                  snapshot: prevSnapshot,
+                  onRestore: (snap) => {
+                    updateAppPrefs(snap.prefs);
+                    setAppThemePref(snap.theme);
+                  },
+                });
+              }}
+            />
+            <SettingsRow
+              icon={<IosIcon icon={Info} color="blue" size="row" />}
+              label="About Linkos"
+              value="v2.4"
+              to="/about"
+            />
+          </SettingsGroup>
 
           {!isSupabaseConfigured && (
             <div className={`${cardSurfaceCls} !border-[#FF3B30]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>

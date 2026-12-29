@@ -104,6 +104,7 @@ import { PlanUpgradeDrawer } from './components/common/PlanUpgradeDrawer';
 import { isPlatformHost } from './lib/siteConfig';
 import { NavigationScrollManager } from './components/common/NavigationScrollManager';
 import { ThemeInkTransition } from './components/common/ThemeInkTransition';
+import { useAppPreferences } from './lib/appPreferences';
 
 /**
  * Listens for Supabase OAuth redirects and persists active session
@@ -205,6 +206,7 @@ function HelpSlugRedirect() {
 
 const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
+  const { preferences } = useAppPreferences();
   const useGlobalGlass = isPlatformGlassRoute(pathname);
   const handleAppRefresh = async () => {
     // Revalidate mounted SWR caches, page-level pull-to-refresh listeners, and
@@ -228,7 +230,11 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <NetworkStatusMonitor />
       <PlanUpgradeDrawer />
       <IosToastViewport />
-      <PullToRefresh onRefresh={handleAppRefresh} />
+      <PullToRefresh
+        onRefresh={handleAppRefresh}
+        disabled={!preferences.pullToRefresh}
+        hapticsEnabled={preferences.haptics}
+      />
       <ThemeInkTransition />
     </div>
   );
@@ -306,7 +312,7 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
 };
 
 const RouteFallback: React.FC = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[#F2F2F7] dark:bg-[#0B0B0F]">
+  <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa] dark:bg-[#000000]">
     <div
       className="w-7 h-7 rounded-full border-2 border-[#D1D1D6] dark:border-white/20 border-t-[#007AFF] animate-spin"
       aria-label="Loading page"
@@ -315,6 +321,8 @@ const RouteFallback: React.FC = () => (
 );
 
 export default function App() {
+  const { preferences } = useAppPreferences();
+  const motionMode = preferences.reduceMotion ? 'always' : 'user';
   const customDomainHost =
     typeof window !== 'undefined' && !isPlatformHost(window.location.hostname)
       ? window.location.hostname
@@ -322,7 +330,7 @@ export default function App() {
 
   if (customDomainHost) {
     return (
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={motionMode}>
         <BrowserRouter>
           <NavigationScrollManager />
           <NetworkStatusMonitor />
@@ -340,7 +348,7 @@ export default function App() {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={motionMode}>
       <BrowserRouter>
         <AppShell>
           <NavigationScrollManager />

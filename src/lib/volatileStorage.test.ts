@@ -50,12 +50,14 @@ test('isPreservedUiSessionKey matches splash UI session flags only', () => {
   assert.equal(isPreservedUiSessionKey('linkos_active_user_v1'), false);
 });
 
-test('removeLegacyStorageKeys preserves Supabase Auth and splash UI flags while clearing legacy keys', () => {
+test('removeLegacyStorageKeys preserves Supabase Auth, splash UI flags, and General preferences while clearing legacy keys', () => {
   const store = createMemoryStorage({
     'sb-gbhtrermfcoeunjqykbg-auth-token': '{"access_token":"jwt"}',
     'sb-gbhtrermfcoeunjqykbg-auth-token-code-verifier': 'pkce',
     [SPLASH_SEEN_STORAGE_KEY]: '1',
     [SPLASH_SKIP_ONCE_STORAGE_KEY]: '1',
+    'linkos:app_theme_v2': 'system',
+    'linkos:app_prefs_v1': '{"timeFormat":"24h"}',
     linkos_active_user_v1: '{"id":"spoof"}',
     linkos_profiles_v1: '[]',
     old_cache_key: '123',
@@ -67,6 +69,8 @@ test('removeLegacyStorageKeys preserves Supabase Auth and splash UI flags while 
   assert.equal(store.getItem('sb-gbhtrermfcoeunjqykbg-auth-token-code-verifier'), 'pkce');
   assert.equal(store.getItem(SPLASH_SEEN_STORAGE_KEY), '1');
   assert.equal(store.getItem(SPLASH_SKIP_ONCE_STORAGE_KEY), '1');
+  assert.equal(store.getItem('linkos:app_theme_v2'), 'system');
+  assert.equal(store.getItem('linkos:app_prefs_v1'), '{"timeFormat":"24h"}');
   assert.equal(store.getItem('linkos_active_user_v1'), null);
   assert.equal(store.getItem('linkos_profiles_v1'), null);
   assert.equal(store.getItem('old_cache_key'), null);
