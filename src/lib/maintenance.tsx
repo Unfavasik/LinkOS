@@ -12,6 +12,7 @@ export interface MaintenanceSettings {
   maintenance_message: string;
   allow_new_signups: boolean;
   signups_closed_message: string;
+  alert_user_threshold: number;
   updated_at: string | null;
 }
 
@@ -24,6 +25,7 @@ const DEFAULT_SYSTEM_SETTINGS: MaintenanceSettings = {
   maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
   allow_new_signups: true,
   signups_closed_message: DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+  alert_user_threshold: 100,
   updated_at: null,
 };
 
@@ -52,6 +54,7 @@ export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   }
 
   const row = data as Record<string, unknown>;
+  const rawThreshold = Number(row.alert_user_threshold);
   const resolved: MaintenanceSettings = {
     id: String(row.id ?? 'global'),
     maintenance_mode: Boolean(row.maintenance_mode),
@@ -64,6 +67,8 @@ export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
       typeof row.signups_closed_message === 'string' && row.signups_closed_message.trim()
         ? row.signups_closed_message.trim()
         : DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+    alert_user_threshold:
+      Number.isFinite(rawThreshold) && rawThreshold >= 1 ? Math.round(rawThreshold) : 100,
     updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
   };
   lastKnownSettings = resolved;
@@ -165,6 +170,15 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
           >
             Try again
           </motion.button>
+
+          <div className="mt-4 text-center">
+            <a
+              href="/login?redirect=/admin"
+              className="text-[13px] font-medium text-[#1769D2] hover:underline"
+            >
+              Administrator? Sign in to restore
+            </a>
+          </div>
 
           <motion.button
             type="button"

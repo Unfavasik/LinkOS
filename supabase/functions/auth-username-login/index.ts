@@ -62,10 +62,37 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const { data: sysSettings } = await adminClient
+    .from('system_settings')
+    .select('maintenance_mode')
+    .eq('id', 'global')
+    .maybeSingle();
+  const isMaintenanceMode = Boolean(sysSettings?.maintenance_mode);
+
+  const isActiveAdminEmail = async (email: string): Promise<boolean> => {
+    const cleaned = email.trim().toLowerCase();
+    if (!cleaned) return false;
+    const { data: adminRow } = await adminClient
+      .from('admins')
+      .select('email')
+      .ilike('email', escapeIlike(cleaned))
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle();
+    return Boolean(adminRow?.email);
+  };
+
   if (payload.action === 'check_email') {
     const email = normalizeEmail(payload.email);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return jsonResponse({ exists: false });
+    }
+    if (isMaintenanceMode) {
+      const isAdmin = await isActiveAdminEmail(email);
+      if (!isAdmin) {
+        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503);
+      }
+      return jsonResponse({ exists: true });
     }
     const { data: profileRow } = await adminClient
       .from('user_profiles')
@@ -86,10 +113,18 @@ Deno.serve(async (req: Request) => {
     }
     const { data: profileRow } = await adminClient
       .from('user_profiles')
-      .select('user_id')
+      .select('user_id, email')
       .ilike('username', escapeIlike(username))
       .limit(1)
       .maybeSingle();
+    if (isMaintenanceMode) {
+      const email = typeof profileRow?.email === 'string' ? profileRow.email : '';
+      const isAdmin = email ? await isActiveAdminEmail(email) : false;
+      if (!isAdmin) {
+        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503);
+      }
+      return jsonResponse({ exists: true });
+    }
     return jsonResponse({ exists: Boolean(profileRow?.user_id) });
   }
 
@@ -114,6 +149,15 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ status: 'error', message: 'Could not look up account' }, 500);
   }
   if (!profileRow) {
+    if (isMaintenanceMode) {
+      return jsonResponse(
+        {
+          status: 'maintenance_mode',
+          message: 'Server is temporarily down for maintenance. Only administrators can sign in right now.',
+        },
+        503,
+      );
+    }
     return jsonResponse({ status: 'not_found' });
   }
 
@@ -125,6 +169,19 @@ Deno.serve(async (req: Request) => {
 
   if (!loginEmail) {
     return jsonResponse({ status: 'not_found' });
+  }
+
+  if (isMaintenanceMode) {
+    const isAdmin = await isActiveAdminEmail(loginEmail);
+    if (!isAdmin) {
+      return jsonResponse(
+        {
+          status: 'maintenance_mode',
+          message: 'Server is temporarily down for maintenance. Only administrators can sign in right now.',
+        },
+        503,
+      );
+    }
   }
 
   const anonClient = createClient(supabaseUrl, anonKey, {

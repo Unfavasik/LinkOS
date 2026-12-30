@@ -1,25 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeServerLoad } from './liveTraffic';
+import { evaluateTrafficAlert } from './liveTraffic';
 
-test('computeServerLoad returns healthy (green) under normal low traffic and fast latency', () => {
-  const res = computeServerLoad(5, 80, 0);
+test('evaluateTrafficAlert returns healthy (green) below 70% of threshold', () => {
+  const res = evaluateTrafficAlert(20, 100, 80, 0);
   assert.equal(res.status, 'healthy');
-  assert.ok(res.loadPercent < 50);
+  assert.equal(res.percentOfThreshold, 20);
 });
 
-test('computeServerLoad returns elevated (amber) under moderate load', () => {
-  const res = computeServerLoad(650, 650, 0);
-  assert.equal(res.status, 'elevated');
-  assert.ok(res.loadPercent >= 50 && res.loadPercent < 75);
+test('evaluateTrafficAlert returns elevated (amber) at 70-99% of threshold or high latency', () => {
+  const near = evaluateTrafficAlert(75, 100, 90, 0);
+  assert.equal(near.status, 'elevated');
+  assert.equal(near.percentOfThreshold, 75);
+
+  const slow = evaluateTrafficAlert(5, 100, 650, 0);
+  assert.equal(slow.status, 'elevated');
 });
 
-test('computeServerLoad returns critical (red) under 5k concurrent users or high error rate', () => {
-  const spike = computeServerLoad(5000, 1460, 0);
-  assert.equal(spike.status, 'critical');
-  assert.ok(spike.loadPercent >= 75);
+test('evaluateTrafficAlert returns critical (red) when active sessions reach configurable threshold or on errors', () => {
+  const customThreshold = evaluateTrafficAlert(10, 10, 50, 0);
+  assert.equal(customThreshold.status, 'critical');
+  assert.equal(customThreshold.percentOfThreshold, 100);
 
-  const errors = computeServerLoad(10, 100, 0.5);
-  assert.equal(errors.status, 'critical');
-  assert.ok(errors.loadPercent >= 75);
+  const probeErr = evaluateTrafficAlert(2, 5000, 100, 0.5);
+  assert.equal(probeErr.status, 'critical');
+  assert.equal(probeErr.percentOfThreshold, 100);
 });

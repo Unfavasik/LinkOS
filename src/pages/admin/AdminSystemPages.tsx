@@ -276,10 +276,9 @@ export const AdminSettingsPage: React.FC = () => {
     setMaintenanceBusy(true);
     const nextMode = !maintenance.maintenance_mode;
     try {
-      const { error: updateError } = await supabase
-        .from('system_settings')
-        .update({ maintenance_mode: nextMode, updated_at: new Date().toISOString() })
-        .eq('id', 'global');
+      const { error: updateError } = await supabase.rpc('set_maintenance_mode', {
+        p_enabled: nextMode,
+      });
       if (updateError) throw updateError;
       await refreshMaintenance();
       if (nextMode) {

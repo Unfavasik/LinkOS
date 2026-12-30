@@ -408,6 +408,10 @@ export const AuthPage: React.FC = () => {
         } = await supabase.rpc('check_auth_identifier_exists', {
           p_identifier: parsed.value,
         });
+        if (rpcStatus === 503) {
+          setError('Server is temporarily down for maintenance. Only administrators can sign in right now.');
+          return;
+        }
         if (
           rpcStatus === 429 ||
           (rpcErr &&
@@ -544,6 +548,10 @@ export const AuthPage: React.FC = () => {
         }
         if (status === 'rate_limited') {
           setError('Too many attempts. Please wait a minute and try again.');
+          return;
+        }
+        if (status === 'maintenance_mode') {
+          setError('Server is temporarily down for maintenance. Only administrators can sign in right now.');
           return;
         }
         if (

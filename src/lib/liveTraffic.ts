@@ -8,12 +8,24 @@ export interface LiveTrafficSnapshot {
   connected: boolean;
 }
 
-export interface ServerLoadProbeResult {
+export interface ServerTrafficStats {
+  requestsLast60s: number;
+  requestsLast10m: number;
+  activeBlockedClients: number;
+  checkedAt: string | null;
+}
+
+export interface ServerHealthProbeResult {
   latencyMs: number;
   errorRate: number;
-  loadPercent: number;
-  status: 'healthy' | 'elevated' | 'critical';
   checkedAt: number;
+  stats: ServerTrafficStats | null;
+}
+
+export interface TrafficAlertEvaluation {
+  percentOfThreshold: number;
+  status: 'healthy' | 'elevated' | 'critical';
+  reason: string;
 }
 
 const CHANNEL_NAME = 'linkos:live-traffic';
@@ -34,54 +46,57 @@ function getTabPresenceKey(): string {
   }
 }
 
-export function computeServerLoad(
-  activeUsers: number,
-  latencyMs: number,
+export function evaluateTrafficAlert(
+  activeSessions: number,
+  alertThreshold: number,
+  probeLatencyMs: number,
   errorRate: number,
-): { loadPercent: number; status: 'healthy' | 'elevated' | 'critical' } {
-  const userScore =
-    activeUsers <= 10
-      ? activeUsers * 0.8
-      : activeUsers <= 100
-        ? 8 + ((activeUsers - 10) / 90) * 17
-        : activeUsers <= 1000
-          ? 25 + ((activeUsers - 100) / 900) * 30
-          : 55 + Math.min(45, ((activeUsers - 1000) / 4000) * 45);
+): TrafficAlertEvaluation {
+  const safeThreshold = Math.max(1, Math.round(alertThreshold || 100));
+  const rawPct = Math.round((Math.max(0, activeSessions) / safeThreshold) * 100);
+  const percentOfThreshold = Math.min(100, Math.max(0, rawPct));
 
-  const latencyScore =
-    latencyMs <= 120
-      ? (latencyMs / 120) * 5
-      : latencyMs <= 400
-        ? 5 + ((latencyMs - 120) / 280) * 20
-        : latencyMs <= 1200
-          ? 25 + ((latencyMs - 400) / 800) * 35
-          : 60 + Math.min(35, ((latencyMs - 1200) / 1500) * 35);
-
-  const errorPenalty = errorRate > 0 ? Math.min(80, Math.round(errorRate * 100) + 25) : 0;
-
-  const raw = Math.round(
-    Math.min(
-      100,
-      Math.max(2, Math.max(userScore, latencyScore * 0.85) + userScore * 0.25 + errorPenalty),
-    ),
-  );
-  const status: 'healthy' | 'elevated' | 'critical' =
-    raw >= 75 || errorRate >= 0.2 ? 'critical' : raw >= 50 ? 'elevated' : 'healthy';
-
-  return { loadPercent: raw, status };
+  if (errorRate >= 0.2) {
+    return {
+      percentOfThreshold: Math.max(percentOfThreshold, 100),
+      status: 'critical',
+      reason: 'API health probe reported errors',
+    };
+  }
+  if (activeSessions >= safeThreshold) {
+    return {
+      percentOfThreshold: 100,
+      status: 'critical',
+      reason: `Active sessions (${activeSessions}) reached alert threshold (${safeThreshold})`,
+    };
+  }
+  if (percentOfThreshold >= 70 || probeLatencyMs >= 500) {
+    return {
+      percentOfThreshold,
+      status: 'elevated',
+      reason:
+        probeLatencyMs >= 500
+          ? `Elevated API latency (${probeLatencyMs} ms)`
+          : `Approaching threshold (${activeSessions} / ${safeThreshold})`,
+    };
+  }
+  return {
+    percentOfThreshold,
+    status: 'healthy',
+    reason: 'Within configured threshold',
+  };
 }
 
-export async function measureServerLoadProbe(
-  activeUsers: number,
-): Promise<ServerLoadProbeResult> {
+export async function measureServerHealthAndTraffic(): Promise<ServerHealthProbeResult> {
   const t0 = performance.now();
   let failures = 0;
   const totalProbes = 2;
+  let stats: ServerTrafficStats | null = null;
 
   if (isSupabaseConfigured && supabase) {
-    const [settingsRes, sessionRes] = await Promise.allSettled([
-      supabase.from('system_settings').select('maintenance_mode').limit(1),
-      supabase.auth.getSession(),
+    const [settingsRes, statsRes] = await Promise.allSettled([
+      supabase.from('system_settings').select('maintenance_mode').eq('id', 'global').limit(1),
+      supabase.rpc('get_server_traffic_stats'),
     ]);
 
     if (
@@ -91,23 +106,29 @@ export async function measureServerLoadProbe(
       failures += 1;
     }
     if (
-      sessionRes.status === 'rejected' ||
-      (sessionRes.status === 'fulfilled' && sessionRes.value.error)
+      statsRes.status === 'rejected' ||
+      (statsRes.status === 'fulfilled' && statsRes.value.error)
     ) {
       failures += 1;
+    } else if (statsRes.status === 'fulfilled' && statsRes.value.data) {
+      const d = statsRes.value.data as Record<string, unknown>;
+      stats = {
+        requestsLast60s: Number(d.requests_last_60s ?? 0),
+        requestsLast10m: Number(d.requests_last_10m ?? 0),
+        activeBlockedClients: Number(d.active_blocked_clients ?? 0),
+        checkedAt: typeof d.checked_at === 'string' ? d.checked_at : null,
+      };
     }
   }
 
   const latencyMs = Math.max(1, Math.round(performance.now() - t0));
   const errorRate = failures / totalProbes;
-  const { loadPercent, status } = computeServerLoad(activeUsers, latencyMs, errorRate);
 
   return {
     latencyMs,
     errorRate,
-    loadPercent,
-    status,
     checkedAt: Date.now(),
+    stats,
   };
 }
 
