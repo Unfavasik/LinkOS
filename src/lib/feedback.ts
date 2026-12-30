@@ -42,6 +42,15 @@ export interface FeedbackTrackingItem {
   updated_at: string;
 }
 
+export interface FeedbackReply {
+  id: string;
+  feedback_id: string;
+  user_id: string | null;
+  sender_role: 'user' | 'admin';
+  message: string;
+  created_at: string;
+}
+
 interface FeedbackRow {
   id: string;
   user_id: string | null;
@@ -348,6 +357,20 @@ export async function replyToFeedback(id: string, response: string): Promise<voi
         .eq('id', id);
       if (error) throw error;
 
+      if (response.trim()) {
+        try {
+          const { data: adminAuth } = await supabase.auth.getUser();
+          await supabase.from('feedback_replies').insert({
+            feedback_id: id,
+            user_id: adminAuth?.user?.id ?? null,
+            sender_role: 'admin',
+            message: response.trim().slice(0, 2000),
+          });
+        } catch {
+          // Keep admin_response saved even if thread insert fails.
+        }
+      }
+
       if (previous?.user_id && previous.admin_response !== response) {
         try {
           await sendNotification({
@@ -506,3 +529,101 @@ export async function toggleFeedbackVote(
 
   throw new Error('AUTH_REQUIRED');
 }
+
+const LS_REPLIES_KEY = 'linkos_feedback_replies_v1';
+
+function readLocalReplies(): FeedbackReply[] {
+  try {
+    const raw = volatileStorage.getItem(LS_REPLIES_KEY);
+    return raw ? (JSON.parse(raw) as FeedbackReply[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalReplies(items: FeedbackReply[]): void {
+  try {
+    volatileStorage.setItem(LS_REPLIES_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function fetchFeedbackReplies(
+  feedbackIds: string[],
+): Promise<Record<string, FeedbackReply[]>> {
+  const validIds = feedbackIds.filter((id) => UUID_RE.test(id));
+  const grouped: Record<string, FeedbackReply[]> = {};
+  if (validIds.length === 0) return grouped;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('feedback_replies')
+        .select('id, feedback_id, user_id, sender_role, message, created_at')
+        .in('feedback_id', validIds)
+        .order('created_at', { ascending: true });
+      if (error || !data) return grouped;
+      for (const row of data as FeedbackReply[]) {
+        if (!grouped[row.feedback_id]) grouped[row.feedback_id] = [];
+        grouped[row.feedback_id].push(row);
+      }
+      return grouped;
+    } catch {
+      return grouped;
+    }
+  }
+
+  for (const r of readLocalReplies()) {
+    if (validIds.includes(r.feedback_id)) {
+      if (!grouped[r.feedback_id]) grouped[r.feedback_id] = [];
+      grouped[r.feedback_id].push(r);
+    }
+  }
+  return grouped;
+}
+
+export async function addUserFeedbackReply(
+  feedbackId: string,
+  message: string,
+): Promise<FeedbackReply> {
+  const clean = message.trim().slice(0, 2000);
+  if (!clean) {
+    throw new Error('Please write a reply before sending.');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      throw new Error('AUTH_REQUIRED');
+    }
+
+    const { data, error } = await supabase
+      .from('feedback_replies')
+      .insert({
+        feedback_id: feedbackId,
+        user_id: authData.user.id,
+        sender_role: 'user',
+        message: clean,
+      })
+      .select('id, feedback_id, user_id, sender_role, message, created_at')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'Could not send your reply.');
+    }
+    return data as FeedbackReply;
+  }
+
+  const reply: FeedbackReply = {
+    id: crypto.randomUUID(),
+    feedback_id: feedbackId,
+    user_id: null,
+    sender_role: 'user',
+    message: clean,
+    created_at: new Date().toISOString(),
+  };
+  writeLocalReplies([...readLocalReplies(), reply]);
+  return reply;
+}
+

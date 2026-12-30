@@ -25,7 +25,7 @@ import {
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { FeedbackSidebar } from '../components/feedback/FeedbackSidebar';
-import { FeedbackAuthPrompt } from '../components/feedback/FeedbackAuthPrompt';
+import { authDrawer } from '../lib/authDrawerStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { SeoHead } from '../components/common/SeoHead';
 import { SkeletonListRows } from '../components/common/Skeleton';
@@ -115,11 +115,6 @@ export const RecentFeedbackPage: React.FC = () => {
   const [votingIds, setVotingIds] = useState<Record<string, boolean>>({});
   const [highlightedId, setHighlightedId] = useState<string | null>(highlightParam || null);
   const [banner, setBanner] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
-  const [authPrompt, setAuthPrompt] = useState<{ open: boolean; itemId: string | null; itemTitle: string }>({
-    open: false,
-    itemId: null,
-    itemTitle: '',
-  });
 
   const handledPendingVoteRef = useRef<string | null>(null);
 
@@ -237,8 +232,9 @@ export const RecentFeedbackPage: React.FC = () => {
   const handleToggleVote = useCallback(
     async (item: PublicFeedbackItem, opts?: { autoFromLogin?: boolean }) => {
       if (!viewer) {
-        const { title } = extractFeedbackTitleAndBody(item.message);
-        setAuthPrompt({ open: true, itemId: item.id, itemTitle: title });
+        authDrawer.open({
+          redirectTo: `/help/feedback/recent?vote=${encodeURIComponent(item.id)}`,
+        });
         return;
       }
 
@@ -282,8 +278,9 @@ export const RecentFeedbackPage: React.FC = () => {
         void mutate(previous, { revalidate: false });
         const msg = err instanceof Error ? err.message : '';
         if (msg === 'AUTH_REQUIRED') {
-          const { title } = extractFeedbackTitleAndBody(item.message);
-          setAuthPrompt({ open: true, itemId: item.id, itemTitle: title });
+          authDrawer.open({
+            redirectTo: `/help/feedback/recent?vote=${encodeURIComponent(item.id)}`,
+          });
         } else {
           setBanner({
             tone: 'error',
@@ -315,8 +312,9 @@ export const RecentFeedbackPage: React.FC = () => {
     if (!viewer) {
       // Guest opened a ?vote=<id> link directly — prompt them to sign in cleanly
       handledPendingVoteRef.current = `guest:${pendingVoteParam}`;
-      const { title } = extractFeedbackTitleAndBody(target.message);
-      setAuthPrompt({ open: true, itemId: target.id, itemTitle: title });
+      authDrawer.open({
+        redirectTo: `/help/feedback/recent?vote=${encodeURIComponent(target.id)}`,
+      });
       return;
     }
 
@@ -861,14 +859,6 @@ export const RecentFeedbackPage: React.FC = () => {
       </div>
 
       <MobileTabBar />
-
-      <FeedbackAuthPrompt
-        open={authPrompt.open}
-        itemId={authPrompt.itemId}
-        itemTitle={authPrompt.itemTitle}
-        returnPath="/help/feedback/recent"
-        onClose={() => setAuthPrompt((prev) => ({ ...prev, open: false }))}
-      />
     </div>
   );
 };

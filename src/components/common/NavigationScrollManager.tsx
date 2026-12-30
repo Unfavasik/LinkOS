@@ -288,13 +288,6 @@ export const NavigationScrollManager: React.FC = () => {
     timeoutId = window.setTimeout(finish, RESTORE_WINDOW_MS + 50);
 
     return () => {
-      // Persist latest scroll if we navigated away after restoration completed
-      if (!isRestoringRef.current) {
-        globalScrollStore.save(location.key, nextRouteKey, window.scrollY, {
-          x: window.scrollX,
-          containers: readScrollableContainers(),
-        });
-      }
       finish();
     };
   }, [location.key, location.pathname, location.search, location.hash, navigationType]);
