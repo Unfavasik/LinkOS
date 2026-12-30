@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { AnimatePresence, motion } from 'motion/react';
-import { authDrawer } from '../../lib/authDrawerStore';
 import {
   X,
   Home,
@@ -27,10 +26,8 @@ import {
   LayoutDashboard,
   Info,
   HelpCircle,
-  LogIn,
   ShieldCheck,
   Crown,
-  ArrowRight,
   Headset,
   MessageSquareHeart,
   LifeBuoy,
@@ -654,49 +651,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             </div>
 
             <div className="flex flex-col px-4 pt-4 pb-[max(2.25rem,env(safe-area-inset-bottom))] space-y-4">
-              {/* Guest: Primary Auth Card */}
-              {role === 'guest' && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, ease: SMOOTH_EASE }}
-                  className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-4 space-y-3"
-                >
-                  <div>
-                    <p className="text-[16px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white leading-tight">
-                      Welcome to Linkos
-                    </p>
-                    <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] mt-1 leading-snug">
-                      Build your business page, showcase products, and accept orders in minutes.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <Link
-                      to="/signup"
-                      onClick={() => {
-                        triggerHaptic('medium');
-                        onClose();
-                      }}
-                      className="flex items-center justify-center gap-2 w-full h-11 rounded-[13px] bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.985] text-white text-[14.5px] font-semibold transition-[background-color,transform]"
-                    >
-                      Create Your Free Page
-                      <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('selection');
-                        onClose();
-                        authDrawer.open();
-                      }}
-                      className="flex items-center justify-center gap-2 w-full h-10 rounded-[13px] bg-[#f7f8fa] dark:bg-white/[0.06] hover:bg-[#ebedf2] dark:hover:bg-white/[0.1] active:scale-[0.985] text-[#17181c] dark:text-[#f4f4f5] text-[14px] font-semibold transition-[background-color,transform] cursor-pointer"
-                    >
-                      <LogIn className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF]" aria-hidden="true" />
-                      Log In
-                    </button>
-                  </div>
-                </motion.div>
-              )}
 
               {/* Signed-In: Account Card + Quick Actions + Segmented Switch */}
               {role !== 'guest' && (

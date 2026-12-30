@@ -153,7 +153,7 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
       <button
         type="button"
         onClick={() => authDrawer.open()}
-        className="ios-glass-pill inline-flex !h-9 sm:!h-10 items-center !rounded-xl px-3 sm:px-4 text-[13px] sm:text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+        className="ios-glass-pill hidden md:inline-flex !h-9 sm:!h-10 items-center !rounded-xl px-3 sm:px-4 text-[13px] sm:text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         Log In
       </button>

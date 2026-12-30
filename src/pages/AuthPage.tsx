@@ -21,12 +21,10 @@ import {
   LayoutTemplate,
   Loader2,
   MailCheck,
-  Moon,
   MoreHorizontal,
   Rocket,
   ShoppingBag,
   Sparkles,
-  Sun,
   User,
   Users,
 } from 'lucide-react';
@@ -151,7 +149,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const navigate = useNavigate();
   const goBack = useSmartBack('/');
   const [searchParams] = useSearchParams();
-  const { isDark, toggleTheme } = useAppTheme();
+  const { isDark } = useAppTheme();
 
   const initialQueryUsername = sanitizeAccountUsernameInput(searchParams.get('username') || '');
 
@@ -905,20 +903,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
           >
             <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => toggleTheme(e)}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            data-testid="theme-toggle-btn"
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
-          >
-            {isDark ? (
-              <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
-            ) : (
-              <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
-            )}
           </button>
         </div>
       ) : (
