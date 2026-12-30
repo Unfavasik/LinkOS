@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 export type LinkOsLogoSize = 'inline' | 'sm' | 'md' | 'lg' | 'xl';
 export type LinkOsLogoTone = 'dark' | 'light' | 'current';
@@ -7,44 +7,18 @@ interface LinkOsLogoProps {
   className?: string;
   size?: LinkOsLogoSize;
   showTagline?: boolean;
-  /** Show the geometric Linkos symbol beside the wordmark (defaults to true for non-inline sizes). */
-  showSymbol?: boolean;
   /** 'dark' renders #050505 lettering; 'light' renders #FFFFFF lettering; 'current' inherits surrounding text color. */
   tone?: LinkOsLogoTone;
   /** Override the signature blue dot color (e.g. '#FFFFFF' on solid blue buttons for crisp contrast). */
   dotColor?: string;
 }
 
-export interface LinkosSymbolProps {
-  className?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  tone?: LinkOsLogoTone;
-  dotColor?: string;
-  /** 'bare' renders the vector mark directly; 'tile' wraps it in an Apple/SaaS squircle badge. */
-  variant?: 'bare' | 'tile';
-}
-
-const SYMBOL_SIZES: Record<NonNullable<LinkosSymbolProps['size']>, string> = {
-  xs: 'h-4 w-4',
-  sm: 'h-[20px] w-[20px]',
-  md: 'h-[26px] w-[26px] sm:h-[28px] sm:w-[28px]',
-  lg: 'h-[36px] w-[36px]',
-  xl: 'h-[56px] w-[56px]',
-};
-
 const SVG_SIZES: Record<LinkOsLogoSize, string> = {
   inline: 'h-[0.98em] w-auto align-[-0.07em]',
-  sm: 'h-[19px] w-auto',
-  md: 'h-[25px] sm:h-[27px] w-auto',
-  lg: 'h-[35px] w-auto',
-  xl: 'h-[48px] w-auto',
-};
-
-const LOCKUP_GAPS: Record<Exclude<LinkOsLogoSize, 'inline'>, string> = {
-  sm: 'gap-1.5',
-  md: 'gap-2',
-  lg: 'gap-2.5',
-  xl: 'gap-3',
+  sm: 'h-[20px] w-auto',
+  md: 'h-[28px] sm:h-[30px] w-auto',
+  lg: 'h-[38px] w-auto',
+  xl: 'h-[52px] w-auto',
 };
 
 /** Exact single-source-of-truth vector geometry traced from the official Linkos brand mark (viewBox 0 0 1033 320). */
@@ -66,95 +40,16 @@ export const LINKOS_LETTER_PATHS = {
 
 const LINKOS_WORDMARK_PATH = `${LINKOS_LETTER_PATHS.l} ${LINKOS_LETTER_PATHS.i} ${LINKOS_LETTER_PATHS.n} ${LINKOS_LETTER_PATHS.k} ${LINKOS_LETTER_PATHS.o} ${LINKOS_LETTER_PATHS.s}`;
 
-/** Precision-filled geometric Linkos brand symbol: concentric interlocking link arms framing the Royal Blue core node. */
-export const LinkosSymbol: React.FC<LinkosSymbolProps> = ({
-  className = '',
-  size = 'md',
-  tone = 'dark',
-  dotColor,
-  variant = 'bare',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const coreGradId = `linkos-core-${uid}`;
-  const inkFill =
-    tone === 'current' ? 'currentColor' : tone === 'light' ? '#FFFFFF' : '#09090B';
-
-  const svg = (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 48 48"
-      fill="none"
-      role="img"
-      aria-label="Linkos Symbol"
-      className={`linkos-logo-svg block shrink-0 select-none ${
-        variant === 'tile' ? 'h-[64%] w-[64%]' : SYMBOL_SIZES[size]
-      } ${variant === 'bare' ? className : ''}`}
-    >
-      <defs>
-        <linearGradient id={coreGradId} x1="18" y1="18" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="55%" stopColor="#1044FC" />
-          <stop offset="100%" stopColor="#0A36D8" />
-        </linearGradient>
-      </defs>
-      {/* Bottom-left concentric link arm */}
-      <path
-        d="M9 13.5C9 11.567 10.567 10 12.5 10C14.433 10 16 11.567 16 13.5V27C16 29.7614 18.2386 32 21 32H29.5C31.433 32 33 33.567 33 35.5C33 37.433 31.433 39 29.5 39H21C14.3726 39 9 33.6274 9 27V13.5Z"
-        fill={inkFill}
-        className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
-      />
-      {/* Top-right concentric interlocking link arm */}
-      <path
-        d="M39 34.5C39 36.433 37.433 38 35.5 38C33.567 38 32 36.433 32 34.5V21C32 18.2386 29.7614 16 27 16H18.5C16.567 16 15 14.433 15 12.5C15 10.567 16.567 9 18.5 9H27C33.6274 9 39 14.3726 39 21V34.5Z"
-        fill={inkFill}
-        className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
-      />
-      {/* Signature Royal Blue core node */}
-      <circle
-        cx="24"
-        cy="24"
-        r="4.7"
-        fill={dotColor ?? `url(#${coreGradId})`}
-      />
-    </svg>
-  );
-
-  if (variant === 'tile') {
-    const tileTone =
-      tone === 'light'
-        ? 'bg-[#151518] border-white/[0.14] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.04)_inset]'
-        : 'bg-white border-black/[0.08] shadow-[0_14px_34px_-10px_rgba(16,68,252,0.20),0_2px_8px_rgba(0,0,0,0.05)]';
-
-    return (
-      <span
-        className={`relative inline-flex items-center justify-center overflow-hidden rounded-[16px] border select-none shrink-0 ${SYMBOL_SIZES[size]} ${tileTone} ${className}`}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(16,68,252,0.14),transparent_72%)]"
-        />
-        <span className="relative flex h-full w-full items-center justify-center">
-          {svg}
-        </span>
-      </span>
-    );
-  }
-
-  return svg;
-};
-
 export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
   className = '',
   size = 'md',
   showTagline = false,
-  showSymbol,
   tone = 'dark',
   dotColor,
 }) => {
   const wordmarkFill =
     tone === 'current' ? 'currentColor' : tone === 'light' ? '#FFFFFF' : '#050505';
   const resolvedDotFill = dotColor ?? LINKOS_LOGO_DOT.fill;
-  const shouldShowSymbol = showSymbol ?? size !== 'inline';
 
   if (size === 'inline') {
     return (
@@ -183,12 +78,7 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
   }
 
   return (
-    <span
-      className={`inline-flex items-center select-none shrink-0 ${LOCKUP_GAPS[size]} ${className}`}
-    >
-      {shouldShowSymbol && (
-        <LinkosSymbol size={size} tone={tone} dotColor={dotColor} />
-      )}
+    <span className={`inline-flex items-center select-none shrink-0 ${className}`}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 1033 320"
@@ -215,7 +105,7 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
       </svg>
       {showTagline && (
         <span
-          className={`text-[11px] tracking-[0.04em] uppercase font-medium ml-1 whitespace-nowrap ${
+          className={`text-[11px] tracking-[0.04em] uppercase font-medium ml-2 whitespace-nowrap ${
             tone === 'light' ? 'text-white/65' : 'text-[#6B7280]'
           }`}
         >

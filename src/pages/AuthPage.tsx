@@ -30,7 +30,6 @@ import {
 } from 'lucide-react';
 import { StorageService } from '../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../lib/supabase';
-import { LinkosSymbol } from '../components/common/LinkOsLogo';
 import {
   sanitizeAccountUsernameInput,
   validateAccountUsername,
@@ -1200,10 +1199,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           >
             {/* Brand Mark */}
             <Link to="/" aria-label="Linkos home" className="mb-5 block">
-              <LinkosSymbol
-                size="xl"
-                variant="tile"
-                tone={isDark ? 'light' : 'dark'}
+              <img
+                src="/favicon-192.png"
+                alt="Linkos"
+                className="h-12 w-12 object-contain select-none"
               />
             </Link>
 
