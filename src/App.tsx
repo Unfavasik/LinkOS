@@ -94,6 +94,7 @@ import { getCachedAdmin, verifyAdmin } from './lib/adminAuth';
 import { RESOURCE_ARTICLES } from './data/resources';
 import useSWR from 'swr';
 import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
+import { updateLiveTrafficPresence } from './lib/liveTraffic';
 import { dispatchPullToRefresh } from './lib/pullToRefresh';
 import { PullToRefresh } from './components/PullToRefresh';
 import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosGlassBackdrop';
@@ -312,6 +313,10 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     Boolean(activeUser) &&
     ((adminState.userKey === activeUserKey && adminState.isAdmin) ||
       ((adminState.userKey !== activeUserKey || adminState.checking) && cachedMatchesUser));
+
+  React.useEffect(() => {
+    updateLiveTrafficPresence({ path: pathname, isAdmin });
+  }, [pathname, isAdmin]);
 
   if (!settings?.maintenance_mode || isExempt || isAdmin) return <>{children}</>;
   return <MaintenancePage message={settings?.maintenance_message} />;

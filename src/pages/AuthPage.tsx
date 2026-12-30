@@ -357,6 +357,14 @@ export const AuthPage: React.FC = () => {
 
     setStage('verifying');
     const admin = await verifyAdmin(resolvedEmail, user.id);
+    if (systemSettings?.maintenance_mode && !admin) {
+      await supabase?.auth.signOut();
+      StorageService.setActiveUser(null);
+      setStep('identifier');
+      setPassword('');
+      setError('Server is temporarily down for maintenance. Only administrators can sign in right now.');
+      return;
+    }
     navigate(resolveAuthRedirect(redirectParam, Boolean(admin)));
   };
 
@@ -475,6 +483,10 @@ export const AuthPage: React.FC = () => {
       if (exists) {
         setStep('password');
       } else {
+        if (systemSettings?.maintenance_mode) {
+          setError('Server is temporarily down for maintenance. Only administrators can sign in right now.');
+          return;
+        }
         if (!signupsAllowed) {
           setError(signupsClosedMessage);
           return;
