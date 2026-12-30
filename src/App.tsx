@@ -1,11 +1,12 @@
 import React from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { mutate as mutateSWR } from 'swr';
+import { mutate as mutateSWR, SWRConfig } from 'swr';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { withChunkReload } from './lib/chunkReload';
 import { LandingPage } from './pages/LandingPage';
+import { GLOBAL_SWR_CONFIG, swrOptionsFor } from './lib/cacheConfig';
 
 const lazyNamed = <P extends object = Record<string, any>>(
   loader: () => Promise<Record<string, unknown>>,
@@ -255,10 +256,11 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { pathname } = useLocation();
   const activeUser = useActiveUser();
   const activeUserKey = activeUser ? `${activeUser.id}:${activeUser.email}` : '';
-  const { data: settings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
-    revalidateOnFocus: true,
-    refreshInterval: 60_000,
-  });
+  const { data: settings } = useSWR(
+    'system-maintenance',
+    fetchMaintenanceSettings,
+    swrOptionsFor('settings'),
+  );
   const [adminState, setAdminState] = React.useState<{
     userKey: string;
     isAdmin: boolean;
@@ -344,24 +346,27 @@ export default function App() {
   if (customDomainHost) {
     return (
       <MotionConfig reducedMotion={motionMode}>
-        <BrowserRouter>
-          <NavigationScrollManager />
-          <NetworkStatusMonitor />
-          <IosToastViewport />
-          <ErrorBoundary context="CustomDomainWebsite">
-            <React.Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
-              </Routes>
-            </React.Suspense>
-          </ErrorBoundary>
-        </BrowserRouter>
+        <SWRConfig value={GLOBAL_SWR_CONFIG}>
+          <BrowserRouter>
+            <NavigationScrollManager />
+            <NetworkStatusMonitor />
+            <IosToastViewport />
+            <ErrorBoundary context="CustomDomainWebsite">
+              <React.Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="*" element={<PublicWebsitePage customDomain={customDomainHost} />} />
+                </Routes>
+              </React.Suspense>
+            </ErrorBoundary>
+          </BrowserRouter>
+        </SWRConfig>
       </MotionConfig>
     );
   }
 
   return (
     <MotionConfig reducedMotion={motionMode}>
+      <SWRConfig value={GLOBAL_SWR_CONFIG}>
       <BrowserRouter>
         <AppShell>
           <NavigationScrollManager />
@@ -462,6 +467,7 @@ export default function App() {
           </MaintenanceGate>
         </AppShell>
       </BrowserRouter>
+      </SWRConfig>
     </MotionConfig>
   );
 }

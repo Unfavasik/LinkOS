@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 import { getTemplateById, type PageTemplate } from '../data/templates';
 import { StorageService } from './storage';
 import { fetchTemplateOverrides, isProTemplate, mergeTemplate } from './templateService';
@@ -350,6 +351,11 @@ export async function resolvePublicSlug(rawSlug: string): Promise<ResolvedPublic
   if (!isValidPublicSlug(clean)) return null;
 
   if (isSupabaseConfigured && supabase) {
+    const edgeData = await fetchFromPublicEdgeCache<unknown>('public-slug', { slug: clean });
+    if (edgeData !== null) {
+      const parsed = parseResolvedPublicSlugPayload(edgeData, clean);
+      if (parsed) return parsed;
+    }
     const { data, error } = await supabase.rpc('resolve_linkos_public_slug', {
       p_slug: clean,
     });
@@ -386,6 +392,11 @@ export async function resolvePublicCustomDomain(rawHost: string): Promise<Resolv
   if (!cleanHost || !isSupabaseConfigured || !supabase) return null;
 
   try {
+    const edgeData = await fetchFromPublicEdgeCache<unknown>('public-domain', { host: cleanHost });
+    if (edgeData !== null) {
+      const parsed = parseResolvedCustomDomainPayload(edgeData, cleanHost);
+      if (parsed) return parsed;
+    }
     const { data, error } = await supabase.rpc('resolve_linkos_custom_domain', {
       p_domain: cleanHost,
     });

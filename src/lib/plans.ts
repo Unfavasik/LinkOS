@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 
 export interface PlanCatalogEntry {
   id: 'free' | 'starter' | 'pro';
@@ -41,6 +42,23 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalogEntry[] = [
 ];
 
 export async function fetchPublicPlans(): Promise<PlanCatalogEntry[]> {
+  const edgeRows = await fetchFromPublicEdgeCache<Array<Record<string, unknown>>>('plans');
+  if (Array.isArray(edgeRows) && edgeRows.length > 0) {
+    return edgeRows.map((row) => ({
+      id: String(row.slug ?? row.id ?? 'free') as PlanCatalogEntry['id'],
+      name: String(row.name ?? 'Free'),
+      tagline: String(row.description ?? row.tagline ?? ''),
+      monthly_price: Number(row.monthly_price ?? 0),
+      monthly_discount_percent: Number(row.monthly_discount_percent ?? 0),
+      yearly_price: Number(row.yearly_price ?? 0),
+      discount_percent: Number(row.discount_percent ?? 0),
+      website_limit: row.website_limit == null ? null : Number(row.website_limit),
+      product_limit: row.product_limit == null ? null : Number(row.product_limit),
+      features: Array.isArray(row.features) ? (row.features as string[]) : [],
+      is_active: row.is_active !== false,
+      sort_order: Number(row.sort_order ?? 0),
+    }));
+  }
   if (!supabase) return DEFAULT_PLAN_CATALOG.filter((plan) => plan.is_active);
   const { data, error } = await supabase
     .from('plan_catalog')

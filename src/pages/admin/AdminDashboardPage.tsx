@@ -82,34 +82,28 @@ const DEMO_STATS: AdminStats = {
 async function fetchStats(): Promise<AdminStats> {
   if (!isSupabaseConfigured || !supabase) return DEMO_STATS;
   try {
-    const [profilesRes, accountsRes, websitesRes, ordersRes] = await Promise.all([
-      supabase.from('profiles').select('plan', { count: 'exact' }).limit(5000),
-      supabase.from('user_profiles').select('user_id', { count: 'exact', head: true }),
-      supabase.from('websites').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('total_amount'),
-    ]);
-    const queryError = profilesRes.error || accountsRes.error || websitesRes.error || ordersRes.error;
-    if (queryError) {
-      throw queryError;
+    const { data, error } = await supabase.rpc('get_admin_dashboard_summary');
+    if (error) {
+      throw error;
     }
-    const totalBusinesses = profilesRes.count ?? 0;
-    const totalUsers = accountsRes.count ?? 0;
-    const totalPages = websitesRes.count ?? 0;
-    const totalRevenue = (ordersRes.data ?? []).reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
-    const planCounts = { free: 0, pro: 0, starter: 0, other: 0 };
-    for (const p of profilesRes.data ?? []) {
-      const plan = String(p.plan || 'free').toLowerCase();
-      if (plan === 'pro') planCounts.pro += 1;
-      else if (plan === 'starter') planCounts.starter += 1;
-      else if (plan === 'free') planCounts.free += 1;
-      else planCounts.other += 1;
-    }
+    const payload = (data ?? {}) as {
+      total_users?: number;
+      total_businesses?: number;
+      total_pages?: number;
+      total_revenue?: number;
+      plan_counts?: { free?: number; pro?: number; starter?: number; other?: number };
+    };
     return {
-      totalUsers,
-      totalBusinesses,
-      totalPages,
-      totalRevenue,
-      planCounts,
+      totalUsers: Number(payload.total_users ?? 0),
+      totalBusinesses: Number(payload.total_businesses ?? 0),
+      totalPages: Number(payload.total_pages ?? 0),
+      totalRevenue: Number(payload.total_revenue ?? 0),
+      planCounts: {
+        free: Number(payload.plan_counts?.free ?? 0),
+        pro: Number(payload.plan_counts?.pro ?? 0),
+        starter: Number(payload.plan_counts?.starter ?? 0),
+        other: Number(payload.plan_counts?.other ?? 0),
+      },
       live: true,
     };
   } catch (err) {

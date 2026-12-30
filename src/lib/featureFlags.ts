@@ -1,5 +1,7 @@
-import useSWR from 'swr';
+import useSWR, { mutate as globalMutate } from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { swrOptionsFor } from './cacheConfig';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 
 export type FeatureFlagKey =
   | 'booking_queue'
@@ -44,6 +46,13 @@ export const FEATURE_FLAG_LABELS: Record<FeatureFlagKey, { title: string; descri
 export async function fetchFeatureFlags(): Promise<FeatureFlagsMap> {
   if (!isSupabaseConfigured || !supabase) return DEFAULT_FEATURE_FLAGS;
   try {
+    const edgeRows = await fetchFromPublicEdgeCache<{ feature_flags?: unknown }[]>('settings');
+    if (Array.isArray(edgeRows) && edgeRows.length > 0 && edgeRows[0]?.feature_flags && typeof edgeRows[0].feature_flags === 'object') {
+      return {
+        ...DEFAULT_FEATURE_FLAGS,
+        ...(edgeRows[0].feature_flags as Partial<FeatureFlagsMap>),
+      };
+    }
     const { data, error } = await supabase
       .from('system_settings')
       .select('feature_flags')
@@ -71,6 +80,7 @@ export async function saveFeatureFlags(flags: FeatureFlagsMap): Promise<FeatureF
     })
     .eq('id', 'global');
   if (error) throw error;
+  await globalMutate('system-feature-flags', flags, { revalidate: false });
   return flags;
 }
 
@@ -80,7 +90,7 @@ export function useFeatureFlags(): {
   mutate: () => Promise<FeatureFlagsMap | undefined>;
 } {
   const { data, isLoading, mutate } = useSWR('system-feature-flags', fetchFeatureFlags, {
-    revalidateOnFocus: true,
+    ...swrOptionsFor('settings'),
     fallbackData: DEFAULT_FEATURE_FLAGS,
   });
   return {

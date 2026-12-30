@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { LinkOsLogo } from '../components/common/LinkOsLogo';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 
 import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from './aboutTeam';
 
@@ -35,16 +36,29 @@ const SAFE_ERROR_FALLBACK_SETTINGS: MaintenanceSettings = {
   allow_new_signups: false,
 };
 
+const SYSTEM_SETTINGS_COLS =
+  'id, maintenance_mode, maintenance_message, allow_new_signups, signups_closed_message, alert_user_threshold, updated_at';
+
 export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   if (!isSupabaseConfigured || !supabase) {
     return { ...DEFAULT_SYSTEM_SETTINGS };
   }
 
-  const { data, error } = await supabase
-    .from('system_settings')
-    .select('*')
-    .eq('id', 'global')
-    .maybeSingle();
+  let data: Record<string, unknown> | null = null;
+  let error: unknown = null;
+
+  const edgeRows = await fetchFromPublicEdgeCache<Record<string, unknown>[]>('settings');
+  if (Array.isArray(edgeRows) && edgeRows.length > 0) {
+    data = edgeRows[0];
+  } else {
+    const res = await supabase
+      .from('system_settings')
+      .select(SYSTEM_SETTINGS_COLS)
+      .eq('id', 'global')
+      .maybeSingle();
+    data = (res.data as Record<string, unknown> | null) ?? null;
+    error = res.error;
+  }
 
   if (error) {
     return lastKnownSettings ? { ...lastKnownSettings } : { ...SAFE_ERROR_FALLBACK_SETTINGS };

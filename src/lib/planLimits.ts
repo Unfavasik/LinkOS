@@ -1,5 +1,6 @@
 import useSWR from 'swr';
 import { DEFAULT_PLAN_CATALOG, fetchPublicPlans, type PlanCatalogEntry } from './plans';
+import { swrOptionsFor } from './cacheConfig';
 import {
   evaluatePlanLifecycle,
   type PlanLifecycleProfileInput,
@@ -333,8 +334,7 @@ export async function getLivePlanEntitlements(
 export function usePlanCatalog() {
   return useSWR('public-plan-catalog', fetchPublicPlans, {
     fallbackData: DEFAULT_PLAN_CATALOG,
-    revalidateOnFocus: false,
-    dedupingInterval: 30_000,
+    ...swrOptionsFor('plans'),
   });
 }
 

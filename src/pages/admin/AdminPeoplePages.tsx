@@ -257,16 +257,19 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
   const analyticsIds = Array.from(
     new Set([...websiteIds, ...(profile?.id ? [String(profile.id)] : [])]),
   );
-  const { data: events, error: eventsError } = analyticsIds.length
-    ? await supabase.from('analytics_events').select('profile_id, event_type, created_at').in('profile_id', analyticsIds).limit(10000)
-    : { data: [], error: null };
+  const { data: viewStatsData, error: eventsError } = analyticsIds.length
+    ? await supabase.rpc('get_website_view_counts', { p_profile_ids: analyticsIds })
+    : { data: { counts: {}, latest_event_at: null }, error: null };
   if (eventsError) throw eventsError;
-  const viewEvents = (events ?? []).filter((event) => event.event_type === 'page_view');
+  const viewCountsMap =
+    ((viewStatsData as { counts?: Record<string, number> } | null)?.counts ?? {});
   const detailWebsites = (websites ?? []).map((site) => ({
     ...site,
-    views: viewEvents.filter((event) => event.profile_id === site.id).length,
+    views: Number(viewCountsMap[String(site.id)] ?? 0),
   }));
-  const latestEvent = [...(events ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const latestEventAt =
+    (viewStatsData as { latest_event_at?: string | null } | null)?.latest_event_at ?? null;
+  const latestEvent = latestEventAt ? { created_at: latestEventAt } : undefined;
   const onboarding = extractSignupOnboardingFromRow(
     account as {
       signup_persona?: string | null;
@@ -291,7 +294,7 @@ async function fetchUserDetail(userId: string): Promise<UserDetailData> {
     websiteCount: detailWebsites.length,
     liveWebsiteCount: detailWebsites.filter((site) => site.status === 'live').length,
     draftWebsiteCount: detailWebsites.filter((site) => site.status === 'draft').length,
-    totalViews: viewEvents.length,
+    totalViews: Object.values(viewCountsMap).reduce((sum, n) => sum + Number(n || 0), 0),
     lastActivityAt: latestEvent?.created_at ?? null,
     onboarding,
   };

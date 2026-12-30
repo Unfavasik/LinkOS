@@ -1,5 +1,7 @@
 import useSWR from 'swr';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { swrOptionsFor } from './cacheConfig';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 import { PageTemplate, TEMPLATES } from '../data/templates';
 import { Product, ServiceItem, ProfileTextColors, ProfileCustomTexts } from '../types';
 import { buildTemplatePreviewData } from './templateDemoData';
@@ -113,6 +115,12 @@ export function normalizeTemplateOverride(local: PageTemplate, override?: Templa
 
 export async function fetchTemplateOverrides(): Promise<Record<string, TemplateOverride>> {
   if (!isSupabaseConfigured || !supabase) return {};
+  const edgeRows = await fetchFromPublicEdgeCache<TemplateOverride[]>('templates');
+  if (Array.isArray(edgeRows)) {
+    const map: Record<string, TemplateOverride> = {};
+    for (const row of edgeRows) map[row.id] = row;
+    return map;
+  }
   const { data, error } = await supabase.from('templates').select(OVERRIDE_COLS);
   if (error) {
     console.log('[v0] template overrides fetch failed:', error.message);
@@ -124,10 +132,7 @@ export async function fetchTemplateOverrides(): Promise<Record<string, TemplateO
 }
 
 export function useTemplateOverrides() {
-  return useSWR('template-overrides', fetchTemplateOverrides, {
-    revalidateOnFocus: true,
-    dedupingInterval: 5_000,
-  });
+  return useSWR('template-overrides', fetchTemplateOverrides, swrOptionsFor('templates'));
 }
 
 /** Merge an admin override row on top of the local base template. */

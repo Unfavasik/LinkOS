@@ -2,7 +2,6 @@ import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import useSWR from 'swr';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, Zap, Sparkles, RefreshCw, ShieldCheck, Gem,
@@ -12,8 +11,8 @@ import {
 import { PhoneMockup } from './AboutPage';
 import { StorageService } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { DEFAULT_PLAN_CATALOG, fetchPublicPlans } from '../lib/plans';
-import { normalizePlanTier, type PlanTier } from '../lib/planLimits';
+import { DEFAULT_PLAN_CATALOG } from '../lib/plans';
+import { normalizePlanTier, usePlanCatalog, type PlanTier } from '../lib/planLimits';
 import { planDrawer } from '../lib/planDrawerStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
@@ -93,7 +92,7 @@ export default function PricingPage() {
   const [confirmCancelPlan, setConfirmCancelPlan] = useState<{ id: string; name: string } | null>(null);
   const updatingPlan = false;
 
-  const { data: plans = DEFAULT_PLAN_CATALOG } = useSWR('public-plan-catalog', fetchPublicPlans);
+  const { data: plans = DEFAULT_PLAN_CATALOG } = usePlanCatalog();
 
   useEffect(() => {
     let alive = true;

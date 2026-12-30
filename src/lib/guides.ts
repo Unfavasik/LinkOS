@@ -7,6 +7,7 @@
  */
 
 import { supabase, isSupabaseConfigured } from './supabase';
+import { fetchFromPublicEdgeCache } from './publicEdgeCache';
 
 export interface GuideStep {
   title: string;
@@ -72,12 +73,21 @@ function normalize(row: Record<string, unknown>): Guide {
   };
 }
 
+const GUIDE_LIST_COLS =
+  'id, slug, title, intro, tag, read_time, hero_url, hero_alt, tags, is_published, created_at, updated_at';
+const GUIDE_DETAIL_COLS =
+  'id, slug, title, intro, tag, read_time, hero_url, hero_alt, learn, video, video_url, tags, steps, show_step_numbers, is_published, created_at, updated_at';
+
 /** Published guides for the public list/article pages. */
 export async function loadPublishedGuides(): Promise<Guide[]> {
   if (!isSupabaseConfigured || !supabase) return [];
+  const edgeRows = await fetchFromPublicEdgeCache<Record<string, unknown>[]>('guides');
+  if (Array.isArray(edgeRows)) {
+    return edgeRows.map(normalize);
+  }
   const { data, error } = await supabase
     .from('guides')
-    .select('*')
+    .select(GUIDE_LIST_COLS)
     .eq('is_published', true)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -89,7 +99,7 @@ export async function loadAllGuides(): Promise<Guide[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   const { data, error } = await supabase
     .from('guides')
-    .select('*')
+    .select(GUIDE_DETAIL_COLS)
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data ?? []).map(normalize);
@@ -97,7 +107,17 @@ export async function loadAllGuides(): Promise<Guide[]> {
 
 export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
   if (!isSupabaseConfigured || !supabase) return undefined;
-  const { data, error } = await supabase.from('guides').select('*').eq('slug', slug).maybeSingle();
+  const edgeRows = await fetchFromPublicEdgeCache<Record<string, unknown>[]>('guide', {
+    slug: slug.trim().toLowerCase(),
+  });
+  if (Array.isArray(edgeRows) && edgeRows.length > 0) {
+    return normalize(edgeRows[0]);
+  }
+  const { data, error } = await supabase
+    .from('guides')
+    .select(GUIDE_DETAIL_COLS)
+    .eq('slug', slug)
+    .maybeSingle();
   if (error) return undefined;
   return data ? normalize(data) : undefined;
 }
