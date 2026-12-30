@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, Moon, Plus, Sun } from 'lucide-react';
+import { Bell, Moon, Plus, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useActiveUser } from '../../lib/storage';
 import { useIsAdmin } from '../../lib/adminAuth';
@@ -157,12 +157,6 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
       >
         Log In
       </button>
-      <Link
-        to="/signup"
-        className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold tracking-normal text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
-      >
-        Create Free Page <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
-      </Link>
     </div>
   );
 };
