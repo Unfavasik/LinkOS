@@ -10,6 +10,7 @@ import {
   resolveNavRole,
 } from '../../lib/navigationFlow';
 import { triggerHaptic } from '../../lib/haptics';
+import { authDrawer } from '../../lib/authDrawerStore';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
@@ -75,6 +76,39 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                     <Icon className="w-[20px] h-[20px] text-white" strokeWidth={2.25} />
                   </motion.span>
                 </Link>
+              );
+            }
+
+            if (tab.id === 'login') {
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    authDrawer.open();
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative flex flex-col items-center justify-center min-h-[46px] rounded-full px-1 py-1 text-[10.5px] tracking-[-0.01em] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 ${
+                    isActive
+                      ? 'text-[#111113] dark:text-white'
+                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                  }`}
+                >
+                  <motion.span
+                    whileTap={{ scale: 0.92 }}
+                    transition={SPRING_DOCK}
+                    className="relative z-10 inline-flex flex-col items-center gap-0.5"
+                  >
+                    <Icon
+                      className="w-[19px] h-[19px]"
+                      strokeWidth={isActive ? 2.1 : 1.7}
+                    />
+                    <span className={`whitespace-nowrap leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                      {tab.label}
+                    </span>
+                  </motion.span>
+                </button>
               );
             }
 

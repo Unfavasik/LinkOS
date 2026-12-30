@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { AnimatePresence, motion } from 'motion/react';
+import { authDrawer } from '../../lib/authDrawerStore';
 import {
   X,
   Home,
@@ -681,17 +682,18 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                       Create Your Free Page
                       <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
                     </Link>
-                    <Link
-                      to="/login"
+                    <button
+                      type="button"
                       onClick={() => {
                         triggerHaptic('selection');
                         onClose();
+                        authDrawer.open();
                       }}
-                      className="flex items-center justify-center gap-2 w-full h-10 rounded-[13px] bg-[#f7f8fa] dark:bg-white/[0.06] hover:bg-[#ebedf2] dark:hover:bg-white/[0.1] active:scale-[0.985] text-[#17181c] dark:text-[#f4f4f5] text-[14px] font-semibold transition-[background-color,transform]"
+                      className="flex items-center justify-center gap-2 w-full h-10 rounded-[13px] bg-[#f7f8fa] dark:bg-white/[0.06] hover:bg-[#ebedf2] dark:hover:bg-white/[0.1] active:scale-[0.985] text-[#17181c] dark:text-[#f4f4f5] text-[14px] font-semibold transition-[background-color,transform] cursor-pointer"
                     >
                       <LogIn className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF]" aria-hidden="true" />
                       Log In
-                    </Link>
+                    </button>
                   </div>
                 </motion.div>
               )}

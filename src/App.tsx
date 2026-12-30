@@ -101,6 +101,7 @@ import { IosGlassBackdrop, isPlatformGlassRoute } from './components/common/IosG
 import { IosToastViewport } from './components/common/IosToastViewport';
 import { NetworkStatusMonitor } from './components/common/NetworkStatusMonitor';
 import { PlanUpgradeDrawer } from './components/common/PlanUpgradeDrawer';
+import { AuthDrawer } from './components/auth/AuthDrawer';
 import { isPlatformHost } from './lib/siteConfig';
 import { NavigationScrollManager } from './components/common/NavigationScrollManager';
 import { ThemeInkTransition } from './components/common/ThemeInkTransition';
@@ -235,6 +236,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <div className="relative z-10 min-h-screen">{children}</div>
       <NetworkStatusMonitor />
       <PlanUpgradeDrawer />
+      <AuthDrawer />
       <IosToastViewport />
       <PullToRefresh
         onRefresh={handleAppRefresh}

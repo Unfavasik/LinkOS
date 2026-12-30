@@ -10,6 +10,7 @@ import { resolveNavRole } from '../../lib/navigationFlow';
 import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { AccountMenuPopover } from './AccountMenuPopover';
+import { authDrawer } from '../../lib/authDrawerStore';
 
 export interface AuthNavButtonsProps {
   pausedWebsiteCount?: number;
@@ -149,12 +150,13 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
           </motion.span>
         </AnimatePresence>
       </button>
-      <Link
-        to="/login"
-        className="ios-glass-pill inline-flex !h-9 sm:!h-10 items-center !rounded-xl px-3 sm:px-4 text-[13px] sm:text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+      <button
+        type="button"
+        onClick={() => authDrawer.open()}
+        className="ios-glass-pill inline-flex !h-9 sm:!h-10 items-center !rounded-xl px-3 sm:px-4 text-[13px] sm:text-[14px] font-medium tracking-normal text-[#1C1C1E] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
       >
         Log In
-      </Link>
+      </button>
       <Link
         to="/signup"
         className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-[14px] font-semibold tracking-normal text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"

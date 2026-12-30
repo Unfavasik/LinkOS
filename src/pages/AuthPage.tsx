@@ -136,7 +136,18 @@ function friendlyLoginError(err: unknown): string {
   return 'Failed to sign in. Please check your details and try again.';
 }
 
-export const AuthPage: React.FC = () => {
+export interface AuthPageProps {
+  mode?: 'page' | 'drawer';
+  drawerRedirectTo?: string;
+  onRequestClose?: () => void;
+}
+
+export const AuthPage: React.FC<AuthPageProps> = ({
+  mode = 'page',
+  drawerRedirectTo,
+  onRequestClose,
+}) => {
+  const isDrawer = mode === 'drawer';
   const navigate = useNavigate();
   const goBack = useSmartBack('/');
   const [searchParams] = useSearchParams();
@@ -221,7 +232,7 @@ export const AuthPage: React.FC = () => {
   });
   const usernameStatus = usernameAvailability.status;
 
-  const redirectParam = searchParams.get('redirect');
+  const redirectParam = drawerRedirectTo ?? searchParams.get('redirect');
   const safeRedirectTarget = safePostAuthPath(redirectParam, '');
   const redirectBanner = getAuthRedirectBanner(redirectParam);
 
@@ -365,6 +376,7 @@ export const AuthPage: React.FC = () => {
       setError('Server is temporarily down for maintenance. Only administrators can sign in right now.');
       return;
     }
+    onRequestClose?.();
     navigate(resolveAuthRedirect(redirectParam, Boolean(admin)));
   };
 
@@ -861,54 +873,85 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div
-      className={`relative flex min-h-svh w-full flex-col transition-colors ${pageClass}`}
+      className={
+        isDrawer
+          ? 'relative flex w-full flex-col'
+          : `relative flex min-h-svh w-full flex-col transition-colors ${pageClass}`
+      }
     >
-      {/* Subtle floating back & theme controls */}
-      <div className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 py-3.5 sm:px-6">
-        <button
-          type="button"
-          onClick={() => {
-            if (step === 'password' || step === 'details') {
-              setStep('identifier');
-              setPassword('');
-              setConfirmPassword('');
-              setError(null);
-              setInfo(null);
-            } else if (step === 'mfa') {
-              setStep('password');
-              setMfaFactorId(null);
-              setMfaCode('');
-              setError(null);
-              setInfo(null);
-            } else {
-              goBack();
-            }
-          }}
-          aria-label="Go back"
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
-        >
-          <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-        </button>
+      {/* Subtle floating back & theme controls (page mode) or compact back button (drawer sub-steps) */}
+      {!isDrawer ? (
+        <div className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-4 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={() => {
+              if (step === 'password' || step === 'details') {
+                setStep('identifier');
+                setPassword('');
+                setConfirmPassword('');
+                setError(null);
+                setInfo(null);
+              } else if (step === 'mfa') {
+                setStep('password');
+                setMfaFactorId(null);
+                setMfaCode('');
+                setError(null);
+                setInfo(null);
+              } else {
+                goBack();
+              }
+            }}
+            aria-label="Go back"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+          </button>
 
-        <button
-          type="button"
-          onClick={(e) => toggleTheme(e)}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          data-testid="theme-toggle-btn"
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
-        >
-          {isDark ? (
-            <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
-          ) : (
-            <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
-          )}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={(e) => toggleTheme(e)}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            data-testid="theme-toggle-btn"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
+          >
+            {isDark ? (
+              <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      ) : (
+        (step === 'password' || step === 'details' || step === 'mfa') && (
+          <button
+            type="button"
+            onClick={() => {
+              if (step === 'mfa') {
+                setStep('password');
+                setMfaFactorId(null);
+                setMfaCode('');
+              } else {
+                setStep('identifier');
+                setPassword('');
+                setConfirmPassword('');
+              }
+              setError(null);
+              setInfo(null);
+            }}
+            aria-label="Go back"
+            className={`absolute left-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${iconBtnClass}`}
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+          </button>
+        )
+      )}
 
       {/* Centered Minimal Column */}
       <main
-        className={`mx-auto flex w-full flex-1 flex-col items-center justify-center px-6 py-16 ${
-          step === 'onboarding' || step === 'ready' ? 'max-w-[520px]' : 'max-w-[392px]'
+        className={`mx-auto flex w-full flex-1 flex-col items-center justify-center ${
+          isDrawer
+            ? 'px-0 py-1 max-w-none'
+            : `px-6 py-16 ${step === 'onboarding' || step === 'ready' ? 'max-w-[520px]' : 'max-w-[392px]'}`
         }`}
       >
         {step === 'ready' ? (
