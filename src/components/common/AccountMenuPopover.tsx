@@ -1,28 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import {
   LayoutDashboard,
   Globe,
-  PlusCircle,
+  Plus,
   Package,
   UserCog,
   Settings,
-  LogOut,
   Share2,
   Copy,
   Check,
   Home,
-  Sparkles,
   ShieldCheck,
   ChevronDown,
-  ChevronRight,
   Users,
   CreditCard,
   Headset,
   Bell,
+  Sun,
+  Moon,
+  Monitor,
+  X,
 } from 'lucide-react';
-import { IosIcon, type IosIconColor } from './IosIcon';
 import { StorageService } from '../../lib/storage';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
@@ -38,9 +39,12 @@ import type { AdminRole } from '../../lib/adminPermissions';
 import { planDrawer } from '../../lib/planDrawerStore';
 import { planDisplayName } from '../../lib/planLimits';
 import { triggerHaptic } from '../../lib/haptics';
+import { useAppTheme, type AppThemePreference } from '../../lib/appTheme';
 import type { Profile } from '../../types';
 
-const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const SHEET_SPRING = { type: 'spring' as const, stiffness: 390, damping: 36, mass: 0.85 };
+const BACKDROP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const THEME_PILL_SPRING = { type: 'spring' as const, stiffness: 460, damping: 32, mass: 0.6 };
 
 export interface AccountMenuPopoverProps {
   role: NavViewerRole;
@@ -61,21 +65,31 @@ export interface AccountMenuPopoverProps {
   onRequestLogout?: () => void;
 }
 
-const ACCOUNT_ITEM_META: Record<string, { icon: React.ElementType; color: IosIconColor }> = {
-  'admin-center': { icon: ShieldCheck, color: 'orange' },
-  'admin-users': { icon: Users, color: 'blue' },
-  'admin-plans': { icon: CreditCard, color: 'green' },
-  'admin-support': { icon: Headset, color: 'teal' },
-  'visit-public': { icon: Home, color: 'teal' },
-  dashboard: { icon: LayoutDashboard, color: 'blue' },
-  websites: { icon: Globe, color: 'teal' },
-  'new-website': { icon: PlusCircle, color: 'green' },
-  notifications: { icon: Bell, color: 'red' },
-  products: { icon: Package, color: 'orange' },
-  profile: { icon: UserCog, color: 'indigo' },
-  settings: { icon: Settings, color: 'gray' },
-  share: { icon: Share2, color: 'blue' },
+const ACCOUNT_ITEM_ICONS: Record<string, React.ElementType> = {
+  'admin-center': ShieldCheck,
+  'admin-users': Users,
+  'admin-plans': CreditCard,
+  'admin-support': Headset,
+  'visit-public': Home,
+  dashboard: LayoutDashboard,
+  websites: Globe,
+  'new-website': Plus,
+  notifications: Bell,
+  products: Package,
+  profile: UserCog,
+  settings: Settings,
+  share: Share2,
 };
+
+const THEME_OPTIONS: ReadonlyArray<{
+  id: AppThemePreference;
+  label: string;
+  icon: React.ElementType;
+}> = [
+  { id: 'light', label: 'Light mode', icon: Sun },
+  { id: 'dark', label: 'Dark mode', icon: Moon },
+  { id: 'system', label: 'System theme', icon: Monitor },
+];
 
 export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   role,
@@ -99,10 +113,10 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   const [copied, setCopied] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { preference, setTheme } = useAppTheme();
   const supportMode = useSupportModeActive();
   const resolvedAdminRole =
     effectiveAdminRole ?? (supportMode ? 'support' : getEffectiveRole(getCachedAdmin()?.role));
@@ -116,7 +130,23 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!open) setConfirmLogout(false);
+    if (!open) {
+      setConfirmLogout(false);
+      return undefined;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -124,27 +154,6 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
 
   if (role === 'guest') return null;
 
@@ -161,6 +170,15 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
     profile?.user_id || email || username || displayName,
   );
 
+  const settingsPath = role === 'admin' ? '/admin/settings' : '/dashboard/settings';
+  const profilePath = role === 'admin' ? '/admin' : '/dashboard/profile';
+  const planSubtitle =
+    role === 'admin'
+      ? roleSubtitle || 'Admin'
+      : lifecycle.effectivePlan === 'free'
+        ? 'Personal'
+        : `${planDisplayName(lifecycle.effectivePlan)} plan`;
+
   const handleCopy = () => {
     if (!username) return;
     navigator.clipboard.writeText(fullSlugUrl(username));
@@ -172,6 +190,10 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
 
   const handlePlanAction = () => {
     setOpen(false);
+    if (role === 'admin') {
+      navigate('/admin');
+      return;
+    }
     if (badge.recommendedTier) {
       planDrawer.open({
         title:
@@ -191,6 +213,15 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
     navigate('/dashboard/settings');
   };
 
+  const primaryCtaLabel =
+    role === 'admin'
+      ? 'Admin Panel'
+      : lifecycle.status === 'expired' || pausedWebsiteCount > 0
+        ? 'Renew Plan'
+        : badge.recommendedTier
+          ? 'Upgrade'
+          : 'Manage Plan';
+
   const handleLogoutClick = () => {
     if (onRequestLogout) {
       setOpen(false);
@@ -207,8 +238,319 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
     navigate('/');
   };
 
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > 90 || info.velocity.y > 500) {
+      setOpen(false);
+    }
+  };
+
+  // Keep Account Settings in top gear button & Edit Profile in profile row;
+  // show clean navigation actions inside the vertical list.
+  const drawerItems = menuItems.filter((item) => item.id !== 'settings');
+
+  const drawerPortal =
+    typeof document !== 'undefined'
+      ? createPortal(
+          <AnimatePresence>
+            {open && (
+              <div
+                className="fixed inset-0 z-[110] flex items-end justify-center sm:p-5"
+                role="dialog"
+                aria-modal="true"
+                aria-label={menuAriaLabel ?? 'Account menu'}
+                data-testid={`account-menu-popover-${surface}`}
+              >
+                {/* Dimmed backdrop */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.22, ease: BACKDROP_EASE }}
+                  onClick={() => setOpen(false)}
+                  className="absolute inset-0 bg-black/50 dark:bg-black/65 backdrop-blur-[2px]"
+                />
+
+                {/* Bottom sheet drawer */}
+                <motion.div
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '100%' }}
+                  transition={SHEET_SPRING}
+                  drag="y"
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.45 }}
+                  onDragEnd={handleDragEnd}
+                  className="relative z-10 w-full sm:max-w-[420px] max-h-[90svh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-white dark:bg-[#141416] shadow-[0_0_0_1px_rgba(16,21,36,0.08),0_-16px_48px_rgba(17,27,51,0.16)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_-18px_60px_rgba(0,0,0,0.72)] touch-pan-y"
+                >
+                  <div className="px-5 pt-5 pb-[max(1.1rem,env(safe-area-inset-bottom))]">
+                    {/* Header: Account + Circular Close */}
+                    <div className="flex items-center justify-between mb-5">
+                      <h2 className="d21-display text-[19px] font-semibold tracking-[-0.025em] text-[#17181c] dark:text-white leading-none">
+                        Account
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setOpen(false)}
+                        aria-label="Close account menu"
+                        className="w-9 h-9 rounded-full bg-[#f7f8fa] dark:bg-white/[0.09] hover:bg-[#edf0f4] dark:hover:bg-white/[0.15] active:scale-95 shadow-[0_0_0_1px_rgba(16,21,36,0.07)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08)] flex items-center justify-center text-[#17181c] dark:text-[#e5e5ea] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/60"
+                      >
+                        <X className="w-[17px] h-[17px]" strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    {/* Profile Row + Gear Settings Icon */}
+                    <div className="flex items-center gap-3.5 mb-3.5">
+                      {onEditProfile ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('selection');
+                            setOpen(false);
+                            onEditProfile();
+                          }}
+                          className="flex items-center gap-3.5 min-w-0 flex-1 rounded-2xl -mx-1.5 px-1.5 py-1 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/50"
+                        >
+                          <img
+                            src={avatarSrc}
+                            alt={displayName}
+                            className="w-11 h-11 rounded-full object-cover ring-1 ring-[#101524]/[0.08] dark:ring-white/[0.14] shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="d21-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#17181c] dark:text-white truncate leading-tight">
+                              {displayName}
+                            </p>
+                            <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] truncate mt-0.5 leading-tight">
+                              {username ? `@${username} · ` : ''}
+                              {planSubtitle}
+                            </p>
+                          </div>
+                        </button>
+                      ) : (
+                        <Link
+                          to={profilePath}
+                          onClick={() => setOpen(false)}
+                          className="flex items-center gap-3.5 min-w-0 flex-1 rounded-2xl -mx-1.5 px-1.5 py-1 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/50"
+                        >
+                          <img
+                            src={avatarSrc}
+                            alt={displayName}
+                            className="w-11 h-11 rounded-full object-cover ring-1 ring-[#101524]/[0.08] dark:ring-white/[0.14] shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="d21-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#17181c] dark:text-white truncate leading-tight">
+                              {displayName}
+                            </p>
+                            <p className="text-[13px] text-[#646b78] dark:text-[#8e8e93] truncate mt-0.5 leading-tight">
+                              {username ? `@${username} · ` : ''}
+                              {planSubtitle}
+                            </p>
+                          </div>
+                        </Link>
+                      )}
+
+                      <Link
+                        to={settingsPath}
+                        onClick={() => setOpen(false)}
+                        aria-label="Account settings"
+                        className="w-9 h-9 rounded-full hover:bg-[#f7f8fa] dark:hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-[#646b78] dark:text-[#a1a1aa] hover:text-[#17181c] dark:hover:text-white transition-[background-color,color,transform] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/50"
+                      >
+                        <Settings className="w-[19px] h-[19px]" strokeWidth={1.75} aria-hidden="true" />
+                      </Link>
+                    </div>
+
+                    {/* Compact Live URL Copy Strip */}
+                    {role === 'member' && username && (
+                      <div className="mb-3.5 flex items-center justify-between gap-2 rounded-2xl bg-[#f7f8fa] dark:bg-white/[0.05] px-3.5 py-2 shadow-[inset_0_0_0_1px_rgba(16,21,36,0.05)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+                        <span className="font-mono text-[12px] font-medium text-[#646b78] dark:text-[#98989D] truncate">
+                          {displaySlugUrl(username)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopy}
+                          className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-white/[0.09] hover:bg-[#edf0f4] dark:hover:bg-white/[0.15] px-2.5 h-7 text-[11.5px] font-semibold text-[#007AFF] dark:text-[#0A84FF] shadow-[0_1px_2px_rgba(0,0,0,0.05)] shrink-0 cursor-pointer active:scale-95 transition-[background-color,transform]"
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="w-3 h-3 text-[#30D158]" />
+                              <span className="text-[#15803D] dark:text-[#30D158]">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Optional Admin Controls Slot */}
+                    {adminControlsSlot && (
+                      <div className="mb-3.5 rounded-2xl bg-[#f7f8fa] dark:bg-white/[0.05] p-1.5">
+                        {adminControlsSlot}
+                      </div>
+                    )}
+
+                    {/* Primary Full-Width Blue Pill CTA */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        handlePlanAction();
+                      }}
+                      className="d21-btn-primary w-full h-11 rounded-full active:scale-[0.985] text-white text-[14.5px] font-semibold tracking-[-0.01em] cursor-pointer mb-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#141416]"
+                    >
+                      <span className="relative z-10">{primaryCtaLabel}</span>
+                    </button>
+
+                    {/* Clean Vertical Action List */}
+                    <nav aria-label="Account actions" className="space-y-0.5 -mx-2">
+                      {drawerItems.map((item) => {
+                        const Icon = ACCOUNT_ITEM_ICONS[item.id] || LayoutDashboard;
+                        if (item.action === 'share' && onShare) {
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('selection');
+                                setOpen(false);
+                                onShare();
+                              }}
+                              className="w-full flex items-center gap-3.5 px-2.5 py-[10.5px] rounded-xl text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.06] active:bg-[#eff1f5] dark:active:bg-white/[0.09] transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/50"
+                            >
+                              <span className="w-6 flex items-center justify-center shrink-0" aria-hidden="true">
+                                <Icon className="w-[19px] h-[19px] text-[#3C3C43] dark:text-[#A1A1AA]" strokeWidth={1.75} />
+                              </span>
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          );
+                        }
+
+                        const showPausedBadge = item.id === 'websites' && pausedWebsiteCount > 0;
+                        return (
+                          <Link
+                            key={item.id}
+                            to={item.to}
+                            onClick={() => {
+                              triggerHaptic('selection');
+                              setOpen(false);
+                            }}
+                            className="flex items-center gap-3.5 px-2.5 py-[10.5px] rounded-xl text-[15px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.06] active:bg-[#eff1f5] dark:active:bg-white/[0.09] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/50"
+                          >
+                            <span className="w-6 flex items-center justify-center shrink-0" aria-hidden="true">
+                              <Icon
+                                className={`w-[19px] h-[19px] ${
+                                  item.id === 'admin-center'
+                                    ? 'text-[#0A84FF]'
+                                    : 'text-[#3C3C43] dark:text-[#A1A1AA]'
+                                }`}
+                                strokeWidth={1.75}
+                              />
+                            </span>
+                            <span className="flex-1 truncate">{item.label}</span>
+                            {showPausedBadge && (
+                              <span className="text-[11.5px] font-semibold text-[#FF9500] tabular-nums shrink-0">
+                                {pausedWebsiteCount} paused
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </nav>
+
+                    {/* Footer Divider: 3-Way Theme Toggle + Log out */}
+                    <div className="mt-3 pt-3.5 border-t border-[#e5e8ed] dark:border-white/[0.08]">
+                      {confirmLogout ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13.5px] font-semibold text-[#17181c] dark:text-white">
+                            Sign out of Linkos?
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('selection');
+                                setConfirmLogout(false);
+                              }}
+                              className="h-8 rounded-full px-3.5 bg-[#f7f8fa] dark:bg-white/10 text-[12.5px] font-semibold text-[#17181c] dark:text-white cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('warning');
+                                handleConfirmSignOut();
+                              }}
+                              className="h-8 rounded-full px-3.5 bg-[#FF3B30] hover:bg-[#e0332a] text-[12.5px] font-semibold text-white cursor-pointer"
+                            >
+                              Log out
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3">
+                          <div
+                            role="group"
+                            aria-label="Theme preference"
+                            className="inline-flex items-center rounded-full bg-[#f7f8fa] dark:bg-white/[0.06] shadow-[inset_0_0_0_1px_rgba(16,21,36,0.06)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] p-1 gap-0.5"
+                          >
+                            {THEME_OPTIONS.map((opt) => {
+                              const Icon = opt.icon;
+                              const active = preference === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  aria-label={opt.label}
+                                  title={opt.label}
+                                  onClick={(e) => setTheme(opt.id, e)}
+                                  className={`relative w-9 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b8cf2]/60 ${
+                                    active
+                                      ? 'text-[#17181c] dark:text-white'
+                                      : 'text-[#646b78] dark:text-[#8e8e93] hover:text-[#17181c] dark:hover:text-[#e4e4e7]'
+                                  }`}
+                                >
+                                  {active && (
+                                    <motion.span
+                                      layoutId="account-menu-drawer-theme-pill"
+                                      transition={THEME_PILL_SPRING}
+                                      aria-hidden="true"
+                                      className="absolute inset-0 rounded-full bg-white dark:bg-white/[0.15] shadow-[0_1px_3px_rgba(17,27,51,0.12),0_0_0_1px_rgba(16,21,36,0.05)] dark:shadow-none dark:border dark:border-white/[0.08]"
+                                    />
+                                  )}
+                                  <Icon className="relative z-10 w-[16px] h-[16px]" strokeWidth={1.85} aria-hidden="true" />
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('selection');
+                              handleLogoutClick();
+                            }}
+                            className="px-3 py-1.5 rounded-xl text-[14.5px] font-medium text-[#646b78] dark:text-[#a1a1aa] hover:text-[#FF3B30] dark:hover:text-[#FF6961] hover:bg-[#FF3B30]/[0.07] dark:hover:bg-[#FF453A]/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3B30]/40"
+                          >
+                            Log out
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div ref={containerRef} className="relative">
+    <div className="relative">
       <button
         ref={triggerRef}
         type="button"
@@ -217,7 +559,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
           setOpen((prev) => !prev);
         }}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-label={triggerAriaLabel ?? 'Open account menu'}
         data-testid={`account-menu-trigger-${surface}`}
         className={`group relative inline-flex items-center gap-2 rounded-full p-0.5 ${
@@ -271,284 +613,7 @@ export const AccountMenuPopover: React.FC<AccountMenuPopoverProps> = ({
         />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.96 }}
-            transition={{ duration: 0.18, ease: SMOOTH_EASE }}
-            role="menu"
-            aria-label={menuAriaLabel}
-            data-testid={`account-menu-popover-${surface}`}
-            className="d21-settings-card origin-top-right bg-[#f7f8fa] dark:bg-[#0b0b0e] border border-[#e5e8ed] dark:border-white/[0.1] absolute right-0 top-full mt-2.5 w-[296px] rounded-[20px] p-2.5 space-y-2 z-[90] shadow-[0_20px_48px_rgba(16,21,36,0.18)]"
-          >
-            {/* Identity + Live URL Grouped Card */}
-            <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
-              <div className="relative flex items-center gap-3 px-3.5 py-3 last:[&>.d21-row-sep]:hidden">
-                <img
-                  src={avatarSrc}
-                  alt={displayName}
-                  className="w-10 h-10 rounded-full object-cover ring-1 ring-black/[0.08] dark:ring-white/15 shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold tracking-[-0.012em] text-[#17181c] dark:text-white truncate leading-tight">
-                    {displayName}
-                  </p>
-                  <p className="text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate mt-0.5 flex items-center gap-1.5">
-                    <span>{username ? `@${username}` : email || 'Signed in'}</span>
-                    <span aria-hidden="true">·</span>
-                    <span
-                      className={`font-medium capitalize ${
-                        role === 'admin'
-                          ? 'text-[#FF9500]'
-                          : badge.needsAttention
-                            ? 'text-[#FF9500]'
-                            : 'text-[#007AFF] dark:text-[#0A84FF]'
-                      }`}
-                    >
-                      {role === 'admin' ? (roleSubtitle || 'Admin') : badge.label}
-                    </span>
-                  </p>
-                </div>
-                {role === 'member' && username && (
-                  <span
-                    aria-hidden="true"
-                    className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[64px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
-                  />
-                )}
-              </div>
-
-              {role === 'member' && username && (
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2">
-                  <span className="font-mono text-[11.5px] font-medium text-[#646b78] dark:text-[#8e8e93] truncate">
-                    {displaySlugUrl(username)}
-                  </span>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#f7f8fa] dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] px-2.5 h-7 text-[11.5px] font-semibold text-[#007AFF] dark:text-[#0A84FF] shrink-0 cursor-pointer active:scale-95 transition-[background-color,transform]"
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {copied ? (
-                        <motion.span
-                          key="copied"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          transition={{ duration: 0.12 }}
-                          className="inline-flex items-center gap-1 text-[#15803D] dark:text-[#30D158]"
-                        >
-                          <Check className="w-3 h-3" />
-                          Copied
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="copy"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          transition={{ duration: 0.12 }}
-                          className="inline-flex items-center gap-1"
-                        >
-                          <Copy className="w-3 h-3" />
-                          Copy
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Optional Admin Controls Slot */}
-            {adminControlsSlot && (
-              <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] p-1.5">
-                {adminControlsSlot}
-              </div>
-            )}
-
-            {/* Primary Navigation Group */}
-            <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
-              {onEditProfile && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    triggerHaptic('selection');
-                    setOpen(false);
-                    onEditProfile();
-                  }}
-                  className="group relative w-full flex items-center gap-2.5 px-3.5 py-2.5 last:[&>.d21-row-sep]:hidden text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors text-left cursor-pointer"
-                >
-                  <IosIcon icon={UserCog} color="blue" size="compact" />
-                  <span className="flex-1">Edit Profile</span>
-                  <ChevronRight className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                  <span
-                    aria-hidden="true"
-                    className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[52px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
-                  />
-                </button>
-              )}
-              {menuItems.map((item) => {
-                const meta = ACCOUNT_ITEM_META[item.id] || { icon: LayoutDashboard, color: 'blue' as IosIconColor };
-                const sep = (
-                  <span
-                    aria-hidden="true"
-                    className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[52px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
-                  />
-                );
-                if (item.action === 'share' && onShare) {
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        triggerHaptic('selection');
-                        setOpen(false);
-                        onShare();
-                      }}
-                      className="group relative w-full flex items-center gap-2.5 px-3.5 py-2.5 last:[&>.d21-row-sep]:hidden text-[14px] font-medium text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors text-left cursor-pointer"
-                    >
-                      <IosIcon icon={meta.icon} color={meta.color} size="compact" />
-                      <span className="flex-1">{item.label}</span>
-                      <ChevronRight className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                      {sep}
-                    </button>
-                  );
-                }
-                const showPausedBadge = item.id === 'websites' && pausedWebsiteCount > 0;
-                return (
-                  <Link
-                    key={item.id}
-                    to={item.to}
-                    role="menuitem"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      setOpen(false);
-                    }}
-                    className={`group relative flex items-center gap-2.5 px-3.5 py-2.5 last:[&>.d21-row-sep]:hidden text-[14px] transition-colors ${
-                      item.highlight
-                        ? 'font-semibold text-[#007AFF] dark:text-[#0A84FF] bg-[#007AFF]/[0.06] dark:bg-[#0A84FF]/[0.14] hover:bg-[#007AFF]/[0.1] dark:hover:bg-[#0A84FF]/[0.2]'
-                        : 'font-medium text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045]'
-                    }`}
-                  >
-                    <IosIcon icon={meta.icon} color={meta.color} size="compact" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {showPausedBadge ? (
-                      <span className="text-[11.5px] font-semibold text-[#FF9500] tabular-nums shrink-0">
-                        {pausedWebsiteCount} paused
-                      </span>
-                    ) : (
-                      <ChevronRight
-                        className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
-                          item.highlight
-                            ? 'text-[#007AFF] dark:text-[#0A84FF]'
-                            : 'text-[#9aa1ad] dark:text-[#52525b]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    {sep}
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Plan Action Group */}
-            {role === 'member' && (
-              <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    triggerHaptic('selection');
-                    handlePlanAction();
-                  }}
-                  className={`group w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[14px] font-semibold transition-colors text-left cursor-pointer ${
-                    badge.needsAttention
-                      ? 'text-[#B45309] dark:text-[#FFB845] hover:bg-[#FF9500]/[0.08]'
-                      : badge.recommendedTier
-                        ? 'text-[#007AFF] dark:text-[#0A84FF] hover:bg-[#007AFF]/[0.06]'
-                        : 'text-[#17181c] dark:text-[#f4f4f5] hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045]'
-                  }`}
-                >
-                  <IosIcon
-                    icon={Sparkles}
-                    color={badge.needsAttention ? 'orange' : badge.recommendedTier ? 'blue' : 'green'}
-                    size="compact"
-                  />
-                  <span className="flex-1 truncate">{badge.actionLabel}</span>
-                  <ChevronRight className="w-4 h-4 opacity-60 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-
-            {/* Sign Out Group */}
-            <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
-              <AnimatePresence mode="wait" initial={false}>
-                {confirmLogout ? (
-                  <motion.div
-                    key="confirm-logout"
-                    initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.14, ease: SMOOTH_EASE }}
-                    className="p-3 space-y-2"
-                  >
-                    <p className="text-[12.5px] font-semibold text-[#17181c] dark:text-white px-0.5">
-                      Sign out of Linkos?
-                    </p>
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('selection');
-                          setConfirmLogout(false);
-                        }}
-                        className="flex-1 h-8 rounded-lg bg-[#f7f8fa] dark:bg-white/10 text-[12px] font-semibold text-[#17181c] dark:text-white cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          triggerHaptic('warning');
-                          handleConfirmSignOut();
-                        }}
-                        className="flex-1 h-8 rounded-lg bg-[#FF3B30] hover:bg-[#e0332a] text-[12px] font-semibold text-white cursor-pointer"
-                      >
-                        Sign Out
-                      </button>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.button
-                    key="logout-btn"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.12 }}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      handleLogoutClick();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[14px] font-medium text-[#FF3B30] hover:bg-[#FF3B30]/[0.07] transition-colors text-left cursor-pointer"
-                  >
-                    <IosIcon icon={LogOut} color="red" size="compact" />
-                    <span className="flex-1">Sign Out</span>
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {drawerPortal}
     </div>
   );
 };

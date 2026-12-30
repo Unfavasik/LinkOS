@@ -30,11 +30,7 @@ function readStoredPreference(): AppThemePreference {
 }
 
 function resolveTheme(pref: AppThemePreference): ResolvedAppTheme {
-  if (pref === 'dark') return 'dark';
   if (pref === 'light') return 'light';
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
-    return 'light';
-  }
   return 'dark';
 }
 

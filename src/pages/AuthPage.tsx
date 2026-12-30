@@ -177,6 +177,38 @@ export const AuthPage: React.FC = () => {
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const mfaInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const identifierCacheRef = useRef<Map<string, boolean>>(new Map());
+  const identifierPrefetchVersionRef = useRef(0);
+
+  useEffect(() => {
+    if (step !== 'identifier' || !isSupabaseConfigured || !supabase) return undefined;
+    const parsed = classifyAuthIdentifier(identifier);
+    if (parsed.kind !== 'email' && (parsed.kind !== 'username' || !validateAccountUsername(parsed.value).ok)) {
+      return undefined;
+    }
+    const cacheKey = `${parsed.kind}:${parsed.value}`;
+    if (identifierCacheRef.current.has(cacheKey)) return undefined;
+
+    const reqVersion = ++identifierPrefetchVersionRef.current;
+    const client = supabase;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error: rpcErr } = await client.rpc('check_auth_identifier_exists', {
+          p_identifier: parsed.value,
+        });
+        if (identifierPrefetchVersionRef.current !== reqVersion) return;
+        if (!rpcErr && typeof data === 'boolean') {
+          identifierCacheRef.current.set(cacheKey, data);
+        }
+      } catch {
+        // Silent prefetch failure; submit handler will retry
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [identifier, step]);
 
   const { data: systemSettings } = useSWR('system-maintenance', fetchMaintenanceSettings, {
     revalidateOnFocus: true,
@@ -348,29 +380,48 @@ export const AuthPage: React.FC = () => {
       return;
     }
 
-    setLoading(true);
+    const cacheKey = `${parsed.kind}:${parsed.value}`;
+    const cachedExists = identifierCacheRef.current.get(cacheKey);
+    const hasCached = typeof cachedExists === 'boolean';
+
+    if (!hasCached) {
+      setLoading(true);
+    }
     triggerHaptic('selection');
 
     try {
-      if (parsed.kind === 'username') {
-        const { data: fnData, error: fnErr } = await supabase.functions.invoke(
-          'auth-username-login',
-          {
-            body: { action: 'check_username', username: parsed.value },
-          },
-        );
+      let exists: boolean | null = hasCached ? cachedExists : null;
 
-        let exists = typeof fnData?.exists === 'boolean' ? fnData.exists : null;
-        if (fnErr || exists === null) {
-          // Reuse existing username availability check if Edge Function is unavailable.
-          if (!validateAccountUsername(parsed.value).ok) {
-            exists = false;
-          } else {
+      if (exists === null) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc(
+          'check_auth_identifier_exists',
+          { p_identifier: parsed.value },
+        );
+        if (!rpcErr && typeof rpcData === 'boolean') {
+          exists = rpcData;
+          identifierCacheRef.current.set(cacheKey, exists);
+        }
+      }
+
+      if (parsed.kind === 'username') {
+        if (exists === null) {
+          const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+            'auth-username-login',
+            {
+              body: { action: 'check_username', username: parsed.value },
+            },
+          );
+          let resolved = false;
+          if (!fnErr && typeof fnData?.exists === 'boolean') {
+            resolved = fnData.exists;
+          } else if (validateAccountUsername(parsed.value).ok) {
             const available = await StorageService.checkAccountUsernameAvailabilityFast(
               parsed.value,
             );
-            exists = !available;
+            resolved = !available;
           }
+          exists = resolved;
+          identifierCacheRef.current.set(cacheKey, resolved);
         }
 
         if (!exists) {
@@ -388,15 +439,19 @@ export const AuthPage: React.FC = () => {
 
       // Email flow: check whether an account already exists
       const cleanEmail = parsed.value;
-      const { data: fnData, error: fnErr } = await supabase.functions.invoke(
-        'auth-username-login',
-        {
-          body: { action: 'check_email', email: cleanEmail },
-        },
-      );
-
-      if (fnErr || typeof fnData?.exists !== 'boolean') {
-        throw fnErr || new Error('Could not verify your email. Please try again.');
+      if (exists === null) {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke(
+          'auth-username-login',
+          {
+            body: { action: 'check_email', email: cleanEmail },
+          },
+        );
+        if (fnErr || typeof fnData?.exists !== 'boolean') {
+          throw fnErr || new Error('Could not verify your email. Please try again.');
+        }
+        const resolved: boolean = fnData.exists;
+        exists = resolved;
+        identifierCacheRef.current.set(cacheKey, resolved);
       }
 
       setIdentifierKind('email');
@@ -405,7 +460,7 @@ export const AuthPage: React.FC = () => {
       setPassword('');
       setConfirmPassword('');
 
-      if (fnData.exists) {
+      if (exists) {
         setStep('password');
       } else {
         if (!signupsAllowed) {
