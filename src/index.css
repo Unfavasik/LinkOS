@@ -413,8 +413,14 @@ html.dark .ios-app .ios-glass-input:focus-within {
   box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22) !important;
 }
 
-html.dark .ios-app .linkos-logo-wordmark {
+html.dark .ios-app .linkos-logo-wordmark,
+html.dark .ios-modal-solid .linkos-logo-wordmark {
   fill: #FFFFFF !important;
+}
+
+html.dark .ios-app .linkos-logo-stroke,
+html.dark .ios-modal-solid .linkos-logo-stroke {
+  stroke: #FFFFFF !important;
 }
 
 html.dark .ios-modal-solid,
