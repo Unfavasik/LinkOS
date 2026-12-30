@@ -85,49 +85,56 @@ export const FeedbackSidebar: React.FC<{ variant: 'form' | 'success' | 'history'
 
   return (
     <aside className="hidden md:block">
-      <p className="px-1 mb-2.5 text-[12px] font-medium text-[#6B7280]">Support Center</p>
-      <nav aria-label="Support center" className="rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden divide-y divide-[#E5E5EA]">
+      <p className="px-1.5 mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF]">
+        Support Center
+      </p>
+      <nav
+        aria-label="Support center"
+        className="rounded-[20px] border border-black/[0.07] dark:border-white/[0.09] bg-white dark:bg-[#141416] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07] shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]"
+      >
         {items.map((item) => (
           <Link
             key={item.label}
             to={item.to}
             aria-current={item.active ? 'page' : undefined}
-            className={`flex items-center gap-2.5 px-3 py-2.5 text-[13.5px] font-medium transition-colors ${
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 text-[13.5px] font-medium transition-colors ${
               item.active
-                ? 'bg-[#007AFF]/[0.08] text-[#007AFF] font-semibold'
-                : 'bg-white text-[#1C1C1E] hover:bg-[#F2F2F7]/70'
+                ? 'bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.15] text-[#007AFF] dark:text-[#60A5FA] font-semibold'
+                : 'text-[#111113] dark:text-[#F5F5F7] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
             }`}
           >
             <IosIcon icon={item.icon} color={item.color} size="row" />
             <span className="flex-1 truncate">{item.label}</span>
-            <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[#C7C7CC] dark:text-[#52525B] shrink-0" aria-hidden="true" />
           </Link>
         ))}
       </nav>
 
       {variant === 'form' ? (
-        <div className="mt-5 rounded-2xl bg-[#007AFF] p-5 text-white">
+        <div className="mt-5 rounded-[20px] bg-gradient-to-br from-[#007AFF] to-[#0056D2] p-5 text-white shadow-[0_12px_28px_-10px_rgba(0,122,255,0.45)]">
           <IosIcon icon={Star} color="orange" size="feature" />
-          <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em] leading-snug">
+          <p className="mt-3 text-[15px] font-semibold tracking-[-0.015em] leading-snug">
             Help us improve Linkos
           </p>
-          <p className="mt-1.5 text-[14px] leading-[1.45] text-white/85">
+          <p className="mt-1.5 text-[13.5px] leading-[1.45] text-white/85">
             Even a small suggestion can make a big difference.
           </p>
         </div>
       ) : (
-        <div className="mt-5 rounded-2xl border border-[#E5E5EA] bg-white p-5">
+        <div className="mt-5 rounded-[20px] border border-black/[0.07] dark:border-white/[0.09] bg-white dark:bg-[#141416] p-5 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]">
           <IosIcon icon={Headset} color="blue" size="feature" />
-          <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E]">Need urgent help?</p>
-          <p className="mt-1.5 text-[14px] leading-[1.45] text-[#6B7280]">
-            Our support team is here to help you.
+          <p className="mt-3 text-[15px] font-semibold tracking-[-0.015em] text-[#111113] dark:text-white leading-snug">
+            Need help right now?
+          </p>
+          <p className="mt-1.5 text-[13px] leading-[1.45] text-[#6B7280] dark:text-[#9CA3AF]">
+            Our support team replies within 24 hours.
           </p>
           <Link
             to="/help/contact"
-            className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5EA] px-3.5 py-2 text-[14px] font-medium text-[#1C1C1E] hover:bg-[#F2F2F7] transition-colors"
+            className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#007AFF] dark:text-[#60A5FA] hover:opacity-80 transition-opacity"
           >
-            Contact Support
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <span>Contact Support</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
       )}
