@@ -3,9 +3,6 @@ import useSWR, { mutate as globalMutate } from 'swr';
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  Power,
   RefreshCw,
   ShieldAlert,
   Users,
@@ -24,11 +21,11 @@ import { IosIcon } from '../common/IosIcon';
 import { Badge } from '../../pages/admin/AdminShared';
 
 interface ServerLoadMeterCardProps {
-  canToggleMaintenance: boolean;
+  canConfigureThreshold?: boolean;
 }
 
 export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
-  canToggleMaintenance,
+  canConfigureThreshold = true,
 }) => {
   const [traffic, setTraffic] = useState<LiveTrafficSnapshot>({
     totalUsers: 1,
@@ -38,13 +35,11 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
   });
   const [probe, setProbe] = useState<ServerHealthProbeResult | null>(null);
   const [probing, setProbing] = useState(false);
-  const [maintenanceBusy, setMaintenanceBusy] = useState(false);
   const [thresholdDraft, setThresholdDraft] = useState<string>('');
   const [thresholdBusy, setThresholdBusy] = useState(false);
 
   const {
     data: maintenance,
-    error: maintenanceError,
     mutate: refreshMaintenance,
   } = useSWR<MaintenanceSettings>('system-maintenance', fetchMaintenanceSettings, {
     revalidateOnFocus: true,
@@ -106,41 +101,9 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
       ? 'Elevated Traffic'
       : 'Normal';
 
-  const handleToggleMaintenance = async () => {
-    if (!canToggleMaintenance || !isSupabaseConfigured || !supabase || !maintenance) return;
-    setMaintenanceBusy(true);
-    const nextMode = !maintenance.maintenance_mode;
-    try {
-      const { error } = await supabase.rpc('set_maintenance_mode', {
-        p_enabled: nextMode,
-      });
-      if (error) throw error;
-
-      const updated: MaintenanceSettings = { ...maintenance, maintenance_mode: nextMode };
-      await refreshMaintenance(updated, { revalidate: false });
-      await globalMutate('system-maintenance', updated, { revalidate: false });
-
-      if (nextMode) {
-        iosToast.warning(
-          'Admin-Only Mode Active',
-          'Non-admin users are blocked at the database & login layer. Only admins can sign in and work.',
-        );
-      } else {
-        iosToast.published('Server Back Online', 'Public access has been restored.');
-      }
-    } catch (err) {
-      iosToast.error(
-        'Permission Denied or Failed',
-        err instanceof Error ? err.message : 'Could not toggle admin-only maintenance mode.',
-      );
-    } finally {
-      setMaintenanceBusy(false);
-    }
-  };
-
   const handleSaveThreshold = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canToggleMaintenance || !isSupabaseConfigured || !supabase || !maintenance) return;
+    if (!canConfigureThreshold || !isSupabaseConfigured || !supabase || !maintenance) return;
     const parsed = Number.parseInt(thresholdDraft.trim(), 10);
     if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100000) {
       iosToast.error('Invalid Threshold', 'Enter a whole number between 1 and 100,000.');
@@ -172,13 +135,11 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
 
   return (
     <section
-      aria-label="Active users monitor and admin-only maintenance control"
+      aria-label="Active users monitor and traffic threshold"
       className={`rounded-2xl border p-5 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
         isCritical
           ? 'bg-[#FFF5F5] dark:bg-[#2A1215] border-[#FF3B30]/45'
-          : isMaintenanceOn
-            ? 'bg-[#FFF9F0] dark:bg-[#261B0D] border-[#FF9500]/45'
-            : 'bg-white dark:bg-[#1C1C1E] border-[#E5E5EA] dark:border-[#2C2C2E]'
+          : 'bg-white dark:bg-[#1C1C1E] border-[#E5E5EA] dark:border-[#2C2C2E]'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -194,7 +155,6 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
                 Active Users &amp; Live Traffic
               </h2>
               <Badge tone={statusTone}>{statusLabel}</Badge>
-              {isMaintenanceOn && <Badge tone="red">Admin-Only Mode Active</Badge>}
             </div>
             <p className="mt-1 text-[13px] text-[#6B7280] dark:text-[#98989D]">
               Measures live active app sessions (Realtime Presence), recent auth RPC requests from Postgres, and API probe latency.
@@ -202,40 +162,16 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void runProbe()}
-            disabled={probing}
-            aria-label="Refresh traffic metrics"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#2C2C2E] text-[12px] font-semibold text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${probing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
-          </button>
-
-          {canToggleMaintenance && (
-            <button
-              type="button"
-              onClick={handleToggleMaintenance}
-              disabled={!maintenance || maintenanceBusy || Boolean(maintenanceError)}
-              className={`inline-flex items-center gap-2 h-9 px-4 rounded-xl text-[13px] font-semibold text-white transition-colors disabled:opacity-50 ${
-                isMaintenanceOn
-                  ? 'bg-[#34C759] hover:bg-[#248A3D]'
-                  : 'bg-[#FF3B30] hover:bg-[#D70015]'
-              }`}
-            >
-              {maintenanceBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : isMaintenanceOn ? (
-                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Power className="w-4 h-4" aria-hidden="true" />
-              )}
-              {isMaintenanceOn ? 'Turn Off Admin-Only Mode' : 'Temporary Server Down'}
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => void runProbe()}
+          disabled={probing}
+          aria-label="Refresh traffic metrics"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#2C2C2E] text-[12px] font-semibold text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${probing ? 'animate-spin' : ''}`} aria-hidden="true" />
+          Refresh
+        </button>
       </div>
 
       {/* Active sessions vs configurable threshold bar */}
@@ -317,14 +253,14 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
           </p>
           <p className="text-[11px] text-[#6B7280] dark:text-[#98989D]">
             {isMaintenanceOn
-              ? 'Enforced in Postgres RLS, RPCs & Auth'
+              ? 'Controlled by Maintenance Mode below'
               : 'Normal user & visitor traffic allowed'}
           </p>
         </div>
       </div>
 
       {/* Admin-configurable Red Alert Threshold */}
-      {canToggleMaintenance && (
+      {canConfigureThreshold && (
         <form
           onSubmit={handleSaveThreshold}
           className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-[#F9F9FB] dark:bg-[#141416] px-3.5 py-2.5"

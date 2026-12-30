@@ -44,7 +44,6 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
 import { reportError } from '../../lib/reportError';
-import { ServerLoadMeterCard } from '../../components/admin/ServerLoadMeterCard';
 
 /* ---------- types ---------- */
 
@@ -449,8 +448,6 @@ export const AdminDashboardPage: React.FC = () => {
 
       {!dashboardError && (
         <>
-          <ServerLoadMeterCard canToggleMaintenance={can.manageSystemSettings(role)} />
-
           {/* Stat cards */}
       {role === 'support' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">

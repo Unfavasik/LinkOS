@@ -26,6 +26,7 @@ import {
 } from '../../lib/featureFlags';
 import { DEFAULT_SIGNUPS_CLOSED_MESSAGE } from '../../lib/aboutTeam';
 import { iosToast } from '../../lib/iosToastStore';
+import { ServerLoadMeterCard } from '../../components/admin/ServerLoadMeterCard';
 
 /* ---------- Analytics ---------- */
 
@@ -386,6 +387,10 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
           </ScrollReveal>
         ))}
+      </div>
+
+      <div className="mb-5">
+        <ServerLoadMeterCard canConfigureThreshold />
       </div>
 
       <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
