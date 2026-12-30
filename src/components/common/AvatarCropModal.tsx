@@ -125,7 +125,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
       }}
     >
       <div
-        className={`ios-modal-solid w-full h-[100dvh] sm:h-auto sm:max-w-[440px] flex flex-col sm:rounded-[28px] border shadow-[0_28px_70px_rgba(0,0,0,0.38)] overflow-hidden transition-colors ${sheetClass}`}
+        className={`w-full h-[100dvh] sm:h-auto sm:max-w-[440px] flex flex-col sm:rounded-[28px] border shadow-[0_28px_70px_rgba(0,0,0,0.38)] overflow-hidden transition-colors ${sheetClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
