@@ -31,18 +31,14 @@ import { SkeletonListRows } from '../components/common/Skeleton';
 import { FeedbackSidebar } from '../components/feedback/FeedbackSidebar';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import {
-  addUserFeedbackReply,
-  fetchFeedbackReplies,
   fetchFeedbackTracking,
   fetchMyFeedback,
   type FeedbackItem,
-  type FeedbackReply,
   type FeedbackStatus,
 } from '../lib/feedback';
 import { StorageService, useActiveUser } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { authDrawer } from '../lib/authDrawerStore';
-import { iosToast } from '../lib/iosToastStore';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -115,38 +111,15 @@ function StatusPill({ status }: { status: string }) {
 
 function FeedbackCard({
   item,
-  replies,
   copied,
   onCopy,
-  onSendReply,
 }: {
   item: FeedbackItem;
-  replies: FeedbackReply[];
   copied: boolean;
   onCopy: (id: string) => void;
-  onSendReply: (feedbackId: string, message: string) => Promise<void>;
 }) {
   const meta = getTypeMeta(item.feedback_type);
   const rating = typeof item.rating === 'number' && item.rating > 0 ? Math.min(5, Math.round(item.rating)) : null;
-  const [replyText, setReplyText] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const showLegacyAdminResponse =
-    Boolean(item.admin_response) &&
-    !replies.some((r) => r.sender_role === 'admin' && r.message === item.admin_response);
-
-  const handleSubmitReply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = replyText.trim();
-    if (!clean || sending) return;
-    setSending(true);
-    try {
-      await onSendReply(item.id, clean);
-      setReplyText('');
-    } finally {
-      setSending(false);
-    }
-  };
 
   return (
     <article className="rounded-[22px] border border-black/[0.07] dark:border-white/[0.09] bg-white dark:bg-[#141416] overflow-hidden shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)] hover:border-black/[0.14] dark:hover:border-white/[0.16] transition-colors">
@@ -185,16 +158,13 @@ function FeedbackCard({
 
         {/* User Message */}
         <div className="mt-4 rounded-2xl bg-[#F9F9FB] dark:bg-[#1C1C1F] border border-black/[0.06] dark:border-white/[0.08] px-4 py-3.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] dark:text-[#9CA3AF] mb-1">
-            You
-          </p>
           <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.55] text-[#111113] dark:text-[#F5F5F7]">
             {item.message}
           </p>
         </div>
 
-        {/* Team Reply (legacy admin_response if not mirrored in replies) */}
-        {showLegacyAdminResponse ? (
+        {/* Read-only Team Reply or Awaiting Notice */}
+        {item.admin_response ? (
           <div className="mt-3 rounded-2xl border border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-[#007AFF]/[0.05] dark:bg-[#0A84FF]/[0.10] p-4">
             <div className="flex items-start gap-3">
               <IosIcon icon={Send} color="blue" size="row" />
@@ -215,68 +185,12 @@ function FeedbackCard({
               </div>
             </div>
           </div>
-        ) : replies.length === 0 ? (
+        ) : (
           <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#FF9500]/25 dark:border-[#FF9F0A]/30 bg-[#FF9500]/[0.06] dark:bg-[#FF9F0A]/[0.10] px-3.5 py-2.5 text-[13px] text-[#9A5200] dark:text-[#FBBF24]">
             <Clock3 className="w-4 h-4 shrink-0 text-[#FF9500]" aria-hidden="true" />
             <span>Received by our product team. Any reply will appear right here.</span>
           </div>
-        ) : null}
-
-        {/* Chronological Thread Replies */}
-        {replies.length > 0 && (
-          <div className="mt-3 space-y-2.5">
-            {replies.map((reply) => {
-              const isTeam = reply.sender_role === 'admin';
-              return (
-                <div
-                  key={reply.id}
-                  className={`rounded-2xl p-3.5 border ${
-                    isTeam
-                      ? 'border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-[#007AFF]/[0.05] dark:bg-[#0A84FF]/[0.10]'
-                      : 'border-black/[0.06] dark:border-white/[0.08] bg-[#F9F9FB] dark:bg-[#1C1C1F]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span
-                      className={`text-[11.5px] font-semibold ${
-                        isTeam ? 'text-[#007AFF] dark:text-[#60A5FA]' : 'text-[#6B7280] dark:text-[#9CA3AF]'
-                      }`}
-                    >
-                      {isTeam ? 'Reply from Linkos Team' : 'Your follow-up'}
-                    </span>
-                    <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
-                      {formatDate(reply.created_at)}
-                    </span>
-                  </div>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55] text-[#111113] dark:text-[#F5F5F7]">
-                    {reply.message}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
         )}
-
-        {/* User Reply Composer */}
-        <form onSubmit={handleSubmitReply} className="mt-3.5 flex items-center gap-2">
-          <input
-            type="text"
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            maxLength={2000}
-            placeholder="Write a reply to our team..."
-            aria-label="Reply to feedback"
-            className="flex-1 h-10 px-3.5 rounded-xl border border-black/[0.09] dark:border-white/[0.11] bg-[#F9F9FB] dark:bg-[#1C1C1F] text-[13.5px] text-[#111113] dark:text-white placeholder:text-[#9CA3AF] dark:placeholder:text-[#71717A] outline-none focus:bg-white dark:focus:bg-[#18181B] focus:ring-2 focus:ring-[#007AFF]/35 focus:border-[#007AFF] transition"
-          />
-          <button
-            type="submit"
-            disabled={!replyText.trim() || sending}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] px-4 text-[13px] font-semibold text-white shadow-[0_4px_12px_-3px_rgba(0,122,255,0.4)] transition-all cursor-pointer disabled:opacity-45 disabled:shadow-none disabled:cursor-not-allowed shrink-0"
-          >
-            <Send className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{sending ? 'Sending…' : 'Reply'}</span>
-          </button>
-        </form>
 
         {/* Footer */}
         <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
@@ -337,13 +251,6 @@ export const MyFeedbackPage: React.FC = () => {
   } = useSWR(
     viewer?.id ? ['my-feedback', viewer.id] : null,
     fetchMyFeedback,
-    { refreshInterval: 20_000, revalidateOnFocus: true },
-  );
-
-  const feedbackIds = useMemo(() => (myItems ?? []).map((item) => item.id), [myItems]);
-  const { data: repliesByFeedback, mutate: mutateReplies } = useSWR(
-    feedbackIds.length > 0 ? ['my-feedback-replies', ...feedbackIds] : null,
-    () => fetchFeedbackReplies(feedbackIds),
     { refreshInterval: 20_000, revalidateOnFocus: true },
   );
 
@@ -416,26 +323,6 @@ export const MyFeedbackPage: React.FC = () => {
       setReferenceError('');
     } catch {
       setReferenceError('Clipboard access was blocked. Paste your reference ID directly into the field.');
-    }
-  };
-
-  const handleSendReply = async (feedbackId: string, message: string) => {
-    try {
-      const created = await addUserFeedbackReply(feedbackId, message);
-      void mutateReplies(
-        (prev) => ({
-          ...(prev ?? {}),
-          [feedbackId]: [...((prev?.[feedbackId] as FeedbackReply[] | undefined) ?? []), created],
-        }),
-        { revalidate: false },
-      );
-      iosToast.success('Reply Sent', 'Your message has been added to this thread.');
-    } catch (err) {
-      iosToast.error(
-        'Could Not Send Reply',
-        err instanceof Error ? err.message : 'Please try again.',
-      );
-      throw err;
     }
   };
 
@@ -623,7 +510,7 @@ export const MyFeedbackPage: React.FC = () => {
             Your Submissions &amp; Replies
           </h2>
           <p className="mt-0.5 text-[13px] text-[#6B7280] dark:text-[#9CA3AF]">
-            Linked to your Linkos account — reply directly to any thread.
+            Linked to your Linkos account across devices.
           </p>
         </div>
 
@@ -735,10 +622,8 @@ export const MyFeedbackPage: React.FC = () => {
             >
               <FeedbackCard
                 item={item}
-                replies={repliesByFeedback?.[item.id] ?? []}
                 copied={copiedReference === item.id}
                 onCopy={copyReference}
-                onSendReply={handleSendReply}
               />
             </ScrollReveal>
           ))}
@@ -755,7 +640,7 @@ export const MyFeedbackPage: React.FC = () => {
               Keep your feedback history synced
             </h2>
             <p className="mt-0.5 text-[13px] leading-[1.45] text-[#6B7280] dark:text-[#9CA3AF]">
-              Sign in to view all past submissions and reply to our team on any device.
+              Sign in to view all past submissions and read replies from our team on any device.
             </p>
           </div>
         </div>
@@ -815,7 +700,7 @@ export const MyFeedbackPage: React.FC = () => {
                       My Feedback &amp; Replies
                     </h1>
                     <p className="mt-1 text-[14px] leading-[1.45] text-[#6B7280] dark:text-[#9CA3AF]">
-                      Check status updates, read replies from the Linkos product team, and send follow-ups.
+                      Check status updates and read replies from the Linkos product team.
                     </p>
                   </div>
                   <Link
