@@ -393,10 +393,22 @@ export const AuthPage: React.FC = () => {
       let exists: boolean | null = hasCached ? cachedExists : null;
 
       if (exists === null) {
-        const { data: rpcData, error: rpcErr } = await supabase.rpc(
-          'check_auth_identifier_exists',
-          { p_identifier: parsed.value },
-        );
+        const {
+          data: rpcData,
+          error: rpcErr,
+          status: rpcStatus,
+        } = await supabase.rpc('check_auth_identifier_exists', {
+          p_identifier: parsed.value,
+        });
+        if (
+          rpcStatus === 429 ||
+          (rpcErr &&
+            (rpcErr.code === 'P0001' ||
+              /too many|rate limit|429/i.test(rpcErr.message || '')))
+        ) {
+          setError('Too many attempts. Please try again later.');
+          return;
+        }
         if (!rpcErr && typeof rpcData === 'boolean') {
           exists = rpcData;
           identifierCacheRef.current.set(cacheKey, exists);
