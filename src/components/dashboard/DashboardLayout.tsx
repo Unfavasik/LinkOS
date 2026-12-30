@@ -516,14 +516,14 @@ export const DashboardLayout: React.FC = () => {
                         source: 'dashboard-sidebar',
                       });
                     }}
-                    className="group relative w-full flex items-center gap-3 px-3.5 py-2.5 text-[14px] text-[#17181c] dark:text-[#f4f4f5] font-medium hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors text-left cursor-pointer last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
+                    className="group relative w-full flex items-center gap-2.5 px-3 py-2 text-[13.5px] text-[#17181c] dark:text-[#f4f4f5] font-medium hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors duration-150 text-left cursor-pointer last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50"
                   >
                     <IosIcon icon={item.icon} color={item.color} size="row" />
                     <span className="flex-1 truncate">{item.label}</span>
                     <Lock className="w-3.5 h-3.5 shrink-0 text-[#FF9500]" aria-label="Upgrade plan required" />
                     <span
                       aria-hidden="true"
-                      className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[56px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                      className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[52px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
                     />
                   </button>
                 );
@@ -536,7 +536,7 @@ export const DashboardLayout: React.FC = () => {
                     triggerHaptic('selection');
                     onItemClick?.();
                   }}
-                  className={`group relative flex items-center gap-3 px-3.5 py-2.5 text-[14px] transition-colors last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50 ${
+                  className={`group relative flex items-center gap-2.5 px-3 py-2 text-[13.5px] transition-colors duration-150 last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b8cf2]/50 ${
                     active
                       ? 'bg-[#007AFF]/[0.08] dark:bg-[#0A84FF]/[0.16] text-[#007AFF] dark:text-[#0A84FF] font-semibold'
                       : 'text-[#17181c] dark:text-[#f4f4f5] font-medium hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045]'
@@ -668,7 +668,7 @@ export const DashboardLayout: React.FC = () => {
         hidden={isEditorRoute}
         className={`ios-glass-nav sticky top-0 z-40 ${isStandaloneMobileSheet ? 'hidden lg:block' : ''}`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-12 lg:h-14 flex items-center justify-between gap-3">
           {/* Left: Logo + Breadcrumb + Compact Public Site Links */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -817,9 +817,9 @@ export const DashboardLayout: React.FC = () => {
       </header>
 
       {/* 2. BODY LAYOUT (Sidebar + Main Area) */}
-      <div className={`flex-1 w-full mx-auto py-6 flex gap-6 ${isEditorRoute ? 'px-4 sm:px-6' : 'max-w-7xl px-4 sm:px-6 lg:px-8'}`}>
+      <div className={`flex-1 min-h-0 w-full mx-auto py-3.5 sm:py-4 lg:py-5 flex gap-4 lg:gap-5 ${isEditorRoute ? 'px-3.5 sm:px-6' : 'max-w-7xl px-3.5 sm:px-6 lg:px-8'}`}>
         {/* Desktop Sidebar — Clean Grouped Apple iOS Workspace Navigation */}
-        <aside hidden={isEditorRoute} className="hidden lg:flex flex-col w-64 shrink-0 space-y-4">
+        <aside hidden={isEditorRoute} className="hidden lg:flex flex-col w-56 shrink-0 space-y-3.5">
           <nav aria-label="Dashboard navigation">
             {renderNavGroups()}
           </nav>
@@ -877,19 +877,8 @@ export const DashboardLayout: React.FC = () => {
         />
 
         {/* Main Content Area */}
-        <main className={`flex-1 min-w-0 overflow-x-clip ${isEditorRoute ? 'pb-6 lg:pb-0' : 'pb-24 lg:pb-0'}`}>
-          {isEditorRoute ? (
-            <Outlet context={{ profile, setProfile }} />
-          ) : (
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <Outlet context={{ profile, setProfile }} />
-            </motion.div>
-          )}
+        <main className={`flex-1 min-w-0 min-h-0 overflow-x-clip ${isEditorRoute ? 'pb-6 lg:pb-0' : 'pb-24 lg:pb-0'}`}>
+          <Outlet context={{ profile, setProfile }} />
         </main>
       </div>
 

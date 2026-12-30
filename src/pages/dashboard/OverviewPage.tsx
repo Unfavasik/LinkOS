@@ -209,42 +209,41 @@ export const OverviewPage: React.FC = () => {
   const completedSetupCount = setupSteps.filter((step) => step.done).length;
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="max-w-6xl space-y-3.5 sm:space-y-4">
       {/* Top workspace profile card */}
-      <ScrollReveal direction="down" distance={24} amount={0.1}>
-        <section
-          data-testid="overview-profile-card"
-          className="d21-settings-card rounded-[20px] bg-white dark:bg-[#141416] overflow-hidden"
-        >
-          <div className="p-5 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            {/* Identity Cluster */}
-            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-              <Link
-                to="/dashboard/profile"
-                onClick={() => triggerHaptic('selection')}
-                aria-label="Open profile"
-                className="relative shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 rounded-full"
-              >
-                {showAvatarImage ? (
-                  <img
-                    src={resolvedAvatarUrl}
-                    alt={`${ownerName} profile photo`}
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarLoadError(true)}
-                    className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-full object-cover ring-1 ring-black/[0.08] dark:ring-white/[0.14] bg-[#f7f8fa] dark:bg-[#1c1c1e]"
-                  />
-                ) : (
-                  <div className="w-[58px] h-[58px] sm:w-16 sm:h-16 rounded-full bg-[#4F46E5] text-white font-bold text-[20px] sm:text-[22px] tracking-[-0.02em] flex items-center justify-center ring-1 ring-black/[0.08] dark:ring-white/[0.14]">
-                    {getOwnerInitials(ownerName)}
-                  </div>
-                )}
-              </Link>
+      <section
+        data-testid="overview-profile-card"
+        className="d21-settings-card rounded-[16px] sm:rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden"
+      >
+        <div className="p-3.5 sm:px-5 sm:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          {/* Identity Cluster */}
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              to="/dashboard/profile"
+              onClick={() => triggerHaptic('selection')}
+              aria-label="Open profile"
+              className="relative shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] focus-visible:ring-offset-2 rounded-full"
+            >
+              {showAvatarImage ? (
+                <img
+                  src={resolvedAvatarUrl}
+                  alt={`${ownerName} profile photo`}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarLoadError(true)}
+                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover ring-1 ring-black/[0.08] dark:ring-white/[0.14] bg-[#f7f8fa] dark:bg-[#1c1c1e]"
+                />
+              ) : (
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#4F46E5] text-white font-bold text-[16px] sm:text-[18px] tracking-[-0.02em] flex items-center justify-center ring-1 ring-black/[0.08] dark:ring-white/[0.14]">
+                  {getOwnerInitials(ownerName)}
+                </div>
+              )}
+            </Link>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Heading level={1} className="d21-display text-[22px] sm:text-[24px] font-bold tracking-[-0.025em] text-[#17181c] dark:text-white leading-tight truncate">
-                    {ownerName}
-                  </Heading>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Heading level={1} className="d21-display text-[17px] sm:text-[20px] font-bold tracking-[-0.02em] text-[#17181c] dark:text-white leading-tight truncate">
+                  {ownerName}
+                </Heading>
                   <span
                     className="w-[18px] h-[18px] rounded-full bg-[#007AFF] dark:bg-[#0A84FF] flex items-center justify-center shrink-0"
                     aria-label="Verified"
@@ -345,23 +344,22 @@ export const OverviewPage: React.FC = () => {
               <Link
                 to="/dashboard/profile"
                 onClick={() => triggerHaptic('selection')}
-                className="d21-settings-card w-full h-11 px-3 rounded-[13px] bg-white dark:bg-[#1c1c1e] hover:bg-[#ebedf2] dark:hover:bg-white/[0.12] text-[13.5px] font-semibold text-[#17181c] dark:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                className="d21-settings-card w-full h-9.5 px-3 rounded-[11px] bg-white dark:bg-[#1c1c1e] hover:bg-[#ebedf2] dark:hover:bg-white/[0.12] text-[13px] font-semibold text-[#17181c] dark:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
               >
-                <UserPen className="w-4 h-4 text-[#646b78] dark:text-[#a1a1aa] shrink-0" aria-hidden="true" />
+                <UserPen className="w-3.5 h-3.5 text-[#646b78] dark:text-[#a1a1aa] shrink-0" aria-hidden="true" />
                 Edit Profile
               </Link>
             </div>
             <Link
               to="/dashboard/editor"
               onClick={() => triggerHaptic('medium')}
-              className="d21-btn-primary w-full h-11 px-4 rounded-[13px] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              className="d21-btn-primary w-full h-10 px-4 rounded-[11px] text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
             >
-              <Pencil className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
+              <Pencil className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
               Open Editor
             </Link>
           </div>
         </section>
-      </ScrollReveal>
 
       <PlanLifecycleBanner
         lifecycle={lifecycle}
@@ -372,7 +370,7 @@ export const OverviewPage: React.FC = () => {
       />
 
       {/* Main 2-column desktop workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,360px)] gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,330px)] gap-4 items-start">
         {/* Left Primary Column */}
         <div className="space-y-5 min-w-0">
           {/* Stats row */}
@@ -442,29 +440,28 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* Right Operational Rail (Live Activity + Workspace Setup + Upgrade) */}
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Live Activity */}
-          <ScrollReveal direction="right" distance={36} amount={0.12}>
-            <section className="space-y-2">
+            <section className="space-y-1.5">
               <div className="px-1 flex items-center justify-between gap-2">
-                <Heading level={2} className="text-[13px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
+                <Heading level={2} className="text-[12.5px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
                   Live Activity
                 </Heading>
-                <span className="text-[12px] font-medium text-[#646b78] dark:text-[#8e8e93] tabular-nums">
+                <span className="text-[11.5px] font-medium text-[#646b78] dark:text-[#8e8e93] tabular-nums">
                   {pendingOrdersCount + unreadNotifications} active
                 </span>
               </div>
-              <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
+              <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
                 <Link
                   to="/dashboard/orders"
                   onClick={() => triggerHaptic('selection')}
-                  className="group relative flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                  className="group relative flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <IosIcon icon={ShoppingBag} color="blue" size="row" />
                     <div className="min-w-0">
-                      <p className="text-[14.5px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">Orders &amp; Leads</p>
-                      <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] truncate tabular-nums">
+                      <p className="text-[13.5px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">Orders &amp; Leads</p>
+                      <p className="text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate tabular-nums">
                         {pendingOrdersCount > 0
                           ? `${pendingOrdersCount} pending customer order${pendingOrdersCount === 1 ? '' : 's'}`
                           : 'No pending orders right now'}
@@ -477,19 +474,19 @@ export const OverviewPage: React.FC = () => {
                     )}
                     <ChevronRight className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
                   </div>
-                  <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[60px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 left-[54px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]" />
                 </Link>
 
                 <Link
                   to="/dashboard/notifications"
                   onClick={() => triggerHaptic('selection')}
-                  className="group relative flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                  className="group relative flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <IosIcon icon={Bell} color="orange" size="row" />
                     <div className="min-w-0">
-                      <p className="text-[14.5px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">Notifications</p>
-                      <p className="text-[12.5px] text-[#646b78] dark:text-[#8e8e93] truncate tabular-nums">
+                      <p className="text-[13.5px] font-medium tracking-[-0.012em] text-[#17181c] dark:text-[#f4f4f5] truncate">Notifications</p>
+                      <p className="text-[12px] text-[#646b78] dark:text-[#8e8e93] truncate tabular-nums">
                         {unreadNotifications > 0
                           ? `${unreadNotifications} unread update${unreadNotifications === 1 ? '' : 's'}`
                           : notificationItems.length > 0
@@ -507,36 +504,34 @@ export const OverviewPage: React.FC = () => {
                 </Link>
               </div>
             </section>
-          </ScrollReveal>
 
           {/* Workspace Setup */}
-          <ScrollReveal direction="right" distance={36} delay={0.06} amount={0.12}>
-            <section className="space-y-2">
+            <section className="space-y-1.5">
               <div className="px-1 flex items-center justify-between gap-2">
-                <Heading level={2} className="text-[13px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
+                <Heading level={2} className="text-[12.5px] font-medium tracking-[-0.01em] text-[#646b78] dark:text-[#8e8e93]">
                   Workspace Setup
                 </Heading>
-                <span className="text-[12px] font-semibold text-[#646b78] dark:text-[#8e8e93] tabular-nums">
+                <span className="text-[11.5px] font-semibold text-[#646b78] dark:text-[#8e8e93] tabular-nums">
                   {completedSetupCount}/{setupSteps.length} ready
                 </span>
               </div>
-              <div className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] overflow-hidden">
+              <div className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] overflow-hidden">
                 <div>
                   {setupSteps.map((step) => (
                     <Link
                       key={step.label}
                       to={step.to}
                       onClick={() => triggerHaptic('selection')}
-                      className="group relative flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+                      className="group relative flex items-center justify-between gap-2.5 px-3.5 py-2 hover:bg-[#f7f8fa] dark:hover:bg-white/[0.045] transition-colors duration-150 last:[&>.d21-row-sep]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
                     >
-                      <span className="flex items-center gap-3 min-w-0">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         {step.done ? (
                           <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" aria-hidden="true" />
                         ) : (
                           <Circle className="w-4 h-4 text-[#9aa1ad] dark:text-[#52525b] shrink-0" aria-hidden="true" />
                         )}
                         <span
-                          className={`text-[13.5px] truncate ${
+                          className={`text-[13px] truncate ${
                             step.done
                               ? 'text-[#646b78] dark:text-[#8e8e93] line-through'
                               : 'font-medium text-[#17181c] dark:text-[#f4f4f5]'
@@ -548,16 +543,16 @@ export const OverviewPage: React.FC = () => {
                       <ChevronRight className="w-3.5 h-3.5 text-[#9aa1ad] dark:text-[#52525b] group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
                       <span
                         aria-hidden="true"
-                        className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[44px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
+                        className="d21-row-sep pointer-events-none absolute bottom-0 right-0 left-[40px] h-px bg-[#e5e8ed] dark:bg-white/[0.07]"
                       />
                     </Link>
                   ))}
                 </div>
-                <div className="p-3.5 border-t border-[#e5e8ed] dark:border-white/[0.07] bg-[#f7f8fa]/60 dark:bg-white/[0.02] flex items-center gap-2">
+                <div className="p-2.5 border-t border-[#e5e8ed] dark:border-white/[0.07] bg-[#f7f8fa]/60 dark:bg-white/[0.02] flex items-center gap-2">
                   <Link
                     to="/dashboard/editor"
                     onClick={() => triggerHaptic('medium')}
-                    className="d21-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[11px] text-white text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                    className="d21-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 h-8.5 rounded-[10px] text-white text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                   >
                     <Pencil className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                     Open Editor
@@ -565,24 +560,22 @@ export const OverviewPage: React.FC = () => {
                   <Link
                     to="/dashboard/templates"
                     onClick={() => triggerHaptic('selection')}
-                    className="inline-flex items-center justify-center gap-1 h-9 px-3.5 rounded-[11px] bg-white dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] d21-settings-card text-[13px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                    className="inline-flex items-center justify-center gap-1 h-8.5 px-3 rounded-[10px] bg-white dark:bg-white/[0.08] hover:bg-[#ebedf2] dark:hover:bg-white/[0.14] d21-settings-card text-[12.5px] font-semibold text-[#17181c] dark:text-[#f4f4f5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                   >
                     Templates
                   </Link>
                 </div>
               </div>
             </section>
-          </ScrollReveal>
 
           {/* Upgrade banner */}
           {!isPro && (
-            <ScrollReveal direction="right" distance={34} delay={0.1} amount={0.1} margin="0px 0px 0px 0px">
-              <section className="d21-settings-card rounded-[18px] bg-white dark:bg-[#141416] p-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <IosIcon icon={Crown} color="orange" size="feature" />
+              <section className="d21-settings-card rounded-[16px] bg-white dark:bg-[#141416] p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <IosIcon icon={Crown} color="orange" size="row" />
                   <div className="min-w-0">
-                    <p className="d21-display text-[15px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">Upgrade to Pro</p>
-                    <p className="text-[12px] text-[#646b78] dark:text-[#8e8e93] leading-[1.4]">
+                    <p className="d21-display text-[14px] font-semibold tracking-[-0.015em] text-[#17181c] dark:text-white">Upgrade to Pro</p>
+                    <p className="text-[11.5px] text-[#646b78] dark:text-[#8e8e93] leading-[1.35]">
                       {entitlements.planId === 'starter'
                         ? 'External domain, booking queue & full customization.'
                         : 'Custom domain, analytics & unlimited items.'}
@@ -608,12 +601,11 @@ export const OverviewPage: React.FC = () => {
                       source: 'overview-upgrade-banner',
                     });
                   }}
-                  className="d21-btn-primary shrink-0 whitespace-nowrap inline-flex items-center justify-center px-3.5 h-8.5 rounded-[10px] text-[13px] font-semibold text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                  className="d21-btn-primary shrink-0 whitespace-nowrap inline-flex items-center justify-center px-3 h-8 rounded-[9px] text-[12.5px] font-semibold text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
                 >
                   Upgrade
                 </button>
               </section>
-            </ScrollReveal>
           )}
         </div>
       </div>

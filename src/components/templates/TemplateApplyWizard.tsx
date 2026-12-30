@@ -38,7 +38,6 @@ import {
   Globe,
   RefreshCw,
   AlertCircle,
-  Volume2,
 } from 'lucide-react';
 import useSWR, { useSWRConfig } from 'swr';
 import { Profile, Product, Review } from '../../types';
@@ -1027,39 +1026,28 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           />
         </div>
 
-        <div className="relative z-10 min-h-dvh w-full max-w-xl mx-auto flex flex-col px-5 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="relative z-10 min-h-dvh w-full max-w-lg mx-auto flex flex-col px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Top Bar */}
-          <div className="flex items-center justify-between py-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] px-3 py-1.5 text-[12.5px] font-semibold text-[#15803D] dark:text-[#4CD964]">
+          <div className="flex items-center justify-between py-1.5">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] px-3 py-1 text-[12px] font-semibold text-[#15803D] dark:text-[#4CD964]">
               <span className="w-2 h-2 rounded-full bg-[#34C759]" aria-hidden="true" />
               Live on LinkOS
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => playPublishSuccessSound()}
-                aria-label="Replay success sound"
-                title="Replay sound"
-                className="w-10 h-10 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#007AFF] hover:bg-[#F8F9FB] dark:hover:bg-[#2C2C2E] flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
-              >
-                <Volume2 className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#6B7280] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#6B7280] dark:text-[#AEAEB2] hover:text-[#1C1C1E] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Main Centered Celebration Content */}
-          <div className="ios-confirm-sheet flex-1 flex flex-col justify-center py-6 sm:py-10">
+          <div className="ios-confirm-sheet flex-1 flex flex-col justify-center py-4 sm:py-6">
             {/* Hero Checkmark + Confetti Sparkles */}
             <div className="text-center">
-              <div className="relative mx-auto w-24 h-24 flex items-center justify-center">
+              <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
                 {confettiPieces.map((piece, idx) => (
                   <span
                     key={idx}
@@ -1084,45 +1072,45 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                   aria-hidden="true"
                   className="ios-confirm-ring absolute inset-2 rounded-full border border-[#34C759]/35"
                 />
-                <div className="ios-confirm-badge w-[72px] h-[72px] rounded-full bg-[#34C759] flex items-center justify-center shadow-[0_14px_34px_-8px_rgba(52,199,89,0.55)]">
-                  <Check className="w-9 h-9 text-white" strokeWidth={2.8} aria-hidden="true" />
+                <div className="ios-confirm-badge w-16 h-16 rounded-full bg-[#34C759] flex items-center justify-center shadow-[0_12px_28px_-8px_rgba(52,199,89,0.55)]">
+                  <Check className="w-8 h-8 text-white" strokeWidth={2.8} aria-hidden="true" />
                 </div>
               </div>
 
               <h2
                 id="wizard-live-title"
-                className="mt-6 text-[28px] sm:text-[34px] font-bold tracking-[-0.03em] text-[#1C1C1E] dark:text-white leading-tight"
+                className="mt-4 text-[24px] sm:text-[28px] font-bold tracking-[-0.03em] text-[#1C1C1E] dark:text-white leading-tight"
               >
                 Your website is live
               </h2>
-              <p className="mt-2 text-[14.5px] sm:text-[15.5px] leading-[1.45] text-[#6B7280] dark:text-[#98989D] max-w-md mx-auto">
+              <p className="mt-1.5 text-[13.5px] sm:text-[14.5px] leading-[1.4] text-[#6B7280] dark:text-[#98989D] max-w-md mx-auto">
                 <span className="font-semibold text-[#1C1C1E] dark:text-white">{publishedProfile.business_name}</span>
                 {' '}is now live using <span className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA]">{template.name}</span>.
               </p>
             </div>
 
             {/* Live URL Card */}
-            <div className="mt-7 p-2.5 pl-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] flex items-center justify-between gap-2.5 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
-              <span className="text-[13px] sm:text-[14px] font-mono text-[#1C1C1E] dark:text-[#F5F5F7] truncate select-all">
+            <div className="mt-5 p-2 pl-3.5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] flex items-center justify-between gap-2 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
+              <span className="text-[12.5px] sm:text-[13.5px] font-mono text-[#1C1C1E] dark:text-[#F5F5F7] truncate select-all">
                 {liveUrl}
               </span>
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#007AFF]/10 dark:bg-[#007AFF]/20 hover:bg-[#007AFF]/18 text-[13px] font-semibold text-[#007AFF] dark:text-[#5AC8FA] transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#007AFF]/10 dark:bg-[#007AFF]/20 hover:bg-[#007AFF]/18 text-[12.5px] font-semibold text-[#007AFF] dark:text-[#5AC8FA] transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-[#34C759]" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true" />
                 ) : (
-                  <Copy className="w-4 h-4 text-[#007AFF] dark:text-[#5AC8FA]" aria-hidden="true" />
+                  <Copy className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#5AC8FA]" aria-hidden="true" />
                 )}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
 
             {/* QR & Share Card */}
-            <div className="mt-3.5 p-4 sm:p-5 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-left shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
-              <div className="qr-light-surface shrink-0 w-32 h-32 sm:w-28 sm:h-28 rounded-2xl bg-white p-2 border border-[#E5E5EA] flex items-center justify-center">
+            <div className="mt-3 p-3.5 sm:p-4 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 text-center sm:text-left shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]">
+              <div className="qr-light-surface shrink-0 w-24 h-24 rounded-xl bg-white p-1.5 border border-[#E5E5EA] flex items-center justify-center">
                 {qrDataUrl?.trim() ? (
                   <img
                     src={qrDataUrl.trim()}
@@ -1130,32 +1118,32 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                     className="w-full h-full object-contain rounded-lg"
                   />
                 ) : (
-                  <QrIcon className="w-8 h-8 text-[#8E8E93]" aria-hidden="true" />
+                  <QrIcon className="w-7 h-7 text-[#8E8E93]" aria-hidden="true" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-[16px] font-semibold text-[#1C1C1E] dark:text-white tracking-[-0.01em]">
+                <h3 className="text-[15px] font-semibold text-[#1C1C1E] dark:text-white tracking-[-0.01em]">
                   Share &amp; QR Code
                 </h3>
-                <p className="mt-1 text-[13px] leading-[1.4] text-[#6B7280] dark:text-[#98989D]">
+                <p className="mt-0.5 text-[12.5px] leading-[1.4] text-[#6B7280] dark:text-[#98989D]">
                   Scan with any phone camera or share directly with your customers.
                 </p>
-                <div className="mt-3.5 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <button
                     type="button"
                     onClick={handleDownloadQr}
                     disabled={!qrDataUrl}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] disabled:opacity-50 text-[13px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#3A3A3C] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] disabled:opacity-50 text-[12.5px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
                   >
-                    <Download className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
                     <span>Download QR</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleWhatsAppShare}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34C759]/40"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 h-9 rounded-xl bg-[#34C759] hover:bg-[#2DB24D] text-white text-[12.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34C759]/40"
                   >
-                    <MessageCircle className="w-4 h-4 text-white" aria-hidden="true" />
+                    <MessageCircle className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                     <span>WhatsApp</span>
                   </button>
                 </div>
@@ -1164,12 +1152,12 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
           </div>
 
           {/* Bottom Actions */}
-          <div className="pt-3 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="pt-2 space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="inline-flex items-center justify-center gap-2 h-12 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="inline-flex items-center justify-center gap-2 h-11 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap cursor-pointer active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <LayoutDashboard className="w-4 h-4 text-white" aria-hidden="true" />
                 <span>Go to Dashboard</span>
@@ -1178,13 +1166,13 @@ export const TemplateApplyWizard: React.FC<TemplateApplyWizardProps> = ({
                 href={liveHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 h-12 rounded-2xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] hover:bg-[#F8F9FB] dark:hover:bg-[#2C2C2E] text-[15px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                className="inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] hover:bg-[#F8F9FB] dark:hover:bg-[#2C2C2E] text-[14px] font-semibold text-[#1C1C1E] dark:text-white transition-colors whitespace-nowrap active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
               >
                 <ExternalLink className="w-4 h-4 text-[#007AFF]" aria-hidden="true" />
                 <span>Open Live Page</span>
               </a>
             </div>
-            <p className="text-center text-[12px] leading-[1.35] text-[#8E8E93] dark:text-[#636366]">
+            <p className="text-center text-[11.5px] leading-[1.35] text-[#8E8E93] dark:text-[#636366]">
               Edit content, products, branding, and QR codes anytime from your dashboard.
             </p>
           </div>

@@ -2064,12 +2064,16 @@ export const SettingsPage: React.FC = () => {
             />
             <SettingsToggleRow
               icon={<IosIcon icon={Volume2} color="pink" size="row" />}
-              label="Publish Sound Chime"
-              description="Play subtle chime when a website goes live"
+              label="Sounds & Animations"
+              description="Play celebration chime and animations (turning off disables all sounds & animations)"
               checked={appPrefs.soundEffects}
               testId="pref-sound-effects"
               onChange={(checked) => {
-                updateAppPrefs({ soundEffects: checked });
+                updateAppPrefs(
+                  checked
+                    ? { soundEffects: true, reduceMotion: false, themeAnimation: true }
+                    : { soundEffects: false, reduceMotion: true, themeAnimation: false },
+                );
                 if (checked) playPublishSuccessSound({ force: true });
               }}
             />
