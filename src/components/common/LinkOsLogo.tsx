@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export type LinkOsLogoSize = 'inline' | 'sm' | 'md' | 'lg' | 'xl';
 export type LinkOsLogoTone = 'dark' | 'light' | 'current';
@@ -28,8 +28,8 @@ const SYMBOL_SIZES: Record<NonNullable<LinkosSymbolProps['size']>, string> = {
   xs: 'h-4 w-4',
   sm: 'h-[20px] w-[20px]',
   md: 'h-[26px] w-[26px] sm:h-[28px] sm:w-[28px]',
-  lg: 'h-[34px] w-[34px]',
-  xl: 'h-[48px] w-[48px]',
+  lg: 'h-[36px] w-[36px]',
+  xl: 'h-[56px] w-[56px]',
 };
 
 const SVG_SIZES: Record<LinkOsLogoSize, string> = {
@@ -66,7 +66,7 @@ export const LINKOS_LETTER_PATHS = {
 
 const LINKOS_WORDMARK_PATH = `${LINKOS_LETTER_PATHS.l} ${LINKOS_LETTER_PATHS.i} ${LINKOS_LETTER_PATHS.n} ${LINKOS_LETTER_PATHS.k} ${LINKOS_LETTER_PATHS.o} ${LINKOS_LETTER_PATHS.s}`;
 
-/** Geometric Linkos brand symbol: interlocking twin-arc link cradling the signature Royal Blue core node. */
+/** Precision-filled geometric Linkos brand symbol: concentric interlocking link arms framing the Royal Blue core node. */
 export const LinkosSymbol: React.FC<LinkosSymbolProps> = ({
   className = '',
   size = 'md',
@@ -74,44 +74,47 @@ export const LinkosSymbol: React.FC<LinkosSymbolProps> = ({
   dotColor,
   variant = 'bare',
 }) => {
-  const strokeColor =
-    tone === 'current' ? 'currentColor' : tone === 'light' ? '#FFFFFF' : '#050505';
-  const resolvedDotFill = dotColor ?? LINKOS_LOGO_DOT.fill;
+  const uid = useId().replace(/:/g, '');
+  const coreGradId = `linkos-core-${uid}`;
+  const inkFill =
+    tone === 'current' ? 'currentColor' : tone === 'light' ? '#FFFFFF' : '#09090B';
 
   const svg = (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 40 40"
+      viewBox="0 0 48 48"
       fill="none"
       role="img"
       aria-label="Linkos Symbol"
       className={`linkos-logo-svg block shrink-0 select-none ${
-        variant === 'tile' ? 'h-[62%] w-[62%]' : SYMBOL_SIZES[size]
+        variant === 'tile' ? 'h-[64%] w-[64%]' : SYMBOL_SIZES[size]
       } ${variant === 'bare' ? className : ''}`}
     >
-      {/* Top-right interlocking link arc */}
+      <defs>
+        <linearGradient id={coreGradId} x1="18" y1="18" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="55%" stopColor="#1044FC" />
+          <stop offset="100%" stopColor="#0A36D8" />
+        </linearGradient>
+      </defs>
+      {/* Bottom-left concentric link arm */}
       <path
-        d="M29.5 23.5V18C29.5 12.7533 25.2467 8.5 20 8.5H14.5"
-        stroke={strokeColor}
-        strokeWidth="4.4"
-        strokeLinecap="round"
-        className={tone === 'dark' ? 'linkos-logo-stroke' : undefined}
+        d="M9 13.5C9 11.567 10.567 10 12.5 10C14.433 10 16 11.567 16 13.5V27C16 29.7614 18.2386 32 21 32H29.5C31.433 32 33 33.567 33 35.5C33 37.433 31.433 39 29.5 39H21C14.3726 39 9 33.6274 9 27V13.5Z"
+        fill={inkFill}
+        className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
       />
-      {/* Bottom-left interlocking link arc */}
+      {/* Top-right concentric interlocking link arm */}
       <path
-        d="M10.5 16.5V22C10.5 27.2467 14.7533 31.5 20 31.5H25.5"
-        stroke={strokeColor}
-        strokeWidth="4.4"
-        strokeLinecap="round"
-        className={tone === 'dark' ? 'linkos-logo-stroke' : undefined}
+        d="M39 34.5C39 36.433 37.433 38 35.5 38C33.567 38 32 36.433 32 34.5V21C32 18.2386 29.7614 16 27 16H18.5C16.567 16 15 14.433 15 12.5C15 10.567 16.567 9 18.5 9H27C33.6274 9 39 14.3726 39 21V34.5Z"
+        fill={inkFill}
+        className={tone === 'dark' ? 'linkos-logo-wordmark' : undefined}
       />
       {/* Signature Royal Blue core node */}
       <circle
-        cx="20"
-        cy="20"
-        r="3.9"
-        fill={resolvedDotFill}
-        className="linkos-logo-dot"
+        cx="24"
+        cy="24"
+        r="4.7"
+        fill={dotColor ?? `url(#${coreGradId})`}
       />
     </svg>
   );
@@ -119,14 +122,20 @@ export const LinkosSymbol: React.FC<LinkosSymbolProps> = ({
   if (variant === 'tile') {
     const tileTone =
       tone === 'light'
-        ? 'bg-[#18181B] border-white/[0.14] shadow-[0_10px_28px_-8px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)]'
-        : 'bg-white border-black/[0.08] shadow-[0_10px_28px_-8px_rgba(16,68,252,0.18),0_2px_6px_rgba(0,0,0,0.04)]';
+        ? 'bg-[#151518] border-white/[0.14] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.04)_inset]'
+        : 'bg-white border-black/[0.08] shadow-[0_14px_34px_-10px_rgba(16,68,252,0.20),0_2px_8px_rgba(0,0,0,0.05)]';
 
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-[14px] border select-none shrink-0 ${SYMBOL_SIZES[size]} ${tileTone} ${className}`}
+        className={`relative inline-flex items-center justify-center overflow-hidden rounded-[16px] border select-none shrink-0 ${SYMBOL_SIZES[size]} ${tileTone} ${className}`}
       >
-        {svg}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(16,68,252,0.14),transparent_72%)]"
+        />
+        <span className="relative flex h-full w-full items-center justify-center">
+          {svg}
+        </span>
       </span>
     );
   }
@@ -178,7 +187,7 @@ export const LinkOsLogo: React.FC<LinkOsLogoProps> = ({
       className={`inline-flex items-center select-none shrink-0 ${LOCKUP_GAPS[size]} ${className}`}
     >
       {shouldShowSymbol && (
-        <LinkosSymbol size={size} tone={tone} dotColor={resolvedDotFill} />
+        <LinkosSymbol size={size} tone={tone} dotColor={dotColor} />
       )}
       <svg
         xmlns="http://www.w3.org/2000/svg"

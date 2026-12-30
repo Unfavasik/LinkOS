@@ -1,24 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="linkos-fav-core" x1="18" y1="18" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="55%" stop-color="#1044FC" />
+      <stop offset="100%" stop-color="#0A36D8" />
+    </linearGradient>
+  </defs>
   <style>
     .bg { fill: #FFFFFF; }
-    .arc { stroke: #050505; }
+    .arm { fill: #09090B; }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #18181B; }
-      .arc { stroke: #FFFFFF; }
+      .bg { fill: #151518; }
+      .arm { fill: #FFFFFF; }
     }
   </style>
-  <rect class="bg" width="40" height="40" rx="11" />
-  <path
-    class="arc"
-    d="M27.6 22.8V18.4C27.6 14.2026 24.1974 10.8 20 10.8H15.6"
-    stroke-width="3.6"
-    stroke-linecap="round"
-  />
-  <path
-    class="arc"
-    d="M12.4 17.2V21.6C12.4 25.7974 15.8026 29.2 20 29.2H24.4"
-    stroke-width="3.6"
-    stroke-linecap="round"
-  />
-  <circle cx="20" cy="20" r="3.2" fill="#1044FC" />
+  <rect class="bg" width="48" height="48" rx="13" />
+  <path class="arm" d="M11 15.2C11 13.4327 12.4327 12 14.2 12C15.9673 12 17.4 13.4327 17.4 15.2V26.6C17.4 29.0301 19.3699 31 21.8 31H29.4C31.1673 31 32.6 32.4327 32.6 34.2C32.6 35.9673 31.1673 37.4 29.4 37.4H21.8C15.8353 37.4 11 32.5647 11 26.6V15.2Z" />
+  <path class="arm" d="M37 32.8C37 34.5673 35.5673 36 33.8 36C32.0327 36 30.6 34.5673 30.6 32.8V21.4C30.6 18.9699 28.6301 17 26.2 17H18.6C16.8327 17 15.4 15.5673 15.4 13.8C15.4 12.0327 16.8327 10.6 18.6 10.6H26.2C32.1647 10.6 37 15.4353 37 21.4V32.8Z" />
+  <circle cx="24" cy="24" r="4.1" fill="url(#linkos-fav-core)" />
 </svg>
