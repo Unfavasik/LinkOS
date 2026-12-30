@@ -9,11 +9,13 @@ import {
   Star, Headphones, IndianRupee, CheckCircle2,
 } from 'lucide-react';
 import { PhoneMockup } from './AboutPage';
-import { StorageService } from '../lib/storage';
+import { StorageService, useActiveUser } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { DEFAULT_PLAN_CATALOG } from '../lib/plans';
 import { normalizePlanTier, usePlanCatalog, type PlanTier } from '../lib/planLimits';
 import { planDrawer } from '../lib/planDrawerStore';
+import { authDrawer } from '../lib/authDrawerStore';
+import { iosToast } from '../lib/iosToastStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { HairlineAccent, type HairlineFigureKey } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
@@ -82,9 +84,10 @@ const CellValue = ({ v }: { v: Cell }) =>
   );
 
 export default function PricingPage() {
+  const activeUser = useActiveUser();
   const [yearly, setYearly] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-  const [isSignedIn, setIsSignedIn] = useState(() => Boolean(StorageService.getActiveUser()));
+  const isSignedIn = Boolean(activeUser);
   const [currentPlan, setCurrentPlan] = useState<PlanTier | null>(() => {
     const u = StorageService.getActiveUser();
     return u ? normalizePlanTier(u.plan) : null;
@@ -97,7 +100,7 @@ export default function PricingPage() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      let user = StorageService.getActiveUser();
+      let user = activeUser ?? StorageService.getActiveUser();
       if (!user && isSupabaseConfigured && supabase) {
         try {
           const { data } = await supabase.auth.getSession();
@@ -114,11 +117,9 @@ export default function PricingPage() {
       }
       if (!alive) return;
       if (!user) {
-        setIsSignedIn(false);
         setCurrentPlan(null);
         return;
       }
-      setIsSignedIn(true);
       setCurrentPlan(normalizePlanTier(user.plan));
       try {
         const profile = await StorageService.getCurrentUserProfile();
@@ -132,7 +133,7 @@ export default function PricingPage() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [activeUser?.id, activeUser?.plan]);
 
   const comparisonRows = useMemo(() => {
     const hasKeyword = (items: string[], patterns: string[]) =>
@@ -214,10 +215,16 @@ export default function PricingPage() {
 
   const handleChoosePlan = async (planId: string) => {
     if (planId === 'free' || updatingPlan) return;
+    if (!isSignedIn) {
+      authDrawer.open({ redirectTo: '/pricing' });
+      return;
+    }
     // A browser must never grant itself a paid plan. Paid-plan changes must
     // come from a verified payment webhook/admin RPC, not localStorage or a
     // direct profiles.update() call.
-    setStatusNotice('Secure checkout is not configured yet. Your plan was not changed.');
+    const msg = 'Secure checkout is not configured yet. Your plan was not changed.';
+    setStatusNotice(msg);
+    iosToast.info('Checkout Pending Setup', msg);
   };
 
   const handleConfirmCancelPlan = async () => {

@@ -14,9 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import { IosIcon } from './IosIcon';
-import { StorageService } from '../../lib/storage';
+import { useActiveUser } from '../../lib/storage';
 import { DEFAULT_PLAN_CATALOG } from '../../lib/plans';
 import { normalizePlanTier, planDisplayName, usePlanCatalog } from '../../lib/planLimits';
+import { authDrawer } from '../../lib/authDrawerStore';
 import {
   computeDrawerPlanPrice,
   isPlanSufficient,
@@ -84,10 +85,12 @@ export const PlanUpgradeDrawer: React.FC = () => {
     return { starter, pro };
   }, [catalog]);
 
+  const activeUser = useActiveUser();
+
   const currentPlan = useMemo(() => {
     if (payload?.currentPlan) return normalizePlanTier(payload.currentPlan);
-    return normalizePlanTier(StorageService.getActiveUser()?.plan);
-  }, [payload?.currentPlan]);
+    return normalizePlanTier(activeUser?.plan);
+  }, [payload?.currentPlan, activeUser?.plan]);
 
   const activeEntry = paidPlans[selectedPlan];
   const pricing = computeDrawerPlanPrice(activeEntry, billingCycle);
@@ -120,6 +123,11 @@ export const PlanUpgradeDrawer: React.FC = () => {
     : `Your current plan: ${planDisplayName(currentPlan)}`;
 
   const handleUpgradeAction = () => {
+    if (!activeUser) {
+      planDrawer.close();
+      authDrawer.open({ redirectTo: '/pricing' });
+      return;
+    }
     if (isAlreadySelected) {
       iosToast.info('Current Plan', `You are already on the ${activeEntry.name} plan.`);
       return;

@@ -586,7 +586,7 @@ button, input, textarea, select {
 }
 
 .ios-glass-nav--scrolled {
-  background-color: rgba(255, 255, 255, 0.88) !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
   border-bottom-color: rgba(15, 23, 42, 0.08) !important;
   box-shadow:
     0 8px 28px -18px rgba(15, 23, 42, 0.22),
@@ -594,7 +594,7 @@ button, input, textarea, select {
 }
 
 html.dark .ios-app .ios-glass-nav--scrolled {
-  background-color: rgba(12, 12, 14, 0.88) !important;
+  background-color: rgba(12, 12, 14, 0.94) !important;
   border-bottom-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: 0 8px 30px -18px rgba(0, 0, 0, 0.72) !important;
 }

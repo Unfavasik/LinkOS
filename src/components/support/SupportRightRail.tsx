@@ -15,7 +15,7 @@ const QUICK_LINKS: { label: string; icon: React.ElementType; color: IosIconColor
   { label: 'Live Chat', icon: MessageCircle, color: 'green', to: '/help/contact' },
   { label: 'Email Us', icon: Mail, color: 'blue', href: 'mailto:support@linkos.app' },
   { label: 'Help Center', icon: BookOpen, color: 'teal', to: '/help' },
-  { label: 'Report a Bug', icon: Bug, color: 'red', to: '/help/contact' },
+  { label: 'Report a Bug', icon: Bug, color: 'red', to: '/help/feedback' },
 ];
 
 /** Right rail for the contact form view — quick help links + live chat card. */

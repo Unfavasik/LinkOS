@@ -30,16 +30,16 @@ const FEATURES: {
   to: string;
 }[] = [
   { icon: LayoutGrid, color: 'purple', name: 'Stunning Templates', text: 'Choose from 50+ professional designs for every business type.', link: '50+ Templates', to: '/templates' },
-  { icon: Sparkles, color: 'indigo', name: 'Easy Customization', text: 'Update text, images, colors and more — no coding needed.', link: 'Visual Editor', to: '/features' },
-  { icon: Globe, color: 'teal', name: 'Custom Domain', text: 'Connect your own domain and build your brand.', link: 'Use Your Domain', to: '/features' },
-  { icon: Smartphone, color: 'blue', name: 'Mobile Responsive', text: 'Your website looks sharp on every screen size.', link: 'Desktop · Tablet · Mobile', to: '/features' },
-  { icon: Wrench, color: 'gray', name: 'Business Tools', text: 'Add contact, WhatsApp, maps, booking, menus, and products.', link: 'All-in-One Solution', to: '/features' },
-  { icon: BarChart3, color: 'orange', name: 'Analytics & Insights', text: 'Track visitors, views, and customer engagement.', link: 'Grow Smarter', to: '/features' },
-  { icon: CreditCard, color: 'green', name: 'Payment Integration', text: 'Accept payments via UPI, Razorpay, Stripe, and more.', link: 'Get Paid Easily', to: '/features' },
-  { icon: Star, color: 'orange', name: 'Reviews & Ratings', text: 'Build trust with customer reviews and testimonials.', link: 'Build Trust', to: '/features' },
-  { icon: Share2, color: 'blue', name: 'Social Media Links', text: 'Connect all your social profiles in one place.', link: 'Grow Your Audience', to: '/features' },
-  { icon: Search, color: 'green', name: 'SEO Optimized', text: 'Get found on Google and attract more local customers.', link: 'Rank Higher', to: '/features' },
-  { icon: ShieldCheck, color: 'teal', name: 'Secure & Reliable', text: 'Fast, secure, and always online with 99.9% uptime.', link: 'Your Data is Safe', to: '/features' },
+  { icon: Sparkles, color: 'indigo', name: 'Easy Customization', text: 'Update text, images, colors and more — no coding needed.', link: 'Visual Editor', to: '/studio' },
+  { icon: Globe, color: 'teal', name: 'Custom Domain', text: 'Connect your own domain and build your brand.', link: 'Use Your Domain', to: '/pricing' },
+  { icon: Smartphone, color: 'blue', name: 'Mobile Responsive', text: 'Your website looks sharp on every screen size.', link: 'Desktop · Tablet · Mobile', to: '/templates' },
+  { icon: Wrench, color: 'gray', name: 'Business Tools', text: 'Add contact, WhatsApp, maps, booking, menus, and products.', link: 'All-in-One Solution', to: '/studio' },
+  { icon: BarChart3, color: 'orange', name: 'Analytics & Insights', text: 'Track visitors, views, and customer engagement.', link: 'Grow Smarter', to: '/pricing' },
+  { icon: CreditCard, color: 'green', name: 'Payment Integration', text: 'Accept payments via UPI, Razorpay, Stripe, and more.', link: 'Get Paid Easily', to: '/pricing' },
+  { icon: Star, color: 'orange', name: 'Reviews & Ratings', text: 'Build trust with customer reviews and testimonials.', link: 'Build Trust', to: '/templates' },
+  { icon: Share2, color: 'blue', name: 'Social Media Links', text: 'Connect all your social profiles in one place.', link: 'Grow Your Audience', to: '/signup' },
+  { icon: Search, color: 'green', name: 'SEO Optimized', text: 'Get found on Google and attract more local customers.', link: 'Rank Higher', to: '/resources/guides' },
+  { icon: ShieldCheck, color: 'teal', name: 'Secure & Reliable', text: 'Fast, secure, and always online with 99.9% uptime.', link: 'Your Data is Safe', to: '/legal?policy=security' },
   { icon: Headphones, color: 'teal', name: '24/7 Support', text: 'We are here whenever you need a hand.', link: 'Get Help Anytime', to: '/help/contact' },
 ];
 

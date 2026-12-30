@@ -282,11 +282,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       try {
         const adminRoute = await verifyAdmin(active.email, active.id);
         if (cancelled) return;
+        onRequestClose?.();
         navigate(resolveAuthRedirect(redirectParam, Boolean(adminRoute)), {
           replace: true,
         });
       } catch {
         if (!cancelled) {
+          onRequestClose?.();
           navigate(resolveAuthRedirect(redirectParam, false), { replace: true });
         }
       }
@@ -728,6 +730,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setSignedUpUserId(data.user.id);
       const adminRoute = await verifyAdmin(resolvedEmail, data.user.id);
       if (adminRoute) {
+        onRequestClose?.();
         navigate(resolveAuthRedirect(redirectParam, true));
         return;
       }
@@ -770,6 +773,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           user.email || email.toLowerCase().trim(),
           user.id,
         );
+        onRequestClose?.();
         navigate(resolveAuthRedirect(redirectParam, Boolean(admin)));
       }
     } catch (err: unknown) {
@@ -985,7 +989,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <div className="mt-6 space-y-2.5">
               <button
                 type="button"
-                onClick={() => navigate(safeRedirectTarget || '/dashboard/websites/new')}
+                onClick={() => {
+                  onRequestClose?.();
+                  navigate(safeRedirectTarget || '/dashboard/websites/new');
+                }}
                 className="d21-btn-primary flex h-[48px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white cursor-pointer"
               >
                 <span>{safeRedirectTarget ? 'Continue where you left off' : 'Go to Dashboard'}</span>
@@ -993,7 +1000,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => navigate(safeRedirectTarget ? '/dashboard' : '/templates')}
+                onClick={() => {
+                  onRequestClose?.();
+                  navigate(safeRedirectTarget ? '/dashboard' : '/templates');
+                }}
                 className={`flex h-[48px] w-full items-center justify-center rounded-full border text-[15px] font-medium transition-colors cursor-pointer ${googlePillClass}`}
               >
                 {safeRedirectTarget ? 'Go to Dashboard' : 'Browse Templates'}
@@ -1148,7 +1158,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <div className="mt-6 flex items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => navigate(safeRedirectTarget || '/dashboard/websites/new')}
+                onClick={() => {
+                  onRequestClose?.();
+                  navigate(safeRedirectTarget || '/dashboard/websites/new');
+                }}
                 className="inline-flex min-h-[44px] items-center gap-1.5 text-[14.5px] font-medium text-[#007AFF] transition-opacity hover:opacity-75 cursor-pointer"
               >
                 Skip for now
@@ -1198,7 +1211,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             className="flex w-full flex-col items-center"
           >
             {/* Brand Mark */}
-            <Link to="/" aria-label="Linkos home" className="mb-5 block">
+            <Link
+              to="/"
+              aria-label="Linkos home"
+              onClick={() => onRequestClose?.()}
+              className="mb-5 block"
+            >
               <img
                 src="/favicon-192.png"
                 alt="Linkos"
@@ -1791,6 +1809,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               our{' '}
               <Link
                 to="/legal?policy=terms"
+                onClick={() => onRequestClose?.()}
                 className={`underline underline-offset-[3px] transition-colors ${footerLinkClass}`}
               >
                 Terms
@@ -1798,6 +1817,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               and{' '}
               <Link
                 to="/legal?policy=privacy"
+                onClick={() => onRequestClose?.()}
                 className={`underline underline-offset-[3px] transition-colors ${footerLinkClass}`}
               >
                 Privacy Policy

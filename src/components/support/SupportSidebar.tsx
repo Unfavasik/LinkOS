@@ -25,7 +25,7 @@ const FORM_ITEMS: { label: string; desc: string; icon: React.ElementType; color:
   { label: 'Live Chat', desc: 'Chat with our team', icon: MessageCircle, color: 'green', to: '/help/contact', online: true },
   { label: 'Email Us', desc: 'support@linkos.app', icon: Mail, color: 'teal', to: '/help/contact' },
   { label: 'Help Center', desc: 'Browse articles', icon: BookOpen, color: 'purple', to: '/help' },
-  { label: 'Report a Bug', desc: 'Found an issue?', icon: Bug, color: 'red', to: '/help/contact' },
+  { label: 'Report a Bug', desc: 'Found an issue?', icon: Bug, color: 'red', to: '/help/feedback' },
   { label: 'Feature Request', desc: 'Share your idea', icon: Lightbulb, color: 'orange', to: '/help/feedback' },
 ];
 

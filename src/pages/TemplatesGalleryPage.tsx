@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { TEMPLATES, PageTemplate, TemplateCategory, getTemplateById } from '../data/templates';
+import { authDrawer } from '../lib/authDrawerStore';
 import { useTemplateOverrides, mergeTemplate, isProTemplate, templatePromoBadge, sortTemplatesByAdminOrder } from '../lib/templateService';
 import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
 import { ProPaywallModal } from '../components/templates/ProPaywallModal';
@@ -42,7 +43,7 @@ import { HairlineAccent } from '../components/hairline/HairlineAccent';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import useSWR from 'swr';
 import type { Profile } from '../types';
-import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
+import { hasAuthenticatedTemplateUser, templateSetupPath } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
 import { fetchMyWebsites } from '../lib/websites';
 
@@ -123,7 +124,7 @@ export const TemplatesGalleryPage: React.FC = () => {
   const handleToggleSave = async (t: PageTemplate) => {
     const user = StorageService.getActiveUser();
     if (!user) {
-      navigate('/login');
+      authDrawer.open({ redirectTo: '/templates' });
       return;
     }
     const userName =
@@ -146,7 +147,7 @@ export const TemplatesGalleryPage: React.FC = () => {
 
   const handleUse = async (t: PageTemplate) => {
     if (!(await hasAuthenticatedTemplateUser())) {
-      navigate(templateLoginPath(t.id));
+      authDrawer.open({ redirectTo: templateSetupPath(t.id) });
       return;
     }
     if (!usedTemplateIds.has(t.id) && isProTemplate(t) && !entitlements.canUsePremiumTemplates) {

@@ -57,6 +57,31 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
             const to = tab.to || '/';
 
             if (tab.isPrimaryAction) {
+              if (role === 'guest') {
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      authDrawer.open({ redirectTo: '/dashboard/websites/new' });
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={tab.label}
+                    className="relative flex flex-col items-center justify-center min-h-[46px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40"
+                  >
+                    <motion.span
+                      whileTap={{ scale: 0.92 }}
+                      transition={SPRING_DOCK}
+                      className={`d21-btn-primary inline-flex items-center justify-center w-11 h-11 rounded-full text-white ${
+                        isActive ? 'ring-2 ring-[#007AFF]/45 ring-offset-2 ring-offset-white dark:ring-offset-[#141416]' : ''
+                      }`}
+                    >
+                      <Icon className="w-[20px] h-[20px] text-white" strokeWidth={2.25} />
+                    </motion.span>
+                  </button>
+                );
+              }
               return (
                 <Link
                   key={tab.id}
@@ -95,6 +120,14 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
                       : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
                   }`}
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId="mobile-dock-active-pill"
+                      transition={SPRING_DOCK}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-black/[0.06] dark:bg-white/[0.12]"
+                    />
+                  )}
                   <motion.span
                     whileTap={{ scale: 0.92 }}
                     transition={SPRING_DOCK}

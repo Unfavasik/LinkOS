@@ -176,11 +176,6 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
     role === 'admin'
       ? [
           {
-            label: 'Create website',
-            to: '/dashboard/websites/new',
-            icon: <Plus className="w-[19px] h-[19px] text-[#3C3C43] dark:text-[#A1A1AA] shrink-0" strokeWidth={1.8} />,
-          },
-          {
             label: 'Admin Panel',
             to: '/admin',
             icon: <ShieldCheck className="w-[19px] h-[19px] text-[#0A84FF] shrink-0" strokeWidth={1.8} />,

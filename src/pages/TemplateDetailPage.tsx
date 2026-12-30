@@ -27,6 +27,7 @@ import { ProPaywallModal } from '../components/templates/ProPaywallModal';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { StorageService } from '../lib/storage';
+import { authDrawer } from '../lib/authDrawerStore';
 import { formatAccountHandle } from '../lib/accountUsername';
 import { fetchSavedTemplates, toggleSavedTemplate, type SavedTemplate } from '../lib/savedTemplates';
 import { iosToast } from '../lib/iosToastStore';
@@ -35,7 +36,6 @@ import { Profile } from '../types';
 import useSWR from 'swr';
 import {
   hasAuthenticatedTemplateUser,
-  templateLoginPath,
   templateSetupPath,
 } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
@@ -94,7 +94,7 @@ export const TemplateDetailPage: React.FC = () => {
     if (!template) return;
     const user = StorageService.getActiveUser();
     if (!user) {
-      navigate('/login');
+      authDrawer.open({ redirectTo: `/templates/detail/${template.id}` });
       return;
     }
     const userName =
@@ -127,7 +127,7 @@ export const TemplateDetailPage: React.FC = () => {
       const id = targetTemplateId || template?.id;
       if (!id) return;
       if (!(await hasAuthenticatedTemplateUser())) {
-        navigate(templateLoginPath(id));
+        authDrawer.open({ redirectTo: templateSetupPath(id) });
         return;
       }
       if (isLockedPremium && !(existingTemplateSite && existingTemplateSite.template_id === id)) {

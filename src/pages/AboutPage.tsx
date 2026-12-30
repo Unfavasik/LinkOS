@@ -164,7 +164,7 @@ const MERCHANT_SPOTLIGHTS: Record<SpotlightId, MerchantSpotlight> = {
     handle: 'glowstudio',
     rating: '4.8',
     reviewCount: 142,
-    templateTo: '/templates',
+    templateTo: '/templates/detail/salon-pro',
   },
   auto: {
     id: 'auto',
