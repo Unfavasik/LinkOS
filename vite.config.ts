@@ -28,10 +28,52 @@ function assertNoClientLeakedSecrets(env: Record<string, string>): void {
   }
 }
 
-export default defineConfig(({mode}) => {
+function linkosVersionManifestPlugin(buildId: string) {
+  const manifestJson = JSON.stringify({
+    version: buildId,
+    builtAt: new Date().toISOString(),
+  });
+  return {
+    name: 'linkos-version-manifest',
+    generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: manifestJson,
+      });
+    },
+    configureServer(server: {
+      middlewares: {
+        use: (
+          path: string,
+          handler: (
+            _req: unknown,
+            res: { setHeader: (k: string, v: string) => void; end: (body: string) => void },
+          ) => void,
+        ) => void;
+      };
+    }) {
+      server.middlewares.use('/version.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.end(JSON.stringify({ version: 'dev', builtAt: new Date().toISOString() }));
+      });
+    },
+  };
+}
+
+export default defineConfig(({mode, command}) => {
   // Load the full env (including non-VITE_ server vars) for the dev middleware only.
   const env = loadEnv(mode, import.meta.dirname, '');
   assertNoClientLeakedSecrets(env);
+  const buildId =
+    command === 'build'
+      ? (
+          process.env.CF_PAGES_COMMIT_SHA?.trim().slice(0, 12) ||
+          process.env.GITHUB_SHA?.trim().slice(0, 12) ||
+          `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+        )
+      : 'dev';
   const configuredAppHost = (env.VITE_APP_URL || env.VITE_APP_DOMAIN || '')
     .trim()
     .replace(/^https?:\/\//i, '')
@@ -61,7 +103,10 @@ export default defineConfig(({mode}) => {
         }
       : undefined;
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), linkosVersionManifestPlugin(buildId)],
+    define: {
+      __LINKOS_BUILD_ID__: JSON.stringify(buildId),
+    },
     // Only browser-safe public variables may enter the client bundle.
     // Server-only secrets (SUPABASE_SERVICE_ROLE_KEY, SUPABASE_SECRET_KEY,
     // SUPABASE_DB_PASSWORD, AI_GATEWAY_API_KEY) remain strictly server-side.

@@ -12,7 +12,6 @@ import {
   Lightbulb,
   Loader2,
   LogIn,
-  MessageSquare,
   MessageSquarePlus,
   PenSquare,
   RefreshCw,
@@ -25,6 +24,7 @@ import {
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { FeedbackSidebar } from '../components/feedback/FeedbackSidebar';
+import { LinkosTeamReply } from '../components/feedback/LinkosTeamReply';
 import { authDrawer } from '../lib/authDrawerStore';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { SeoHead } from '../components/common/SeoHead';
@@ -788,18 +788,6 @@ export const RecentFeedbackPage: React.FC = () => {
                                   {body}
                                 </p>
                               )}
-
-                              {item.admin_response && (
-                                <div className="mt-3.5 rounded-xl border border-[#007AFF]/20 bg-[#007AFF]/[0.05] px-3.5 py-3">
-                                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#007AFF]">
-                                    <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>Linkos Team Reply</span>
-                                  </div>
-                                  <p className="mt-1 text-[13.5px] leading-[1.45] text-[#1C1C1E] whitespace-pre-wrap">
-                                    {item.admin_response}
-                                  </p>
-                                </div>
-                              )}
                             </div>
 
                             {/* Interactive Upvote Pill */}
@@ -812,7 +800,7 @@ export const RecentFeedbackPage: React.FC = () => {
                               className={`flex flex-col items-center justify-center min-w-[58px] h-[58px] rounded-2xl border px-2.5 transition-all shrink-0 cursor-pointer active:scale-95 disabled:opacity-60 ${
                                 item.viewer_has_voted
                                   ? 'border-[#007AFF] bg-[#007AFF] text-white shadow-xs'
-                                  : 'border-[#E5E5EA] bg-[#F2F2F7]/80 text-[#1C1C1E] hover:border-[#007AFF]/40 hover:bg-[#007AFF]/[0.07] hover:text-[#007AFF]'
+                                  : 'border-[#E5E5EA] dark:border-white/[0.12] bg-[#F2F2F7]/80 dark:bg-[#1C1C20] text-[#1C1C1E] dark:text-[#F4F6FA] hover:border-[#007AFF]/40 dark:hover:border-[#0A84FF]/50 hover:bg-[#007AFF]/[0.07] dark:hover:bg-[#0A84FF]/[0.16] hover:text-[#007AFF] dark:hover:text-[#60B2FF]'
                               }`}
                             >
                               {isVoting ? (
@@ -828,6 +816,14 @@ export const RecentFeedbackPage: React.FC = () => {
                               </span>
                             </button>
                           </div>
+
+                          {item.admin_response && (
+                            <LinkosTeamReply
+                              message={item.admin_response}
+                              timestamp={item.updated_at || item.created_at}
+                              className="mt-3"
+                            />
+                          )}
                         </article>
                       </ScrollReveal>
                     );

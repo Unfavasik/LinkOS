@@ -17,7 +17,6 @@ import {
   MessageSquareHeart,
   PenSquare,
   Search,
-  Send,
   ShieldCheck,
   Star,
   UserRound,
@@ -29,6 +28,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
 import { SkeletonListRows } from '../components/common/Skeleton';
 import { FeedbackSidebar } from '../components/feedback/FeedbackSidebar';
+import { LinkosTeamReply } from '../components/feedback/LinkosTeamReply';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import {
   fetchFeedbackTracking,
@@ -165,26 +165,11 @@ function FeedbackCard({
 
         {/* Read-only Team Reply or Awaiting Notice */}
         {item.admin_response ? (
-          <div className="mt-3 rounded-2xl border border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-[#007AFF]/[0.05] dark:bg-[#0A84FF]/[0.10] p-4">
-            <div className="flex items-start gap-3">
-              <IosIcon icon={Send} color="blue" size="row" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <p className="text-[12px] font-semibold text-[#007AFF] dark:text-[#60A5FA]">
-                    Reply from Linkos Team
-                  </p>
-                  {item.updated_at && (
-                    <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
-                      {formatDate(item.updated_at)}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] leading-[1.55] text-[#111113] dark:text-[#F5F5F7]">
-                  {item.admin_response}
-                </p>
-              </div>
-            </div>
-          </div>
+          <LinkosTeamReply
+            message={item.admin_response}
+            timestamp={item.updated_at || item.created_at}
+            className="mt-3"
+          />
         ) : (
           <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#FF9500]/25 dark:border-[#FF9F0A]/30 bg-[#FF9500]/[0.06] dark:bg-[#FF9F0A]/[0.10] px-3.5 py-2.5 text-[13px] text-[#9A5200] dark:text-[#FBBF24]">
             <Clock3 className="w-4 h-4 shrink-0 text-[#FF9500]" aria-hidden="true" />
@@ -469,15 +454,10 @@ export const MyFeedbackPage: React.FC = () => {
 
               <div className="p-4">
                 {tracked.admin_response ? (
-                  <div className="flex items-start gap-3 rounded-xl border border-[#007AFF]/20 dark:border-[#0A84FF]/30 bg-white dark:bg-[#141416] p-3.5">
-                    <IosIcon icon={Send} color="blue" size="row" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-semibold text-[#007AFF] dark:text-[#60A5FA]">Reply from Linkos Team</p>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-[1.5] text-[#111113] dark:text-[#F5F5F7]">
-                        {tracked.admin_response}
-                      </p>
-                    </div>
-                  </div>
+                  <LinkosTeamReply
+                    message={tracked.admin_response}
+                    timestamp={tracked.updated_at || tracked.created_at}
+                  />
                 ) : (
                   <div className="flex items-center gap-2.5 rounded-xl border border-[#FF9500]/25 dark:border-[#FF9F0A]/30 bg-white dark:bg-[#141416] px-3.5 py-3 text-[13px] text-[#374151] dark:text-[#D4D4D8]">
                     <Clock3 className="w-4 h-4 shrink-0 text-[#FF9500]" aria-hidden="true" />

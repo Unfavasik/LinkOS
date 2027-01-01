@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateTrafficAlert } from './liveTraffic';
+import { evaluateTrafficAlert, summarizePresenceState } from './liveTraffic';
 
 test('evaluateTrafficAlert returns healthy (green) below 70% of threshold', () => {
   const res = evaluateTrafficAlert(20, 100, 80, 0);
@@ -25,4 +25,27 @@ test('evaluateTrafficAlert returns critical (red) when active sessions reach con
   const probeErr = evaluateTrafficAlert(2, 5000, 100, 0.5);
   assert.equal(probeErr.status, 'critical');
   assert.equal(probeErr.percentOfThreshold, 100);
+});
+
+test('summarizePresenceState accurately separates mobile, desktop, visitors, admins, and unique IDs', () => {
+  const snapshot = summarizePresenceState(
+    {
+      a: [
+        { id: 'u1', device: 'mobile', isAdmin: false },
+        { id: 'u1', device: 'mobile', isAdmin: false },
+      ],
+      b: [{ id: 'u2', device: 'desktop', isAdmin: false }],
+      c: [{ id: 'u3', device: 'desktop', isAdmin: true }],
+    },
+    true,
+  );
+  assert.equal(snapshot.connected, true);
+  assert.equal(snapshot.totalUsers, 4);
+  assert.equal(snapshot.uniqueUsers, 3);
+  assert.equal(snapshot.publicUsers, 3);
+  assert.equal(snapshot.adminUsers, 1);
+  assert.equal(snapshot.mobileUsers, 2);
+  assert.equal(snapshot.desktopUsers, 2);
+  assert.equal(snapshot.mobileVisitors, 2);
+  assert.equal(snapshot.desktopVisitors, 1);
 });

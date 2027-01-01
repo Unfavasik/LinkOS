@@ -3,13 +3,16 @@ import useSWR, { mutate as globalMutate } from 'swr';
 import {
   Activity,
   AlertTriangle,
+  Monitor,
   RefreshCw,
   ShieldAlert,
+  Smartphone,
   Users,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { fetchMaintenanceSettings, type MaintenanceSettings } from '../../lib/maintenance';
 import {
+  detectDeviceType,
   evaluateTrafficAlert,
   measureServerHealthAndTraffic,
   subscribeLiveTrafficSnapshot,
@@ -27,10 +30,16 @@ interface ServerLoadMeterCardProps {
 export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
   canConfigureThreshold = true,
 }) => {
+  const initialDevice = detectDeviceType();
   const [traffic, setTraffic] = useState<LiveTrafficSnapshot>({
     totalUsers: 1,
+    uniqueUsers: 1,
     adminUsers: 1,
     publicUsers: 0,
+    mobileUsers: initialDevice === 'mobile' ? 1 : 0,
+    desktopUsers: initialDevice === 'desktop' ? 1 : 0,
+    mobileVisitors: 0,
+    desktopVisitors: 0,
     connected: false,
   });
   const [probe, setProbe] = useState<ServerHealthProbeResult | null>(null);
@@ -101,6 +110,10 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
       ? 'Elevated Traffic'
       : 'Normal';
 
+  const deviceTotal = Math.max(1, traffic.mobileUsers + traffic.desktopUsers);
+  const mobilePct = Math.round((traffic.mobileUsers / deviceTotal) * 100);
+  const desktopPct = 100 - mobilePct;
+
   const handleSaveThreshold = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canConfigureThreshold || !isSupabaseConfigured || !supabase || !maintenance) return;
@@ -154,10 +167,25 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
               <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1C1C1E] dark:text-white">
                 Active Users &amp; Live Traffic
               </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                  traffic.connected
+                    ? 'border-[#34C759]/30 bg-[#34C759]/12 text-[#15803D] dark:text-[#30D158]'
+                    : 'border-[#FF9500]/30 bg-[#FF9500]/12 text-[#C96900] dark:text-[#FF9F0A]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    traffic.connected ? 'animate-pulse bg-[#34C759]' : 'bg-[#FF9500]'
+                  }`}
+                  aria-hidden="true"
+                />
+                {traffic.connected ? 'Live' : 'Connecting'}
+              </span>
               <Badge tone={statusTone}>{statusLabel}</Badge>
             </div>
             <p className="mt-1 text-[13px] text-[#6B7280] dark:text-[#98989D]">
-              Measures live active app sessions (Realtime Presence), recent auth RPC requests from Postgres, and API probe latency.
+              Real-time online users across Phone &amp; Desktop (Supabase Realtime Presence), recent auth RPC requests, and API probe latency.
             </p>
           </div>
         </div>
@@ -167,11 +195,58 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
           onClick={() => void runProbe()}
           disabled={probing}
           aria-label="Refresh traffic metrics"
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#2C2C2E] text-[12px] font-semibold text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#E5E5EA] dark:border-[#38383A] bg-white dark:bg-[#2C2C2E] text-[12px] font-semibold text-[#1C1C1E] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] transition-colors cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${probing ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
         </button>
+      </div>
+
+      {/* Real-time Phone vs Desktop breakdown */}
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-[#F9F9FB] dark:bg-[#141416] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <IosIcon icon={Smartphone} color="purple" size="row" />
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
+                Phone (Mobile) Online
+              </p>
+              <p className="text-[22px] font-bold tracking-tight tabular-nums leading-tight text-[#1C1C1E] dark:text-white">
+                {nf.format(traffic.mobileUsers)}
+              </p>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <span className="inline-flex rounded-full bg-[#AF52DE]/12 dark:bg-[#BF5AF2]/20 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#8944AB] dark:text-[#D8B4FE]">
+              {mobilePct}%
+            </span>
+            <p className="mt-1 text-[11px] text-[#6B7280] dark:text-[#98989D] tabular-nums">
+              {nf.format(traffic.mobileVisitors)} {traffic.mobileVisitors === 1 ? 'visitor' : 'visitors'}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-[#F9F9FB] dark:bg-[#141416] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <IosIcon icon={Monitor} color="blue" size="row" />
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-[#6B7280] dark:text-[#98989D]">
+                Desktop Online
+              </p>
+              <p className="text-[22px] font-bold tracking-tight tabular-nums leading-tight text-[#1C1C1E] dark:text-white">
+                {nf.format(traffic.desktopUsers)}
+              </p>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <span className="inline-flex rounded-full bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#007AFF] dark:text-[#60A5FA]">
+              {desktopPct}%
+            </span>
+            <p className="mt-1 text-[11px] text-[#6B7280] dark:text-[#98989D] tabular-nums">
+              {nf.format(traffic.desktopVisitors)} {traffic.desktopVisitors === 1 ? 'visitor' : 'visitors'}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Active sessions vs configurable threshold bar */}
@@ -218,7 +293,7 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
             {nf.format(traffic.totalUsers)}
           </p>
           <p className="text-[11px] text-[#6B7280] dark:text-[#98989D]">
-            {nf.format(traffic.publicUsers)} visitors · {nf.format(traffic.adminUsers)} admins
+            {nf.format(traffic.publicUsers)} visitors · {nf.format(traffic.adminUsers)} admins · {nf.format(traffic.uniqueUsers)} unique
           </p>
         </div>
 
@@ -284,7 +359,7 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
             <button
               type="submit"
               disabled={thresholdBusy || !maintenance}
-              className="h-8 px-3 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors disabled:opacity-50"
+              className="h-8 px-3 rounded-lg bg-[#007AFF] hover:bg-[#0066D6] text-white text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               {thresholdBusy ? 'Saving...' : 'Save Threshold'}
             </button>

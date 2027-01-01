@@ -8,6 +8,7 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initAppTheme, useAppTheme } from './lib/appTheme';
 import { initAppPreferences } from './lib/appPreferences';
+import { initAppAutoRefresh } from './lib/appAutoRefresh';
 import { reportError } from './lib/reportError';
 import { clearPersistedBrowserStorage } from './lib/volatileStorage';
 import './index.css';
@@ -15,6 +16,7 @@ import './index.css';
 clearPersistedBrowserStorage();
 initAppTheme();
 initAppPreferences();
+initAppAutoRefresh();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('error', (event) => {

@@ -94,7 +94,13 @@ import { supabaseAuthStorage } from './lib/volatileStorage';
 import { getCachedAdmin, verifyAdmin } from './lib/adminAuth';
 import { RESOURCE_ARTICLES } from './data/resources';
 import useSWR from 'swr';
-import { fetchMaintenanceSettings, MaintenancePage } from './lib/maintenance';
+import {
+  fetchFreshMaintenanceSettings,
+  fetchMaintenanceSettings,
+  MaintenancePage,
+  normalizeMaintenanceSettings,
+} from './lib/maintenance';
+import { checkForAppUpdate } from './lib/appAutoRefresh';
 import { updateLiveTrafficPresence } from './lib/liveTraffic';
 import { dispatchPullToRefresh } from './lib/pullToRefresh';
 import { PullToRefresh } from './components/PullToRefresh';
@@ -256,11 +262,71 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { pathname } = useLocation();
   const activeUser = useActiveUser();
   const activeUserKey = activeUser ? `${activeUser.id}:${activeUser.email}` : '';
-  const { data: settings } = useSWR(
+  const { data: settings, mutate: mutateSettings } = useSWR(
     'system-maintenance',
     fetchMaintenanceSettings,
-    swrOptionsFor('settings'),
+    {
+      ...swrOptionsFor('settings'),
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      refreshInterval: (latest) => (latest?.maintenance_mode ? 15_000 : 30_000),
+    },
   );
+  const wasInMaintenanceRef = React.useRef(false);
+
+  // Live Realtime listener: immediately show/hide MaintenancePage when an admin flips the switch.
+  React.useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel('linkos-system-settings-live')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'system_settings',
+          filter: 'id=eq.global',
+        },
+        (payload) => {
+          const nextRow = (payload.new ?? null) as Record<string, unknown> | null;
+          if (nextRow) {
+            const next = normalizeMaintenanceSettings(nextRow);
+            void mutateSettings(next, { revalidate: false });
+          } else {
+            void fetchFreshMaintenanceSettings().then((next) => {
+              void mutateSettings(next, { revalidate: false });
+            });
+          }
+        },
+      )
+      .subscribe();
+
+    const syncFresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void fetchFreshMaintenanceSettings().then((next) => {
+        void mutateSettings(next, { revalidate: false });
+      });
+    };
+
+    document.addEventListener('visibilitychange', syncFresh);
+    window.addEventListener('online', syncFresh);
+
+    return () => {
+      document.removeEventListener('visibilitychange', syncFresh);
+      window.removeEventListener('online', syncFresh);
+      void client.removeChannel(channel);
+    };
+  }, [mutateSettings]);
+
+  // When maintenance mode turns off, check right away if a new build deployed during maintenance.
+  React.useEffect(() => {
+    const inMaintenance = Boolean(settings?.maintenance_mode);
+    if (wasInMaintenanceRef.current && !inMaintenance) {
+      void checkForAppUpdate({ force: true, immediate: true });
+    }
+    wasInMaintenanceRef.current = inMaintenance;
+  }, [settings?.maintenance_mode]);
   const [adminState, setAdminState] = React.useState<{
     userKey: string;
     isAdmin: boolean;

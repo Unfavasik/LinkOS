@@ -1,10 +1,26 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
+export type DeviceType = 'mobile' | 'desktop';
+
+export interface PresenceMeta {
+  id?: string;
+  device?: DeviceType;
+  path?: string;
+  isAdmin?: boolean;
+  joinedAt?: string;
+  updatedAt?: string;
+}
+
 export interface LiveTrafficSnapshot {
   totalUsers: number;
+  uniqueUsers: number;
   adminUsers: number;
   publicUsers: number;
+  mobileUsers: number;
+  desktopUsers: number;
+  mobileVisitors: number;
+  desktopVisitors: number;
   connected: boolean;
 }
 
@@ -30,6 +46,11 @@ export interface TrafficAlertEvaluation {
 
 const CHANNEL_NAME = 'linkos:live-traffic';
 const SESSION_TAB_KEY = 'linkos_live_tab_id';
+
+export function detectDeviceType(): DeviceType {
+  if (typeof window === 'undefined') return 'desktop';
+  return window.innerWidth < 768 ? 'mobile' : 'desktop';
+}
 
 function getTabPresenceKey(): string {
   try {
@@ -87,6 +108,66 @@ export function evaluateTrafficAlert(
   };
 }
 
+export function summarizePresenceState(
+  state: Record<string, PresenceMeta[]>,
+  connected: boolean,
+): LiveTrafficSnapshot {
+  const uniqueIds = new Set<string>();
+  let adminUsers = 0;
+  let publicUsers = 0;
+  let mobileUsers = 0;
+  let desktopUsers = 0;
+  let mobileVisitors = 0;
+  let desktopVisitors = 0;
+
+  for (const [key, metas] of Object.entries(state)) {
+    if (!Array.isArray(metas) || metas.length === 0) continue;
+    for (const item of metas) {
+      const id = typeof item?.id === 'string' && item.id ? item.id : key;
+      uniqueIds.add(id);
+      const isMobile = item?.device === 'mobile';
+      if (isMobile) mobileUsers += 1;
+      else desktopUsers += 1;
+
+      if (item?.isAdmin) {
+        adminUsers += 1;
+      } else {
+        publicUsers += 1;
+        if (isMobile) mobileVisitors += 1;
+        else desktopVisitors += 1;
+      }
+    }
+  }
+
+  const totalUsers = adminUsers + publicUsers;
+  if (totalUsers === 0) {
+    const localDevice = detectDeviceType();
+    return {
+      totalUsers: 1,
+      uniqueUsers: 1,
+      adminUsers: 0,
+      publicUsers: 1,
+      mobileUsers: localDevice === 'mobile' ? 1 : 0,
+      desktopUsers: localDevice === 'desktop' ? 1 : 0,
+      mobileVisitors: localDevice === 'mobile' ? 1 : 0,
+      desktopVisitors: localDevice === 'desktop' ? 1 : 0,
+      connected,
+    };
+  }
+
+  return {
+    totalUsers,
+    uniqueUsers: uniqueIds.size,
+    adminUsers,
+    publicUsers,
+    mobileUsers,
+    desktopUsers,
+    mobileVisitors,
+    desktopVisitors,
+    connected,
+  };
+}
+
 export async function measureServerHealthAndTraffic(): Promise<ServerHealthProbeResult> {
   const t0 = performance.now();
   let failures = 0;
@@ -134,26 +215,25 @@ export async function measureServerHealthAndTraffic(): Promise<ServerHealthProbe
 
 let sharedChannel: RealtimeChannel | null = null;
 let sharedSubscribed = false;
+let presenceEventsBound = false;
+let lastTrackedDevice: DeviceType = detectDeviceType();
 let latestSnapshot: LiveTrafficSnapshot = {
   totalUsers: 1,
+  uniqueUsers: 1,
   adminUsers: 0,
   publicUsers: 1,
+  mobileUsers: detectDeviceType() === 'mobile' ? 1 : 0,
+  desktopUsers: detectDeviceType() === 'desktop' ? 1 : 0,
+  mobileVisitors: detectDeviceType() === 'mobile' ? 1 : 0,
+  desktopVisitors: detectDeviceType() === 'desktop' ? 1 : 0,
   connected: false,
 };
 let latestMeta: { path: string; isAdmin: boolean } = { path: '/', isAdmin: false };
 const listeners = new Set<(snapshot: LiveTrafficSnapshot) => void>();
 
 function readSnapshotFromChannel(channel: RealtimeChannel, connected: boolean): LiveTrafficSnapshot {
-  const state = channel.presenceState<{ isAdmin?: boolean }>();
-  const entries = Object.values(state).flat();
-  let adminUsers = 0;
-  let publicUsers = 0;
-  for (const item of entries) {
-    if (item?.isAdmin) adminUsers += 1;
-    else publicUsers += 1;
-  }
-  const totalUsers = Math.max(1, adminUsers + publicUsers);
-  return { totalUsers, adminUsers, publicUsers, connected };
+  const state = channel.presenceState<PresenceMeta>();
+  return summarizePresenceState(state, connected);
 }
 
 function notifyListeners() {
@@ -162,12 +242,48 @@ function notifyListeners() {
   }
 }
 
+function trackCurrentPresence(channel: RealtimeChannel): void {
+  const device = detectDeviceType();
+  lastTrackedDevice = device;
+  void channel
+    .track({
+      id: getTabPresenceKey(),
+      device,
+      path: latestMeta.path,
+      isAdmin: latestMeta.isAdmin,
+      updatedAt: new Date().toISOString(),
+    })
+    .catch(() => {});
+}
+
+function bindPresenceLifecycleListeners(): void {
+  if (presenceEventsBound || typeof window === 'undefined') return;
+  presenceEventsBound = true;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sharedChannel && sharedSubscribed) {
+      trackCurrentPresence(sharedChannel);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (!sharedChannel || !sharedSubscribed) return;
+    const nextDevice = detectDeviceType();
+    if (nextDevice !== lastTrackedDevice) {
+      trackCurrentPresence(sharedChannel);
+    }
+  });
+}
+
 function ensureSharedChannel(): RealtimeChannel | null {
   if (!isSupabaseConfigured || !supabase) return null;
   if (sharedChannel) return sharedChannel;
 
+  bindPresenceLifecycleListeners();
+
+  const tabKey = getTabPresenceKey();
   const channel = supabase.channel(CHANNEL_NAME, {
-    config: { presence: { key: getTabPresenceKey() } },
+    config: { presence: { key: tabKey } },
   });
 
   const sync = (connected: boolean) => {
@@ -183,7 +299,11 @@ function ensureSharedChannel(): RealtimeChannel | null {
       if (status === 'SUBSCRIBED') {
         sharedSubscribed = true;
         try {
+          const device = detectDeviceType();
+          lastTrackedDevice = device;
           await channel.track({
+            id: tabKey,
+            device,
             path: latestMeta.path,
             isAdmin: latestMeta.isAdmin,
             joinedAt: new Date().toISOString(),
@@ -192,6 +312,10 @@ function ensureSharedChannel(): RealtimeChannel | null {
           // Non-fatal presence error
         }
         sync(true);
+      } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        sharedSubscribed = false;
+        latestSnapshot = { ...latestSnapshot, connected: false };
+        notifyListeners();
       }
     });
 
@@ -203,13 +327,7 @@ export function updateLiveTrafficPresence(meta: { path: string; isAdmin: boolean
   latestMeta = meta;
   const channel = ensureSharedChannel();
   if (channel && sharedSubscribed) {
-    void channel
-      .track({
-        path: meta.path,
-        isAdmin: meta.isAdmin,
-        updatedAt: new Date().toISOString(),
-      })
-      .catch(() => {});
+    trackCurrentPresence(channel);
   }
 }
 

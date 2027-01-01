@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { StorageService } from '../lib/storage';
 import { appUrl, supabase, isSupabaseConfigured } from '../lib/supabase';
+import { LinkosSymbol } from '../components/common/LinkosSymbol';
 import {
   sanitizeAccountUsernameInput,
   validateAccountUsername,
@@ -1217,10 +1218,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               onClick={() => onRequestClose?.()}
               className="mb-5 block"
             >
-              <img
-                src="/favicon-192.png"
-                alt="Linkos"
-                className="h-12 w-12 object-contain select-none"
+              <LinkosSymbol
+                size={48}
+                withBg={false}
+                primaryColor={isDark ? '#FFFFFF' : '#111113'}
+                className="select-none"
               />
             </Link>
 

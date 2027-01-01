@@ -1,4 +1,5 @@
 import React from 'react';
+export { LinkosSymbol } from './LinkosSymbol';
 
 export type LinkOsLogoSize = 'inline' | 'sm' | 'md' | 'lg' | 'xl';
 export type LinkOsLogoTone = 'dark' | 'light' | 'current';

@@ -39,6 +39,52 @@ const SAFE_ERROR_FALLBACK_SETTINGS: MaintenanceSettings = {
 const SYSTEM_SETTINGS_COLS =
   'id, maintenance_mode, maintenance_message, allow_new_signups, signups_closed_message, alert_user_threshold, updated_at';
 
+export function normalizeMaintenanceSettings(
+  data: Record<string, unknown> | null | undefined,
+): MaintenanceSettings {
+  if (!data) {
+    return { ...DEFAULT_SYSTEM_SETTINGS };
+  }
+  const rawThreshold = Number(data.alert_user_threshold);
+  const resolved: MaintenanceSettings = {
+    id: String(data.id ?? 'global'),
+    maintenance_mode: Boolean(data.maintenance_mode),
+    maintenance_message:
+      typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
+        ? data.maintenance_message.trim()
+        : DEFAULT_MAINTENANCE_MESSAGE,
+    allow_new_signups: data.allow_new_signups !== false,
+    signups_closed_message:
+      typeof data.signups_closed_message === 'string' && data.signups_closed_message.trim()
+        ? data.signups_closed_message.trim()
+        : DEFAULT_SIGNUPS_CLOSED_MESSAGE,
+    alert_user_threshold:
+      Number.isFinite(rawThreshold) && rawThreshold >= 1 ? Math.round(rawThreshold) : 100,
+    updated_at: typeof data.updated_at === 'string' ? data.updated_at : null,
+  };
+  lastKnownSettings = resolved;
+  return resolved;
+}
+
+/**
+ * Fetches live `system_settings` directly from Supabase, bypassing the CDN edge
+ * cache so maintenance mode transitions propagate immediately to active users.
+ */
+export async function fetchFreshMaintenanceSettings(): Promise<MaintenanceSettings> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ...DEFAULT_SYSTEM_SETTINGS };
+  }
+  const res = await supabase
+    .from('system_settings')
+    .select(SYSTEM_SETTINGS_COLS)
+    .eq('id', 'global')
+    .maybeSingle();
+  if (res.error) {
+    return lastKnownSettings ? { ...lastKnownSettings } : { ...SAFE_ERROR_FALLBACK_SETTINGS };
+  }
+  return normalizeMaintenanceSettings((res.data as Record<string, unknown> | null) ?? null);
+}
+
 export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   if (!isSupabaseConfigured || !supabase) {
     return { ...DEFAULT_SYSTEM_SETTINGS };
@@ -63,30 +109,7 @@ export async function fetchMaintenanceSettings(): Promise<MaintenanceSettings> {
   if (error) {
     return lastKnownSettings ? { ...lastKnownSettings } : { ...SAFE_ERROR_FALLBACK_SETTINGS };
   }
-  if (!data) {
-    return { ...DEFAULT_SYSTEM_SETTINGS };
-  }
-
-  const row = data as Record<string, unknown>;
-  const rawThreshold = Number(row.alert_user_threshold);
-  const resolved: MaintenanceSettings = {
-    id: String(row.id ?? 'global'),
-    maintenance_mode: Boolean(row.maintenance_mode),
-    maintenance_message:
-      typeof row.maintenance_message === 'string' && row.maintenance_message.trim()
-        ? row.maintenance_message.trim()
-        : DEFAULT_MAINTENANCE_MESSAGE,
-    allow_new_signups: row.allow_new_signups !== false,
-    signups_closed_message:
-      typeof row.signups_closed_message === 'string' && row.signups_closed_message.trim()
-        ? row.signups_closed_message.trim()
-        : DEFAULT_SIGNUPS_CLOSED_MESSAGE,
-    alert_user_threshold:
-      Number.isFinite(rawThreshold) && rawThreshold >= 1 ? Math.round(rawThreshold) : 100,
-    updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
-  };
-  lastKnownSettings = resolved;
-  return resolved;
+  return normalizeMaintenanceSettings(data);
 }
 
 const MAINTENANCE_VIDEO = '/assets/maintenance/maintenance-bg.mp4';
@@ -204,7 +227,7 @@ export const MaintenancePage: React.FC<{ message?: string }> = ({ message }) => 
             className="mt-10 flex w-full cursor-default items-start gap-3 border-t border-[#DCE7F4]/90 pt-5 text-left text-[12px] leading-5 text-[#68809D]"
           >
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#34C759]" aria-hidden="true" />
-            <span>Your account and websites are safe. We&apos;re applying a short platform update.</span>
+            <span>Your account and websites are safe. This page refreshes automatically as soon as we&apos;re back.</span>
           </motion.button>
         </motion.article>
       </section>
