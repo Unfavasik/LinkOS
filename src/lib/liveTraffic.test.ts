@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateTrafficAlert, summarizePresenceState } from './liveTraffic';
+import {
+  evaluateTrafficAlert,
+  shouldJoinLiveTrafficPresence,
+  summarizePresenceState,
+} from './liveTraffic';
 
 test('evaluateTrafficAlert returns healthy (green) below 70% of threshold', () => {
   const res = evaluateTrafficAlert(20, 100, 80, 0);
@@ -48,4 +52,16 @@ test('summarizePresenceState accurately separates mobile, desktop, visitors, adm
   assert.equal(snapshot.desktopUsers, 2);
   assert.equal(snapshot.mobileVisitors, 2);
   assert.equal(snapshot.desktopVisitors, 1);
+});
+
+test('shouldJoinLiveTrafficPresence skips anonymous public visitors and includes signed-in/admin/app routes', () => {
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/' }), false);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/templates' }), false);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/pricing' }), false);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/urbanbrew' }), false);
+
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: true, isAdmin: false, path: '/' }), true);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: true, path: '/' }), true);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/admin/settings' }), true);
+  assert.equal(shouldJoinLiveTrafficPresence({ isSignedIn: false, isAdmin: false, path: '/dashboard' }), true);
 });

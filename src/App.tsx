@@ -274,33 +274,19 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   );
   const wasInMaintenanceRef = React.useRef(false);
 
-  // Live Realtime listener: immediately show/hide MaintenancePage when an admin flips the switch.
+  const shouldSubscribeMaintenanceRealtime =
+    Boolean(activeUser) ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/dashboard') ||
+    Boolean(settings?.maintenance_mode);
+
+  // Live Realtime listener: open WebSocket only for signed-in users, app/admin routes,
+  // or visitors actively waiting on the maintenance screen. Anonymous public visitors
+  // rely on edge-cached SWR polling (30s) + visibilitychange/online checks so traffic
+  // spikes never exhaust Supabase concurrent Realtime connection limits.
   React.useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
     const client = supabase;
-    const channel = client
-      .channel('linkos-system-settings-live')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'system_settings',
-          filter: 'id=eq.global',
-        },
-        (payload) => {
-          const nextRow = (payload.new ?? null) as Record<string, unknown> | null;
-          if (nextRow) {
-            const next = normalizeMaintenanceSettings(nextRow);
-            void mutateSettings(next, { revalidate: false });
-          } else {
-            void fetchFreshMaintenanceSettings().then((next) => {
-              void mutateSettings(next, { revalidate: false });
-            });
-          }
-        },
-      )
-      .subscribe();
 
     const syncFresh = () => {
       if (document.visibilityState !== 'visible') return;
@@ -312,12 +298,40 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     document.addEventListener('visibilitychange', syncFresh);
     window.addEventListener('online', syncFresh);
 
+    const channel = shouldSubscribeMaintenanceRealtime
+      ? client
+          .channel('linkos-system-settings-live')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'system_settings',
+              filter: 'id=eq.global',
+            },
+            (payload) => {
+              const nextRow = (payload.new ?? null) as Record<string, unknown> | null;
+              if (nextRow) {
+                const next = normalizeMaintenanceSettings(nextRow);
+                void mutateSettings(next, { revalidate: false });
+              } else {
+                void fetchFreshMaintenanceSettings().then((next) => {
+                  void mutateSettings(next, { revalidate: false });
+                });
+              }
+            },
+          )
+          .subscribe()
+      : null;
+
     return () => {
       document.removeEventListener('visibilitychange', syncFresh);
       window.removeEventListener('online', syncFresh);
-      void client.removeChannel(channel);
+      if (channel) {
+        void client.removeChannel(channel);
+      }
     };
-  }, [mutateSettings]);
+  }, [mutateSettings, shouldSubscribeMaintenanceRealtime]);
 
   // When maintenance mode turns off, check right away if a new build deployed during maintenance.
   React.useEffect(() => {
@@ -384,9 +398,10 @@ const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     ((adminState.userKey === activeUserKey && adminState.isAdmin) ||
       ((adminState.userKey !== activeUserKey || adminState.checking) && cachedMatchesUser));
 
+  const isSignedIn = Boolean(activeUser);
   React.useEffect(() => {
-    updateLiveTrafficPresence({ path: pathname, isAdmin });
-  }, [pathname, isAdmin]);
+    updateLiveTrafficPresence({ path: pathname, isAdmin, isSignedIn });
+  }, [pathname, isAdmin, isSignedIn]);
 
   if (!settings?.maintenance_mode || isExempt || isAdmin) return <>{children}</>;
   return <MaintenancePage message={settings?.maintenance_message} />;

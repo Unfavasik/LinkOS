@@ -323,8 +323,48 @@ function ensureSharedChannel(): RealtimeChannel | null {
   return channel;
 }
 
-export function updateLiveTrafficPresence(meta: { path: string; isAdmin: boolean }): void {
-  latestMeta = meta;
+export interface PresenceEligibilityInput {
+  isSignedIn?: boolean;
+  isAdmin?: boolean;
+  path?: string;
+}
+
+/**
+ * Only open a persistent Supabase Realtime Presence WebSocket for signed-in users,
+ * admins, or authenticated app routes (/dashboard, /admin). Anonymous public visitors
+ * (Home, Templates, Pricing, public shops) stay off Presence to prevent exhausting
+ * Supabase concurrent WebSocket limits during viral traffic spikes.
+ */
+export function shouldJoinLiveTrafficPresence({
+  isSignedIn = false,
+  isAdmin = false,
+  path = '/',
+}: PresenceEligibilityInput): boolean {
+  if (isAdmin || isSignedIn) return true;
+  if (path.startsWith('/admin') || path.startsWith('/dashboard')) return true;
+  return false;
+}
+
+export function disconnectLiveTrafficPresence(): void {
+  if (listeners.size > 0) return;
+  if (!sharedChannel || !supabase) return;
+  const ch = sharedChannel;
+  sharedChannel = null;
+  sharedSubscribed = false;
+  latestSnapshot = { ...latestSnapshot, connected: false };
+  void supabase.removeChannel(ch).catch(() => {});
+}
+
+export function updateLiveTrafficPresence(meta: {
+  path: string;
+  isAdmin: boolean;
+  isSignedIn?: boolean;
+}): void {
+  latestMeta = { path: meta.path, isAdmin: meta.isAdmin };
+  if (!shouldJoinLiveTrafficPresence(meta)) {
+    disconnectLiveTrafficPresence();
+    return;
+  }
   const channel = ensureSharedChannel();
   if (channel && sharedSubscribed) {
     trackCurrentPresence(channel);

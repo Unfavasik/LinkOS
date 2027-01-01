@@ -174,7 +174,7 @@ export const ServerLoadMeterCard: React.FC<ServerLoadMeterCardProps> = ({
             </span>
           </div>
           <p className="mt-0.5 text-[12px] text-[#66666B] dark:text-[#8E8E93]">
-            Active tabs synced through Supabase Realtime Presence
+            Signed-in users &amp; admins synced live (public pages stay off WebSockets for scale)
           </p>
         </div>
 
