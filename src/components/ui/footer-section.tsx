@@ -86,19 +86,16 @@ interface FooterProps {
 
 export function Footer({ className = '' }: FooterProps) {
   return (
-    <div className={`w-full px-3 sm:px-6 pt-4 pb-6 bg-transparent ${className}`}>
-      <footer className="ios-glass-card relative w-full max-w-6xl mx-auto flex flex-col items-center justify-center !rounded-t-[2rem] md:!rounded-t-[3rem] !rounded-b-2xl px-6 sm:px-10 py-12 lg:py-16 overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="bg-[#007AFF]/35 absolute top-0 right-1/2 left-1/2 h-px w-1/3 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[2px]"
-        />
-
+    <footer
+      className={`w-full border-t border-black/[0.08] dark:border-white/[0.09] bg-[#F5F5F7] dark:bg-[#0A0A0C] ${className}`}
+    >
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
         <div className="grid w-full gap-10 xl:grid-cols-3 xl:gap-8">
           <AnimatedContainer className="space-y-4">
             <Link to="/" aria-label="Linkos Home" className="inline-block">
               <LinkOsLogo size="md" tone="dark" />
             </Link>
-            <p className="text-[14px] leading-[1.55] text-[#6B7280] dark:text-[#98989D] max-w-xs">
+            <p className="text-[14px] leading-[1.55] text-[#6E6E73] dark:text-[#86868B] max-w-xs">
               Fast, mobile-first storefronts, live menus, WhatsApp ordering, and counter QR standees for local businesses.
             </p>
             {configuredSocialLinks.length > 0 && (
@@ -110,26 +107,26 @@ export function Footer({ className = '' }: FooterProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.title}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/75 dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.1] text-[#6B7280] dark:text-[#98989D] hover:text-[#111827] dark:hover:text-white hover:bg-white dark:hover:bg-white/[0.12] transition-colors duration-200"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white transition-colors duration-200"
                   >
                     {social.icon && <social.icon className="size-4 shrink-0" />}
                   </a>
                 ))}
               </div>
             )}
-            <p className="text-[13px] text-[#6B7280] dark:text-[#71717A] pt-2">
+            <p className="text-[12.5px] text-[#6E6E73] dark:text-[#86868B] pt-2">
               © {new Date().getFullYear()} Linkos. All rights reserved.
             </p>
           </AnimatedContainer>
 
           <div className="grid grid-cols-2 gap-8 md:grid-cols-4 xl:col-span-2">
             {footerLinks.map((section, index) => (
-              <AnimatedContainer key={section.label} delay={0.08 + index * 0.08}>
+              <AnimatedContainer key={section.label} delay={0.04 + index * 0.04}>
                 <div>
-                  <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-white">
+                  <h3 className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {section.label}
                   </h3>
-                  <ul className="text-[#6B7280] dark:text-[#98989D] mt-4 space-y-2.5 text-[14px]">
+                  <ul className="text-[#6E6E73] dark:text-[#86868B] mt-3.5 space-y-2.5 text-[13.5px]">
                     {section.links.map((link) => (
                       <li key={link.title}>
                         {link.external ? (
@@ -137,7 +134,7 @@ export function Footer({ className = '' }: FooterProps) {
                             href={link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hover:text-[#111827] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-200"
+                            className="hover:text-[#1D1D1F] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-150"
                           >
                             {link.icon && <link.icon className="size-4 shrink-0" />}
                             <span>{link.title}</span>
@@ -145,7 +142,7 @@ export function Footer({ className = '' }: FooterProps) {
                         ) : (
                           <Link
                             to={link.href}
-                            className="hover:text-[#111827] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-200"
+                            className="hover:text-[#1D1D1F] dark:hover:text-white inline-flex items-center gap-2 transition-colors duration-150"
                           >
                             {link.icon && <link.icon className="size-4 shrink-0" />}
                             <span>{link.title}</span>
@@ -159,8 +156,8 @@ export function Footer({ className = '' }: FooterProps) {
             ))}
           </div>
         </div>
-      </footer>
-    </div>
+      </div>
+    </footer>
   );
 }
 
@@ -170,7 +167,7 @@ type ViewAnimationProps = {
   children: ReactNode;
 };
 
-function AnimatedContainer({ className, delay = 0.1, children }: ViewAnimationProps) {
+function AnimatedContainer({ className, delay = 0.05, children }: ViewAnimationProps) {
   const shouldReduceMotion = useReducedMotion();
 
   if (shouldReduceMotion) {
@@ -179,15 +176,10 @@ function AnimatedContainer({ className, delay = 0.1, children }: ViewAnimationPr
 
   return (
     <motion.div
-      initial={{ filter: 'blur(4px)', translateY: -8, opacity: 0 }}
-      whileInView={{
-        filter: 'blur(0px)',
-        translateY: 0,
-        opacity: 1,
-        transitionEnd: { filter: 'none' },
-      }}
-      viewport={{ once: false, amount: 0.15 }}
-      transition={{ delay, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ translateY: 10, opacity: 0 }}
+      whileInView={{ translateY: 0, opacity: 1 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ delay, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}

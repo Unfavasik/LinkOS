@@ -135,7 +135,7 @@ export const AuthNavButtons: React.FC<AuthNavButtonsProps> = ({
         title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         data-testid="theme-toggle-btn"
-        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/85 dark:border-white/15 bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 active:scale-95 flex items-center justify-center text-[#3C3C43] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 overflow-hidden"
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-black/[0.08] dark:border-white/[0.14] bg-black/[0.03] dark:bg-white/[0.08] hover:bg-black/[0.06] dark:hover:bg-white/[0.14] active:scale-95 flex items-center justify-center text-[#1D1D1F] dark:text-[#E5E5EA] transition-[background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/40 overflow-hidden"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span

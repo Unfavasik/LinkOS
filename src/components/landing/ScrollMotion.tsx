@@ -177,7 +177,7 @@ export const ScrollToTopButton: React.FC = () => {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-          className="ios-glass-popover fixed right-4 bottom-20 md:bottom-6 md:right-6 z-40 inline-flex items-center justify-center w-11 h-11 rounded-full text-[#111827] hover:text-[#007AFF] transition-colors"
+          className="ios-glass-popover fixed right-6 bottom-6 z-40 hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full text-[#111827] hover:text-[#007AFF] transition-colors cursor-pointer"
         >
           <ArrowUp className="w-4 h-4" />
         </motion.button>

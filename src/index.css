@@ -148,6 +148,18 @@ html.dark .ios-app .bg-white:not(.qr-light-surface):not(.linkos-keep-light) {
   background-color: var(--ios-card) !important;
 }
 
+html.dark .ios-app .qr-light-surface,
+html.dark .ios-app .qr-light-surface svg,
+html.dark .qr-light-surface,
+html.dark .qr-light-surface svg {
+  color: #111113 !important;
+}
+
+html.dark .ios-app .qr-light-surface,
+html.dark .qr-light-surface {
+  background-color: #ffffff !important;
+}
+
 html.dark .ios-app .bg-white\/40,
 html.dark .ios-app .bg-white\/50,
 html.dark .ios-app .bg-white\/60,
@@ -202,15 +214,28 @@ html.dark .ios-app .hover\:bg-black\/\[0\.08\]:hover {
   background-color: rgba(255, 255, 255, 0.11) !important;
 }
 
+html.dark .ios-app .ios-glass-card .bg-white\/70,
+html.dark .ios-app .ios-glass-card .bg-white\/80,
+html.dark .ios-app .ios-glass-card .bg-white\/82,
+html.dark .ios-app .ios-glass-card .bg-white\/84,
 html.dark .ios-app .ios-glass-card .bg-white\/85,
 html.dark .ios-app .ios-glass-card .bg-white\/86,
 html.dark .ios-app .ios-glass-card .bg-white\/88,
+html.dark .ios-app .ios-glass-stage-shell .bg-white\/70,
+html.dark .ios-app .ios-glass-stage-shell .bg-white\/80,
+html.dark .ios-app .ios-glass-stage-shell .bg-white\/82,
+html.dark .ios-app .ios-glass-stage-shell .bg-white\/84,
 html.dark .ios-app .ios-glass-stage-shell .bg-white\/85,
 html.dark .ios-app .ios-glass-stage-shell .bg-white\/86,
 html.dark .ios-app .ios-glass-stage-shell .bg-white\/88 {
-  background-color: rgba(28, 28, 32, 0.88) !important;
+  background-color: rgba(24, 24, 27, 0.94) !important;
+  color: var(--ios-ink);
 }
 
+html.dark .ios-app .bg-white\/70,
+html.dark .ios-app .bg-white\/80,
+html.dark .ios-app .bg-white\/82,
+html.dark .ios-app .bg-white\/84,
 html.dark .ios-app .bg-white\/86,
 html.dark .ios-app .bg-white\/85,
 html.dark .ios-app .bg-white\/88 {
@@ -331,21 +356,25 @@ html.dark .ios-app .ios-glass-stage-shell {
 }
 
 html.dark .ios-app .ios-glass-nav {
-  background-color: rgba(0, 0, 0, 0.84) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(10, 10, 12, 0.96) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
 }
 
 html.dark .ios-app .ios-glass-tabbar {
-  background-color: rgba(0, 0, 0, 0.88) !important;
-  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(10, 10, 12, 0.96) !important;
+  border-top-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
 }
 
 html.dark .ios-app .ios-glass-dock {
   background-image: none !important;
-  background-color: rgba(20, 20, 22, 0.94) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: rgba(18, 18, 20, 0.97) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
   box-shadow:
     0 14px 36px -8px rgba(0, 0, 0, 0.72),
     0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -586,15 +615,15 @@ button, input, textarea, select {
 }
 
 .ios-glass-nav--scrolled {
-  background-color: rgba(255, 255, 255, 0.96) !important;
+  background-color: rgba(255, 255, 255, 0.98) !important;
   border-bottom-color: rgba(15, 23, 42, 0.08) !important;
   box-shadow:
-    0 8px 28px -18px rgba(15, 23, 42, 0.22),
+    0 8px 28px -18px rgba(15, 23, 42, 0.16),
     0 1px 0 rgba(15, 23, 42, 0.06) !important;
 }
 
 html.dark .ios-app .ios-glass-nav--scrolled {
-  background-color: rgba(12, 12, 14, 0.94) !important;
+  background-color: rgba(10, 10, 12, 0.98) !important;
   border-bottom-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: 0 8px 30px -18px rgba(0, 0, 0, 0.72) !important;
 }
@@ -923,11 +952,11 @@ html.dark .ios-app .ios-glass-nav--scrolled {
 }
 
 .ios-glass-nav {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.76);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 .ios-glass-card {
@@ -1442,7 +1471,7 @@ html.dark .ios-glass-global-orb {
 }
 
 .ios-glass-dock {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(24px) saturate(185%);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   border: 1px solid rgba(16, 21, 36, 0.075);
@@ -1723,59 +1752,35 @@ html.dark .ios-glass-theme select:focus {
   }
 }
 
-/* Apple iOS Classic Glass Preview Stages (used by GlassCapabilityVisual) */
-.ios-glass-stage--storefront {
-  background: linear-gradient(135deg, rgba(214, 234, 255, 0.88) 0%, rgba(238, 247, 255, 0.84) 50%, rgba(224, 238, 255, 0.90) 100%);
-}
-
-.ios-glass-stage--catalog {
-  background: linear-gradient(135deg, rgba(220, 247, 232, 0.88) 0%, rgba(240, 252, 246, 0.84) 50%, rgba(218, 240, 255, 0.88) 100%);
-}
-
-.ios-glass-stage--reach {
-  background: linear-gradient(135deg, rgba(216, 239, 255, 0.88) 0%, rgba(237, 246, 255, 0.84) 50%, rgba(232, 229, 255, 0.86) 100%);
-}
-
-.ios-glass-stage--workspace {
-  background: linear-gradient(135deg, rgba(232, 228, 255, 0.86) 0%, rgba(236, 246, 255, 0.84) 50%, rgba(220, 248, 233, 0.86) 100%);
-}
-
+/* Apple / SaaS Neutral Preview Stages (used by GlassCapabilityVisual) */
+.ios-glass-stage--storefront,
+.ios-glass-stage--catalog,
+.ios-glass-stage--reach,
+.ios-glass-stage--workspace,
 .ios-glass-stage--security {
-  background: linear-gradient(135deg, rgba(219, 234, 255, 0.88) 0%, rgba(239, 245, 255, 0.84) 50%, rgba(218, 246, 242, 0.88) 100%);
+  background: #F4F4F6;
 }
 
 .ios-glass-photo-scrim {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.18) 45%, rgba(0, 0, 0, 0.62) 100%);
 }
 
-html.dark .ios-glass-stage--storefront {
-  background: linear-gradient(135deg, rgba(16, 26, 44, 0.94) 0%, rgba(14, 18, 28, 0.96) 50%, rgba(18, 24, 42, 0.94) 100%) !important;
-}
-
-html.dark .ios-glass-stage--catalog {
-  background: linear-gradient(135deg, rgba(12, 28, 24, 0.94) 0%, rgba(14, 18, 24, 0.96) 50%, rgba(14, 24, 38, 0.94) 100%) !important;
-}
-
-html.dark .ios-glass-stage--reach {
-  background: linear-gradient(135deg, rgba(16, 24, 42, 0.94) 0%, rgba(15, 17, 26, 0.96) 50%, rgba(24, 20, 44, 0.94) 100%) !important;
-}
-
-html.dark .ios-glass-stage--workspace {
-  background: linear-gradient(135deg, rgba(22, 20, 40, 0.94) 0%, rgba(14, 18, 28, 0.96) 50%, rgba(14, 28, 24, 0.94) 100%) !important;
-}
-
+html.dark .ios-glass-stage--storefront,
+html.dark .ios-glass-stage--catalog,
+html.dark .ios-glass-stage--reach,
+html.dark .ios-glass-stage--workspace,
 html.dark .ios-glass-stage--security {
-  background: linear-gradient(135deg, rgba(14, 24, 42, 0.94) 0%, rgba(14, 18, 26, 0.96) 50%, rgba(12, 28, 30, 0.94) 100%) !important;
+  background: #111113 !important;
 }
 
-/* Subtle architectural dot matrix for iOS Glass capability preview canvases */
+/* Barely-there neutral dot texture for preview canvases */
 .ios-glass-stage-dots {
-  background-image: radial-gradient(circle, rgba(15, 35, 66, 0.14) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(circle, rgba(23, 23, 23, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 html.dark .ios-glass-stage-dots {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
 }
 
 /* Frosted glass chapter rail & glossy spring active pill for TopicCapabilitiesGrid */
@@ -1799,23 +1804,23 @@ html.dark .ios-glass-stage-dots {
 }
 
 .ios-glass-stage-shell {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow:
-    0 26px 56px -20px rgba(15, 35, 66, 0.18),
-    0 8px 20px -8px rgba(0, 122, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 14px 34px -20px rgba(0, 0, 0, 0.12) !important;
 }
 
 .ios-glass-row-active {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.98);
-  box-shadow:
-    0 10px 22px -12px rgba(0, 122, 255, 0.26),
-    0 2px 6px -2px rgba(15, 35, 66, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+  background: #F4F4F6;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+html.dark .ios-app .ios-glass-row-active {
+  background: #232327;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 
 /* Subtle Apple iOS Classic Glass document header tints for LegalPage */
@@ -2621,3 +2626,406 @@ html.dark .ios-toast-card--success {
     transition: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Linkos Keynote Home System (.lk-keynote)
+   Strictly scoped to LandingPage so no other page, modal, or dashboard shifts.
+   ══════════════════════════════════════════════════════════════════════════ */
+.lk-keynote {
+  --kn-font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "General Sans", "Inter", sans-serif;
+  --kn-font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  --kn-bg: #ffffff;
+  --kn-bg-alt: #f5f5f7;
+  --kn-surface: #fbfbfd;
+  --kn-surface-card: #ffffff;
+  --kn-ink: #1d1d1f;
+  --kn-ink-2: #515154;
+  --kn-ink-muted: #6e6e73;
+  --kn-hairline: rgba(0, 0, 0, 0.08);
+  --kn-accent: #0071e3;
+  --kn-accent-hover: #0077ed;
+  --kn-accent-ink: #0066cc;
+  font-family: var(--kn-font-text);
+  background-color: var(--kn-bg);
+  color: var(--kn-ink);
+}
+
+html.dark .lk-keynote {
+  --kn-bg: #000000;
+  --kn-bg-alt: #0b0b0e;
+  --kn-surface: #121215;
+  --kn-surface-card: #161619;
+  --kn-ink: #f5f5f7;
+  --kn-ink-2: #a1a1a6;
+  --kn-ink-muted: #86868b;
+  --kn-hairline: rgba(255, 255, 255, 0.1);
+  --kn-accent: #0071e3;
+  --kn-accent-hover: #0a84ff;
+  --kn-accent-ink: #2997ff;
+}
+
+.lk-keynote .lk-kn-h1 {
+  font-family: var(--kn-font-display);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.99;
+  color: var(--kn-ink);
+}
+
+.lk-keynote .lk-kn-h2 {
+  font-family: var(--kn-font-display);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.06;
+  color: var(--kn-ink);
+}
+
+.lk-keynote .lk-kn-h3 {
+  font-family: var(--kn-font-display);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+}
+
+.lk-keynote .lk-kn-muted {
+  color: var(--kn-ink-muted);
+}
+
+.lk-keynote .lk-kn-sub {
+  color: var(--kn-ink-2);
+}
+
+.lk-keynote .lk-kn-band {
+  background-color: var(--kn-bg);
+}
+
+.lk-keynote .lk-kn-band-alt {
+  background-color: var(--kn-bg-alt);
+}
+
+.lk-keynote .lk-kn-hairline-t {
+  border-top: 1px solid var(--kn-hairline);
+}
+
+.lk-keynote .lk-kn-hairline-b {
+  border-bottom: 1px solid var(--kn-hairline);
+}
+
+/* Signature Full-Bleed Hero Stage with Light/Dark Bespoke Studio Photos */
+.lk-keynote .lk-kn-hero {
+  position: relative;
+  background-color: #f5f5f7;
+  overflow: hidden;
+}
+
+html.dark .lk-keynote .lk-kn-hero {
+  background-color: #050507;
+}
+
+.lk-keynote .lk-kn-hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 78% 58%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lk-keynote .lk-kn-hero-photo--dark {
+  display: none;
+}
+
+html.dark .lk-keynote .lk-kn-hero-photo--light {
+  display: none;
+}
+
+html.dark .lk-keynote .lk-kn-hero-photo--dark {
+  display: block;
+}
+
+.lk-keynote .lk-kn-hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(245, 245, 247, 0.96) 0%, rgba(245, 245, 247, 0.86) 44%, rgba(245, 245, 247, 0.25) 78%, rgba(245, 245, 247, 0.1) 100%),
+    linear-gradient(180deg, rgba(245, 245, 247, 0.28) 0%, rgba(245, 245, 247, 0) 32%, rgba(245, 245, 247, 0.88) 100%);
+}
+
+html.dark .lk-keynote .lk-kn-hero-scrim {
+  background:
+    linear-gradient(90deg, rgba(5, 5, 7, 0.94) 0%, rgba(5, 5, 7, 0.8) 46%, rgba(5, 5, 7, 0.22) 78%, rgba(5, 5, 7, 0.18) 100%),
+    linear-gradient(180deg, rgba(5, 5, 7, 0.35) 0%, rgba(5, 5, 7, 0) 28%, rgba(5, 5, 7, 0.95) 100%);
+}
+
+@media (max-width: 1023px) {
+  .lk-keynote .lk-kn-hero-scrim {
+    background: linear-gradient(180deg, rgba(245, 245, 247, 0.88) 0%, rgba(245, 245, 247, 0.82) 52%, rgba(245, 245, 247, 0.96) 100%);
+  }
+  html.dark .lk-keynote .lk-kn-hero-scrim {
+    background: linear-gradient(180deg, rgba(5, 5, 7, 0.86) 0%, rgba(5, 5, 7, 0.78) 52%, rgba(5, 5, 7, 0.96) 100%);
+  }
+}
+
+/* Signature Spotlight-style Claim Bar */
+.lk-keynote .lk-kn-claim {
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 18px;
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.lk-keynote .lk-kn-claim:focus-within {
+  border-color: rgba(0, 113, 227, 0.55);
+  box-shadow:
+    0 0 0 4px rgba(0, 113, 227, 0.14),
+    0 14px 36px -14px rgba(0, 0, 0, 0.14) !important;
+}
+
+html.dark .lk-keynote .lk-kn-claim {
+  background-color: rgba(24, 24, 27, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 40px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark .lk-keynote .lk-kn-claim:focus-within {
+  border-color: rgba(41, 151, 255, 0.6);
+  box-shadow:
+    0 0 0 4px rgba(41, 151, 255, 0.16),
+    0 18px 42px -16px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Flat Matte Apple Pill CTAs (bypass .ios-glass-theme glossy bevel override) */
+.lk-keynote .lk-kn-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 980px;
+  background-color: #0071e3 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  box-shadow: none !important;
+  transition: background-color 160ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lk-keynote .lk-kn-pill-primary:hover:not(:disabled) {
+  background-color: #0077ed !important;
+}
+
+.lk-keynote .lk-kn-pill-primary:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.lk-keynote .lk-kn-pill-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lk-keynote .lk-kn-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 980px;
+  background-color: transparent;
+  border: 1px solid var(--kn-hairline);
+  color: var(--kn-ink);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lk-keynote .lk-kn-pill-secondary:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.16);
+}
+
+html.dark .lk-keynote .lk-kn-pill-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Signature Always-Dark Obsidian Cinema Band (Light & Dark Mode) */
+.lk-keynote .lk-kn-obsidian {
+  background-color: #070709;
+  color: #f5f5f7;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.lk-keynote .lk-kn-obsidian .lk-kn-h2,
+.lk-keynote .lk-kn-obsidian .lk-kn-h3 {
+  color: #f5f5f7;
+}
+
+.lk-keynote .lk-kn-obsidian-card {
+  background-color: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  overflow: hidden;
+}
+
+.lk-keynote .lk-kn-obsidian .ios-glass-stage--storefront,
+.lk-keynote .lk-kn-obsidian .ios-glass-stage--catalog,
+.lk-keynote .lk-kn-obsidian .ios-glass-stage--reach,
+.lk-keynote .lk-kn-obsidian .ios-glass-stage--workspace,
+.lk-keynote .lk-kn-obsidian .ios-glass-stage--security {
+  background: #0b0b0d !important;
+}
+
+.lk-keynote .lk-kn-obsidian .ios-glass-stage-dots {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1px) !important;
+}
+
+/* Elevated Hardware Frame for Hero Interactive iPhone */
+.lk-keynote .lk-kn-iphone-shell {
+  border-radius: 3rem;
+  background-color: #161618;
+  padding: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 40px 80px -24px rgba(0, 0, 0, 0.42),
+    0 12px 28px -12px rgba(0, 0, 0, 0.24),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.dark .lk-keynote .lk-kn-iphone-shell {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 44px 96px -22px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Editorial Asymmetric Template Cards */
+.lk-keynote .lk-kn-tpl-card {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  background-color: var(--kn-surface-card);
+  border: 1px solid var(--kn-hairline);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 280ms ease;
+}
+
+.lk-keynote .lk-kn-tpl-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 0, 0, 0.16);
+  box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.18) !important;
+}
+
+html.dark .lk-keynote .lk-kn-tpl-card:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.8) !important;
+}
+
+.lk-keynote .lk-kn-tpl-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.48) 65%, rgba(0, 0, 0, 0.86) 100%);
+}
+
+/* Refined Story Card */
+.lk-keynote .lk-kn-story {
+  border-radius: 24px;
+  border: 1px solid var(--kn-hairline);
+  background-color: var(--kn-bg-alt);
+}
+
+.lk-keynote .lk-kn-story--featured {
+  background-color: #0d0d10;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+/* Standee hardware vignette fade */
+.lk-keynote .lk-kn-standee-scrim {
+  background: linear-gradient(180deg, rgba(17, 17, 20, 0.04) 0%, rgba(17, 17, 20, 0) 40%, rgba(17, 17, 20, 0.92) 96%);
+}
+
+/* Clean pill badge over template photography */
+.lk-keynote .lk-kn-photo-badge {
+  background-color: rgba(18, 18, 22, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f5f5f7;
+}
+
+/* Subtle GPU-friendly pointer-follow specular sheen (driven by --mx / --my) */
+.lk-keynote .lk-kn-spotlight {
+  position: relative;
+}
+
+.lk-keynote .lk-kn-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.09),
+    transparent 62%
+  );
+  z-index: 2;
+}
+
+.lk-keynote .lk-kn-spotlight--light::before {
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(0, 113, 227, 0.07),
+    transparent 62%
+  );
+}
+
+.lk-keynote .lk-kn-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Crisp hardware ambient breathing highlight (reduced-motion safe) */
+@keyframes lk-kn-sheen-drift {
+  0%, 100% { transform: translate3d(-6%, 0, 0); opacity: 0.35; }
+  50% { transform: translate3d(6%, 0, 0); opacity: 0.6; }
+}
+
+.lk-keynote .lk-kn-hero-ambient {
+  position: absolute;
+  top: -18%;
+  right: 8%;
+  width: 52vw;
+  max-width: 720px;
+  height: 52vw;
+  max-height: 720px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(41, 151, 255, 0.14) 0%, rgba(41, 151, 255, 0) 68%);
+  animation: lk-kn-sheen-drift 12s ease-in-out infinite;
+  z-index: 1;
+}
+
+html:not(.dark) .lk-keynote .lk-kn-hero-ambient {
+  background: radial-gradient(circle, rgba(0, 113, 227, 0.07) 0%, rgba(0, 113, 227, 0) 68%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-keynote .lk-kn-hero-ambient {
+    animation: none;
+  }
+  .lk-keynote .lk-kn-spotlight::before {
+    display: none;
+  }
+}
+

@@ -144,7 +144,7 @@ const MobileStorefrontPreview: React.FC<{ interactive?: boolean; isStage?: boole
       {/* Authentic iOS status strip + dynamic island pill */}
       <div className="flex items-center justify-between px-1.5 pb-2 text-[10px] font-semibold text-[#1C1C1E]">
         <span className="tabular-nums">9:41</span>
-        <span className="w-14 h-3 rounded-full bg-[#1C1C1E]/90" aria-hidden="true" />
+        <span className="w-14 h-3 rounded-full bg-black ring-1 ring-white/15" aria-hidden="true" />
         <span className="inline-flex items-center gap-1 text-[#3C3C43]">
           <Wifi className="w-2.5 h-2.5" aria-hidden="true" />
           <span className="text-[9px] font-bold">5G</span>
@@ -165,11 +165,11 @@ const MobileStorefrontPreview: React.FC<{ interactive?: boolean; isStage?: boole
         </div>
         <div className="absolute bottom-2 left-2.5 right-2.5 flex items-end justify-between text-white">
           <div className="min-w-0">
-            <p className="text-[12.5px] font-bold leading-tight truncate flex items-center gap-1">
+            <p className="text-[12.5px] font-bold leading-tight truncate flex items-center gap-1 text-white">
               Urban Brew Café
               <BadgeCheck className="w-3.5 h-3.5 text-[#34C759] shrink-0" />
             </p>
-            <p className="text-[10px] text-white/88 truncate">Artisan Coffee · Open until 10:30 PM</p>
+            <p className="text-[10px] text-white/90 truncate">Artisan Coffee · Open until 10:30 PM</p>
           </div>
         </div>
       </div>
@@ -1094,18 +1094,10 @@ export const GlassCapabilityVisual: React.FC<GlassCapabilityVisualProps> = ({
           : 'px-4 py-5 min-h-[218px]'
       } ${className}`}
     >
-      {/* Subtle architectural dot matrix + luminous sky-glass glows */}
+      {/* Subtle architectural dot matrix */}
       <div
         aria-hidden="true"
         className="ios-glass-stage-dots pointer-events-none absolute inset-0"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-14 -right-14 w-48 h-48 rounded-full bg-[#007AFF]/16 blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-14 -left-12 w-48 h-48 rounded-full bg-[#34C759]/14 blur-2xl"
       />
 
       <div className="relative z-10 w-full">

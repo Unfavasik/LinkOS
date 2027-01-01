@@ -148,7 +148,8 @@ export default defineConfig(({mode, command}) => {
               pkg.startsWith('react-dom/') ||
               pkg.startsWith('react-router/') ||
               pkg.startsWith('react-router-dom/') ||
-              pkg.startsWith('scheduler/')
+              pkg.startsWith('scheduler/') ||
+              pkg.startsWith('use-sync-external-store/')
             ) {
               return 'vendor-react';
             }

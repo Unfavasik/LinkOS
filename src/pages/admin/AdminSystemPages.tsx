@@ -10,10 +10,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { BarChart3, MousePointerClick, Eye, Settings as SettingsIcon, UserPlus, UserX, ShieldCheck, Power, Loader2, Check, ArrowRight } from 'lucide-react';
+import { BarChart3, MousePointerClick, Eye, UserPlus, UserX, ShieldCheck, Power, Loader2, Check, ChevronRight } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { PageHeader, Badge, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
+import { PageHeader, EmptyState, LoadingRows, ErrorState, PANEL, TH, TD } from './AdminShared';
 import { IosIcon, type IosIconColor } from '../../components/common/IosIcon';
 import { HairlineAccent } from '../../components/hairline/HairlineAccent';
 import { ScrollReveal } from '../../components/landing/ScrollMotion';
@@ -238,6 +238,54 @@ async function fetchInvites(): Promise<AdminInvite[]> {
   return (data ?? []) as AdminInvite[];
 }
 
+interface IosToggleProps {
+  checked: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  label: string;
+  tone?: 'green' | 'red' | 'blue';
+  onToggle: () => void;
+}
+
+const IosToggle: React.FC<IosToggleProps> = ({
+  checked,
+  disabled = false,
+  busy = false,
+  label,
+  tone = 'green',
+  onToggle,
+}) => {
+  const activeBg =
+    tone === 'red'
+      ? 'bg-[#DC2626] dark:bg-[#FF453A]'
+      : tone === 'blue'
+        ? 'bg-[#007AFF] dark:bg-[#0A84FF]'
+        : 'bg-[#16A34A] dark:bg-[#30D158]';
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled || busy}
+      onClick={onToggle}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 dark:focus-visible:ring-[#0A84FF]/60 ${
+        checked ? activeBg : 'bg-[#D1D1D6] dark:bg-[#3A3A3C]'
+      }`}
+    >
+      <span
+        className={`flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-200 ${
+          checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+        aria-hidden="true"
+      >
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#525252]" />}
+      </span>
+    </button>
+  );
+};
+
 export const AdminSettingsPage: React.FC = () => {
   const { data: accounts, error } = useSWR('admin-accounts', fetchAdminAccounts);
   const { data: invites } = useSWR<AdminInvite[]>('admin-invites', fetchInvites);
@@ -360,212 +408,297 @@ export const AdminSettingsPage: React.FC = () => {
     }
   };
 
-  return (
-    <div>
-      <PageHeader title="Settings" subtitle="Admin accounts, invites and site configuration." />
+  const pendingInvites = invites?.filter((v) => v.status === 'pending').length ?? 0;
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-        {([
-          { label: 'Version', value: 'Linkos Admin v1.0.0', icon: SettingsIcon, color: 'gray' as IosIconColor },
-          { label: 'Support', value: 'support@linkos.app', icon: ShieldCheck, color: 'green' as IosIconColor },
-          { label: 'Admin Accounts', value: String(accounts?.length ?? 0), icon: UserPlus, color: 'purple' as IosIconColor },
-        ] as const).map(({ label, value, icon, color }, idx) => (
-          <ScrollReveal
-            key={label}
-            direction={idx === 0 ? 'left' : idx === 2 ? 'right' : 'down'}
-            distance={28}
-            delay={idx * 0.05}
-            amount={0.1}
-            margin="0px 0px 0px 0px"
-          >
-            <div className={`${PANEL} p-4 flex items-center gap-3 h-full`}>
-              <IosIcon icon={icon} color={color} size="feature" />
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Settings"
+        subtitle="Live traffic, access controls, feature flags, and team permissions"
+      />
+
+      {/* Quiet metadata summary bar */}
+      <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#1C1C1E] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.07]">
+        <div className="px-5 py-3.5">
+          <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Version</p>
+          <p className="mt-0.5 text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7] tabular-nums">
+            Linkos Admin 1.0.0
+          </p>
+        </div>
+        <div className="px-5 py-3.5">
+          <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Support contact</p>
+          <p className="mt-0.5 text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7] truncate">
+            support@linkos.app
+          </p>
+        </div>
+        <div className="px-5 py-3.5">
+          <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Admin accounts</p>
+          <p className="mt-0.5 text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7] tabular-nums">
+            {accounts?.length ?? 0}
+            {pendingInvites > 0 ? ` · ${pendingInvites} pending` : ''}
+          </p>
+        </div>
+      </div>
+
+      {/* Real-time traffic telemetry */}
+      <ServerLoadMeterCard canConfigureThreshold />
+
+      {/* Access control grouped settings */}
+      <section aria-labelledby="settings-access-heading" className="space-y-2">
+        <h2
+          id="settings-access-heading"
+          className="px-1 text-[13px] font-medium text-[#66666B] dark:text-[#8E8E93]"
+        >
+          Access control
+        </h2>
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.07] overflow-hidden">
+          {/* Maintenance mode row */}
+          <div className="px-5 py-4 sm:px-6 flex items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <Power
+                className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${
+                  maintenance?.maintenance_mode
+                    ? 'text-[#DC2626] dark:text-[#FF453A]'
+                    : 'text-[#737373] dark:text-[#8E8E93]'
+                }`}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
               <div className="min-w-0">
-                <p className="text-[12px] font-medium text-[#6B7280]">{label}</p>
-                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1C1C1E] truncate tabular-nums">{value}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7]">
+                    Maintenance mode
+                  </p>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
+                      maintenance?.maintenance_mode
+                        ? 'text-[#B91C1C] dark:text-[#FF6961]'
+                        : 'text-[#66666B] dark:text-[#8E8E93]'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        maintenance?.maintenance_mode
+                          ? 'bg-[#DC2626] dark:bg-[#FF453A]'
+                          : 'bg-[#A1A1AA] dark:bg-[#636366]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {maintenance?.maintenance_mode ? 'Active' : 'Off'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[13px] text-[#66666B] dark:text-[#8E8E93] leading-[1.45] max-w-xl">
+                  Shows the maintenance screen to visitors. Admins keep full access.
+                </p>
+                {maintenanceError && (
+                  <p className="mt-1 text-[12px] text-[#DC2626] dark:text-[#FF6961]">
+                    Could not load current status.
+                  </p>
+                )}
               </div>
             </div>
-          </ScrollReveal>
-        ))}
-      </div>
+            <IosToggle
+              checked={Boolean(maintenance?.maintenance_mode)}
+              disabled={!maintenance || Boolean(maintenanceError)}
+              busy={maintenanceBusy}
+              tone="red"
+              label="Toggle maintenance mode"
+              onToggle={() => void toggleMaintenance()}
+            />
+          </div>
 
-      <div className="mb-5">
-        <ServerLoadMeterCard canConfigureThreshold />
-      </div>
-
-      <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
-          <div className="flex items-start gap-3">
-            <IosIcon icon={Power} color={maintenance?.maintenance_mode ? 'red' : 'green'} size="feature" />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Maintenance mode</h2>
-                <Badge tone={maintenance?.maintenance_mode ? 'red' : 'green'}>
-                  {maintenance?.maintenance_mode ? 'Active' : 'Off'}
-                </Badge>
+          {/* New user signups row + inline notice */}
+          <div className="px-5 py-4 sm:px-6 space-y-3.5">
+            <div className="flex items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                {maintenance?.allow_new_signups === false ? (
+                  <UserX
+                    className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#DC2626] dark:text-[#FF453A]"
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <UserPlus
+                    className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#737373] dark:text-[#8E8E93]"
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7]">
+                      New user signups
+                    </p>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
+                        maintenance?.allow_new_signups === false
+                          ? 'text-[#B91C1C] dark:text-[#FF6961]'
+                          : 'text-[#15803D] dark:text-[#30D158]'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          maintenance?.allow_new_signups === false
+                            ? 'bg-[#DC2626] dark:bg-[#FF453A]'
+                            : 'bg-[#16A34A] dark:bg-[#30D158]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {maintenance?.allow_new_signups === false ? 'Paused' : 'Open'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[13px] text-[#66666B] dark:text-[#8E8E93] leading-[1.45] max-w-xl">
+                    Allow new visitors to create accounts. Existing users can always sign in.
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] max-w-xl">
-                When active, user-facing pages show a maintenance screen. The admin panel remains available to authorized staff.
+              <IosToggle
+                checked={maintenance?.allow_new_signups !== false}
+                disabled={!maintenance || Boolean(maintenanceError)}
+                busy={signupBusy}
+                tone="green"
+                label="Toggle new user signups"
+                onToggle={() => void toggleNewSignups()}
+              />
+            </div>
+
+            <div className="sm:pl-[30px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <label htmlFor="signups-closed-msg" className="sr-only">
+                Message shown when new signups are paused
+              </label>
+              <input
+                id="signups-closed-msg"
+                type="text"
+                maxLength={220}
+                value={effectiveSignupMessage}
+                onChange={(e) => setSignupMsgDraft(e.target.value)}
+                placeholder={DEFAULT_SIGNUPS_CLOSED_MESSAGE}
+                className="flex-1 h-9 px-3 rounded-[10px] border border-black/[0.09] dark:border-white/[0.11] bg-[#FAFAFA] dark:bg-[#2C2C2E] text-[13px] text-[#171717] dark:text-[#F5F5F7] placeholder:text-[#737373] dark:placeholder:text-[#8E8E93] outline-none focus:bg-white dark:focus:bg-[#1C1C1E] focus:border-[#007AFF] dark:focus:border-[#0A84FF] focus:ring-2 focus:ring-[#007AFF]/20 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => void saveSignupMessage()}
+                disabled={!maintenance || signupBusy}
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-black/[0.09] dark:border-white/[0.11] bg-white dark:bg-[#2C2C2E] hover:bg-[#F2F2F7] dark:hover:bg-[#3A3A3C] text-[13px] font-medium text-[#171717] dark:text-[#F5F5F7] active:scale-[0.97] transition-[color,background-color,transform] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/45 dark:focus-visible:ring-[#0A84FF]/60"
+              >
+                <Check className="w-3.5 h-3.5 text-[#525252] dark:text-[#A1A1A6]" strokeWidth={1.8} aria-hidden="true" />
+                <span>Save notice</span>
+              </button>
+            </div>
+
+            {signupStatusNote && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`sm:pl-[30px] text-[12px] font-medium ${
+                  signupStatusNote.tone === 'ok'
+                    ? 'text-[#15803D] dark:text-[#30D158]'
+                    : 'text-[#B91C1C] dark:text-[#FF6961]'
+                }`}
+              >
+                {signupStatusNote.text}
               </p>
-              {maintenanceError && <p className="mt-1 text-[12px] text-[#FF3B30]">Could not load the current status.</p>}
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Feature flags grouped settings */}
+      <section aria-labelledby="settings-flags-heading" className="space-y-2">
+        <div className="px-1 flex flex-wrap items-baseline justify-between gap-2">
+          <h2
+            id="settings-flags-heading"
+            className="text-[13px] font-medium text-[#66666B] dark:text-[#8E8E93]"
+          >
+            Feature flags
+          </h2>
+          <span className="text-[12px] text-[#737373] dark:text-[#8E8E93]">
+            Changes apply live without redeploying
+          </span>
+        </div>
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.07] overflow-hidden">
+          {(Object.keys(FEATURE_FLAG_LABELS) as FeatureFlagKey[]).map((key) => {
+            const enabled = featureFlags[key] ?? true;
+            const busy = flagBusyKey === key;
+            return (
+              <div
+                key={key}
+                className="px-5 py-3.5 sm:px-6 flex items-center justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7]">
+                    {FEATURE_FLAG_LABELS[key].title}
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-[#66666B] dark:text-[#8E8E93]">
+                    {FEATURE_FLAG_LABELS[key].description}
+                  </p>
+                </div>
+                <IosToggle
+                  checked={enabled}
+                  busy={busy}
+                  tone="green"
+                  label={`Toggle ${FEATURE_FLAG_LABELS[key].title}`}
+                  onToggle={() => void toggleFeatureFlag(key)}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Team & security grouped settings */}
+      <section aria-labelledby="settings-team-heading" className="space-y-2">
+        <h2
+          id="settings-team-heading"
+          className="px-1 text-[13px] font-medium text-[#66666B] dark:text-[#8E8E93]"
+        >
+          Team &amp; security
+        </h2>
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.07] overflow-hidden">
+          <div className="px-5 py-4 sm:px-6 flex items-start gap-3">
+            <ShieldCheck
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#737373] dark:text-[#8E8E93]"
+              strokeWidth={1.6}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7]">
+                Role-based access control
+              </p>
+              <p className="mt-0.5 text-[13px] text-[#66666B] dark:text-[#8E8E93] leading-[1.45]">
+                Owner, Admin, and Support permissions are verified on the server before unlocking billing, user management, or system settings.
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void toggleMaintenance()}
-            disabled={!maintenance || maintenanceBusy || Boolean(maintenanceError)}
-            className={`inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl text-[13px] font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-              maintenance?.maintenance_mode ? 'bg-[#FF3B30] hover:bg-[#D70015]' : 'bg-[#34C759] hover:bg-[#248A3D]'
-            }`}
-          >
-            {maintenanceBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-            {maintenance?.maintenance_mode ? 'Turn off' : 'Turn on'}
-          </button>
-        </div>
-      </ScrollReveal>
 
-      <ScrollReveal direction="right" distance={30} amount={0.1} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} p-4 sm:p-5 mb-5 space-y-4`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <IosIcon
-                icon={maintenance?.allow_new_signups === false ? UserX : UserPlus}
-                color={maintenance?.allow_new_signups === false ? 'red' : 'green'}
-                size="feature"
+          <Link
+            to="/admin/manage-admins"
+            className="px-5 py-4 sm:px-6 flex items-center justify-between gap-4 hover:bg-[#FAFAFA] dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]/45 dark:focus-visible:ring-[#0A84FF]/60"
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <UserPlus
+                className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#737373] dark:text-[#8E8E93]"
+                strokeWidth={1.6}
+                aria-hidden="true"
               />
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-[16px] font-semibold text-[#1C1C1E]">New user signups</h2>
-                  <Badge tone={maintenance?.allow_new_signups === false ? 'red' : 'green'}>
-                    {maintenance?.allow_new_signups === false ? 'Paused (Off)' : 'Open (On)'}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] max-w-xl">
-                  Control whether new visitors can create accounts on Linkos. When turned off, new registrations are paused while existing users can still sign in.
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-[#171717] dark:text-[#F5F5F7]">
+                  Admin accounts &amp; invites
+                </p>
+                <p className="mt-0.5 text-[13px] text-[#66666B] dark:text-[#8E8E93] tabular-nums">
+                  {error
+                    ? 'Manage owner, admin, and support team members'
+                    : `${accounts?.length ?? 0} active · ${pendingInvites} pending ${pendingInvites === 1 ? 'invite' : 'invites'}`}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void toggleNewSignups()}
-              disabled={!maintenance || signupBusy || Boolean(maintenanceError)}
-              className={`inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl text-[13px] font-semibold text-white transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
-                maintenance?.allow_new_signups === false
-                  ? 'bg-[#34C759] hover:bg-[#248A3D]'
-                  : 'bg-[#FF3B30] hover:bg-[#D70015]'
-              }`}
-            >
-              {signupBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              {maintenance?.allow_new_signups === false ? 'Turn On Signups' : 'Turn Off Signups'}
-            </button>
-          </div>
-
-          <div className="pt-3 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <label htmlFor="signups-closed-msg" className="sr-only">
-              Message shown when new signups are off
-            </label>
-            <input
-              id="signups-closed-msg"
-              type="text"
-              maxLength={220}
-              value={effectiveSignupMessage}
-              onChange={(e) => setSignupMsgDraft(e.target.value)}
-              placeholder={DEFAULT_SIGNUPS_CLOSED_MESSAGE}
-              className="flex-1 h-10 px-3.5 rounded-xl border border-[#E5E5EA] bg-[#F9F9FB] text-[13px] text-[#1C1C1E] outline-none focus:bg-white focus:border-[#007AFF] focus:ring-2 focus:ring-[#007AFF]/20"
-            />
-            <button
-              type="button"
-              onClick={() => void saveSignupMessage()}
-              disabled={!maintenance || signupBusy}
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-[#E5E5EA] bg-white hover:bg-[#F2F2F7] text-[13px] font-semibold text-[#1C1C1E] transition-colors disabled:opacity-50"
-            >
-              <Check className="w-3.5 h-3.5 text-[#007AFF]" aria-hidden="true" />
-              <span>Save Notice</span>
-            </button>
-          </div>
-
-          {signupStatusNote && (
-            <p
-              role="status"
-              className={`text-[12.5px] font-medium ${
-                signupStatusNote.tone === 'ok' ? 'text-[#15803D]' : 'text-[#D70015]'
-              }`}
-            >
-              {signupStatusNote.text}
-            </p>
-          )}
-        </div>
-      </ScrollReveal>
-
-      <ScrollReveal direction="down" distance={26} amount={0.1} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} p-5 mb-5 space-y-3`}>
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Feature Flags (Kill Switches)</h2>
-            <p className="text-[13px] text-[#6B7280] mt-0.5">
-              Turn individual platform features on or off in one click without redeploying.
-            </p>
-          </div>
-          <div className="divide-y divide-[#E5E5EA]">
-            {(Object.keys(FEATURE_FLAG_LABELS) as FeatureFlagKey[]).map((key) => {
-              const enabled = featureFlags[key] ?? true;
-              const busy = flagBusyKey === key;
-              return (
-                <div key={key} className="py-3 flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[14px] font-semibold text-[#1C1C1E]">{FEATURE_FLAG_LABELS[key].title}</p>
-                    <p className="text-[12.5px] text-[#6B7280]">{FEATURE_FLAG_LABELS[key].description}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void toggleFeatureFlag(key)}
-                    className={`min-w-[84px] h-9 px-3.5 rounded-xl text-[13px] font-semibold text-white transition-colors shrink-0 disabled:opacity-50 cursor-pointer ${
-                      enabled ? 'bg-[#34C759] hover:bg-[#248A3D]' : 'bg-[#8E8E93] hover:bg-[#636366]'
-                    }`}
-                  >
-                    {busy ? 'Saving...' : enabled ? 'Enabled' : 'Disabled'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </ScrollReveal>
-
-      <ScrollReveal direction="left" distance={30} amount={0.1} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} p-4 mb-5 grid sm:grid-cols-[180px_1fr] gap-4 items-center`}>
-          <HairlineAccent figure="vault" intensity={0.55} play surface="white" label="Security posture" />
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Role-based access control</h2>
-            <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5]">
-              Owner, Admin, and Support permissions are verified automatically before unlocking billing, user management, or system settings.
-            </p>
-          </div>
-        </div>
-      </ScrollReveal>
-
-      <ScrollReveal direction="down" distance={30} amount={0.05} margin="0px 0px 0px 0px">
-        <div className={`${PANEL} p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
-          <div className="flex items-start gap-3">
-            <IosIcon icon={UserPlus} color="purple" size="feature" />
-            <div>
-              <h2 className="text-[16px] font-semibold text-[#1C1C1E]">Admin accounts &amp; invites</h2>
-              <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.5] tabular-nums">
-                {error
-                  ? 'Manage owner, admin, and support team members.'
-                  : `${accounts?.length ?? 0} active admin account${(accounts?.length ?? 0) === 1 ? '' : 's'} · ${invites?.filter((v) => v.status === 'pending').length ?? 0} pending invite${(invites?.filter((v) => v.status === 'pending').length ?? 0) === 1 ? '' : 's'}.`}
-              </p>
+            <div className="flex items-center gap-1.5 shrink-0 text-[13px] font-medium text-[#0066D6] dark:text-[#409CFF]">
+              <span>Manage</span>
+              <ChevronRight className="w-4 h-4 text-[#8E8E93]" strokeWidth={1.75} aria-hidden="true" />
             </div>
-          </div>
-          <Link
-            to="/admin/manage-admins"
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-[13px] font-semibold text-white transition-colors"
-          >
-            <span>Manage Admins</span>
-            <ArrowRight className="w-4 h-4 text-white" aria-hidden="true" />
           </Link>
         </div>
-      </ScrollReveal>
+      </section>
     </div>
   );
 };

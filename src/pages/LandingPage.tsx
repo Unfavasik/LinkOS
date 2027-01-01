@@ -1,47 +1,52 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
   Check,
   ChevronRight,
-  LayoutTemplate,
+  Crown,
   Loader2,
-  Play,
-  QrCode,
-  ShoppingBag,
-  Star,
 } from 'lucide-react';
 import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
-import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
-import { InteractiveStorefrontPhone } from '../components/landing/InteractiveStorefrontPhone';
-import { useTemplateOverrides, sortTemplatesByAdminOrder, isProTemplate, templatePromoBadge } from '../lib/templateService';
-import { ProCornerRibbon, PromoTagBadge } from '../components/templates/TemplateBadges';
+import { LinkosSymbol } from '../components/common/LinkosSymbol';
+import {
+  InteractiveStorefrontPhone,
+  type ShowcasePresetId,
+} from '../components/landing/InteractiveStorefrontPhone';
+import {
+  KEYNOTE_EASE,
+  KeynoteReveal,
+  SpotlightSurface,
+} from '../components/landing/MotionPrimitives';
+import {
+  useTemplateOverrides,
+  sortTemplatesByAdminOrder,
+  isProTemplate,
+  templatePromoBadge,
+} from '../lib/templateService';
 import { getTemplateById } from '../data/templates';
 import { TopicCapabilitiesGrid } from '../components/landing/TopicCapabilitiesGrid';
 import {
   ScrollProgressBar,
-  ScrollReveal,
   ScrollToTopButton,
 } from '../components/landing/ScrollMotion';
-import { ScrollCountUp } from '../components/ui/scroll-count-up';
 import { Footer } from '../components/ui/footer-section';
-import {
-  BorderBeam,
-  Card3D,
-  FlipWords,
-  Marquee,
-  SpotlightCard,
-} from '../components/ui/inspira';
+import { Marquee } from '../components/ui/inspira';
 import { useActiveUser } from '../lib/storage';
 import { getAppHost, displaySlugUrl } from '../lib/siteConfig';
 import { sanitizeAccountUsernameInput } from '../lib/accountUsername';
 import { useAccountUsernameAvailability } from '../hooks/useAccountUsernameAvailability';
-
-const SMOOTH_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 type TemplateFilter = 'all' | 'food' | 'services' | 'retail';
 
@@ -62,7 +67,8 @@ const FEATURED_TEMPLATES: FeaturedTemplate[] = [
     title: 'Urban Brew Café',
     categoryLabel: 'Food & Café',
     filter: 'food',
-    description: 'Photo menu with item pricing, daily specials, WhatsApp ordering, and table QR standee support.',
+    description:
+      'Photo menu with item pricing, daily specials, WhatsApp ordering, and table QR standee support.',
     img: '/images/cafe/cover.webp',
     detailTo: '/templates/detail/cafe-pro',
     highlights: 'Menu · WhatsApp Orders · Gallery',
@@ -72,7 +78,8 @@ const FEATURED_TEMPLATES: FeaturedTemplate[] = [
     title: 'AutoCare Service Centre',
     categoryLabel: 'Auto & Services',
     filter: 'services',
-    description: 'Structured service packages, transparent pricing, Google Maps routing, and verified customer reviews.',
+    description:
+      'Structured service packages, transparent pricing, Google Maps routing, and verified customer reviews.',
     img: '/images/cards/car.webp',
     detailTo: '/templates/detail/autocare-pro',
     highlights: 'Packages · Directions · Reviews',
@@ -82,144 +89,108 @@ const FEATURED_TEMPLATES: FeaturedTemplate[] = [
     title: 'Rofik Godi Centre',
     categoryLabel: 'Retail & Showroom',
     filter: 'retail',
-    description: 'High-contrast catalog showcase built for retail showrooms, custom fittings, and direct inquiries.',
+    description:
+      'High-contrast catalog showcase built for retail showrooms, custom fittings, and direct inquiries.',
     img: '/images/cards/retail.webp',
     detailTo: '/templates/detail/godi-royal',
-    highlights: 'Product Grid · Custom Quotes · Hours',
+    highlights: 'Product Grid · Quotes · Hours',
   },
   {
     id: 'salon-pro',
     title: 'Royal Cuts Salon & Studio',
     categoryLabel: 'Salon & Grooming',
     filter: 'services',
-    description: 'Live chair queue, real-time turn numbers, service booking with photo upload, and stylist gallery.',
+    description:
+      'Live chair queue, real-time turn numbers, service booking with photo upload, and stylist gallery.',
     img: '/images/salon/cover.jpg',
     detailTo: '/templates/detail/salon-pro',
-    highlights: 'Live Queue · Chair Booking · Services',
+    highlights: 'Live Queue · Booking · Services',
   },
 ];
 
-interface MetricItem {
-  to: number;
-  decimals?: number;
-  useGrouping?: boolean;
-  prefix?: string;
-  suffix?: string;
-  duration?: number;
-  label: string;
-  contextPrefix?: string;
-  contextCount?: number;
-  contextCountSuffix?: string;
-  context: string;
-}
-
-const METRICS: MetricItem[] = [
+const METRICS = [
   {
-    to: 10400,
-    useGrouping: true,
-    suffix: '+',
-    duration: 2.1,
-    label: 'Active local storefronts',
-    contextPrefix: 'Across ',
-    contextCount: 50,
-    contextCountSuffix: '+',
-    context: ' business categories',
+    value: '10,400+',
+    label: 'Active storefronts',
+    context: '50+ local categories',
   },
   {
-    to: 1.2,
-    decimals: 1,
-    useGrouping: false,
-    suffix: 'M+',
-    duration: 1.85,
-    label: 'Monthly customer visits',
-    context: 'From links, search, and QR scans',
+    value: '1.2M+',
+    label: 'Monthly visits',
+    context: 'Links, search & QR scans',
   },
   {
-    to: 3.4,
-    decimals: 1,
-    useGrouping: false,
-    suffix: '×',
-    duration: 1.8,
-    label: 'Faster WhatsApp leads',
-    context: 'Compared to static PDF menus',
+    value: '3.4×',
+    label: 'Faster inquiries',
+    context: 'vs static PDF menus',
   },
   {
-    to: 5,
-    useGrouping: false,
-    prefix: '< ',
-    suffix: ' min',
-    duration: 1.5,
-    label: 'Time to publish live',
-    context: 'Edit directly from phone or desktop',
+    value: '< 5 min',
+    label: 'To go live',
+    context: 'Phone or desktop editor',
   },
 ];
 
-const STEPS: {
-  n: string;
-  icon: React.ElementType;
-  color: IosIconColor;
-  title: string;
-  description: string;
-}[] = [
+const STEPS = [
   {
     n: '01',
-    icon: LayoutTemplate,
-    color: 'blue',
-    title: 'Pick an industry template',
-    description: 'Choose a layout crafted for cafés, salons, auto workshops, clinics, or retail shops.',
+    title: 'Pick your layout',
+    description:
+      'Start from a ready storefront tailored for cafés, salons, auto workshops, clinics, or retail showrooms.',
   },
   {
     n: '02',
-    icon: ShoppingBag,
-    color: 'green',
-    title: 'Add your catalog & WhatsApp',
-    description: 'Swap in your items, photos, pricing, store hours, and Google Maps link with zero code.',
+    title: 'Add items & WhatsApp',
+    description:
+      'Swap in photos, prices, opening hours, and your Google Maps pin directly from your phone.',
   },
   {
     n: '03',
-    icon: QrCode,
-    color: 'indigo',
-    title: 'Publish & share everywhere',
-    description: 'Put your Linkos URL in Instagram, Google Business Profile, and on your counter QR standee.',
+    title: 'Share one permanent link',
+    description:
+      'Put your Linkos URL on Instagram, Google Business Profile, and your counter QR standee.',
   },
 ];
 
 const STORIES = [
   {
-    outcome: '+68% WhatsApp orders in 30 days',
-    quote: 'We replaced our blurry PDF menu with a Linkos café page and table QR codes. Customers now send exact item orders straight to our counter.',
+    outcome: '+68% WhatsApp orders',
+    quote:
+      'We replaced our blurry PDF menu with a Linkos café page and table QR standees. Customers send exact item orders straight to our counter.',
     name: 'Arif Khan',
     role: 'Owner, Urban Brew Café',
-    initials: 'AK',
-    tone: 'bg-[#007AFF]/12 text-[#007AFF]',
+    featured: true,
   },
   {
-    outcome: '2.4× more bookings from Google Maps',
-    quote: 'Clients check our haircut and bridal packages on their phone before messaging. We spend half the time answering basic price questions.',
+    outcome: '2.4× more bookings',
+    quote:
+      'Clients check haircut and bridal packages before messaging—we spend half the time answering basic price questions.',
     name: 'Priya Das',
     role: 'Founder, Glow Beauty Studio',
-    initials: 'PD',
-    tone: 'bg-[#34C759]/12 text-[#15803D]',
+    featured: false,
   },
   {
-    outcome: '140+ counter QR scans every week',
-    quote: 'Setting up our detailing packages took ten minutes. Drivers scan our sticker, see full prices, and book a weekend wash in two taps.',
+    outcome: '140+ weekly QR scans',
+    quote:
+      'Setup took ten minutes. Drivers scan our sticker, see transparent pricing, and book a weekend wash in two taps.',
     name: 'Rohit Saha',
     role: 'Manager, DriveHub Auto Care',
-    initials: 'RS',
-    tone: 'bg-[#5856D6]/12 text-[#5856D6]',
+    featured: false,
   },
 ];
 
-const QUICK_HANDLES = ['urbanbrew', 'glowstudio', 'drivehub'];
-
-const HERO_FLIP_WORDS = [
-  'entire business.',
-  'local café.',
-  'beauty salon.',
-  'auto workshop.',
-  'retail showroom.',
+const QUICK_HANDLES: { handle: string; preset: ShowcasePresetId }[] = [
+  { handle: 'urbanbrew', preset: 'cafe' },
+  { handle: 'glowstudio', preset: 'salon' },
+  { handle: 'drivehub', preset: 'auto' },
 ];
+
+const HANDLE_TO_PRESET: Record<string, ShowcasePresetId> = {
+  urbanbrew: 'cafe',
+  glowstudio: 'salon',
+  drivehub: 'auto',
+  kalacraft: 'retail',
+};
 
 const LIVE_SHOPS_MARQUEE = [
   { name: 'Urban Brew Café', category: 'Café & Bakery', handle: 'urbanbrew' },
@@ -233,10 +204,32 @@ const LIVE_SHOPS_MARQUEE = [
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const activeUser = useActiveUser();
+  const reducedMotion = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
   const [handleInput, setHandleInput] = useState('');
+  const [heroPreset, setHeroPreset] = useState<ShowcasePresetId>('cafe');
   const [templateFilter, setTemplateFilter] = useState<TemplateFilter>('all');
-  const handleAvailability = useAccountUsernameAvailability(handleInput, { enabled: !activeUser });
+  const handleAvailability = useAccountUsernameAvailability(handleInput, {
+    enabled: !activeUser,
+  });
   const cleanHandle = handleAvailability.normalizedUsername;
+
+  // Scroll-linked Apple keynote parallax depth on studio backdrop + Titanium iPhone
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const bgY = useTransform(heroScroll, [0, 1], ['0%', '10%']);
+  const bgScale = useTransform(heroScroll, [0, 1], [1, 1.05]);
+  const phoneY = useTransform(heroScroll, [0, 1], [0, -28]);
+
+  // Magic continuity: matching sample handles sync live with the hero iPhone preview
+  useEffect(() => {
+    const matched = HANDLE_TO_PRESET[cleanHandle];
+    if (matched) {
+      setHeroPreset(matched);
+    }
+  }, [cleanHandle]);
 
   const handleClaimSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,12 +245,11 @@ export const LandingPage: React.FC = () => {
 
   const visibleTemplates = useMemo(() => {
     const merged = sortTemplatesByAdminOrder(
-      FEATURED_TEMPLATES
-        .filter((t) => templateOverrides?.[t.id]?.is_active !== false)
-        .map((t) => {
+      FEATURED_TEMPLATES.filter((t) => templateOverrides?.[t.id]?.is_active !== false).map(
+        (t) => {
           const o = templateOverrides?.[t.id];
           const base = getTemplateById(t.id);
-          const mergedTags = Array.isArray(o?.tags) ? o.tags : base?.tags ?? [];
+          const mergedTags = Array.isArray(o?.tags) ? o.tags : (base?.tags ?? []);
           const pro = isProTemplate({ is_pro: o?.is_pro ?? base?.is_pro, tags: mergedTags });
           const promo = templatePromoBadge({ tags: mergedTags });
           return {
@@ -269,19 +261,20 @@ export const LandingPage: React.FC = () => {
             isPro: pro,
             promoBadge: promo,
           };
-        }),
+        },
+      ),
       templateOverrides,
     );
     if (templateFilter === 'all') return merged;
     return merged.filter((t) => t.filter === templateFilter);
   }, [templateFilter, templateOverrides]);
 
-  const featuredLead = visibleTemplates[0];
-  const featuredRest = visibleTemplates.slice(1);
+  const featuredStory = STORIES[0];
+  const secondaryStories = STORIES.slice(1);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F7F7FA] text-[#1C1C1E] font-sans pb-20 md:pb-0">
+      <div className="min-h-screen bg-white dark:bg-[#000000] pb-20 md:pb-0">
         <SeoHead
           title="Linkos — One Fast Business Page for Menus, WhatsApp Orders & QR"
           description="Build a mobile-first business page in under 5 minutes. Share menus, services, WhatsApp orders, maps, and counter QR codes from one clean link."
@@ -290,293 +283,285 @@ export const LandingPage: React.FC = () => {
         <PublicNavbar />
         <ScrollProgressBar />
 
-        <main className="overflow-x-clip">
-          {/* ── 1. HERO SECTION ── */}
-          <section className="bg-white border-b border-[#E5E5EA] overflow-x-clip">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 lg:pt-14 lg:pb-16">
-              <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                {/* Left Proposition + Interactive Handle Claimer */}
-                <div className="lg:col-span-7">
-                  <motion.p
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.42, ease: SMOOTH_EASE }}
-                    className="text-[13px] font-medium text-[#6B7280] flex flex-wrap items-center gap-x-2 gap-y-1"
-                  >
-                    <span className="text-[#111827] font-semibold tabular-nums">
-                      <ScrollCountUp to={10400} from={0} useGrouping suffix="+" duration={2.0} delay={0.15} /> local businesses
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>Live in under 5 minutes</span>
-                    <span aria-hidden="true">·</span>
-                    <span>No coding needed</span>
-                  </motion.p>
+        <main className="lk-keynote overflow-x-clip">
+          {/* ── 1. FULL-BLEED STUDIO KEYNOTE HERO ── */}
+          <section ref={heroRef} className="lk-kn-hero lk-kn-hairline-b">
+            <motion.div
+              aria-hidden="true"
+              style={reducedMotion ? undefined : { y: bgY, scale: bgScale }}
+              className="absolute inset-0 will-change-transform"
+            >
+              <img
+                src="/images/home/hero-light.webp"
+                alt=""
+                aria-hidden="true"
+                className="lk-kn-hero-photo lk-kn-hero-photo--light"
+              />
+              <img
+                src="/images/home/hero-dark.webp"
+                alt=""
+                aria-hidden="true"
+                className="lk-kn-hero-photo lk-kn-hero-photo--dark"
+              />
+            </motion.div>
+            <div className="lk-kn-hero-ambient" aria-hidden="true" />
+            <div className="lk-kn-hero-scrim" aria-hidden="true" />
 
+            <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
+              <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+                {/* Left Monumental Typography + Spotlight Claim Bar */}
+                <div className="lg:col-span-7">
                   <motion.h1
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.48, delay: 0.06, ease: SMOOTH_EASE }}
-                    className="mt-4 text-[36px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.08] tracking-[-0.03em] text-[#111827] text-balance max-w-xl"
+                    transition={{ duration: 0.56, ease: KEYNOTE_EASE }}
+                    className="lk-kn-h1 text-[42px] sm:text-[56px] lg:text-[68px] text-balance max-w-[14ch]"
                   >
-                    One fast link for your{' '}
-                    <FlipWords words={HERO_FLIP_WORDS} duration={2800} className="text-[#007AFF]" />
+                    One link.{' '}
+                    <span className="lk-kn-muted">Your whole business.</span>
                   </motion.h1>
 
                   <motion.p
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.48, delay: 0.12, ease: SMOOTH_EASE }}
-                    className="mt-4 text-[16px] sm:text-[17px] text-[#3C3C43] leading-[1.55] max-w-xl text-pretty"
+                    transition={{ duration: 0.56, delay: 0.08, ease: KEYNOTE_EASE }}
+                    className="lk-kn-sub mt-5 text-[17px] sm:text-[19px] leading-[1.5] max-w-[44ch] text-pretty"
                   >
-                    Turn your café, salon, workshop, or retail store into a mobile-first storefront with live menus, direct WhatsApp orders, Google Maps directions, and printable QR standees.
+                    A fast mobile storefront for live menus, direct WhatsApp orders, Google Maps, and printable counter QR standees.
                   </motion.p>
 
-                  {/* Interactive Handle Claim Bar with Inspira BorderBeam (guests only) */}
+                  {/* Handle Claim Instrument (guests only) */}
                   {!activeUser && (
                     <motion.form
                       onSubmit={handleClaimSubmit}
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.48, delay: 0.18, ease: SMOOTH_EASE }}
-                      className="mt-7 max-w-xl"
+                      transition={{ duration: 0.56, delay: 0.16, ease: KEYNOTE_EASE }}
+                      className="mt-8 max-w-xl"
                     >
-                      <div className="relative flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-2xl border border-[#d8dde6] dark:border-white/[0.12] bg-white dark:bg-[#141416] shadow-[0_0_0_1px_rgba(16,21,36,0.04),0_2px_6px_rgba(17,27,51,0.05)] dark:shadow-none focus-within:border-[#2b8cf2] focus-within:ring-2 focus-within:ring-[#2b8cf2]/20 transition-colors">
-                        <BorderBeam duration={8} />
-                        <label htmlFor="hero-handle" className="relative z-10 flex-1 min-w-0 overflow-hidden flex items-center pl-3 pr-2 min-h-[46px] cursor-text">
-                          <span className="text-[13px] font-mono font-medium text-[#6B7280] dark:text-[#8E8E93] select-none shrink-0 max-w-[60%] truncate">
+                      <div className="lk-kn-claim flex flex-col sm:flex-row gap-2 p-2">
+                        <label
+                          htmlFor="hero-handle"
+                          className="flex-1 min-w-0 overflow-hidden flex items-center pl-3 pr-2 min-h-[46px] cursor-text"
+                        >
+                          <span className="text-[13.5px] font-mono lk-kn-muted select-none shrink-0 max-w-[56%] truncate">
                             {getAppHost()}/
                           </span>
                           <input
                             id="hero-handle"
                             type="text"
                             value={handleInput}
-                            onChange={(e) => setHandleInput(sanitizeAccountUsernameInput(e.target.value))}
-                            placeholder="yourbusiness"
+                            onChange={(e) =>
+                              setHandleInput(sanitizeAccountUsernameInput(e.target.value))
+                            }
+                            placeholder="yourshop"
                             autoComplete="off"
                             spellCheck={false}
                             maxLength={30}
-                            className="flex-1 min-w-0 bg-transparent py-2 text-[15px] leading-normal font-medium text-[#111827] dark:text-white placeholder:text-[#9CA3AF] dark:placeholder:text-[#71717A] focus:outline-none"
+                            className="flex-1 min-w-0 bg-transparent py-2 text-[15.5px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] focus:outline-none"
                           />
                         </label>
-                        <motion.button
+                        <button
                           type="submit"
-                          disabled={Boolean(handleInput.trim()) && handleAvailability.status !== 'available'}
-                          whileHover={{ y: -1 }}
-                          whileTap={{ scale: 0.98 }}
-                          transition={{ duration: 0.16, ease: SMOOTH_EASE }}
-                          className="inspira-shimmer-btn relative z-10 inline-flex items-center justify-center gap-2 px-6 h-[46px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={
+                            Boolean(handleInput.trim()) &&
+                            handleAvailability.status !== 'available'
+                          }
+                          className="lk-kn-pill-primary h-[46px] px-6 text-[14.5px] whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          Claim Free Link
-                          <ArrowRight className="w-4 h-4 text-white" />
-                        </motion.button>
+                          <span>Claim free link</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
                       </div>
 
-                      {/* Live availability readout or quick try suggestions */}
-                      <div className="mt-2.5 min-h-[22px] flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                        <AnimatePresence mode="wait">
-                          {handleAvailability.status === 'checking' ? (
-                            <motion.span
-                              key="checking"
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.18 }}
-                              className="inline-flex items-center gap-1.5 text-[#6B7280]"
-                            >
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007AFF]" />
-                              Checking {displaySlugUrl(cleanHandle)}...
-                            </motion.span>
-                          ) : handleAvailability.status === 'available' ? (
-                            <motion.span
-                              key="available"
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.18 }}
-                              className="inline-flex items-center gap-1.5 text-[#248A3D] font-medium"
-                            >
-                              <Check className="w-4 h-4" />
-                              {displaySlugUrl(cleanHandle)} is available to claim
-                            </motion.span>
-                          ) : handleAvailability.status === 'taken' ? (
-                            <motion.span
-                              key="taken"
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.18 }}
-                              className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
-                            >
-                              <AlertCircle className="w-4 h-4" />
-                              {displaySlugUrl(cleanHandle)} is already taken — try another name
-                            </motion.span>
-                          ) : handleAvailability.status === 'invalid' || handleAvailability.status === 'error' ? (
-                            <motion.span
-                              key={handleAvailability.status}
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.18 }}
-                              className="inline-flex items-center gap-1.5 text-[#FF3B30] font-medium"
-                            >
-                              <AlertCircle className="w-4 h-4" />
-                              {handleAvailability.message || 'Could not check this username. Try again.'}
-                            </motion.span>
-                          ) : (
-                            <motion.div
-                              key="idle"
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.18 }}
-                              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#6B7280]"
-                            >
-                              <span>Try:</span>
-                              {QUICK_HANDLES.map((sample, idx) => (
-                                <React.Fragment key={sample}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setHandleInput(sample)}
-                                    className="font-mono text-[12px] text-[#1C1C1E] hover:text-[#007AFF] underline decoration-[#D1D1D6] underline-offset-2 transition-colors"
-                                  >
-                                    {sample}
-                                  </button>
-                                  {idx < QUICK_HANDLES.length - 1 && <span aria-hidden="true">·</span>}
-                                </React.Fragment>
-                              ))}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                      {/* Availability Feedback + Persistent Live Demo Switchers */}
+                      <div className="mt-3 space-y-2 text-[13px]">
+                        <div className="min-h-[20px]" aria-live="polite">
+                          <AnimatePresence mode="wait">
+                            {handleAvailability.status === 'checking' ? (
+                              <motion.span
+                                key="checking"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5 lk-kn-muted"
+                              >
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0071E3]" aria-hidden="true" />
+                                Checking {displaySlugUrl(cleanHandle)}...
+                              </motion.span>
+                            ) : handleAvailability.status === 'available' ? (
+                              <motion.span
+                                key="available"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5 text-[#15803D] dark:text-[#30D158] font-medium"
+                              >
+                                <Check className="w-4 h-4" aria-hidden="true" />
+                                {displaySlugUrl(cleanHandle)} is available
+                              </motion.span>
+                            ) : handleAvailability.status === 'taken' ? (
+                              <motion.span
+                                key="taken"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5 text-[#B91C1C] dark:text-[#FF6961] font-medium"
+                              >
+                                <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                                {displaySlugUrl(cleanHandle)} is taken — try another name
+                              </motion.span>
+                            ) : handleAvailability.status === 'invalid' ||
+                              handleAvailability.status === 'error' ? (
+                              <motion.span
+                                key={handleAvailability.status}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.14 }}
+                                className="inline-flex items-center gap-1.5 text-[#B91C1C] dark:text-[#FF6961] font-medium"
+                              >
+                                <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                                {handleAvailability.message || 'Could not check username'}
+                              </motion.span>
+                            ) : null}
+                          </AnimatePresence>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 lk-kn-muted">
+                          <span>Try live:</span>
+                          {QUICK_HANDLES.map((sample, idx) => (
+                            <React.Fragment key={sample.handle}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHandleInput(sample.handle);
+                                  setHeroPreset(sample.preset);
+                                }}
+                                className={`font-mono text-[12px] underline underline-offset-2 transition-colors cursor-pointer ${
+                                  cleanHandle === sample.handle
+                                    ? 'text-[#0071E3] dark:text-[#2997FF] decoration-[#0071E3]/60 dark:decoration-[#2997FF]/60 font-medium'
+                                    : 'text-[#1D1D1F] dark:text-[#E5E5EA] hover:text-[#0071E3] dark:hover:text-[#2997FF] decoration-black/20 dark:decoration-white/25'
+                                }`}
+                              >
+                                {sample.handle}
+                              </button>
+                              {idx < QUICK_HANDLES.length - 1 && (
+                                <span aria-hidden="true">·</span>
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </div>
                       </div>
                     </motion.form>
                   )}
 
-                  {/* Clean Secondary Navigation Actions */}
+                  {/* Clean Secondary Keynote Links */}
                   <motion.div
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.24, ease: SMOOTH_EASE }}
-                    className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[14px]"
+                    transition={{ duration: 0.56, delay: 0.24, ease: KEYNOTE_EASE }}
+                    className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[14.5px]"
                   >
                     <Link
                       to="/templates"
-                      className="inline-flex items-center gap-1.5 font-semibold text-[#111827] hover:text-[#007AFF] transition-colors"
+                      className="group inline-flex items-center gap-1 font-medium text-[#0066CC] dark:text-[#2997FF] hover:underline"
                     >
-                      Explore 50+ templates
-                      <ChevronRight className="w-4 h-4 text-[#007AFF]" />
+                      <span>Explore templates</span>
+                      <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
-                    <a
-                      href="#how-it-works"
-                      className="inline-flex items-center gap-1.5 font-medium text-[#3C3C43] hover:text-[#111827] transition-colors"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current text-[#007AFF]" />
-                      See how it works
-                    </a>
                     <Link
                       to="/pricing"
-                      className="font-medium text-[#6B7280] hover:text-[#111827] transition-colors"
+                      className="group inline-flex items-center gap-1 font-medium lk-kn-sub hover:opacity-80 transition-opacity"
                     >
-                      Free forever plan
+                      <span>Free forever plan</span>
+                      <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </motion.div>
                 </div>
 
-                {/* Right Interactive Multi-Industry Live Storefront Preview with 3D ContainerScroll */}
+                {/* Right Upright Titanium iPhone 16 Pro with subtle counter-depth parallax */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.56, delay: 0.14, ease: SMOOTH_EASE }}
-                  className="lg:col-span-5 flex justify-center lg:justify-end"
+                  initial={{ opacity: 0, y: 28, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.68, delay: 0.14, ease: KEYNOTE_EASE }}
+                  style={reducedMotion ? undefined : { y: phoneY }}
+                  className="lg:col-span-5 flex justify-center lg:justify-end will-change-transform"
                 >
-                  <div className="w-full flex justify-center lg:justify-end">
-                    <InteractiveStorefrontPhone />
-                  </div>
+                  <InteractiveStorefrontPhone
+                    selectedPresetId={heroPreset}
+                    onPresetChange={setHeroPreset}
+                  />
                 </motion.div>
-              </div>
-            </div>
-
-            {/* ── 2. EDITORIAL METRICS PROOF STRIP ── */}
-            <div className="border-t border-[#E5E5EA] bg-[#FAFAFC]">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E5E5EA]">
-                {METRICS.map((m, idx) => (
-                  <ScrollReveal
-                    key={m.label}
-                    delay={idx * 0.06}
-                    distance={16}
-                    amount={0.25}
-                    margin="0px 0px -20px 0px"
-                    className={idx === 0 ? 'lg:pr-6' : idx === METRICS.length - 1 ? 'lg:pl-6' : 'lg:px-6'}
-                  >
-                    <p className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] text-[#111827] leading-none tabular-nums">
-                      <ScrollCountUp
-                        from={0}
-                        to={m.to}
-                        decimals={m.decimals ?? 0}
-                        useGrouping={m.useGrouping ?? true}
-                        prefix={m.prefix}
-                        suffix={m.suffix}
-                        duration={m.duration ?? 1.9}
-                        delay={0.22 + idx * 0.1}
-                        amount={0.45}
-                      />
-                    </p>
-                    <p className="mt-2 text-[14px] font-semibold text-[#1C1C1E]">{m.label}</p>
-                    <p className="mt-0.5 text-[13px] text-[#6B7280]">
-                      {m.contextPrefix}
-                      {typeof m.contextCount === 'number' && (
-                        <ScrollCountUp
-                          from={0}
-                          to={m.contextCount}
-                          useGrouping={false}
-                          suffix={m.contextCountSuffix}
-                          duration={1.7}
-                          delay={0.28 + idx * 0.1}
-                          amount={0.45}
-                          className="font-medium text-[#3C3C43]"
-                        />
-                      )}
-                      {m.context}
-                    </p>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
-
-            {/* ── LIVE LOCAL STOREFRONTS MARQUEE STRIP ── */}
-            <div className="border-t border-[#E5E5EA] bg-white py-3.5">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <Marquee duration={38} gap="2.5rem">
-                  {LIVE_SHOPS_MARQUEE.map((shop) => (
-                    <div
-                      key={shop.handle}
-                      className="inline-flex items-center gap-2.5 text-[13px] whitespace-nowrap shrink-0"
-                    >
-                      <span className="font-semibold text-[#111827]">{shop.name}</span>
-                      <span aria-hidden="true" className="text-[#C7C7CC]">·</span>
-                      <span className="text-[#6B7280]">{shop.category}</span>
-                      <span aria-hidden="true" className="text-[#C7C7CC]">/</span>
-                      <span className="font-mono text-[12px] text-[#007AFF]">{displaySlugUrl(shop.handle)}</span>
-                    </div>
-                  ))}
-                </Marquee>
               </div>
             </div>
           </section>
 
-          {/* ── 3. FEATURED TEMPLATES SHOWCASE ── */}
-          <section className="overflow-x-clip">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
-              <ScrollReveal distance={20}>
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-                  <div className="max-w-xl">
-                    <p className="text-[12.5px] font-semibold tracking-tight text-[#007AFF]">
-                      Industry Templates · Ready in Minutes
-                    </p>
-                    <h2 className="mt-1.5 text-[28px] sm:text-[36px] font-bold tracking-[-0.028em] leading-[1.12] text-[#111827] text-balance">
-                      Start with a layout built for your industry
+          {/* ── 2. ARCHITECTURAL PROOF RAIL ── */}
+          <section className="lk-kn-band lk-kn-hairline-b">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-12 grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0 lg:divide-x lg:divide-black/[0.08] dark:lg:divide-white/[0.1]">
+              {METRICS.map((m, idx) => (
+                <KeynoteReveal
+                  key={m.label}
+                  delay={idx * 0.06}
+                  distance={14}
+                  className={
+                    idx === 0
+                      ? 'lg:pr-8'
+                      : idx === METRICS.length - 1
+                        ? 'lg:pl-8'
+                        : 'lg:px-8'
+                  }
+                >
+                  <p className="lk-kn-h2 text-[34px] sm:text-[42px] leading-none tabular-nums">
+                    {m.value}
+                  </p>
+                  <p className="mt-2.5 text-[14px] font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {m.label}
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] lk-kn-muted">{m.context}</p>
+                </KeynoteReveal>
+              ))}
+            </div>
+
+            <div className="lk-kn-hairline-t py-3.5 overflow-hidden">
+              <Marquee duration={42} gap="3rem">
+                {LIVE_SHOPS_MARQUEE.map((shop) => (
+                  <div
+                    key={shop.handle}
+                    className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap shrink-0"
+                  >
+                    <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {shop.name}
+                    </span>
+                    <span aria-hidden="true" className="lk-kn-muted">
+                      ·
+                    </span>
+                    <span className="lk-kn-muted">{shop.category}</span>
+                    <span className="font-mono text-[12px] text-[#0066CC] dark:text-[#2997FF]">
+                      {displaySlugUrl(shop.handle)}
+                    </span>
+                  </div>
+                ))}
+              </Marquee>
+            </div>
+          </section>
+
+          {/* ── 3. ASYMMETRIC EDITORIAL TEMPLATES BENTO ── */}
+          <section className="lk-kn-band-alt overflow-x-clip">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-28">
+              <KeynoteReveal>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                  <div className="max-w-2xl">
+                    <h2 className="lk-kn-h2 text-[34px] sm:text-[46px] text-balance">
+                      Designed for every{' '}
+                      <span className="lk-kn-muted">kind of shop.</span>
                     </h2>
-                    <p className="mt-2.5 text-[15px] text-[#6B7280] leading-[1.55]">
-                      Every template comes pre-structured with menus, pricing blocks, WhatsApp CTAs, and Google Maps embeds.
+                    <p className="mt-3 text-[16px] lk-kn-sub max-w-lg leading-[1.5]">
+                      Start with a layout built around your industry—menus, packages, bookings, and maps ready from day one.
                     </p>
                   </div>
 
@@ -584,7 +569,7 @@ export const LandingPage: React.FC = () => {
                     <div
                       role="tablist"
                       aria-label="Filter featured templates by category"
-                      className="ios-glass-segmented inline-flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar"
+                      className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.04] dark:bg-white/[0.06] p-1 max-w-full overflow-x-auto no-scrollbar"
                     >
                       {(
                         [
@@ -602,13 +587,25 @@ export const LandingPage: React.FC = () => {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setTemplateFilter(tab.value)}
-                            className={`px-3.5 py-1.5 text-[13px] rounded-[10px] whitespace-nowrap shrink-0 transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
+                            className={`relative px-3.5 py-1.5 text-[12.5px] rounded-full whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
                               isActive
-                                ? 'ios-glass-thumb text-[#111827] dark:text-white font-semibold'
-                                : 'text-[#6B7280] dark:text-[#8E8E93] hover:text-[#111827] dark:hover:text-white font-medium'
+                                ? 'text-[#1D1D1F] dark:text-white font-medium'
+                                : 'lk-kn-muted hover:text-[#1D1D1F] dark:hover:text-white font-medium'
                             }`}
                           >
-                            {tab.label}
+                            {isActive && (
+                              <motion.span
+                                layoutId="tpl-filter-pill"
+                                transition={
+                                  reducedMotion
+                                    ? { duration: 0.1 }
+                                    : { duration: 0.26, ease: KEYNOTE_EASE }
+                                }
+                                className="absolute inset-0 rounded-full bg-white dark:bg-[#2C2C2E] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="relative z-10">{tab.label}</span>
                           </button>
                         );
                       })}
@@ -616,306 +613,282 @@ export const LandingPage: React.FC = () => {
 
                     <Link
                       to="/templates"
-                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
+                      className="group inline-flex items-center gap-1 text-[14px] font-medium text-[#0066CC] dark:text-[#2997FF] hover:underline whitespace-nowrap"
                     >
-                      All templates
-                      <ChevronRight className="w-4 h-4" />
+                      <span>All templates</span>
+                      <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
-              </ScrollReveal>
+              </KeynoteReveal>
 
               <AnimatePresence mode="wait">
                 <motion.div
                   key={templateFilter}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: SMOOTH_EASE }}
-                  className="mt-8 grid lg:grid-cols-12 gap-5 items-stretch"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.26, ease: KEYNOTE_EASE }}
+                  className="mt-10 grid md:grid-cols-12 gap-5"
                 >
-                {featuredLead && (
-                  <ScrollReveal
-                    direction="left"
-                    distance={60}
-                    className={featuredRest.length > 0 ? 'lg:col-span-7 flex' : 'lg:col-span-12 flex'}
-                  >
-                    <Card3D maxTilt={3.5} className="w-full flex">
-                      <Link
-                        to={featuredLead.detailTo}
-                        className={`relative group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_14px_30px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] flex flex-col ${
-                          featuredRest.length > 0 ? '' : 'lg:grid lg:grid-cols-12'
-                        }`}
-                      >
-                        {featuredLead.isPro && <ProCornerRibbon />}
-                        <div
-                          className={`relative bg-[#F2F2F7] overflow-hidden ${
-                            featuredRest.length > 0 ? 'aspect-[16/10]' : 'lg:col-span-7 min-h-[260px]'
-                          }`}
-                        >
-                          <img
-                            src={featuredLead.img}
-                            alt={`${featuredLead.title} template preview`}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                          {featuredLead.promoBadge && (
-                            <div className="absolute top-3 left-3 z-10 pointer-events-none">
-                              <PromoTagBadge badge={featuredLead.promoBadge} />
-                            </div>
-                          )}
-                        </div>
-                        <div
-                          className={`p-6 flex flex-col justify-between flex-1 ${
-                            featuredRest.length > 0 ? '' : 'lg:col-span-5'
-                          }`}
-                        >
-                          <div>
-                            <p className="text-[13px] font-medium text-[#6B7280]">
-                              {featuredLead.categoryLabel} · {featuredLead.highlights}
-                            </p>
-                            <h3 className="mt-1.5 text-[22px] font-bold tracking-[-0.02em] text-[#111827] group-hover:text-[#007AFF] transition-colors">
-                              {featuredLead.title}
-                            </h3>
-                            <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.5]">
-                              {featuredLead.description}
-                            </p>
-                          </div>
-                          <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF]">
-                            Preview template
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
-                        </div>
-                      </Link>
-                    </Card3D>
-                  </ScrollReveal>
-                )}
+                  {visibleTemplates.map((tpl, idx) => {
+                    const isWide =
+                      visibleTemplates.length >= 4
+                        ? idx === 0 || idx === 3
+                        : visibleTemplates.length === 1;
+                    const colSpan =
+                      visibleTemplates.length === 1
+                        ? 'md:col-span-12'
+                        : isWide
+                          ? 'md:col-span-7'
+                          : 'md:col-span-5';
 
-                {featuredRest.length > 0 && (
-                  <div className="lg:col-span-5 flex flex-col gap-5">
-                    {featuredRest.map((tpl, idx) => (
-                      <ScrollReveal
+                    return (
+                      <SpotlightSurface
                         key={tpl.id}
-                        direction="right"
-                        delay={(idx + 1) * 0.07}
-                        distance={56}
-                        className="flex-1 flex"
+                        variant="light"
+                        className={`rounded-[24px] ${colSpan} flex`}
                       >
-                        <motion.div
-                          whileHover={{ y: -3 }}
-                          transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                          className="w-full flex"
+                        <Link
+                          to={tpl.detailTo}
+                          className={`lk-kn-tpl-card group w-full ${
+                            isWide
+                              ? 'min-h-[340px] sm:min-h-[390px] flex flex-col justify-end'
+                              : 'flex flex-col'
+                          }`}
                         >
-                          <Link
-                            to={tpl.detailTo}
-                            className="relative group w-full rounded-2xl border border-[#E5E5EA] bg-white overflow-hidden hover:border-[#C7C7CC] hover:shadow-[0_12px_28px_-14px_rgba(17,24,39,0.14)] transition-[border-color,box-shadow] grid grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)]"
-                          >
-                            {tpl.isPro && <ProCornerRibbon size="sm" />}
-                            <div className="relative bg-[#F2F2F7] overflow-hidden">
+                          {isWide ? (
+                            <>
                               <img
                                 src={tpl.img}
                                 alt={`${tpl.title} template preview`}
                                 referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
+                                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                               />
-                              {tpl.promoBadge && (
-                                <div className="absolute top-2 left-2 z-10 pointer-events-none">
-                                  <PromoTagBadge badge={tpl.promoBadge} size="sm" />
+                              <div className="lk-kn-tpl-scrim absolute inset-0" aria-hidden="true" />
+
+                              {(tpl.isPro || tpl.promoBadge) && (
+                                <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5">
+                                  {tpl.isPro && (
+                                    <span className="lk-kn-photo-badge inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium leading-none">
+                                      <Crown className="w-3 h-3 text-[#FFD60A]" aria-hidden="true" />
+                                      Pro
+                                    </span>
+                                  )}
+                                  {tpl.promoBadge && (
+                                    <span className="lk-kn-photo-badge inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none">
+                                      {tpl.promoBadge}
+                                    </span>
+                                  )}
                                 </div>
                               )}
-                            </div>
-                            <div className="p-4 flex flex-col justify-between min-w-0">
-                              <div>
-                                <p className="text-[12px] font-medium text-[#6B7280] truncate">
+
+                              <div className="relative z-10 p-6 sm:p-8 text-white">
+                                <p className="text-[12.5px] font-medium text-white/80">
                                   {tpl.categoryLabel} · {tpl.highlights}
                                 </p>
-                                <h3 className="mt-1 text-[16px] font-semibold tracking-[-0.01em] text-[#111827] group-hover:text-[#007AFF] transition-colors truncate">
-                                  {tpl.title}
-                                </h3>
-                                <p className="mt-1 text-[13px] text-[#6B7280] leading-[1.45] line-clamp-2">
-                                  {tpl.description}
-                                </p>
+                                <div className="mt-1.5 flex items-end justify-between gap-4">
+                                  <div className="min-w-0">
+                                    <h3 className="lk-kn-h3 text-[24px] sm:text-[28px] text-white">
+                                      {tpl.title}
+                                    </h3>
+                                    <p className="mt-1.5 text-[14px] text-white/80 leading-[1.45] max-w-md line-clamp-2">
+                                      {tpl.description}
+                                    </p>
+                                  </div>
+                                  <span className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white transition-transform duration-200 group-hover:translate-x-1">
+                                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                                  </span>
+                                </div>
                               </div>
-                              <span className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#007AFF]">
-                                Preview <ChevronRight className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          </Link>
-                        </motion.div>
-                      </ScrollReveal>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                            </>
+                          ) : (
+                            <>
+                              <div className="relative h-[220px] sm:h-[236px] bg-[#E5E5EA] dark:bg-[#1C1C1F] overflow-hidden">
+                                <img
+                                  src={tpl.img}
+                                  alt={`${tpl.title} template preview`}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                                />
+                                {(tpl.isPro || tpl.promoBadge) && (
+                                  <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5">
+                                    {tpl.isPro && (
+                                      <span className="lk-kn-photo-badge inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium leading-none">
+                                        <Crown className="w-3 h-3 text-[#FFD60A]" aria-hidden="true" />
+                                        Pro
+                                      </span>
+                                    )}
+                                    {tpl.promoBadge && (
+                                      <span className="lk-kn-photo-badge inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none">
+                                        {tpl.promoBadge}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="p-5 sm:p-6 flex flex-col justify-between flex-1">
+                                <div>
+                                  <p className="text-[12px] lk-kn-muted">{tpl.categoryLabel}</p>
+                                  <h3 className="lk-kn-h3 mt-1 text-[20px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                    {tpl.title}
+                                  </h3>
+                                  <p className="mt-1.5 text-[13.5px] lk-kn-sub leading-[1.45] line-clamp-2">
+                                    {tpl.description}
+                                  </p>
+                                </div>
+                                <span className="mt-4 inline-flex items-center gap-1 text-[13.5px] font-medium text-[#0066CC] dark:text-[#2997FF]">
+                                  <span>Preview</span>
+                                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                                </span>
+                              </div>
+                            </>
+                          )}
+                        </Link>
+                      </SpotlightSurface>
+                    );
+                  })}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </section>
 
-          {/* ── 4. ALL 33 CAPABILITIES ORGANIZED BY TOPIC (AUTO-PLAY LOOP, ZERO DEV CONTROLS) ── */}
+          {/* ── 4. SIGNATURE ALWAYS-DARK OBSIDIAN PLATFORM STAGE ── */}
           <TopicCapabilitiesGrid />
 
-          {/* ── 5. HOW IT WORKS IN 3 STEPS ── */}
-          <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16 scroll-mt-16">
-            <ScrollReveal distance={20}>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="max-w-xl">
-                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
-                    Go live in three straightforward steps
+          {/* ── 5. OPEN-RAIL 3-STEP TIMELINE ── */}
+          <section id="how-it-works" className="lk-kn-band scroll-mt-16">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-28">
+              <KeynoteReveal>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <h2 className="lk-kn-h2 text-[34px] sm:text-[44px] max-w-xl text-balance">
+                    From idea to live link in three steps.
                   </h2>
-                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
-                    No designer or developer required. Launch from your phone in the time it takes to brew coffee.
-                  </p>
-                </div>
-                <Link
-                  to="/signup"
-                  className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#007AFF] hover:text-[#0066D6] whitespace-nowrap transition-colors"
-                >
-                  Start building free
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </ScrollReveal>
-
-            <div className="mt-7 grid md:grid-cols-3 gap-5">
-              {STEPS.map((step, idx) => (
-                <ScrollReveal
-                  key={step.n}
-                  direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
-                  delay={idx * 0.08}
-                  distance={48}
-                  className="h-full"
-                >
-                  <SpotlightCard className="h-full rounded-2xl border border-[#E5E5EA] bg-white hover:border-[#C7C7CC] transition-colors">
-                    <motion.div
-                      whileHover={{ y: -2 }}
-                      transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                      className="h-full p-6"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <IosIcon icon={step.icon} color={step.color} size="row" />
-                        <span className="font-mono text-[12px] font-semibold text-[#8E8E93] tabular-nums">
-                          {step.n}
-                        </span>
-                      </div>
-                      <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.015em] text-[#111827]">
-                        {step.title}
-                      </h3>
-                      <p className="mt-2 text-[14px] text-[#3C3C43] leading-[1.55] text-pretty">
-                        {step.description}
-                      </p>
-                    </motion.div>
-                  </SpotlightCard>
-                </ScrollReveal>
-              ))}
-            </div>
-          </section>
-
-          {/* ── 6. REAL MERCHANT STORIES ── */}
-          <section className="bg-white border-y border-[#E5E5EA]">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
-              <ScrollReveal distance={20}>
-                <div className="max-w-xl">
-                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.14] text-[#111827] text-balance">
-                    Trusted by neighborhood shops and growing teams
-                  </h2>
-                  <p className="mt-2 text-[15px] text-[#6B7280] leading-[1.5]">
-                    Measurable results from business owners using Linkos for daily orders, bookings, and walk-in scans.
-                  </p>
-                </div>
-              </ScrollReveal>
-
-              <div className="mt-8 grid md:grid-cols-3 gap-5">
-                {STORIES.map((story, idx) => (
-                  <ScrollReveal
-                    key={story.name}
-                    direction={idx === 0 ? 'left' : idx === 2 ? 'right' : undefined}
-                    delay={idx * 0.08}
-                    distance={48}
-                    className="h-full"
+                  <Link
+                    to="/signup"
+                    className="group inline-flex items-center gap-1 text-[14.5px] font-medium text-[#0066CC] dark:text-[#2997FF] hover:underline whitespace-nowrap"
                   >
-                    <SpotlightCard className="h-full rounded-2xl border border-[#E5E5EA] bg-[#FAFAFC] hover:border-[#C7C7CC] hover:bg-white transition-colors">
-                      <motion.figure
-                        whileHover={{ y: -2 }}
-                        transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                        className="h-full p-6 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E5EA]">
-                            <p className="text-[13px] font-semibold text-[#111827] tabular-nums">
-                              {story.outcome}
-                            </p>
-                            <div className="flex items-center gap-0.5 shrink-0" aria-label="5 out of 5 stars">
-                              {[1, 2, 3, 4, 5].map((s) => (
-                                <Star key={s} className="w-3.5 h-3.5 fill-[#FF9500] text-[#FF9500]" />
-                              ))}
-                            </div>
-                          </div>
-                          <blockquote className="mt-4 text-[14px] text-[#3C3C43] leading-[1.55]">
-                            “{story.quote}”
-                          </blockquote>
-                        </div>
+                    <span>Start free</span>
+                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </KeynoteReveal>
 
-                        <figcaption className="mt-6 flex items-center gap-3">
-                          <span
-                            aria-hidden="true"
-                            className={`w-10 h-10 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 border border-[#E5E5EA] ${story.tone}`}
-                          >
-                            {story.initials}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-semibold text-[#111827] truncate">{story.name}</p>
-                            <p className="text-[12px] text-[#6B7280] truncate">{story.role}</p>
-                          </div>
-                        </figcaption>
-                      </motion.figure>
-                    </SpotlightCard>
-                  </ScrollReveal>
+              <div className="mt-12 grid md:grid-cols-3 gap-10 lg:gap-12">
+                {STEPS.map((step, idx) => (
+                  <KeynoteReveal
+                    key={step.n}
+                    delay={idx * 0.08}
+                    distance={18}
+                    className="lk-kn-hairline-t pt-6"
+                  >
+                    <span className="font-mono text-[42px] font-normal tracking-[-0.04em] leading-none lk-kn-muted tabular-nums">
+                      {step.n}
+                    </span>
+                    <h3 className="lk-kn-h3 mt-5 text-[20px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-[14.5px] lk-kn-sub leading-[1.55]">
+                      {step.description}
+                    </p>
+                  </KeynoteReveal>
                 ))}
               </div>
             </div>
           </section>
 
-          {/* ── 7. FOCUSED CONVERSION BANNER ── */}
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-16">
-            <ScrollReveal distance={44} amount={0.14} margin="0px 0px -10px 0px">
-              <div className="relative rounded-3xl border border-[#E5E5EA] bg-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 overflow-hidden">
-                <BorderBeam duration={10} />
-                <ScrollReveal direction="left" distance={48} amount={0.14} margin="0px 0px 0px 0px" className="relative z-10 max-w-xl">
-                  <h2 className="text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] leading-[1.12] text-[#111827] text-balance">
-                    Put your business online before your next customer walks in.
-                  </h2>
-                  <p className="mt-3 text-[15px] text-[#3C3C43] leading-[1.5]">
-                    Start on the Free forever plan with no credit card required. Upgrade anytime for custom domains and unlimited catalogs.
-                  </p>
-                </ScrollReveal>
-                <ScrollReveal
-                  direction="right"
-                  distance={48}
-                  delay={0.08}
-                  amount={0.14}
-                  margin="0px 0px 0px 0px"
-                  className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0"
-                >
-                  <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
-                    <Link
-                      to="/signup"
-                      className="inspira-shimmer-btn w-full inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-[15px] font-semibold transition-colors whitespace-nowrap"
-                    >
-                      Create Your Free Page
-                      <ArrowRight className="w-4 h-4 text-white" />
-                    </Link>
-                  </motion.div>
-                  <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.16, ease: SMOOTH_EASE }}>
-                    <Link
-                      to="/pricing"
-                      className="w-full inline-flex items-center justify-center px-5 h-12 rounded-xl border border-[#E5E5EA] bg-[#F7F7FA] hover:bg-[#E5E5EA]/70 text-[#1C1C1E] text-[15px] font-medium transition-colors whitespace-nowrap"
-                    >
-                      Compare Plans
-                    </Link>
-                  </motion.div>
-                </ScrollReveal>
+          {/* ── 6. MAGAZINE PULL-QUOTE CUSTOMER STORIES ── */}
+          <section className="lk-kn-band-alt lk-kn-hairline-t">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 lg:py-28">
+              <KeynoteReveal>
+                <h2 className="lk-kn-h2 text-[34px] sm:text-[44px] max-w-xl text-balance">
+                  Real results from{' '}
+                  <span className="lk-kn-muted">local owners.</span>
+                </h2>
+              </KeynoteReveal>
+
+              <div className="mt-10 grid lg:grid-cols-12 gap-5 items-stretch">
+                {/* Featured Wide Obsidian Pull Quote */}
+                <KeynoteReveal className="lg:col-span-7 flex">
+                  <SpotlightSurface
+                    variant="dark"
+                    className="lk-kn-story lk-kn-story--featured w-full p-8 sm:p-10 flex flex-col justify-between min-h-[300px]"
+                  >
+                    <p className="text-[13px] font-medium text-[#30D158] tabular-nums">
+                      {featuredStory.outcome}
+                    </p>
+                    <blockquote className="mt-6 text-[22px] sm:text-[26px] font-medium tracking-[-0.02em] leading-[1.35] text-white text-pretty">
+                      “{featuredStory.quote}”
+                    </blockquote>
+                    <figcaption className="mt-8 pt-6 border-t border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[14.5px] font-medium text-white">
+                          {featuredStory.name}
+                        </p>
+                        <p className="text-[13px] text-[#A1A1A6]">{featuredStory.role}</p>
+                      </div>
+                      <span className="text-[12px] font-mono text-[#86868B]">
+                        Verified Linkos store
+                      </span>
+                    </figcaption>
+                  </SpotlightSurface>
+                </KeynoteReveal>
+
+                {/* Two Stacked Editorial Proof Cards */}
+                <div className="lg:col-span-5 flex flex-col gap-5">
+                  {secondaryStories.map((story, idx) => (
+                    <KeynoteReveal key={story.name} delay={0.08 + idx * 0.08} className="flex-1 flex">
+                      <figure className="lk-kn-story w-full p-6 sm:p-7 flex flex-col justify-between">
+                        <div>
+                          <p className="text-[13px] font-medium text-[#0066CC] dark:text-[#2997FF] tabular-nums">
+                            {story.outcome}
+                          </p>
+                          <blockquote className="mt-3 text-[15px] leading-[1.55] text-[#1D1D1F] dark:text-[#E5E5EA]">
+                            “{story.quote}”
+                          </blockquote>
+                        </div>
+                        <figcaption className="mt-5">
+                          <p className="text-[13.5px] font-medium text-[#1D1D1F] dark:text-white">
+                            {story.name}
+                          </p>
+                          <p className="text-[12.5px] lk-kn-muted">{story.role}</p>
+                        </figcaption>
+                      </figure>
+                    </KeynoteReveal>
+                  ))}
+                </div>
               </div>
-            </ScrollReveal>
+            </div>
+          </section>
+
+          {/* ── 7. MONUMENTAL KEYNOTE FINALE ── */}
+          <section className="lk-kn-band lk-kn-hairline-t">
+            <KeynoteReveal className="max-w-3xl mx-auto px-4 sm:px-6 py-24 lg:py-32 text-center">
+              <div className="flex justify-center">
+                <LinkosSymbol size={56} withBg accentColor="#0071E3" />
+              </div>
+              <h2 className="lk-kn-h2 mt-7 text-[36px] sm:text-[50px] lg:text-[56px] text-balance">
+                Put your shop online today.
+              </h2>
+              <p className="mt-4 text-[16px] sm:text-[18px] lk-kn-sub max-w-lg mx-auto leading-[1.5]">
+                Start free with no credit card required. Upgrade anytime for custom domains and unlimited catalogs.
+              </p>
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                <Link
+                  to="/signup"
+                  className="lk-kn-pill-primary h-12 px-7 text-[15px] whitespace-nowrap"
+                >
+                  <span>Create your free page</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/pricing"
+                  className="lk-kn-pill-secondary h-12 px-7 text-[15px] whitespace-nowrap"
+                >
+                  Compare plans
+                </Link>
+              </div>
+            </KeynoteReveal>
           </section>
         </main>
 
