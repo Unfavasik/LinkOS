@@ -2,3 +2,5 @@ allowBuilds:
   '@astryxdesign/cli': true
   '@astryxdesign/core': true
   esbuild: true
+overrides:
+  es-toolkit: '>=1.53.1'

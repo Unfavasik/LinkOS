@@ -63,11 +63,11 @@ export default async function handler(): Promise<Response> {
         headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
       },
     );
-  } catch (err) {
+  } catch {
     return new Response(
       JSON.stringify({
         status: 'unhealthy',
-        error: err instanceof Error ? err.message : 'Database ping failed',
+        error: 'Database ping failed',
         latencyMs: Date.now() - startedAt,
         timestamp: new Date().toISOString(),
       }),

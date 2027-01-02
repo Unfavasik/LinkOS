@@ -146,6 +146,11 @@ async function fetchMyNotifications(): Promise<NotificationsPayload> {
     return { items: [], serverReadAt: getLastReadAt(uid) };
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid);
+  if (!isUuid) {
+    return { items: [], serverReadAt: getLastReadAt(uid) };
+  }
+
   const [notifsRes, stateRes] = await Promise.all([
     supabase
       .from('user_notifications')

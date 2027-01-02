@@ -18,8 +18,15 @@ const FORBIDDEN_CLIENT_SECRET_VARS = [
   'VITE_JWT_SECRET',
 ];
 
+const SECRET_CLIENT_VAR_PATTERN = /(SERVICE_ROLE|SECRET|PASSWORD|PRIVATE_KEY|DATABASE_URL|API_KEY)/i;
+
 function assertNoClientLeakedSecrets(env: Record<string, string>): void {
-  const leaked = FORBIDDEN_CLIENT_SECRET_VARS.filter((name) => Boolean(env[name]?.trim()));
+  const leaked = Object.keys(env).filter(
+    (name) =>
+      name.startsWith('VITE_') &&
+      Boolean(env[name]?.trim()) &&
+      (FORBIDDEN_CLIENT_SECRET_VARS.includes(name) || SECRET_CLIENT_VAR_PATTERN.test(name)),
+  );
   if (leaked.length > 0) {
     throw new Error(
       `[LinkOS Security] Server-only secrets must never use a VITE_ prefix: ${leaked.join(', ')}. ` +

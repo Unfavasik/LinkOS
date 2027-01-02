@@ -2320,6 +2320,9 @@ export const StorageService = {
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('Photo must be under 5MB.');
     }
+    if (!(await hasValidImageMagicBytes(file))) {
+      throw new Error('Selected file is not a valid image.');
+    }
 
     onProgress?.(20);
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -2403,8 +2406,7 @@ export const StorageService = {
         const targetBucket = bucket;
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError || !authData.user) throw new Error('Sign in before uploading media.');
-        const fileExt = stored.name.split('.').pop();
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+        const fileName = `${Date.now()}_${crypto.randomUUID()}.webp`;
         const filePath = `${authData.user.id}/${fileName}`;
 
         await uploadWithProgress(targetBucket, filePath, stored, onProgress ? (p) => onProgress(15 + Math.round(p * 0.8)) : undefined, 'image/webp');
@@ -2531,8 +2533,15 @@ export const StorageService = {
         const targetBucket = bucket === 'avatars' ? 'logos' : bucket;
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError || !authData.user) throw new Error('Sign in before uploading media.');
-        const fileExt = stored.name.split('.').pop();
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+        const videoExtMap: Record<string, string> = {
+          'video/mp4': 'mp4',
+          'video/webm': 'webm',
+          'video/quicktime': 'mov',
+          'video/x-matroska': 'mkv',
+          'video/ogg': 'ogg',
+        };
+        const fileExt = videoExtMap[stored.type] || 'webm';
+        const fileName = `${Date.now()}_${crypto.randomUUID()}.${fileExt}`;
         const filePath = `${authData.user.id}/${fileName}`;
 
         await uploadWithProgress(targetBucket, filePath, stored, onProgress ? (p) => onProgress(50 + Math.round(p * 0.5)) : undefined, stored.type);

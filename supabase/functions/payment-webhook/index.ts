@@ -31,11 +31,27 @@ async function computeHmacHex(secret: string, payload: string): Promise<string> 
     .join('');
 }
 
+const MAX_WEBHOOK_BYTES = 256 * 1024;
+const MAX_TIMESTAMP_SKEW_SECONDS = 300;
+const JSON_HEADERS = {
+  'content-type': 'application/json',
+  'cache-control': 'no-store',
+};
+
+function isTimestampFresh(rawTimestamp: string | null): boolean {
+  if (!rawTimestamp) return true;
+  const parsed = Number(rawTimestamp.trim());
+  if (!Number.isFinite(parsed) || parsed <= 0) return false;
+  const tsSeconds = parsed > 1e12 ? parsed / 1000 : parsed;
+  const nowSeconds = Date.now() / 1000;
+  return Math.abs(nowSeconds - tsSeconds) <= MAX_TIMESTAMP_SKEW_SECONDS;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
@@ -43,7 +59,15 @@ Deno.serve(async (req: Request) => {
   if (!secret) {
     return new Response(JSON.stringify({ error: 'Webhook secret not configured' }), {
       status: 500,
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_HEADERS,
+    });
+  }
+
+  const declaredLength = Number(req.headers.get('content-length') || '0');
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BYTES) {
+    return new Response(JSON.stringify({ error: 'Payload too large' }), {
+      status: 413,
+      headers: JSON_HEADERS,
     });
   }
 
@@ -54,27 +78,53 @@ Deno.serve(async (req: Request) => {
   if (!signatureHeader) {
     return new Response(JSON.stringify({ error: 'Missing webhook signature' }), {
       status: 401,
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_HEADERS,
+    });
+  }
+
+  const timestampHeader =
+    req.headers.get('x-webhook-timestamp') ||
+    req.headers.get('x-razorpay-timestamp');
+  if (!isTimestampFresh(timestampHeader)) {
+    return new Response(JSON.stringify({ error: 'Webhook timestamp expired or invalid' }), {
+      status: 401,
+      headers: JSON_HEADERS,
     });
   }
 
   const rawBody = await req.text();
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_WEBHOOK_BYTES) {
+    return new Response(JSON.stringify({ error: 'Payload too large' }), {
+      status: 413,
+      headers: JSON_HEADERS,
+    });
+  }
+
   const expectedHex = await computeHmacHex(secret, rawBody);
   const providedHex = signatureHeader.replace(/^sha256=/i, '').trim().toLowerCase();
 
   if (!timingSafeEqual(expectedHex, providedHex)) {
     return new Response(JSON.stringify({ error: 'Invalid webhook signature' }), {
       status: 401,
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
-  const event = JSON.parse(rawBody) as { event?: string; payload?: unknown };
+  let event: { event?: string; id?: string; payload?: unknown };
+  try {
+    event = JSON.parse(rawBody) as { event?: string; id?: string; payload?: unknown };
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid JSON payload' }), {
+      status: 400,
+      headers: JSON_HEADERS,
+    });
+  }
+
   return new Response(
-    JSON.stringify({ received: true, event: event.event ?? 'unknown' }),
+    JSON.stringify({ received: true, event: typeof event.event === 'string' ? event.event : 'unknown' }),
     {
       status: 200,
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_HEADERS,
     },
   );
 });

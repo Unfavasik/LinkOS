@@ -147,7 +147,13 @@ export const TemplateDetailPage: React.FC = () => {
       if (!data || typeof data !== 'object') return;
       if (data.type === 'linkos:use-template') {
         void handleUseTemplate(typeof data.templateId === 'string' ? data.templateId : undefined);
-      } else if (data.type === 'linkos:navigate' && typeof data.path === 'string' && data.path.startsWith('/')) {
+      } else if (
+        data.type === 'linkos:navigate' &&
+        typeof data.path === 'string' &&
+        data.path.startsWith('/') &&
+        !data.path.startsWith('//') &&
+        !data.path.includes('\\')
+      ) {
         navigate(data.path);
       }
     };

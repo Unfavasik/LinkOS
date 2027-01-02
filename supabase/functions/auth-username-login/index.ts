@@ -6,18 +6,43 @@ declare const Deno: {
   env: { get: (key: string) => string | undefined };
 };
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://linkos-app.pages.dev',
+  'https://linkos.app',
+  'https://www.linkos.app',
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+];
+const MAX_AUTH_BODY_BYTES = 16 * 1024;
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function getAllowedOrigins(): Set<string> {
+  const extra = (Deno.env.get('ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra]);
+}
+
+function buildCorsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+  if (origin && getAllowedOrigins().has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200, origin: string | null = null): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...buildCorsHeaders(origin),
       'content-type': 'application/json',
+      'cache-control': 'no-store',
     },
   });
 }
@@ -37,25 +62,31 @@ function escapeIlike(value: string): string {
 }
 
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin');
+  const corsHeaders = buildCorsHeaders(origin);
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
+    return new Response('ok', { headers: corsHeaders });
   }
   if (req.method !== 'POST') {
-    return jsonResponse({ status: 'error', message: 'Method not allowed' }, 405);
+    return jsonResponse({ status: 'error', message: 'Method not allowed' }, 405, origin);
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')?.trim();
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim();
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')?.trim();
   if (!supabaseUrl || !serviceRoleKey || !anonKey) {
-    return jsonResponse({ status: 'error', message: 'Auth service not configured' }, 500);
+    return jsonResponse({ status: 'error', message: 'Auth service not configured' }, 500, origin);
   }
 
   let payload: Record<string, unknown> = {};
   try {
-    payload = (await req.json()) as Record<string, unknown>;
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_AUTH_BODY_BYTES) {
+      return jsonResponse({ status: 'error', message: 'Request body too large' }, 413, origin);
+    }
+    payload = JSON.parse(rawBody) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ status: 'error', message: 'Invalid JSON body' }, 400);
+    return jsonResponse({ status: 'error', message: 'Invalid JSON body' }, 400, origin);
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -85,14 +116,14 @@ Deno.serve(async (req: Request) => {
   if (payload.action === 'check_email') {
     const email = normalizeEmail(payload.email);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return jsonResponse({ exists: false });
+      return jsonResponse({ exists: false }, 200, origin);
     }
     if (isMaintenanceMode) {
       const isAdmin = await isActiveAdminEmail(email);
       if (!isAdmin) {
-        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503);
+        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503, origin);
       }
-      return jsonResponse({ exists: true });
+      return jsonResponse({ exists: true }, 200, origin);
     }
     const { data: profileRow } = await adminClient
       .from('user_profiles')
@@ -101,15 +132,15 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle();
     if (profileRow?.user_id) {
-      return jsonResponse({ exists: true });
+      return jsonResponse({ exists: true }, 200, origin);
     }
-    return jsonResponse({ exists: false });
+    return jsonResponse({ exists: false }, 200, origin);
   }
 
   if (payload.action === 'check_username') {
     const username = normalizeUsername(payload.username);
     if (!username || !/^[a-z0-9][a-z0-9-]{2,28}[a-z0-9]$/.test(username)) {
-      return jsonResponse({ exists: false });
+      return jsonResponse({ exists: false }, 200, origin);
     }
     const { data: profileRow } = await adminClient
       .from('user_profiles')
@@ -121,21 +152,21 @@ Deno.serve(async (req: Request) => {
       const email = typeof profileRow?.email === 'string' ? profileRow.email : '';
       const isAdmin = email ? await isActiveAdminEmail(email) : false;
       if (!isAdmin) {
-        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503);
+        return jsonResponse({ exists: false, status: 'maintenance_mode' }, 503, origin);
       }
-      return jsonResponse({ exists: true });
+      return jsonResponse({ exists: true }, 200, origin);
     }
-    return jsonResponse({ exists: Boolean(profileRow?.user_id) });
+    return jsonResponse({ exists: Boolean(profileRow?.user_id) }, 200, origin);
   }
 
   const username = normalizeUsername(payload.username);
   const password = typeof payload.password === 'string' ? payload.password : '';
 
   if (!username || !/^[a-z0-9][a-z0-9-]{2,28}[a-z0-9]$/.test(username)) {
-    return jsonResponse({ status: 'not_found' });
+    return jsonResponse({ status: 'not_found' }, 200, origin);
   }
   if (!password) {
-    return jsonResponse({ status: 'error', message: 'Password is required' }, 400);
+    return jsonResponse({ status: 'error', message: 'Password is required' }, 400, origin);
   }
 
   const { data: profileRow, error: lookupError } = await adminClient
@@ -146,7 +177,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (lookupError) {
-    return jsonResponse({ status: 'error', message: 'Could not look up account' }, 500);
+    return jsonResponse({ status: 'error', message: 'Could not look up account' }, 500, origin);
   }
   if (!profileRow) {
     if (isMaintenanceMode) {
@@ -156,9 +187,10 @@ Deno.serve(async (req: Request) => {
           message: 'Server is temporarily down for maintenance. Only administrators can sign in right now.',
         },
         503,
+        origin,
       );
     }
-    return jsonResponse({ status: 'not_found' });
+    return jsonResponse({ status: 'not_found' }, 200, origin);
   }
 
   let loginEmail = typeof profileRow.email === 'string' ? profileRow.email.trim().toLowerCase() : '';
@@ -168,7 +200,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!loginEmail) {
-    return jsonResponse({ status: 'not_found' });
+    return jsonResponse({ status: 'not_found' }, 200, origin);
   }
 
   if (isMaintenanceMode) {
@@ -180,6 +212,7 @@ Deno.serve(async (req: Request) => {
           message: 'Server is temporarily down for maintenance. Only administrators can sign in right now.',
         },
         503,
+        origin,
       );
     }
   }
@@ -196,19 +229,19 @@ Deno.serve(async (req: Request) => {
   if (authError) {
     const msg = authError.message || '';
     if (/invalid login credentials/i.test(msg)) {
-      return jsonResponse({ status: 'wrong_password' });
+      return jsonResponse({ status: 'wrong_password' }, 200, origin);
     }
     if (/email not confirmed/i.test(msg)) {
-      return jsonResponse({ status: 'email_not_confirmed' });
+      return jsonResponse({ status: 'email_not_confirmed' }, 200, origin);
     }
     if (/rate limit|too many/i.test(msg)) {
-      return jsonResponse({ status: 'rate_limited' });
+      return jsonResponse({ status: 'rate_limited' }, 200, origin);
     }
-    return jsonResponse({ status: 'error', message: msg });
+    return jsonResponse({ status: 'error', message: 'Authentication failed' }, 400, origin);
   }
 
   if (!signInData.session) {
-    return jsonResponse({ status: 'error', message: 'Sign-in did not return a session' });
+    return jsonResponse({ status: 'error', message: 'Sign-in did not return a session' }, 500, origin);
   }
 
   return jsonResponse({
@@ -217,5 +250,5 @@ Deno.serve(async (req: Request) => {
       access_token: signInData.session.access_token,
       refresh_token: signInData.session.refresh_token,
     },
-  });
+  }, 200, origin);
 });

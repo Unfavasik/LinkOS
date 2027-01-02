@@ -99,7 +99,7 @@ export async function verifyAdmin(
  * row with the invited role and mark the invite accepted. Returns the new
  * admin record, or null when there is no pending invite.
  */
-async function redeemInvite(email: string): Promise<AdminRecord | null> {
+async function redeemInvite(_email: string): Promise<AdminRecord | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   const { data, error } = await supabase.rpc('redeem_linkos_admin_invite');
   if (error || !data) {
@@ -108,7 +108,6 @@ async function redeemInvite(email: string): Promise<AdminRecord | null> {
   }
   const record = (Array.isArray(data) ? data[0] : data) as AdminRecord | undefined;
   if (!record) return null;
-  console.log('[v0] admin invite redeemed for', email, 'with role', record.role);
   return record;
 }
 
@@ -137,14 +136,18 @@ export async function updateAdminProfile(
   patch: { display_name?: string; avatar_url?: string | null }
 ): Promise<AdminRecord | null> {
   if (!isSupabaseConfigured || !supabase || !admin.email) return null;
+  const safePatch: { display_name?: string; avatar_url?: string | null; updated_at: string } = {
+    updated_at: new Date().toISOString(),
+  };
+  if (patch.display_name !== undefined) safePatch.display_name = patch.display_name;
+  if (patch.avatar_url !== undefined) safePatch.avatar_url = patch.avatar_url;
   const { data, error } = await supabase
     .from('admins')
-    .update({ ...patch, updated_at: new Date().toISOString() })
+    .update(safePatch)
     .eq('email', admin.email.toLowerCase().trim())
     .select('id, email, role, is_active, display_name, avatar_url')
     .maybeSingle();
   if (error) {
-    console.log('[v0] admin profile update failed:', error.message);
     return null;
   }
   if (data) setCachedAdminRecord(data as AdminRecord);
