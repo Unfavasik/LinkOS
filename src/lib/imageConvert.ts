@@ -203,6 +203,10 @@ export async function ensureWebp(file: File): Promise<File> {
 export async function convertToWebp(file: File, options: WebpConvertOptions = {}): Promise<File> {
   const { maxSize = DEFAULT_MAX_SIZE, quality = DEFAULT_QUALITY, square = true } = options;
 
+  if (!(await hasValidImageMagicBytes(file))) {
+    throw new Error('Selected file is not a valid image.');
+  }
+
   // Already an optimized WebP within the size budget — upload as-is.
   if (file.type === 'image/webp' && file.size <= 2 * 1024 * 1024) return file;
 

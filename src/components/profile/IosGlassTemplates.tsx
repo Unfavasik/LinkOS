@@ -753,6 +753,9 @@ export const IosClinicGlassLayout: React.FC<IosGlassLayoutProps> = ({
           product_name: `${selectedTreatment} (${selectedDate} · ${selectedSlot})`,
           quantity: 1,
           total_amount: matched?.price ?? 0,
+          items: matched
+            ? [{ productId: matched.id, name: matched.name, price: matched.price, quantity: 1 }]
+            : [],
           notes: `Appointment Ref: ${ref} · Doctor: ${selectedDoctor} · ${selectedDate} at ${selectedSlot}`,
         },
         ref,

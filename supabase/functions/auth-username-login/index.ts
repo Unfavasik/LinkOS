@@ -16,6 +16,9 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 const MAX_AUTH_BODY_BYTES = 16 * 1024;
 
+const PREVIEW_ORIGIN_PATTERN = /^https:\/\/[a-z0-9-]+\.linkos-app\.pages\.dev$/;
+const MAX_AUTH_REQUESTS_PER_MINUTE = 60;
+
 function getAllowedOrigins(): Set<string> {
   const extra = (Deno.env.get('ALLOWED_ORIGINS') || '')
     .split(',')
@@ -24,16 +27,33 @@ function getAllowedOrigins(): Set<string> {
   return new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra]);
 }
 
+function isOriginAllowed(origin: string | null): boolean {
+  if (!origin) return false;
+  return getAllowedOrigins().has(origin) || PREVIEW_ORIGIN_PATTERN.test(origin);
+}
+
 function buildCorsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   };
-  if (origin && getAllowedOrigins().has(origin)) {
+  if (isOriginAllowed(origin) && origin) {
     headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;
+}
+
+function getClientKey(req: Request): string {
+  const cfIp = (req.headers.get('cf-connecting-ip') || '').trim();
+  if (cfIp) return cfIp.slice(0, 128);
+  const rawXff = (req.headers.get('x-forwarded-for') || '').trim();
+  if (rawXff) {
+    const parts = rawXff.split(',').map((s) => s.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last.slice(0, 128);
+  }
+  return 'unknown';
 }
 
 function jsonResponse(body: Record<string, unknown>, status = 200, origin: string | null = null): Response {
@@ -92,6 +112,19 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  // Server-side per-IP rate limiting (shares auth_identifier_check_log)
+  const clientKey = getClientKey(req);
+  const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentCount } = await adminClient
+    .from('auth_identifier_check_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_key', clientKey)
+    .gte('created_at', oneMinuteAgo);
+  if (typeof recentCount === 'number' && recentCount >= MAX_AUTH_REQUESTS_PER_MINUTE) {
+    return jsonResponse({ status: 'rate_limited', message: 'Too many attempts. Please try again later.' }, 429, origin);
+  }
+  await adminClient.from('auth_identifier_check_log').insert({ client_key: clientKey });
 
   const { data: sysSettings } = await adminClient
     .from('system_settings')

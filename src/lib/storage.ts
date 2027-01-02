@@ -1492,9 +1492,19 @@ export const StorageService = {
   async saveLink(link: LinkItem): Promise<LinkItem> {
     if (isSupabaseConfigured && supabase) {
       try {
+        const safeLink = {
+          id: link.id,
+          profile_id: link.profile_id,
+          title: link.title,
+          url: link.url,
+          icon: link.icon,
+          sort_order: link.sort_order,
+          is_active: link.is_active,
+          created_at: link.created_at,
+        };
         const { data, error } = await supabase
           .from('links')
-          .upsert(link)
+          .upsert(safeLink)
           .select()
           .single();
         if (error) {
@@ -1750,9 +1760,18 @@ export const StorageService = {
   async saveCustomer(customer: Customer): Promise<Customer> {
     if (isSupabaseConfigured && supabase) {
       try {
+        const safeCustomer = {
+          id: customer.id,
+          profile_id: customer.profile_id,
+          name: customer.name,
+          phone: customer.phone,
+          email: customer.email,
+          ...(customer.notes !== undefined ? { notes: customer.notes } : {}),
+          ...(customer.created_at ? { created_at: customer.created_at } : {}),
+        };
         const { data, error } = await supabase
           .from('customers')
-          .upsert(customer)
+          .upsert(safeCustomer)
           .select()
           .single();
         if (error) {
