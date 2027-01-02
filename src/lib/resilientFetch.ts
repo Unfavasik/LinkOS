@@ -94,3 +94,93 @@ export function createLatestRequestController() {
     },
   };
 }
+
+export type CircuitState = 'closed' | 'open' | 'half-open';
+
+export interface CircuitBreakerOptions {
+  failureThreshold?: number;
+  resetTimeoutMs?: number;
+  now?: () => number;
+}
+
+export class CircuitOpenError extends Error {
+  constructor(message = 'Service temporarily paused by circuit breaker') {
+    super(message);
+    this.name = 'CircuitOpenError';
+  }
+}
+
+/**
+ * Lightweight circuit breaker to stop cascading retries against a failing dependency.
+ */
+export function createCircuitBreaker(options: CircuitBreakerOptions = {}) {
+  const failureThreshold = Math.max(1, options.failureThreshold ?? 5);
+  const resetTimeoutMs = Math.max(100, options.resetTimeoutMs ?? 30_000);
+  const now = options.now ?? (() => Date.now());
+
+  let state: CircuitState = 'closed';
+  let failures = 0;
+  let openedAt = 0;
+
+  function getState(): CircuitState {
+    if (state === 'open' && now() - openedAt >= resetTimeoutMs) {
+      state = 'half-open';
+    }
+    return state;
+  }
+
+  return {
+    getState,
+    getFailures(): number {
+      return failures;
+    },
+    reset(): void {
+      state = 'closed';
+      failures = 0;
+      openedAt = 0;
+    },
+    async execute<T>(fn: () => Promise<T>): Promise<T> {
+      const current = getState();
+      if (current === 'open') {
+        throw new CircuitOpenError();
+      }
+      try {
+        const result = await fn();
+        state = 'closed';
+        failures = 0;
+        openedAt = 0;
+        return result;
+      } catch (err) {
+        failures += 1;
+        if (current === 'half-open' || failures >= failureThreshold) {
+          state = 'open';
+          openedAt = now();
+        }
+        throw err;
+      }
+    },
+  };
+}
+
+/**
+ * Coalesces concurrent calls with the same key into one in-flight promise
+ * to prevent cache stampedes on cold misses or double-taps.
+ */
+export function createSingleflight() {
+  const inFlight = new Map<string, Promise<unknown>>();
+
+  return {
+    run<T>(key: string, fn: () => Promise<T>): Promise<T> {
+      const existing = inFlight.get(key);
+      if (existing) return existing as Promise<T>;
+      const task = fn().finally(() => {
+        inFlight.delete(key);
+      });
+      inFlight.set(key, task);
+      return task;
+    },
+    size(): number {
+      return inFlight.size;
+    },
+  };
+}

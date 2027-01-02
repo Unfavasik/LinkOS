@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useSWRConfig } from 'swr';
 import { iosToast } from '../../lib/iosToastStore';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import {
   ArrowLeft,
   MoreVertical,
@@ -1179,6 +1180,7 @@ export const EditorPage: React.FC<{ templateMode?: boolean; websiteMode?: boolea
   const isDirty = Boolean(
     savedSnapshot && JSON.stringify({ profile: formData, products }) !== JSON.stringify(savedSnapshot),
   );
+  useUnsavedChanges(isDirty);
 
   const fullPreviewHref = templateMode
     ? `/templates/preview/${templateId}`

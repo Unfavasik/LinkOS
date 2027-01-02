@@ -1,6 +1,9 @@
 /**
  * Cloudflare Pages Function: Edge-cached proxy for strictly public, non-personalized LinkOS data.
  * Never caches private user data, auth state, payments, or admin-only endpoints.
+ * Includes:
+ * - Strong SHA-256 ETag + If-None-Match (304 Not Modified)
+ * - In-isolate singleflight coalescing to prevent cache stampedes on cold misses
  */
 
 interface Env {
@@ -21,6 +24,14 @@ const RESOURCE_TTL: Record<string, { sMaxAge: number; swr: number }> = {
   'public-domain': { sMaxAge: 60, swr: 300 },
 };
 
+interface UpstreamCacheEntry {
+  status: number;
+  body: string;
+  etag: string | null;
+}
+
+const inFlight = new Map<string, Promise<UpstreamCacheEntry>>();
+
 function jsonError(message: string, status: number): Response {
   return new Response(JSON.stringify({ error: message }), {
     status,
@@ -29,6 +40,61 @@ function jsonError(message: string, status: number): Response {
       'cache-control': 'private, no-store',
     },
   });
+}
+
+async function computeETag(text: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    const bytes = new Uint8Array(digest);
+    let hex = '';
+    for (let i = 0; i < 16; i += 1) {
+      hex += bytes[i]!.toString(16).padStart(2, '0');
+    }
+    return `"${hex}"`;
+  }
+  return `"len-${text.length}"`;
+}
+
+function normalizeETag(tag: string | null): string {
+  return (tag || '').trim().replace(/^W\//i, '');
+}
+
+async function fetchUpstreamSingleflight(
+  key: string,
+  upstreamUrl: string,
+  method: 'GET' | 'POST',
+  anonKey: string,
+  body?: string,
+): Promise<UpstreamCacheEntry> {
+  const existing = inFlight.get(key);
+  if (existing) return existing;
+
+  const task = (async (): Promise<UpstreamCacheEntry> => {
+    try {
+      const upstreamRes = await fetch(upstreamUrl, {
+        method,
+        headers: {
+          apikey: anonKey,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        ...(body ? { body } : {}),
+      });
+      const text = await upstreamRes.text();
+      const etag = upstreamRes.ok ? await computeETag(text) : null;
+      return {
+        status: upstreamRes.status,
+        body: text,
+        etag,
+      };
+    } finally {
+      inFlight.delete(key);
+    }
+  })();
+
+  inFlight.set(key, task);
+  return task;
 }
 
 export const onRequestGet = async (context: { request: Request; env: Env }): Promise<Response> => {
@@ -55,6 +121,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   let upstreamUrl = '';
   let method: 'GET' | 'POST' = 'GET';
   let body: string | undefined;
+  let flightKey = resource;
 
   if (resource === 'plans') {
     upstreamUrl = `${supabaseUrl}/rest/v1/plan_catalog?select=*&is_active=eq.true&order=sort_order.asc`;
@@ -67,6 +134,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
     if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
       return jsonError('Invalid guide slug.', 400);
     }
+    flightKey = `${resource}:${slug}`;
     upstreamUrl = `${supabaseUrl}/rest/v1/guides?select=id,slug,title,subtitle,category,content,cover_image,read_time_minutes,is_published,created_at,updated_at&slug=eq.${encodeURIComponent(slug)}&is_published=eq.true&limit=1`;
   } else if (resource === 'about-team') {
     upstreamUrl = `${supabaseUrl}/rest/v1/about_team_members?select=id,name,role,bio,avatar_url,sort_order,is_published&is_published=eq.true&order=sort_order.asc`;
@@ -77,6 +145,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
     if (!slug || slug.length > 80) {
       return jsonError('Invalid slug.', 400);
     }
+    flightKey = `${resource}:${slug}`;
     upstreamUrl = `${supabaseUrl}/rest/v1/rpc/resolve_linkos_public_slug`;
     method = 'POST';
     body = JSON.stringify({ p_slug: slug });
@@ -85,26 +154,17 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
     if (!host || host.length > 253) {
       return jsonError('Invalid host.', 400);
     }
+    flightKey = `${resource}:${host}`;
     upstreamUrl = `${supabaseUrl}/rest/v1/rpc/resolve_linkos_custom_domain`;
     method = 'POST';
     body = JSON.stringify({ p_host: host });
   }
 
   try {
-    const upstreamRes = await fetch(upstreamUrl, {
-      method,
-      headers: {
-        apikey: anonKey,
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      ...(body ? { body } : {}),
-    });
-
-    const text = await upstreamRes.text();
-    if (!upstreamRes.ok) {
-      return new Response(text || JSON.stringify({ error: 'Upstream error' }), {
-        status: upstreamRes.status,
+    const result = await fetchUpstreamSingleflight(flightKey, upstreamUrl, method, anonKey, body);
+    if (result.status < 200 || result.status >= 300) {
+      return new Response(result.body || JSON.stringify({ error: 'Upstream error' }), {
+        status: result.status,
         headers: {
           'content-type': 'application/json; charset=utf-8',
           'cache-control': 'private, no-store',
@@ -112,11 +172,25 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
       });
     }
 
-    return new Response(text, {
+    const cacheControl = `public, max-age=0, s-maxage=${ttl.sMaxAge}, stale-while-revalidate=${ttl.swr}`;
+    const ifNoneMatch = request.headers.get('if-none-match');
+    if (result.etag && ifNoneMatch && normalizeETag(ifNoneMatch) === normalizeETag(result.etag)) {
+      return new Response(null, {
+        status: 304,
+        headers: {
+          etag: result.etag,
+          'cache-control': cacheControl,
+          'x-linkos-cache': 'edge-eligible',
+        },
+      });
+    }
+
+    return new Response(result.body, {
       status: 200,
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'cache-control': `public, max-age=0, s-maxage=${ttl.sMaxAge}, stale-while-revalidate=${ttl.swr}`,
+        'cache-control': cacheControl,
+        ...(result.etag ? { etag: result.etag } : {}),
         'x-linkos-cache': 'edge-eligible',
       },
     });
