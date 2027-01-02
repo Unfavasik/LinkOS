@@ -1,5 +1,6 @@
 import React from 'react';
 import { useProgressiveBlurConfig } from '../../lib/progressiveBlurStore';
+import { EdgeBlur } from '../ui/edge-blur';
 
 export type ProgressiveBlurEdge =
   | 'viewport-top'
@@ -14,49 +15,43 @@ export type ProgressiveBlurTone = 'platform' | 'neutral';
 interface ProgressiveBlurProps {
   /**
    * Placement mode:
-   * - `viewport-top` / `viewport-bottom`: fixed viewport scrims (MUST be rendered
-   *   as a sibling outside any `backdrop-filter` ancestor so Chromium/Safari sample
-   *   the real scrolling page underneath).
-   * - `top` / `top-compact` / `bottom` / `dock`: absolute edge scrims for non-blurred
-   *   positioning wrappers or sticky siblings.
+   * - `viewport-top` / `viewport-bottom`: fixed viewport EdgeBlur overlays (rendered
+   *   as a sibling outside any `backdrop-filter` ancestor).
+   * - `top` / `top-compact` / `bottom` / `dock`: absolute EdgeBlur overlays for
+   *   scrollable drawers or positioning wrappers.
    */
   edge?: ProgressiveBlurEdge;
-  /** Matches platform canvas tint (#f7f8fa/#000) or neutral transparent glass for custom storefronts. */
+  /** Kept for backwards compatibility across template/platform callers. */
   tone?: ProgressiveBlurTone;
-  /** Smoothly show/hide the feathered blur. */
+  /** Smoothly show/hide the blur overlay. */
   isVisible?: boolean;
   className?: string;
 }
 
-const LAYERS = [1, 2, 3, 4, 5, 6, 7] as const;
-
 /**
- * Pure-CSS 7-layer progressive blur scrim (iOS / macOS Liquid Glass style).
- * Transitions smoothly from 0px at the inner edge to `--lk-pblur-max` (default 20px)
- * right at the viewport edge across 7 overlapping masked backdrop-filter bands.
- *
- * IMPORTANT: Always render as a sibling of the glass bar (never inside an element
- * that already has `backdrop-filter`), otherwise browsers create an isolated
- * backdrop root and nothing behind the bar is blurred.
+ * Shared app wrapper over `@cult-ui` EdgeBlur (`src/components/ui/edge-blur.tsx`).
+ * Uses pure stacked masked `backdrop-filter: blur()` layers ([1, 2, 3, 6, 12]px at default 12px)
+ * with zero background color tint so underlying cards and text blur cleanly at viewport edges.
  */
 export const ProgressiveBlur: React.FC<ProgressiveBlurProps> = ({
   edge = 'viewport-top',
-  tone = 'platform',
   isVisible = true,
   className = '',
 }) => {
-  const { topEnabled } = useProgressiveBlurConfig();
+  const { maxBlurPx, zoneHeightPx, topEnabled } = useProgressiveBlurConfig();
   const isTopEdge = edge === 'viewport-top' || edge === 'top' || edge === 'top-compact';
+  const positioning = edge === 'viewport-top' || edge === 'viewport-bottom' ? 'fixed' : 'absolute';
+  const height = edge === 'top-compact' ? Math.min(zoneHeightPx, 75) : zoneHeightPx;
   const effectiveVisible = isVisible && (!isTopEdge || topEnabled);
 
   return (
-    <div
-      aria-hidden="true"
-      className={`lk-pblur lk-pblur--${edge} lk-pblur--${tone} ${effectiveVisible ? 'opacity-100' : 'opacity-0'} ${className}`}
-    >
-      {LAYERS.map((n) => (
-        <div key={n} className={`lk-pblur-layer lk-pblur-l${n}`} />
-      ))}
-    </div>
+    <EdgeBlur
+      position={isTopEdge ? 'top' : 'bottom'}
+      height={height}
+      maxBlur={maxBlurPx}
+      positioning={positioning}
+      isVisible={effectiveVisible}
+      className={className}
+    />
   );
 };

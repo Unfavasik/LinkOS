@@ -13,10 +13,10 @@ const SPRING_PANEL = { type: 'spring' as const, stiffness: 420, damping: 32, mas
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 /**
- * Compact Apple-style live control panel for the 7-layer Progressive Blur overlays.
+ * Compact Apple-style live control panel for the 5-layer `@cult-ui` Edge Blur overlays.
  * - Play/Pause Auto-Scroll (ping-pong smooth scroll; auto-pauses on manual wheel/touch/scrollbar/key scroll)
- * - Max Blur Strength slider (0px–24px)
- * - Blur Zone Height slider (60px–180px)
+ * - Max Blur Strength slider (0px–24px; default 12px => [1, 2, 3, 6, 12])
+ * - Blur Zone Height slider (60px–180px; default 75px)
  * - Top Progressive Blur toggle
  */
 export const ProgressiveBlurControls: React.FC = () => {
@@ -153,10 +153,10 @@ export const ProgressiveBlurControls: React.FC = () => {
               <div className="flex items-center gap-2 min-w-0">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#007AFF] shrink-0" aria-hidden="true" />
                 <span className="text-[12.5px] font-semibold tracking-[-0.01em] truncate">
-                  Progressive Blur
+                  Edge Blur
                 </span>
                 <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#007AFF]/12 text-[#007AFF] tabular-nums">
-                  7L
+                  5L
                 </span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -252,7 +252,7 @@ export const ProgressiveBlurControls: React.FC = () => {
                   type="range"
                   min={60}
                   max={180}
-                  step={4}
+                  step={1}
                   value={config.zoneHeightPx}
                   onChange={(e) => progressiveBlurStore.setZoneHeight(Number(e.target.value))}
                   aria-label="Blur zone height"

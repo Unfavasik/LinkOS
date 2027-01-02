@@ -7,6 +7,10 @@ import {
   progressiveBlurStore,
   PROGRESSIVE_BLUR_DEFAULTS,
 } from './progressiveBlurStore';
+import {
+  DEFAULT_EDGE_BLUR_LAYERS,
+  scaleEdgeBlurLayers,
+} from '../components/ui/edge-blur';
 
 test('computeScrollHideState hides on scroll down and reveals on scroll up or edges', () => {
   // Near top stays visible even when scrolling down slightly
@@ -64,3 +68,12 @@ test('progressiveBlurStore clamps blur strength (0-24) and height (60-180) and t
 
   progressiveBlurStore.reset();
 });
+
+test('scaleEdgeBlurLayers preserves [1, 2, 3, 6, 12] at default 12px and scales cleanly', () => {
+  assert.deepEqual([...DEFAULT_EDGE_BLUR_LAYERS], [1, 2, 3, 6, 12]);
+  assert.deepEqual(scaleEdgeBlurLayers(12), [1, 2, 3, 6, 12]);
+  assert.deepEqual(scaleEdgeBlurLayers(24), [2, 4, 6, 12, 24]);
+  assert.deepEqual(scaleEdgeBlurLayers(0), [0, 0, 0, 0, 0]);
+  assert.deepEqual(scaleEdgeBlurLayers(-4), [0, 0, 0, 0, 0]);
+});
+

@@ -10,8 +10,8 @@ export interface ProgressiveBlurConfig {
 }
 
 export const PROGRESSIVE_BLUR_DEFAULTS: ProgressiveBlurConfig = {
-  maxBlurPx: 20,
-  zoneHeightPx: 120,
+  maxBlurPx: 12,
+  zoneHeightPx: 75,
   topEnabled: true,
 };
 
