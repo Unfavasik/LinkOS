@@ -675,7 +675,13 @@ export const DashboardLayout: React.FC = () => {
       )}
       <header
         hidden={isEditorRoute}
-        className={`ios-glass-nav sticky top-0 z-40 ${isStandaloneMobileSheet ? 'hidden lg:block' : ''}`}
+        className={`ios-glass-nav sticky top-0 z-40 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-within:translate-y-0 focus-within:opacity-100 focus-within:pointer-events-auto ${
+          isStandaloneMobileSheet ? 'hidden lg:block' : ''
+        } ${
+          dockHidden && !mobileMenuOpen && !isShareOpen && !confirmLogout
+            ? '-translate-y-full opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        }`}
       >
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-12 lg:h-14 flex items-center justify-between gap-3">
           {/* Left: Logo + Breadcrumb + Compact Public Site Links */}
@@ -893,7 +899,7 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Mobile Bottom Navigation Bar — Unified Apple iOS Settings Surface Dock */}
       {!isEditorRoute && !isStandaloneMobileSheet && (
-        <ProgressiveBlur edge="viewport-bottom" className="lg:hidden z-30" />
+        <ProgressiveBlur edge="viewport-bottom" className="z-30" />
       )}
       <nav
         hidden={isEditorRoute || isStandaloneMobileSheet}

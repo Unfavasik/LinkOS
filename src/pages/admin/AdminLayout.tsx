@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ProgressiveBlur } from '../../components/common/ProgressiveBlur';
+import { useScrollDirectionHide } from '../../hooks/useScrollDirectionHide';
 import {
   LayoutDashboard,
   Users,
@@ -124,6 +125,8 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
   const supportMode = useSupportModeActive();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const scrollHidden = useScrollDirectionHide();
+  const headerHidden = scrollHidden && !drawerOpen && !searchOpen && !notifOpen;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -327,7 +330,11 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
       <div className="lg:ml-[264px] min-h-screen flex flex-col">
         {/* Topbar — Mobile Menu + Logo Left, Search Center, Actions Right */}
         <ProgressiveBlur edge="viewport-top" className="lg:left-[264px] z-20" />
-        <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-2.5 px-3 sm:gap-4 sm:px-6">
+        <header
+          className={`ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-2.5 px-3 sm:gap-4 sm:px-6 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-within:translate-y-0 focus-within:opacity-100 focus-within:pointer-events-auto ${
+            headerHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+          }`}
+        >
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

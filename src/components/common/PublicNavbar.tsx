@@ -27,6 +27,7 @@ import { StorageService, useActiveUser } from '../../lib/storage';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { useIsAdmin } from '../../lib/adminAuth';
 import { useNavProfile, usePausedWebsiteCount } from '../../hooks/useNavProfile';
+import { useScrollDirectionHide } from '../../hooks/useScrollDirectionHide';
 import {
   PUBLIC_PRIMARY_LINKS,
   buildNavPlanBadge,
@@ -76,6 +77,13 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
   const [hoveredResource, setHoveredResource] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const resourcesRef = useRef<HTMLDivElement>(null);
+  const scrollHidden = useScrollDirectionHide();
+  const headerHidden =
+    scrollHidden && !resourcesOpen && !menuOpen && !accountDrawerOpen && !isShareOpen && !confirmLogoutOpen;
+
+  useEffect(() => {
+    if (headerHidden) setHoveredNav(null);
+  }, [headerHidden]);
 
   const handleShareRequest = role === 'member' && profile ? () => setIsShareOpen(true) : undefined;
   const handleLogoutRequest = role !== 'guest' ? () => setConfirmLogoutOpen(true) : undefined;
@@ -191,9 +199,9 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
       )}
       <ProgressiveBlur edge="viewport-top" className="z-40" />
       <header
-        className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-250 ease-out ${
+        className={`ios-glass-nav sticky top-0 z-50 transition-[transform,opacity,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-within:translate-y-0 focus-within:opacity-100 focus-within:pointer-events-auto ${
           scrolled ? 'ios-glass-nav--scrolled' : ''
-        }`}
+        } ${headerHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}
       >
         {mobileCentered && (
           <div className="md:hidden relative flex items-center justify-between h-16 px-4">

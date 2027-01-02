@@ -47,7 +47,7 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
 
   return (
     <>
-      <ProgressiveBlur edge="viewport-bottom" className="md:hidden z-40" />
+      <ProgressiveBlur edge="viewport-bottom" className="z-40" />
       <nav
         aria-label="Primary"
         aria-hidden={dockHidden || undefined}

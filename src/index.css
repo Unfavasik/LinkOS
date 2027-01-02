@@ -3090,132 +3090,132 @@ html:not(.dark) .lk-keynote .lk-kn-hero-ambient {
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  /* 7-layer Top edge: smooth 0px (bottom of blur zone) -> --lk-pblur-max (top edge) */
+  /* 7-layer Top edge: silky exponential ramp 0px -> --lk-pblur-max (no hard seam) */
   .lk-pblur--viewport-top .lk-pblur-l1,
   .lk-pblur--top .lk-pblur-l1,
   .lk-pblur--top-compact .lk-pblur-l1 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.04)) saturate(110%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.04)) saturate(110%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.03)) saturate(108%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.03)) saturate(108%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 35%, rgba(0, 0, 0, 0.28) 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 35%, rgba(0, 0, 0, 0.28) 70%, transparent 100%);
   }
   .lk-pblur--viewport-top .lk-pblur-l2,
   .lk-pblur--top .lk-pblur-l2,
   .lk-pblur--top-compact .lk-pblur-l2 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.09)) saturate(120%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.09)) saturate(120%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, transparent 86%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 46%, transparent 86%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.07)) saturate(114%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.07)) saturate(114%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.70) 30%, rgba(0, 0, 0, 0.22) 60%, transparent 86%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.70) 30%, rgba(0, 0, 0, 0.22) 60%, transparent 86%);
   }
   .lk-pblur--viewport-top .lk-pblur-l3,
   .lk-pblur--top .lk-pblur-l3,
   .lk-pblur--top-compact .lk-pblur-l3 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.16)) saturate(130%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.16)) saturate(130%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 72%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 72%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.14)) saturate(122%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.14)) saturate(122%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.18) 52%, transparent 72%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.18) 52%, transparent 72%);
   }
   .lk-pblur--viewport-top .lk-pblur-l4,
   .lk-pblur--top .lk-pblur-l4,
   .lk-pblur--top-compact .lk-pblur-l4 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.28)) saturate(142%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.28)) saturate(142%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 58%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 58%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.25)) saturate(132%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.25)) saturate(132%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.64) 22%, rgba(0, 0, 0, 0.16) 42%, transparent 58%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.64) 22%, rgba(0, 0, 0, 0.16) 42%, transparent 58%);
   }
   .lk-pblur--viewport-top .lk-pblur-l5,
   .lk-pblur--top .lk-pblur-l5,
   .lk-pblur--top-compact .lk-pblur-l5 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.45)) saturate(155%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.45)) saturate(155%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 17%, transparent 45%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 17%, transparent 45%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.42)) saturate(142%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.42)) saturate(142%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.62) 16%, rgba(0, 0, 0, 0.14) 32%, transparent 44%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.62) 16%, rgba(0, 0, 0, 0.14) 32%, transparent 44%);
   }
   .lk-pblur--viewport-top .lk-pblur-l6,
   .lk-pblur--top .lk-pblur-l6,
   .lk-pblur--top-compact .lk-pblur-l6 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.70)) saturate(170%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.70)) saturate(170%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 10%, transparent 32%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 10%, transparent 32%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.68)) saturate(152%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.68)) saturate(152%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.58) 12%, transparent 31%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.58) 12%, transparent 31%);
   }
   .lk-pblur--viewport-top .lk-pblur-l7,
   .lk-pblur--top .lk-pblur-l7,
   .lk-pblur--top-compact .lk-pblur-l7 {
-    backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(185%);
-    -webkit-backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(185%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 4%, transparent 20%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 4%, transparent 20%);
+    backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(162%);
+    -webkit-backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(162%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.50) 8%, transparent 20%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.50) 8%, transparent 20%);
   }
 
-  /* 7-layer Bottom edge: smooth 0px (top of blur zone) -> --lk-pblur-max (bottom edge) */
+  /* 7-layer Bottom edge: silky exponential ramp 0px -> --lk-pblur-max (video-matched optical blur) */
   .lk-pblur--viewport-bottom .lk-pblur-l1,
   .lk-pblur--bottom .lk-pblur-l1,
   .lk-pblur--dock .lk-pblur-l1 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.04)) saturate(110%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.04)) saturate(110%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
-    mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.03)) saturate(108%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.03)) saturate(108%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.75) 35%, rgba(0, 0, 0, 0.28) 70%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.75) 35%, rgba(0, 0, 0, 0.28) 70%, transparent 100%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l2,
   .lk-pblur--bottom .lk-pblur-l2,
   .lk-pblur--dock .lk-pblur-l2 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.09)) saturate(120%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.09)) saturate(120%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 46%, transparent 86%);
-    mask-image: linear-gradient(to top, #000 0%, #000 46%, transparent 86%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.07)) saturate(114%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.07)) saturate(114%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.70) 30%, rgba(0, 0, 0, 0.22) 60%, transparent 86%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.70) 30%, rgba(0, 0, 0, 0.22) 60%, transparent 86%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l3,
   .lk-pblur--bottom .lk-pblur-l3,
   .lk-pblur--dock .lk-pblur-l3 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.16)) saturate(130%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.16)) saturate(130%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 72%);
-    mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 72%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.14)) saturate(122%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.14)) saturate(122%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.18) 52%, transparent 72%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.18) 52%, transparent 72%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l4,
   .lk-pblur--bottom .lk-pblur-l4,
   .lk-pblur--dock .lk-pblur-l4 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.28)) saturate(142%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.28)) saturate(142%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 25%, transparent 58%);
-    mask-image: linear-gradient(to top, #000 0%, #000 25%, transparent 58%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.25)) saturate(132%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.25)) saturate(132%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.64) 22%, rgba(0, 0, 0, 0.16) 42%, transparent 58%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.64) 22%, rgba(0, 0, 0, 0.16) 42%, transparent 58%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l5,
   .lk-pblur--bottom .lk-pblur-l5,
   .lk-pblur--dock .lk-pblur-l5 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.45)) saturate(155%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.45)) saturate(155%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 17%, transparent 45%);
-    mask-image: linear-gradient(to top, #000 0%, #000 17%, transparent 45%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.42)) saturate(142%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.42)) saturate(142%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.62) 16%, rgba(0, 0, 0, 0.14) 32%, transparent 44%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.62) 16%, rgba(0, 0, 0, 0.14) 32%, transparent 44%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l6,
   .lk-pblur--bottom .lk-pblur-l6,
   .lk-pblur--dock .lk-pblur-l6 {
-    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.70)) saturate(170%);
-    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.70)) saturate(170%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 10%, transparent 32%);
-    mask-image: linear-gradient(to top, #000 0%, #000 10%, transparent 32%);
+    backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.68)) saturate(152%);
+    -webkit-backdrop-filter: blur(calc(var(--lk-pblur-max, 20px) * 0.68)) saturate(152%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.58) 12%, transparent 31%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.58) 12%, transparent 31%);
   }
   .lk-pblur--viewport-bottom .lk-pblur-l7,
   .lk-pblur--bottom .lk-pblur-l7,
   .lk-pblur--dock .lk-pblur-l7 {
-    backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(185%);
-    -webkit-backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(185%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 4%, transparent 20%);
-    mask-image: linear-gradient(to top, #000 0%, #000 4%, transparent 20%);
+    backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(162%);
+    -webkit-backdrop-filter: blur(var(--lk-pblur-max, 20px)) saturate(162%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.50) 8%, transparent 20%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.50) 8%, transparent 20%);
   }
 }
 
-/* Soft tinted fade scrim matching platform theme (light & dark) */
+/* Whisper-soft canvas mist so optical blur carries the transition (light & dark) */
 .lk-pblur--viewport-top.lk-pblur--platform,
 .lk-pblur--top.lk-pblur--platform,
 .lk-pblur--top-compact.lk-pblur--platform {
   background: linear-gradient(
     to bottom,
-    rgba(247, 248, 250, 0.72) 0%,
-    rgba(247, 248, 250, 0.38) 42%,
-    rgba(247, 248, 250, 0.08) 76%,
+    rgba(247, 248, 250, 0.30) 0%,
+    rgba(247, 248, 250, 0.12) 38%,
+    rgba(247, 248, 250, 0.02) 72%,
     rgba(247, 248, 250, 0) 100%
   );
 }
@@ -3224,9 +3224,9 @@ html.dark .lk-pblur--top.lk-pblur--platform,
 html.dark .lk-pblur--top-compact.lk-pblur--platform {
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.74) 0%,
-    rgba(0, 0, 0, 0.40) 42%,
-    rgba(0, 0, 0, 0.10) 76%,
+    rgba(0, 0, 0, 0.32) 0%,
+    rgba(0, 0, 0, 0.14) 38%,
+    rgba(0, 0, 0, 0.02) 72%,
     rgba(0, 0, 0, 0) 100%
   );
 }
@@ -3236,9 +3236,9 @@ html.dark .lk-pblur--top-compact.lk-pblur--platform {
 .lk-pblur--bottom.lk-pblur--platform {
   background: linear-gradient(
     to top,
-    rgba(247, 248, 250, 0.78) 0%,
-    rgba(247, 248, 250, 0.42) 42%,
-    rgba(247, 248, 250, 0.10) 76%,
+    rgba(247, 248, 250, 0.38) 0%,
+    rgba(247, 248, 250, 0.16) 36%,
+    rgba(247, 248, 250, 0.03) 70%,
     rgba(247, 248, 250, 0) 100%
   );
 }
@@ -3247,9 +3247,9 @@ html.dark .lk-pblur--dock.lk-pblur--platform,
 html.dark .lk-pblur--bottom.lk-pblur--platform {
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.80) 0%,
-    rgba(0, 0, 0, 0.44) 42%,
-    rgba(0, 0, 0, 0.10) 76%,
+    rgba(0, 0, 0, 0.40) 0%,
+    rgba(0, 0, 0, 0.17) 36%,
+    rgba(0, 0, 0, 0.03) 70%,
     rgba(0, 0, 0, 0) 100%
   );
 }
@@ -3257,21 +3257,21 @@ html.dark .lk-pblur--bottom.lk-pblur--platform {
 .lk-pblur--viewport-top.lk-pblur--neutral,
 .lk-pblur--top.lk-pblur--neutral,
 .lk-pblur--top-compact.lk-pblur--neutral {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
 }
 html.dark .lk-pblur--viewport-top.lk-pblur--neutral,
 html.dark .lk-pblur--top.lk-pblur--neutral,
 html.dark .lk-pblur--top-compact.lk-pblur--neutral {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.20) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 .lk-pblur--viewport-bottom.lk-pblur--neutral,
 .lk-pblur--bottom.lk-pblur--neutral {
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 100%);
 }
 html.dark .lk-pblur--viewport-bottom.lk-pblur--neutral,
 html.dark .lk-pblur--bottom.lk-pblur--neutral {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
