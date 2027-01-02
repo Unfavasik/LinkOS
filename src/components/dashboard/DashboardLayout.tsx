@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import { AnimatePresence, motion } from 'motion/react';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import {
   LayoutDashboard,
   Globe,
@@ -668,6 +669,7 @@ export const DashboardLayout: React.FC = () => {
         hidden={isEditorRoute}
         className={`ios-glass-nav sticky top-0 z-40 ${isStandaloneMobileSheet ? 'hidden lg:block' : ''}`}
       >
+        <ProgressiveBlur edge="top-compact" />
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-12 lg:h-14 flex items-center justify-between gap-3">
           {/* Left: Logo + Breadcrumb + Compact Public Site Links */}
           <div className="flex items-center gap-3 min-w-0">
@@ -888,6 +890,7 @@ export const DashboardLayout: React.FC = () => {
         aria-label="Dashboard primary"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
+        <ProgressiveBlur edge="dock" />
         <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
           <div className="grid grid-cols-5 items-center gap-1">
             {dockTabs.map((tab) => {

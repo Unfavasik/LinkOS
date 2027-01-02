@@ -11,6 +11,7 @@ import {
 } from '../../lib/navigationFlow';
 import { triggerHaptic } from '../../lib/haptics';
 import { authDrawer } from '../../lib/authDrawerStore';
+import { ProgressiveBlur } from './ProgressiveBlur';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
@@ -47,6 +48,7 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
       aria-label="Primary"
       className="fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
+      <ProgressiveBlur edge="dock" />
       <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
         <div className="grid grid-cols-5 items-center gap-1">
           {tabs.map((tab) => {

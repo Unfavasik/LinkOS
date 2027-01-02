@@ -43,6 +43,7 @@ import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../
 import { StorageService } from '../../lib/storage';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import { toSafeHref, toSafeMapsUrl } from '../../lib/safeUrl';
 import { IosIcon, type IosIconColor } from '../common/IosIcon';
 import { SiteFooter } from './TemplatePrimitives';
@@ -271,6 +272,7 @@ function IosGlassTopNav<T extends string>({
 }) {
   return (
     <header className="ios-glass-nav sticky top-0 z-30">
+      <ProgressiveBlur edge="top-compact" tone="neutral" />
       <div className="mx-auto max-w-3xl px-4 pt-3 pb-2.5 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <button

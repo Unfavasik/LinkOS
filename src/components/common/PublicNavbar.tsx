@@ -19,6 +19,7 @@ import { LinkOsLogo } from './LinkOsLogo';
 import { AuthNavButtons } from './AuthNavButtons';
 import { MenuDrawer } from './MenuDrawer';
 import { AccountDrawer } from './AccountDrawer';
+import { ProgressiveBlur } from './ProgressiveBlur';
 import { IosIcon, type IosIconColor } from './IosIcon';
 import { ShareModal } from '../profile/ShareModal';
 import { ConfirmDialog } from '../ui/Modal';
@@ -193,6 +194,7 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
           scrolled ? 'ios-glass-nav--scrolled' : ''
         }`}
       >
+        <ProgressiveBlur edge="top" isVisible={scrolled} />
         {mobileCentered && (
           <div className="md:hidden relative flex items-center justify-between h-16 px-4">
             <Link to="/" onClick={() => setMenuOpen(false)} aria-label="Linkos home">

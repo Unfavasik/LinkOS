@@ -10,6 +10,7 @@ import { displaySlugUrl, fullSlugUrl, isValidPublicSlug, normalizePublicSlug } f
 import { DEMO_REVIEWS } from '../data/demoData';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon } from '../components/common/IosIcon';
+import { ProgressiveBlur } from '../components/common/ProgressiveBlur';
 import { TemplateSite } from '../components/profile/TemplateSite';
 import { SkeletonPublicSite } from '../components/common/Skeleton';
 import { ProductDetailModal } from '../components/profile/ProductDetailModal';
@@ -312,6 +313,7 @@ export const PublicProfilePage: React.FC = () => {
 
         {/* Mobile Sticky Quick Action Bar */}
         <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-white/10 sm:hidden flex gap-2">
+          <ProgressiveBlur edge="bottom" tone="neutral" />
           {effectiveProfile.phone && (
             <a
               href={`tel:${effectiveProfile.phone.replace(/[^0-9+]/g, '')}`}

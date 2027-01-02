@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { resolveAvatarUrl } from '../../lib/avatars';
 import { AnimatePresence, motion } from 'motion/react';
+import { ProgressiveBlur } from './ProgressiveBlur';
 import {
   X,
   Home,
@@ -625,6 +626,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           >
             {/* Sticky Header */}
             <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-3.5 bg-[#f7f8fa]/92 dark:bg-[#000000]/92 backdrop-blur-xl border-b border-[#e5e8ed]/80 dark:border-white/[0.07]">
+              <ProgressiveBlur edge="top-compact" />
               <Link
                 to={role === 'member' && surface === 'dashboard' ? '/dashboard' : '/'}
                 onClick={() => {
