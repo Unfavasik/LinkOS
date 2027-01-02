@@ -44,12 +44,13 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
   const tabs = getPublicMobileDockTabs(role);
 
   return (
-    <nav
-      aria-label="Primary"
-      className="fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-    >
-      <ProgressiveBlur edge="dock" />
-      <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
+    <>
+      <ProgressiveBlur edge="viewport-bottom" className="md:hidden z-40" />
+      <nav
+        aria-label="Primary"
+        className="fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
         <div className="grid grid-cols-5 items-center gap-1">
           {tabs.map((tab) => {
             const Icon = TAB_ICONS[tab.id] || Home;
@@ -185,6 +186,7 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
           })}
         </div>
       </div>
-    </nav>
+      </nav>
+    </>
   );
 };

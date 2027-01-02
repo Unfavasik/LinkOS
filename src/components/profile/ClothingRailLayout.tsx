@@ -297,8 +297,8 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
       style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif' }}
     >
       {/* ── Real-Website Sticky Navigation Bar ── */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E5EA]/90 bg-white/85 backdrop-blur-xl">
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
+      <header className="sticky top-0 z-30 border-b border-[#E5E5EA]/70 bg-white/65 backdrop-blur-xl">
         <div className="mx-auto max-w-2xl px-4">
           <div className="flex h-14 items-center justify-between gap-3">
             <button

@@ -271,8 +271,9 @@ function IosGlassTopNav<T extends string>({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <header className="ios-glass-nav sticky top-0 z-30">
-      <ProgressiveBlur edge="top-compact" tone="neutral" />
+    <>
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
+      <header className="ios-glass-nav sticky top-0 z-30">
       <div className="mx-auto max-w-3xl px-4 pt-3 pb-2.5 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <button
@@ -361,7 +362,8 @@ function IosGlassTopNav<T extends string>({
           })}
         </nav>
       </div>
-    </header>
+      </header>
+    </>
   );
 }
 
@@ -375,9 +377,10 @@ function IosGlassBottomTabDock<T extends string>({
   onTabChange: (tab: T) => void;
 }) {
   return (
-    <div className="sticky bottom-3 z-30 mx-auto mt-2 w-full max-w-md px-4 sm:hidden">
-      <ProgressiveBlur edge="bottom" tone="neutral" />
-      <div className="ios-glass-dock grid grid-cols-4 gap-1 rounded-[22px] p-1.5">
+    <>
+      <ProgressiveBlur edge="viewport-bottom" tone="neutral" className="sm:hidden z-20" />
+      <div className="sticky bottom-3 z-30 mx-auto mt-2 w-full max-w-md px-4 sm:hidden">
+        <div className="ios-glass-dock grid grid-cols-4 gap-1 rounded-[22px] p-1.5">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -410,8 +413,9 @@ function IosGlassBottomTabDock<T extends string>({
             </button>
           );
         })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

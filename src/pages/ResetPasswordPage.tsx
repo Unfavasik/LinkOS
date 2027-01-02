@@ -151,8 +151,8 @@ export const ResetPasswordPage: React.FC = () => {
       </div>
 
       {/* Sticky Frosted Apple iOS Navigation Bar (without Linkos logo) */}
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
       <header className="ios-glass-nav sticky top-0 z-30">
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
           <button
             type="button"

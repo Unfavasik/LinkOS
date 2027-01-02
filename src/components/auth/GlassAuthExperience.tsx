@@ -637,8 +637,8 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
       </div>
 
       {/* Sticky Frosted Apple iOS Navigation Bar (Mobile + Desktop — without Linkos top-bar logo) */}
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
       <header className="ios-glass-nav sticky top-0 z-30">
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
         {/* Mobile & Tablet Bar (< lg) */}
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:hidden">
           <button

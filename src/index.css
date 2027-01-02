@@ -356,29 +356,29 @@ html.dark .ios-app .ios-glass-stage-shell {
 }
 
 html.dark .ios-app .ios-glass-nav {
-  background-color: rgba(10, 10, 12, 0.96) !important;
-  backdrop-filter: blur(20px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
+  background-color: rgba(0, 0, 0, 0.18) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom-color: transparent !important;
   box-shadow: none !important;
 }
 
 html.dark .ios-app .ios-glass-tabbar {
-  background-color: rgba(10, 10, 12, 0.96) !important;
-  border-top-color: rgba(255, 255, 255, 0.09) !important;
+  background-color: rgba(10, 10, 12, 0.58) !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
   box-shadow: none !important;
 }
 
 html.dark .ios-app .ios-glass-dock {
   background-image: none !important;
-  background-color: rgba(18, 18, 20, 0.97) !important;
-  backdrop-filter: blur(22px) saturate(170%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: rgba(24, 24, 28, 0.56) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
   box-shadow:
-    0 14px 36px -8px rgba(0, 0, 0, 0.72),
+    0 14px 36px -8px rgba(0, 0, 0, 0.65),
     0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
 html.dark .ios-app .ios-glass-popover {
@@ -615,17 +615,19 @@ button, input, textarea, select {
 }
 
 .ios-glass-nav--scrolled {
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom-color: rgba(15, 23, 42, 0.08) !important;
-  box-shadow:
-    0 8px 28px -18px rgba(15, 23, 42, 0.16),
-    0 1px 0 rgba(15, 23, 42, 0.06) !important;
+  background-color: rgba(247, 248, 250, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
 }
 
 html.dark .ios-app .ios-glass-nav--scrolled {
-  background-color: rgba(10, 10, 12, 0.98) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
-  box-shadow: 0 8px 30px -18px rgba(0, 0, 0, 0.72) !important;
+  background-color: rgba(0, 0, 0, 0.14) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
 }
 
 .ios-app svg {
@@ -952,10 +954,10 @@ html.dark .ios-app .ios-glass-nav--scrolled {
 }
 
 .ios-glass-nav {
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(247, 248, 250, 0.16);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid transparent;
   box-shadow: none;
 }
 
@@ -1471,7 +1473,7 @@ html.dark .ios-glass-global-orb {
 }
 
 .ios-glass-dock {
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(255, 255, 255, 0.62);
   backdrop-filter: blur(24px) saturate(185%);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   border: 1px solid rgba(16, 21, 36, 0.075);
@@ -3030,37 +3032,52 @@ html:not(.dark) .lk-keynote .lk-kn-hero-ambient {
 }
 
 /* =====================================================================
-   APPLE-STYLE MULTI-LAYER PROGRESSIVE BLUR
-   Overlapping masked backdrop-filter bands for seamless feathered scroll edges.
+   APPLE-STYLE 5-LAYER PROGRESSIVE BLUR
+   MUST sit as a sibling OUTSIDE any backdrop-filter element (no contain: paint),
+   otherwise Chromium/Safari isolate the backdrop root and render zero blur.
    ===================================================================== */
 .lk-pblur {
   position: absolute;
   left: 0;
   right: 0;
   pointer-events: none;
-  z-index: -1;
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  contain: layout style paint;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lk-pblur--viewport-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 132px;
+}
+
+.lk-pblur--viewport-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 148px;
 }
 
 .lk-pblur--top {
-  top: 100%;
-  height: 36px;
+  top: 0;
+  height: 108px;
 }
 
 .lk-pblur--top-compact {
-  top: 100%;
-  height: 22px;
+  top: 0;
+  height: 88px;
 }
 
 .lk-pblur--bottom {
-  bottom: 100%;
-  height: 44px;
+  bottom: 0;
+  height: 108px;
 }
 
 .lk-pblur--dock {
   bottom: 0;
-  height: 108px;
+  height: 140px;
 }
 
 .lk-pblur-layer {
@@ -3070,105 +3087,156 @@ html:not(.dark) .lk-keynote .lk-kn-hero-ambient {
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  /* Top edge (strongest at top, feathers to 0 at bottom) */
+  /* Top edge (strongest across 0..56px, creamy feather through 65..132px) */
+  .lk-pblur--viewport-top .lk-pblur-l1,
   .lk-pblur--top .lk-pblur-l1,
   .lk-pblur--top-compact .lk-pblur-l1 {
-    backdrop-filter: blur(1px);
-    -webkit-backdrop-filter: blur(1px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 100%);
+    backdrop-filter: blur(2px) saturate(135%);
+    -webkit-backdrop-filter: blur(2px) saturate(135%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
   }
+  .lk-pblur--viewport-top .lk-pblur-l2,
   .lk-pblur--top .lk-pblur-l2,
   .lk-pblur--top-compact .lk-pblur-l2 {
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 74%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 74%);
+    backdrop-filter: blur(5px) saturate(150%);
+    -webkit-backdrop-filter: blur(5px) saturate(150%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 90%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 90%);
   }
+  .lk-pblur--viewport-top .lk-pblur-l3,
   .lk-pblur--top .lk-pblur-l3,
   .lk-pblur--top-compact .lk-pblur-l3 {
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 50%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 14%, transparent 50%);
+    backdrop-filter: blur(10px) saturate(165%);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 78%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 78%);
   }
+  .lk-pblur--viewport-top .lk-pblur-l4,
   .lk-pblur--top .lk-pblur-l4,
   .lk-pblur--top-compact .lk-pblur-l4 {
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 28%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 28%);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 64%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 64%);
+  }
+  .lk-pblur--viewport-top .lk-pblur-l5,
+  .lk-pblur--top .lk-pblur-l5,
+  .lk-pblur--top-compact .lk-pblur-l5 {
+    backdrop-filter: blur(26px) saturate(195%);
+    -webkit-backdrop-filter: blur(26px) saturate(195%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 50%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 20%, transparent 50%);
   }
 
-  /* Bottom edge / floating dock scrim (strongest at bottom, feathers upward to 0) */
+  /* Bottom edge / floating dock scrim (strongest at bottom, creamy feather upward) */
+  .lk-pblur--viewport-bottom .lk-pblur-l1,
   .lk-pblur--bottom .lk-pblur-l1,
   .lk-pblur--dock .lk-pblur-l1 {
-    backdrop-filter: blur(1.5px);
-    -webkit-backdrop-filter: blur(1.5px);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 32%, transparent 100%);
-    mask-image: linear-gradient(to top, #000 0%, #000 32%, transparent 100%);
+    backdrop-filter: blur(2px) saturate(135%);
+    -webkit-backdrop-filter: blur(2px) saturate(135%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
   }
+  .lk-pblur--viewport-bottom .lk-pblur-l2,
   .lk-pblur--bottom .lk-pblur-l2,
   .lk-pblur--dock .lk-pblur-l2 {
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 24%, transparent 78%);
-    mask-image: linear-gradient(to top, #000 0%, #000 24%, transparent 78%);
+    backdrop-filter: blur(5px) saturate(150%);
+    -webkit-backdrop-filter: blur(5px) saturate(150%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 50%, transparent 90%);
+    mask-image: linear-gradient(to top, #000 0%, #000 50%, transparent 90%);
   }
+  .lk-pblur--viewport-bottom .lk-pblur-l3,
   .lk-pblur--bottom .lk-pblur-l3,
   .lk-pblur--dock .lk-pblur-l3 {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 56%);
-    mask-image: linear-gradient(to top, #000 0%, #000 18%, transparent 56%);
+    backdrop-filter: blur(10px) saturate(165%);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
+    mask-image: linear-gradient(to top, #000 0%, #000 40%, transparent 78%);
   }
+  .lk-pblur--viewport-bottom .lk-pblur-l4,
   .lk-pblur--bottom .lk-pblur-l4,
   .lk-pblur--dock .lk-pblur-l4 {
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 10%, transparent 34%);
-    mask-image: linear-gradient(to top, #000 0%, #000 10%, transparent 34%);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 64%);
+    mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 64%);
+  }
+  .lk-pblur--viewport-bottom .lk-pblur-l5,
+  .lk-pblur--bottom .lk-pblur-l5,
+  .lk-pblur--dock .lk-pblur-l5 {
+    backdrop-filter: blur(26px) saturate(195%);
+    -webkit-backdrop-filter: blur(26px) saturate(195%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 20%, transparent 50%);
+    mask-image: linear-gradient(to top, #000 0%, #000 20%, transparent 50%);
   }
 }
 
-/* Soft tinted fade scrim for light & dark mode */
+/* Soft tinted fade scrim matching platform theme (light & dark) */
+.lk-pblur--viewport-top.lk-pblur--platform,
 .lk-pblur--top.lk-pblur--platform,
 .lk-pblur--top-compact.lk-pblur--platform {
-  background: linear-gradient(to bottom, rgba(247, 248, 250, 0.56) 0%, rgba(247, 248, 250, 0.16) 48%, rgba(247, 248, 250, 0) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(247, 248, 250, 0.72) 0%,
+    rgba(247, 248, 250, 0.38) 42%,
+    rgba(247, 248, 250, 0.08) 76%,
+    rgba(247, 248, 250, 0) 100%
+  );
 }
+html.dark .lk-pblur--viewport-top.lk-pblur--platform,
 html.dark .lk-pblur--top.lk-pblur--platform,
 html.dark .lk-pblur--top-compact.lk-pblur--platform {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.2) 48%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.74) 0%,
+    rgba(0, 0, 0, 0.40) 42%,
+    rgba(0, 0, 0, 0.10) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 
-.lk-pblur--dock.lk-pblur--platform {
-  background: linear-gradient(to top, rgba(247, 248, 250, 0.78) 0%, rgba(247, 248, 250, 0.34) 48%, rgba(247, 248, 250, 0) 100%);
-}
-html.dark .lk-pblur--dock.lk-pblur--platform {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.38) 48%, rgba(0, 0, 0, 0) 100%);
-}
-
+.lk-pblur--viewport-bottom.lk-pblur--platform,
+.lk-pblur--dock.lk-pblur--platform,
 .lk-pblur--bottom.lk-pblur--platform {
-  background: linear-gradient(to top, rgba(247, 248, 250, 0.52) 0%, rgba(247, 248, 250, 0.12) 52%, rgba(247, 248, 250, 0) 100%);
+  background: linear-gradient(
+    to top,
+    rgba(247, 248, 250, 0.78) 0%,
+    rgba(247, 248, 250, 0.42) 42%,
+    rgba(247, 248, 250, 0.10) 76%,
+    rgba(247, 248, 250, 0) 100%
+  );
 }
+html.dark .lk-pblur--viewport-bottom.lk-pblur--platform,
+html.dark .lk-pblur--dock.lk-pblur--platform,
 html.dark .lk-pblur--bottom.lk-pblur--platform {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.80) 0%,
+    rgba(0, 0, 0, 0.44) 42%,
+    rgba(0, 0, 0, 0.10) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 
+.lk-pblur--viewport-top.lk-pblur--neutral,
 .lk-pblur--top.lk-pblur--neutral,
 .lk-pblur--top-compact.lk-pblur--neutral {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
 }
+html.dark .lk-pblur--viewport-top.lk-pblur--neutral,
 html.dark .lk-pblur--top.lk-pblur--neutral,
 html.dark .lk-pblur--top-compact.lk-pblur--neutral {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
+.lk-pblur--viewport-bottom.lk-pblur--neutral,
 .lk-pblur--bottom.lk-pblur--neutral {
   background: linear-gradient(to top, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 100%);
 }
+html.dark .lk-pblur--viewport-bottom.lk-pblur--neutral,
 html.dark .lk-pblur--bottom.lk-pblur--neutral {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3176,5 +3244,6 @@ html.dark .lk-pblur--bottom.lk-pblur--neutral {
     transition: none;
   }
 }
+
 
 

@@ -89,8 +89,9 @@ export const TemplatePreviewPage: React.FC = () => {
     <div className={isEmbedded ? 'min-h-screen' : 'min-h-screen bg-zinc-950'}>
       {/* Read-only preview bar — only shown on full standalone preview, never inside device mockups */}
       {!isEmbedded && (
-        <div className="sticky top-0 z-50 bg-zinc-950/95 backdrop-blur border-b border-white/10">
-          <ProgressiveBlur edge="top-compact" tone="neutral" />
+        <>
+          <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-40" />
+          <div className="sticky top-0 z-50 bg-zinc-950/65 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -124,6 +125,7 @@ export const TemplatePreviewPage: React.FC = () => {
             </button>
           </div>
         </div>
+        </>
       )}
 
       {/* The actual template page, rendered with demo data — fills device viewport cleanly when embedded */}

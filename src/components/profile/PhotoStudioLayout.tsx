@@ -259,8 +259,8 @@ export const PhotoStudioLayout: React.FC<PhotoStudioLayoutProps> = ({
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
       {/* Minimal Editorial Sticky Header */}
-      <header className="sticky top-0 z-40 bg-[#FAF8F4]/92 backdrop-blur-md border-b border-[#1B1814]/10">
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-30" />
+      <header className="sticky top-0 z-40 bg-[#FAF8F4]/68 backdrop-blur-xl border-b border-[#1B1814]/10">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <a
             href="#studio-top"

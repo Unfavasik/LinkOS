@@ -326,8 +326,8 @@ export const AdminLayout: React.FC<{ children?: React.ReactNode }> = ({ children
       {/* Main */}
       <div className="lg:ml-[264px] min-h-screen flex flex-col">
         {/* Topbar — Mobile Menu + Logo Left, Search Center, Actions Right */}
+        <ProgressiveBlur edge="viewport-top" className="lg:left-[264px] z-20" />
         <header className="ios-glass-nav sticky top-0 z-30 h-16 flex items-center gap-2.5 px-3 sm:gap-4 sm:px-6">
-          <ProgressiveBlur edge="top-compact" />
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

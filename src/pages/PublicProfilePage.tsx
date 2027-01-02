@@ -312,8 +312,8 @@ export const PublicProfilePage: React.FC = () => {
         />
 
         {/* Mobile Sticky Quick Action Bar */}
-        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-white/10 sm:hidden flex gap-2">
-          <ProgressiveBlur edge="bottom" tone="neutral" />
+        <ProgressiveBlur edge="viewport-bottom" tone="neutral" className="sm:hidden z-30" />
+        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/75 dark:bg-[#0B1120]/70 backdrop-blur-xl border-t border-zinc-200/60 dark:border-white/10 sm:hidden flex gap-2">
           {effectiveProfile.phone && (
             <a
               href={`tel:${effectiveProfile.phone.replace(/[^0-9+]/g, '')}`}

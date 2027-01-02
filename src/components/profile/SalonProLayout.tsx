@@ -558,13 +558,13 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
       </header>
 
       {/* ---------------- STICKY STUDIO MENU ---------------- */}
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
       <nav
         aria-label={`${profile.business_name} sections`}
-        className={`sticky top-0 z-30 border-b backdrop-blur-md ${
-          isDark ? 'bg-[#0E0E10]/90 border-white/[0.08]' : 'bg-[#FAF9F6]/90 border-black/[0.08]'
+        className={`sticky top-0 z-30 border-b backdrop-blur-xl ${
+          isDark ? 'bg-[#0E0E10]/62 border-white/[0.08]' : 'bg-[#FAF9F6]/68 border-black/[0.08]'
         }`}
       >
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="max-w-2xl mx-auto px-4 sm:px-6 h-11 flex items-center gap-4 overflow-x-auto [scrollbar-width:none]">
           {[
             { id: 'salon-queue', label: 'Live Queue' },

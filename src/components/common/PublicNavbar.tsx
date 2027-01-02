@@ -189,12 +189,12 @@ export const PublicNavbar: React.FC<{ mobileCentered?: boolean }> = ({ mobileCen
           onRequestLogout={handleLogoutRequest}
         />
       )}
+      <ProgressiveBlur edge="viewport-top" className="z-40" />
       <header
         className={`ios-glass-nav sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-250 ease-out ${
           scrolled ? 'ios-glass-nav--scrolled' : ''
         }`}
       >
-        <ProgressiveBlur edge="top" isVisible={scrolled} />
         {mobileCentered && (
           <div className="md:hidden relative flex items-center justify-between h-16 px-4">
             <Link to="/" onClick={() => setMenuOpen(false)} aria-label="Linkos home">

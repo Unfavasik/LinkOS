@@ -625,8 +625,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             className="absolute right-0 top-0 h-full w-full max-w-sm bg-[#f7f8fa] dark:bg-[#000000] border-l border-[#e5e8ed] dark:border-white/[0.08] overflow-y-auto overscroll-contain shadow-[-16px_0_48px_rgba(16,21,36,0.18)]"
           >
             {/* Sticky Header */}
-            <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-3.5 bg-[#f7f8fa]/92 dark:bg-[#000000]/92 backdrop-blur-xl border-b border-[#e5e8ed]/80 dark:border-white/[0.07]">
-              <ProgressiveBlur edge="top-compact" />
+            <ProgressiveBlur edge="top-compact" className="z-10" />
+            <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-3.5 bg-[#f7f8fa]/65 dark:bg-[#000000]/60 backdrop-blur-xl border-b border-[#e5e8ed]/70 dark:border-white/[0.07]">
               <Link
                 to={role === 'member' && surface === 'dashboard' ? '/dashboard' : '/'}
                 onClick={() => {

@@ -165,8 +165,9 @@ function TemplateStickyNav({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--lk-border,#E4E4E7)] bg-[var(--lk-surface,#ffffff)]/90 backdrop-blur-md">
-      <ProgressiveBlur edge="top-compact" tone="neutral" />
+    <>
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-20" />
+      <header className="sticky top-0 z-30 border-b border-[var(--lk-border,#E4E4E7)] bg-[var(--lk-surface,#ffffff)]/68 backdrop-blur-xl">
       <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -227,7 +228,8 @@ function TemplateStickyNav({
           </button>
         ))}
       </div>
-    </header>
+      </header>
+    </>
   );
 }
 

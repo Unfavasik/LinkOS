@@ -445,8 +445,8 @@ export const TableCafeLayout: React.FC<TableCafeLayoutProps> = ({
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
       {/* Sticky Warm Glass Header with Live Table Pill */}
-      <header className="sticky top-0 z-40 bg-[#FAF5EF]/90 backdrop-blur-md border-b border-[#1F1612]/10">
-        <ProgressiveBlur edge="top-compact" tone="neutral" />
+      <ProgressiveBlur edge="viewport-top" tone="neutral" className="z-30" />
+      <header className="sticky top-0 z-40 bg-[#FAF5EF]/68 backdrop-blur-xl border-b border-[#1F1612]/10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-[#2A1B14] text-[#F5E6D3] flex items-center justify-center shrink-0">
