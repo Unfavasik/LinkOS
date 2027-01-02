@@ -11,6 +11,7 @@ import { Profile } from '../types';
 import { hasAuthenticatedTemplateUser, templateLoginPath, templateSetupPath } from '../lib/templateAuth';
 import { usePlanEntitlements } from '../lib/planLimits';
 import { useSmartBack } from '../hooks/useSmartBack';
+import { ProgressiveBlur } from '../components/common/ProgressiveBlur';
 
 export const TemplatePreviewPage: React.FC = () => {
   const { templateId } = useParams();
@@ -89,6 +90,7 @@ export const TemplatePreviewPage: React.FC = () => {
       {/* Read-only preview bar — only shown on full standalone preview, never inside device mockups */}
       {!isEmbedded && (
         <div className="sticky top-0 z-50 bg-zinc-950/95 backdrop-blur border-b border-white/10">
+          <ProgressiveBlur edge="top-compact" tone="neutral" />
           <div className="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
             <button
               type="button"

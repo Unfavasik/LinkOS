@@ -15,6 +15,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ScrollReveal } from '../components/landing/ScrollMotion';
 import { useSmartBack } from '../hooks/useSmartBack';
+import { ProgressiveBlur } from '../components/common/ProgressiveBlur';
 
 const AUTH_BG_VIDEO = '/assets/aistudio/motionsites-background-0d05813f_f20b016b.mp4';
 const AUTH_BG_POSTER = '/assets/aistudio/auth-bg-poster.webp';
@@ -151,6 +152,7 @@ export const ResetPasswordPage: React.FC = () => {
 
       {/* Sticky Frosted Apple iOS Navigation Bar (without Linkos logo) */}
       <header className="ios-glass-nav sticky top-0 z-30">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:px-8">
           <button
             type="button"

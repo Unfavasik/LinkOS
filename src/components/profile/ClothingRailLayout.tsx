@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Customer, LinkItem, Order, Product, Profile, Review } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { toSafeMapsUrl } from '../../lib/safeUrl';
@@ -297,6 +298,7 @@ export const ClothingRailLayout: React.FC<ClothingRailLayoutProps> = ({
     >
       {/* ── Real-Website Sticky Navigation Bar ── */}
       <header className="sticky top-0 z-30 border-b border-[#E5E5EA]/90 bg-white/85 backdrop-blur-xl">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="mx-auto max-w-2xl px-4">
           <div className="flex h-14 items-center justify-between gap-3">
             <button

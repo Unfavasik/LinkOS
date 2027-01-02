@@ -376,6 +376,7 @@ function IosGlassBottomTabDock<T extends string>({
 }) {
   return (
     <div className="sticky bottom-3 z-30 mx-auto mt-2 w-full max-w-md px-4 sm:hidden">
+      <ProgressiveBlur edge="bottom" tone="neutral" />
       <div className="ios-glass-dock grid grid-cols-4 gap-1 rounded-[22px] p-1.5">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;

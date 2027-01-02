@@ -19,6 +19,7 @@ import { LinksList } from './LinksList';
 import { ReviewsSection } from './ReviewsSection';
 import { BusinessInfoCard } from './BusinessInfoCard';
 import { ScrollReveal } from '../landing/ScrollMotion';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import {
   ActionRow,
   QueueSection,
@@ -165,6 +166,7 @@ function TemplateStickyNav({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--lk-border,#E4E4E7)] bg-[var(--lk-surface,#ffffff)]/90 backdrop-blur-md">
+      <ProgressiveBlur edge="top-compact" tone="neutral" />
       <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between gap-3">
         <button
           type="button"

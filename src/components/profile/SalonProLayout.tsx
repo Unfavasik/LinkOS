@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { LinkItem, Product, Profile, QueueEntry, Review, ServiceItem } from '../../types';
 import { StorageService } from '../../lib/storage';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import { resolveStorefrontSubmissionTargets } from '../../lib/orderScope';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { toSafeMapsUrl } from '../../lib/safeUrl';
@@ -563,6 +564,7 @@ export const SalonProLayout: React.FC<SalonProLayoutProps> = ({
           isDark ? 'bg-[#0E0E10]/90 border-white/[0.08]' : 'bg-[#FAF9F6]/90 border-black/[0.08]'
         }`}
       >
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="max-w-2xl mx-auto px-4 sm:px-6 h-11 flex items-center gap-4 overflow-x-auto [scrollbar-width:none]">
           {[
             { id: 'salon-queue', label: 'Live Queue' },

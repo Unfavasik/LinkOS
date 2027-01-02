@@ -54,6 +54,7 @@ import { getAuthRedirectBanner } from '../../lib/feedbackBoard';
 import { ScrollReveal } from '../landing/ScrollMotion';
 import { AnimatedSuccessCheckmark } from './AnimatedSuccessCheckmark';
 import { useSmartBack } from '../../hooks/useSmartBack';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -637,6 +638,7 @@ export const GlassAuthExperience: React.FC<GlassAuthExperienceProps> = ({ initia
 
       {/* Sticky Frosted Apple iOS Navigation Bar (Mobile + Desktop — without Linkos top-bar logo) */}
       <header className="ios-glass-nav sticky top-0 z-30">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         {/* Mobile & Tablet Bar (< lg) */}
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6 lg:hidden">
           <button

@@ -32,6 +32,7 @@ import { PublicNavbar } from '../components/common/PublicNavbar';
 import { MobileTabBar } from '../components/common/MobileTabBar';
 import { SeoHead } from '../components/common/SeoHead';
 import { IosIcon, type IosIconColor } from '../components/common/IosIcon';
+import { ProgressiveBlur } from '../components/common/ProgressiveBlur';
 import { ScrollProgressBar, ScrollReveal } from '../components/landing/ScrollMotion';
 import { Footer } from '../components/ui/footer-section';
 
@@ -780,6 +781,7 @@ export const LegalPage: React.FC = () => {
       <main className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-7 lg:py-12">
         {/* Sticky Mobile Frosted Policy Switcher Dock — 120fps Zero-Jank Scroll */}
         <div className="lg:hidden sticky top-[66px] z-30 -mx-4 px-4 py-2.5 mb-5">
+          <ProgressiveBlur edge="top-compact" />
           {/* Header cue row: active policy counter + lightweight swipe hint */}
           <div className="mb-1.5 px-1 flex items-center justify-between gap-2 text-[11.5px]">
             <span className="font-semibold text-[#3C3C43] tabular-nums">

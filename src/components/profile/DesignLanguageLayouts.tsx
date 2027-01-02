@@ -9,6 +9,7 @@ import { ActionRow, QueueSection, SiteFooter, OwnerBadge } from './TemplatePrimi
 import { GoogleMapEmbed, buildMapQuery } from '../common/GoogleMapEmbed';
 import { LinkosBrand } from '../common/LinkOsLogo';
 import { ScrollReveal } from '../landing/ScrollMotion';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 import { usePlanEntitlements, shouldShowLinkosBranding } from '../../lib/planLimits';
 import { toSafeInstagramUrl, toSafeMapsUrl } from '../../lib/safeUrl';
 
@@ -85,6 +86,7 @@ function DesignStickyNav({
           : 'bg-white/85 border-black/10 text-zinc-900'
       }`}
     >
+      <ProgressiveBlur edge="top-compact" tone="neutral" />
       <div className={`${maxWidthClass} mx-auto px-4 h-11 flex items-center justify-between gap-3`}>
         <button
           type="button"
@@ -1145,6 +1147,7 @@ export function CafeProLayout({ profile, products, links, reviews, onSelectProdu
 
       {/* Tab nav */}
       <nav className="sticky top-0 z-20 mt-4 bg-[#0B0F14]/95 backdrop-blur border-b border-white/5">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="max-w-lg mx-auto px-4 flex gap-5 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((t) => (
             <a key={t.id} href={`#${t.id}`} className="shrink-0 py-2.5 text-xs font-semibold text-zinc-400 hover:text-white border-b-2 border-transparent hover:border-white/20 transition-colors">
@@ -1572,6 +1575,7 @@ export function GarageProLayout({ profile, products, links, reviews, onSelectPro
 
           {/* Tab nav */}
           <nav className="sticky top-0 z-20 bg-[#0E1830]/95 backdrop-blur border-b border-slate-100 dark:border-white/5">
+            <ProgressiveBlur edge="top-compact" tone="neutral" />
             <div className="max-w-lg mx-auto px-4 flex gap-5 overflow-x-auto [scrollbar-width:none]">
               <a href="#g-top" className="shrink-0 py-2.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600">Overview</a>
               {tabs.map((t) => (
@@ -1906,6 +1910,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
     <div className="min-h-full bg-[#0B0B0D] text-white">
       {/* ── Top app bar ── */}
       <header className="sticky top-0 z-30 bg-[#0B0B0D]/95 backdrop-blur border-b border-white/5">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
           <button type="button" aria-label="Menu" className="p-1.5 -ml-1.5 text-white/90">
             <Menu className="w-6 h-6" />
@@ -2250,6 +2255,7 @@ export function GodiProLayout({ profile, products, links, reviews, onSelectProdu
 
       {/* ── Sticky WhatsApp CTA ── */}
       <div className="sticky bottom-0 z-30 bg-gradient-to-t from-[#0B0B0D] via-[#0B0B0D]/85 to-transparent pt-4 pb-3 px-4">
+        <ProgressiveBlur edge="bottom" tone="neutral" />
         <div className="max-w-lg mx-auto">
           {wa ? (
             <a

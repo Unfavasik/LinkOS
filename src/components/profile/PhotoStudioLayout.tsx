@@ -20,6 +20,7 @@ import { toSafeHref, toSafeMapsUrl } from '../../lib/safeUrl';
 import { usePlanEntitlements } from '../../lib/planLimits';
 import { SiteFooter } from './TemplatePrimitives';
 import { WebsiteInquiryForm } from './WebsiteInquiryForm';
+import { ProgressiveBlur } from '../common/ProgressiveBlur';
 
 interface PhotoStudioLayoutProps {
   profile: Profile;
@@ -259,6 +260,7 @@ export const PhotoStudioLayout: React.FC<PhotoStudioLayoutProps> = ({
     >
       {/* Minimal Editorial Sticky Header */}
       <header className="sticky top-0 z-40 bg-[#FAF8F4]/92 backdrop-blur-md border-b border-[#1B1814]/10">
+        <ProgressiveBlur edge="top-compact" tone="neutral" />
         <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <a
             href="#studio-top"
