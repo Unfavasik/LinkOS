@@ -113,6 +113,7 @@ import { isPlatformHost } from './lib/siteConfig';
 import { NavigationScrollManager } from './components/common/NavigationScrollManager';
 import { ThemeInkTransition } from './components/common/ThemeInkTransition';
 import { CommandPalette } from './components/common/CommandPalette';
+import { ProgressiveBlurControls } from './components/common/ProgressiveBlurControls';
 import { useAppPreferences } from './lib/appPreferences';
 
 /**
@@ -252,6 +253,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       />
       <ThemeInkTransition />
       <CommandPalette />
+      <ProgressiveBlurControls />
     </div>
   );
 };

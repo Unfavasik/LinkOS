@@ -1,4 +1,5 @@
 import React from 'react';
+import { useProgressiveBlurConfig } from '../../lib/progressiveBlurStore';
 
 export type ProgressiveBlurEdge =
   | 'viewport-top'
@@ -27,8 +28,13 @@ interface ProgressiveBlurProps {
   className?: string;
 }
 
+const LAYERS = [1, 2, 3, 4, 5, 6, 7] as const;
+
 /**
- * Pure-CSS 5-layer progressive blur scrim (iOS / macOS Liquid Glass style).
+ * Pure-CSS 7-layer progressive blur scrim (iOS / macOS Liquid Glass style).
+ * Transitions smoothly from 0px at the inner edge to `--lk-pblur-max` (default 20px)
+ * right at the viewport edge across 7 overlapping masked backdrop-filter bands.
+ *
  * IMPORTANT: Always render as a sibling of the glass bar (never inside an element
  * that already has `backdrop-filter`), otherwise browsers create an isolated
  * backdrop root and nothing behind the bar is blurred.
@@ -38,15 +44,19 @@ export const ProgressiveBlur: React.FC<ProgressiveBlurProps> = ({
   tone = 'platform',
   isVisible = true,
   className = '',
-}) => (
-  <div
-    aria-hidden="true"
-    className={`lk-pblur lk-pblur--${edge} lk-pblur--${tone} ${isVisible ? 'opacity-100' : 'opacity-0'} ${className}`}
-  >
-    <div className="lk-pblur-layer lk-pblur-l1" />
-    <div className="lk-pblur-layer lk-pblur-l2" />
-    <div className="lk-pblur-layer lk-pblur-l3" />
-    <div className="lk-pblur-layer lk-pblur-l4" />
-    <div className="lk-pblur-layer lk-pblur-l5" />
-  </div>
-);
+}) => {
+  const { topEnabled } = useProgressiveBlurConfig();
+  const isTopEdge = edge === 'viewport-top' || edge === 'top' || edge === 'top-compact';
+  const effectiveVisible = isVisible && (!isTopEdge || topEnabled);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`lk-pblur lk-pblur--${edge} lk-pblur--${tone} ${effectiveVisible ? 'opacity-100' : 'opacity-0'} ${className}`}
+    >
+      {LAYERS.map((n) => (
+        <div key={n} className={`lk-pblur-layer lk-pblur-l${n}`} />
+      ))}
+    </div>
+  );
+};

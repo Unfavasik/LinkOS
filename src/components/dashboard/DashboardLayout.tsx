@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation, useNavigate, useSearchParams } from 'react-r
 import { displaySlugUrl, fullSlugUrl } from '../../lib/siteConfig';
 import { AnimatePresence, motion } from 'motion/react';
 import { ProgressiveBlur } from '../common/ProgressiveBlur';
+import { useScrollDirectionHide } from '../../hooks/useScrollDirectionHide';
 import {
   LayoutDashboard,
   Globe,
@@ -189,6 +190,7 @@ export const DashboardLayout: React.FC = () => {
     { revalidateOnFocus: false },
   );
 
+  const dockHidden = useScrollDirectionHide();
   const pausedWebsiteCount = useMemo(
     () => myWebsites.filter((w) => w.plan_paused).length,
     [myWebsites],
@@ -896,9 +898,16 @@ export const DashboardLayout: React.FC = () => {
       <nav
         hidden={isEditorRoute || isStandaloneMobileSheet}
         aria-label="Dashboard primary"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        aria-hidden={dockHidden || undefined}
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          dockHidden ? 'translate-y-[calc(100%+28px)] opacity-0' : 'translate-y-0 opacity-100'
+        }`}
       >
-        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
+        <div
+          className={`ios-glass-dock mx-auto max-w-[396px] rounded-full p-1.5 ${
+            dockHidden ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
+        >
           <div className="grid grid-cols-5 items-center gap-1">
             {dockTabs.map((tab) => {
               const Icon = DOCK_ICONS[tab.id] || LayoutDashboard;

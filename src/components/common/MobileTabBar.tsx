@@ -12,6 +12,7 @@ import {
 import { triggerHaptic } from '../../lib/haptics';
 import { authDrawer } from '../../lib/authDrawerStore';
 import { ProgressiveBlur } from './ProgressiveBlur';
+import { useScrollDirectionHide } from '../../hooks/useScrollDirectionHide';
 
 const SPRING_DOCK = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.7 };
 
@@ -42,15 +43,23 @@ export const MobileTabBar: React.FC<{ active?: PublicMobileDockKey | '' }> = ({ 
   const admin = useIsAdmin();
   const role = resolveNavRole(loggedIn, admin);
   const tabs = getPublicMobileDockTabs(role);
+  const dockHidden = useScrollDirectionHide();
 
   return (
     <>
       <ProgressiveBlur edge="viewport-bottom" className="md:hidden z-40" />
       <nav
         aria-label="Primary"
-        className="fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        aria-hidden={dockHidden || undefined}
+        className={`fixed bottom-0 inset-x-0 z-50 md:hidden pointer-events-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          dockHidden ? 'translate-y-[calc(100%+28px)] opacity-0' : 'translate-y-0 opacity-100'
+        }`}
       >
-        <div className="ios-glass-dock pointer-events-auto mx-auto max-w-[396px] rounded-full p-1.5">
+        <div
+          className={`ios-glass-dock mx-auto max-w-[396px] rounded-full p-1.5 ${
+            dockHidden ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
+        >
         <div className="grid grid-cols-5 items-center gap-1">
           {tabs.map((tab) => {
             const Icon = TAB_ICONS[tab.id] || Home;
